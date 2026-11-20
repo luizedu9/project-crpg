@@ -12,6 +12,6 @@ public partial class BattleSettings : Resource
     /// <summary>Pause before each AI command, for readability.</summary>
     [Export] public double AiThinkSeconds { get; set; } = 0.35;
 
-    /// <summary>When true, the AI also plays the player's units (M3 AI-vs-AI demo).</summary>
-    [Export] public bool PlayersAreAi { get; set; } = true;
+    /// <summary>When true, the AI also plays the player's units (AI-vs-AI demo / soak runs).</summary>
+    [Export] public bool PlayersAreAi { get; set; }
 }

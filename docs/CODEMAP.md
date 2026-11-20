@@ -21,13 +21,13 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
-| `game/Battle/` | Battle controller and turn flow; main scene | `BattleController` | [README](../game/Battle/README.md) |
-| `game/Input/` | Input → player intents, targeting modes | `BattleInput` (M4) | [README](../game/Input/README.md) |
-| `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, unit spawning | `GridLayout`, `BoardView` | [README](../game/Presentation/Board/README.md) |
+| `game/Battle/` | Battle controller, turn flow, player turn routing; main scene | `BattleController` | [README](../game/Battle/README.md) |
+| `game/Input/` | Input → player intents, targeting modes | `BattleInput`, `InputMode` | [README](../game/Input/README.md) |
+| `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, highlights, camera | `GridLayout`, `HighlightLayer` | [README](../game/Presentation/Board/README.md) |
 | `game/Presentation/Units/` | Unit views behind `IUnitVisual` | `UnitView`, `IUnitVisual` | [README](../game/Presentation/Units/README.md) |
 | `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` | [README](../game/Presentation/Events/README.md) |
 | `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `VfxLibrary` (M5) | [README](../game/Presentation/Feedback/README.md) |
-| `game/UI/` | HUD scenes | `Hud` (M4) | [README](../game/UI/README.md) |
+| `game/UI/` | HUD scenes: action bar, tooltip | `Hud`, `ActionBar` | [README](../game/UI/README.md) |
 | `game/Data/` | Content mapping to Core (demo content until M7) | `ContentMapper` | [README](../game/Data/README.md) |
 
 ## Tests — `tests/`

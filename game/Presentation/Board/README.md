@@ -17,11 +17,29 @@
 - `Rect2 WorldBounds(GridMap map)`
 
 ### `BoardView.cs` — `partial class BoardView : Node2D`
-- `[Export] TileMapLayer Terrain`, `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`
+- `[Export] TileMapLayer Terrain`, `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
+  `[Export] HighlightLayer Highlights`
 - `GridLayout Layout` — after `Initialize`.
 - `UnitViewRegistry Units`
-- `void Initialize(GridMap map)` — builds `Layout`, centers the camera.
+- `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
 - `void SpawnUnits(IReadOnlyBattleState state)` — one `UnitView` per unit at its cell.
+
+### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
+Draws highlights from Core query results (spec §4); computes no rules.
+- `[Export] HighlightStyles Styles`
+- `void Initialize(GridLayout layout)`
+- `void ShowReachable(IReadOnlyList<GridPos> cells)` — clears targeting.
+- `void ShowTargeting(TargetingArea area)` — visible / no-LOS tints and valid-target outlines; clears reachable and path.
+- `void ShowPath(IReadOnlyList<GridPos> path)` — empty hides; `void ShowHover(GridPos? cell)`; `void Clear()`
+
+### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
+Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `RangeFill`, `RangeBlockedFill`,
+`TargetOutline`, `HoverOutline`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+
+### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
+WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
+- `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default).
 
 ## Notes
 The map scene (`content/maps/*.tscn`) is instanced under `Board/Map`; its `Terrain` layer must start at cell (0, 0).
+`Highlights` sits between `Map` and `Units`, so tints draw under the units.

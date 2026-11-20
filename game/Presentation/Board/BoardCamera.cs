@@ -1,0 +1,86 @@
+using Godot;
+
+namespace Crpg.Game.Presentation.Board;
+
+/// <summary>Board camera (spec §4): pan with WASD, middle-mouse drag or screen edges; zoom with the wheel.</summary>
+public partial class BoardCamera : Camera2D
+{
+    /// <summary>Keyboard / edge pan speed in screen pixels per second.</summary>
+    [Export] public float PanSpeed { get; set; } = 900f;
+
+    /// <summary>Zoom change per wheel notch.</summary>
+    [Export] public float ZoomStep { get; set; } = 0.1f;
+
+    /// <summary>Smallest zoom (furthest out).</summary>
+    [Export] public float MinZoom { get; set; } = 0.5f;
+
+    /// <summary>Largest zoom (closest in).</summary>
+    [Export] public float MaxZoom { get; set; } = 2f;
+
+    /// <summary>Screen-edge pan band in pixels; 0 disables edge panning.</summary>
+    [Export] public float EdgePanMargin { get; set; }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        var direction = KeyboardDirection() + EdgeDirection();
+        if (direction != Vector2.Zero)
+        {
+            Position += direction.Normalized() * PanSpeed * (float)delta / Zoom.X;
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
+                SetZoomLevel(Zoom.X + ZoomStep);
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
+                SetZoomLevel(Zoom.X - ZoomStep);
+                break;
+            case InputEventMouseMotion motion when motion.ButtonMask.HasFlag(MouseButtonMask.Middle):
+                Position -= motion.Relative / Zoom.X;
+                break;
+            default:
+                return;
+        }
+
+        GetViewport().SetInputAsHandled();
+    }
+
+    private void SetZoomLevel(float level)
+    {
+        var clamped = Mathf.Clamp(level, MinZoom, MaxZoom);
+        Zoom = new Vector2(clamped, clamped);
+    }
+
+    private static Vector2 KeyboardDirection()
+    {
+        var direction = Vector2.Zero;
+        if (Godot.Input.IsKeyPressed(Key.W)) direction.Y -= 1;
+        if (Godot.Input.IsKeyPressed(Key.S)) direction.Y += 1;
+        if (Godot.Input.IsKeyPressed(Key.A)) direction.X -= 1;
+        if (Godot.Input.IsKeyPressed(Key.D)) direction.X += 1;
+        return direction;
+    }
+
+    private Vector2 EdgeDirection()
+    {
+        if (EdgePanMargin <= 0)
+        {
+            return Vector2.Zero;
+        }
+
+        var mouse = GetViewport().GetMousePosition();
+        var size = GetViewportRect().Size;
+        var direction = Vector2.Zero;
+        if (mouse.X < EdgePanMargin) direction.X -= 1;
+        if (mouse.X > size.X - EdgePanMargin) direction.X += 1;
+        if (mouse.Y < EdgePanMargin) direction.Y -= 1;
+        if (mouse.Y > size.Y - EdgePanMargin) direction.Y += 1;
+        return direction;
+    }
+}

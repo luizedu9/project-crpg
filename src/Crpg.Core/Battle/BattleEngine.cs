@@ -51,6 +51,20 @@ public sealed class BattleEngine
         return AbilityTargeting.RangeCells(_state.Map, RequireAbility(user, ability), user.Position);
     }
 
+    /// <summary>Range cells split by line of sight, plus the cells that are valid targets right now.</summary>
+    public TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)
+    {
+        var user = _state.GetUnit(unit);
+        var definition = RequireAbility(user, ability);
+        var cells = AbilityTargeting.RangeCells(_state.Map, definition, user.Position);
+        var visible = cells
+            .Where(c => !definition.RequiresLineOfSight || LineOfSight.HasLineOfSight(_state.Map, user.Position, c))
+            .ToList();
+        var blocked = cells.Except(visible).ToList();
+        var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, c)).IsValid).ToList();
+        return new TargetingArea(visible, blocked, valid);
+    }
+
     /// <summary>Validity, LOS, hit chance and damage range for using an ability on <paramref name="target"/>.</summary>
     public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)
     {

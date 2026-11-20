@@ -13,6 +13,7 @@
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
 - `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
+- `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
 - `ValidationResult Validate(ICommand command)`
 - `CommandResult Execute(ICommand command)`
@@ -47,6 +48,9 @@ Null rules ⇒ `RulesConfig.Default`.
 
 ### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage)`
 `HitChance` is 0 when no unit stands on the target cell.
+
+### `TargetingArea.cs` — `sealed record TargetingArea(IReadOnlyList<GridPos> VisibleCells, IReadOnlyList<GridPos> BlockedCells, IReadOnlyList<GridPos> ValidTargets)`
+Targeting highlight data (§4): in range with LOS, in range without LOS, valid targets now (same validator as execution).
 
 ### `CommandExecutor.cs` — internal class `CommandExecutor`
 Applies validated commands and records events: `Start()`, `Execute(ICommand)`.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HighlightStyles" format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Board/HighlightStyles.cs" id="1_styles"]
+
+[resource]
+script = ExtResource("1_styles")
+ReachableFill = Color(0.3, 0.6, 1, 0.25)
+PathColor = Color(1, 1, 1, 0.85)
+RangeFill = Color(1, 0.55, 0.2, 0.22)
+RangeBlockedFill = Color(0.4, 0.4, 0.45, 0.25)
+TargetOutline = Color(1, 0.3, 0.25, 1)
+HoverOutline = Color(1, 1, 1, 0.6)
+PathWidth = 4.0
+PathDotRadius = 5.0
+OutlineWidth = 3.0
+CellInset = 2.0

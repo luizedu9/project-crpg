@@ -6,4 +6,4 @@
 script = ExtResource("1_settings")
 Seed = 0
 AiThinkSeconds = 0.35
-PlayersAreAi = true
+PlayersAreAi = false

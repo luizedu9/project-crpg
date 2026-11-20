@@ -1,0 +1,127 @@
+using Crpg.Core.Battle;
+using Crpg.Core.Grid;
+using Godot;
+
+namespace Crpg.Game.Presentation.Board;
+
+/// <summary>
+/// Draws cell highlights (spec §4) from data computed by Core queries: reachable cells, hovered path, ability range
+/// with/without LOS, valid targets and the hovered cell. Never computes rules itself.
+/// </summary>
+public partial class HighlightLayer : Node2D
+{
+    private static readonly IReadOnlyList<GridPos> None = [];
+    private GridLayout? _layout;
+    private IReadOnlyList<GridPos> _reachable = None;
+    private IReadOnlyList<GridPos> _path = None;
+    private TargetingArea? _targeting;
+    private GridPos? _hover;
+
+    /// <summary>Colors and sizes.</summary>
+    [Export] public HighlightStyles Styles { get; set; } = null!;
+
+    /// <summary>Sets the cell ↔ pixel mapper; required before anything is shown.</summary>
+    public void Initialize(GridLayout layout) => _layout = layout;
+
+    /// <summary>Move mode: tint <paramref name="cells"/>; clears targeting.</summary>
+    public void ShowReachable(IReadOnlyList<GridPos> cells)
+    {
+        _reachable = cells;
+        _targeting = null;
+        QueueRedraw();
+    }
+
+    /// <summary>Targeting mode: range tints and target outlines; clears reachable cells and path.</summary>
+    public void ShowTargeting(TargetingArea area)
+    {
+        _targeting = area;
+        _reachable = None;
+        _path = None;
+        QueueRedraw();
+    }
+
+    /// <summary>Shows the hovered path (start cell first) or hides it with an empty list.</summary>
+    public void ShowPath(IReadOnlyList<GridPos> path)
+    {
+        _path = path;
+        QueueRedraw();
+    }
+
+    /// <summary>Outlines the hovered cell, or nothing for null.</summary>
+    public void ShowHover(GridPos? cell)
+    {
+        _hover = cell;
+        QueueRedraw();
+    }
+
+    /// <summary>Removes every highlight.</summary>
+    public void Clear()
+    {
+        _reachable = None;
+        _path = None;
+        _targeting = null;
+        _hover = null;
+        QueueRedraw();
+    }
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        if (_layout is null)
+        {
+            return;
+        }
+
+        FillCells(_reachable, Styles.ReachableFill);
+        if (_targeting is { } targeting)
+        {
+            FillCells(targeting.VisibleCells, Styles.RangeFill);
+            FillCells(targeting.BlockedCells, Styles.RangeBlockedFill);
+            OutlineCells(targeting.ValidTargets, Styles.TargetOutline);
+        }
+
+        DrawPath();
+        if (_hover is { } hover)
+        {
+            OutlineCells([hover], Styles.HoverOutline);
+        }
+    }
+
+    private void FillCells(IReadOnlyList<GridPos> cells, Color color)
+    {
+        foreach (var cell in cells)
+        {
+            DrawRect(CellRect(cell, Styles.CellInset), color);
+        }
+    }
+
+    private void OutlineCells(IReadOnlyList<GridPos> cells, Color color)
+    {
+        foreach (var cell in cells)
+        {
+            DrawRect(CellRect(cell, Styles.OutlineWidth), color, filled: false, width: Styles.OutlineWidth);
+        }
+    }
+
+    private void DrawPath()
+    {
+        if (_path.Count < 2)
+        {
+            return;
+        }
+
+        var points = _path.Select(c => ToLocal(_layout!.CellCenter(c))).ToArray();
+        DrawPolyline(points, Styles.PathColor, Styles.PathWidth, antialiased: true);
+        foreach (var point in points.Skip(1))
+        {
+            DrawCircle(point, Styles.PathDotRadius, Styles.PathColor);
+        }
+    }
+
+    private Rect2 CellRect(GridPos cell, float inset)
+    {
+        var size = _layout!.CellSize;
+        var topLeft = ToLocal(_layout.CellCenter(cell) - (size / 2));
+        return new Rect2(topLeft, size).Grow(-inset);
+    }
+}

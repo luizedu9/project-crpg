@@ -5,23 +5,41 @@
 [ext_resource type="PackedScene" path="res://game/Presentation/Units/UnitView.tscn" id="3_unit"]
 [ext_resource type="Script" path="res://game/Battle/BattleController.cs" id="4_controller"]
 [ext_resource type="Resource" path="res://content/settings/battle_settings.tres" id="5_settings"]
+[ext_resource type="Script" path="res://game/Presentation/Board/HighlightLayer.cs" id="6_highlights"]
+[ext_resource type="Resource" path="res://content/themes/HighlightStyles.tres" id="7_styles"]
+[ext_resource type="Script" path="res://game/Presentation/Board/BoardCamera.cs" id="8_camera"]
+[ext_resource type="Script" path="res://game/Input/BattleInput.cs" id="9_input"]
+[ext_resource type="PackedScene" path="res://game/UI/Hud.tscn" id="10_hud"]
 
 [node name="Battle" type="Node2D"]
 
-[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("Terrain", "UnitsRoot", "Camera")]
+[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("Terrain", "UnitsRoot", "Camera", "Highlights")]
 script = ExtResource("1_board")
 Terrain = NodePath("Map/Terrain")
 UnitsRoot = NodePath("Units")
 UnitViewScene = ExtResource("3_unit")
 Camera = NodePath("Camera")
+Highlights = NodePath("Highlights")
 
 [node name="Map" parent="Board" instance=ExtResource("2_map")]
+
+[node name="Highlights" type="Node2D" parent="Board"]
+script = ExtResource("6_highlights")
+Styles = ExtResource("7_styles")
 
 [node name="Units" type="Node2D" parent="Board"]
 
 [node name="Camera" type="Camera2D" parent="Board"]
+script = ExtResource("8_camera")
 
-[node name="Controller" type="Node" parent="." node_paths=PackedStringArray("Board")]
+[node name="Input" type="Node2D" parent="."]
+script = ExtResource("9_input")
+
+[node name="Hud" parent="." instance=ExtResource("10_hud")]
+
+[node name="Controller" type="Node" parent="." node_paths=PackedStringArray("Board", "PlayerInput", "Hud")]
 script = ExtResource("4_controller")
 Board = NodePath("../Board")
+PlayerInput = NodePath("../Input")
+Hud = NodePath("../Hud")
 Settings = ExtResource("5_settings")

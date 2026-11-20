@@ -75,6 +75,33 @@ public sealed class QueryTests
     }
 
     [Fact]
+    public void TargetingArea_SplitsRangeByLineOfSight_AndListsValidTargets()
+    {
+        var battle = Started(["A.#.c", ".....", "..d.."], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(), E));
+
+        var area = battle.Engine.GetTargetingArea(Id('A'), TestContent.Bow.Id);
+
+        Assert.Contains(new GridPos(4, 0), area.BlockedCells);
+        Assert.Contains(new GridPos(2, 2), area.VisibleCells);
+        Assert.Empty(area.VisibleCells.Intersect(area.BlockedCells));
+        Assert.Equal(new[] { new GridPos(2, 2) }, area.ValidTargets);
+    }
+
+    [Fact]
+    public void TargetingArea_NoActionLeft_HasNoValidTargets()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 2),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+        battle.Use('A', TestContent.Strike, 'c');
+
+        var area = battle.Engine.GetTargetingArea(Id('A'), TestContent.Strike.Id);
+
+        Assert.Empty(area.ValidTargets);
+        Assert.Contains(new GridPos(1, 0), area.VisibleCells);
+    }
+
+    [Fact]
     public void Queries_UnknownUnitOrAbility_Throw()
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1),

@@ -24,16 +24,21 @@ public partial class BoardView : Node2D
     [Export]
     public Camera2D Camera { get; set; } = null!;
 
+    /// <summary>Cell highlights drawn under the units.</summary>
+    [Export]
+    public HighlightLayer Highlights { get; set; } = null!;
+
     /// <summary>The cell ↔ pixel mapper; available after <see cref="Initialize"/>.</summary>
     public GridLayout Layout { get; private set; } = null!;
 
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
-    /// <summary>Builds the layout from the terrain and centers the camera on <paramref name="map"/>.</summary>
+    /// <summary>Builds the layout from the terrain, prepares highlights and centers the camera on <paramref name="map"/>.</summary>
     public void Initialize(GridMap map)
     {
         Layout = GridLayout.FromTileMapLayer(Terrain);
+        Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }
 

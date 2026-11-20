@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/UI/ActionBar.cs" id="1_bar"]
+
+[node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "StatusLabel", "EndTurnButton")]
+script = ExtResource("1_bar")
+AbilityButtons = NodePath("Margin/Row/Abilities")
+StatusLabel = NodePath("Margin/Row/Status")
+EndTurnButton = NodePath("Margin/Row/EndTurn")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Status" type="Label" parent="Margin/Row"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+vertical_alignment = 1
+
+[node name="Abilities" type="HBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EndTurn" type="Button" parent="Margin/Row"]
+layout_mode = 2
+text = "End Turn (Space)"

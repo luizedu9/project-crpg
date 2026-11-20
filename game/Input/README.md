@@ -1,13 +1,23 @@
 # game/Input
 
-**Purpose:** Turns mouse/keyboard input into player intents; manages targeting modes.
-**Depends on:** `Crpg.Core`, `game/Presentation/Board`
-**Used by:** `game/Battle`
-**Rules:** Godot 4 API only; node classes are `public partial class`. Never executes commands itself; emits intents.
+**Purpose:** Turns mouse/keyboard input into intent signals and defines the targeting modes (spec §4).
+**Depends on:** `Crpg.Core.Grid`, `game/Presentation/Board` (`GridLayout`), Godot
+**Used by:** `game/Battle` (`PlayerTurnController`, `BattleController`)
+**Rules:** Godot 4 API only. Knows cells, not rules — never builds or executes commands. Board input goes through
+`_UnhandledInput`, so HUD controls consume their own clicks first.
 
 ## Files
 
-_None yet._ Planned in M4: `BattleInput`, `InputMode`.
+### `BattleInput.cs` — `partial class BattleInput : Node2D`
+- Signals: `CellHovered(Vector2I cell)`, `CellClicked(Vector2I cell)` (left click), `AbilityHotkey(int index)` (keys 1–9, 0-based),
+  `CancelRequested()` (right click / Esc), `EndTurnRequested()` (Space).
+- `GridPos? HoveredCell` — cell under the mouse (tracked every frame, so camera moves update it).
+- `void Initialize(GridLayout layout)` — starts tracking; nothing is emitted before this.
+- `static GridPos ToGridPos(Vector2I cell)`
+
+### `InputMode.cs` — `enum InputMode`
+`Idle` (no movement left, nothing selected), `Move` (default while movement remains), `Targeting` (ability selected).
 
 ## Notes
-Controls and modes: spec §4.
+Camera keys (WASD, wheel, middle drag) are handled by `Presentation/Board/BoardCamera`. Inside `Crpg.Game.*`,
+write `Godot.Input` for Godot's input singleton — `Input` resolves to this namespace.
