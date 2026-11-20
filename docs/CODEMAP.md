@@ -8,7 +8,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
 | `src/Crpg.Core/Dice/` | Dice expressions and rolling | `IDiceRoller` (M2) | [README](../src/Crpg.Core/Dice/README.md) |
-| `src/Crpg.Core/Grid/` | Map, octagonal distance, paths, reachability, LOS | `GridMap` (M1) | [README](../src/Crpg.Core/Grid/README.md) |
+| `src/Crpg.Core/Grid/` | Map, octagonal distance, paths, reachability, LOS | `Pathfinder`, `LineOfSight` | [README](../src/Crpg.Core/Grid/README.md) |
 | `src/Crpg.Core/Units/` | Unit definitions and runtime state | `Unit` (M2) | [README](../src/Crpg.Core/Units/README.md) |
 | `src/Crpg.Core/Abilities/` | Abilities, weapons, attack resolution, previews | `AttackResolver` (M2) | [README](../src/Crpg.Core/Abilities/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, commands, validation, events | `BattleEngine` (M2) | [README](../src/Crpg.Core/Battle/README.md) |

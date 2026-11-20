@@ -3,11 +3,65 @@
 **Purpose:** Map cells, octagonal distance, pathfinding, reachability and line of sight.
 **Depends on:** nothing
 **Used by:** `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/Presentation/Board`
-**Rules:** No Godot types (no `using Godot;`). Deterministic; randomness only via `IDiceRoller`. `Octagonal` is the only distance metric.
+**Rules:** No Godot types (no `using Godot;`). Pure and deterministic. `Octagonal` is the only distance metric.
 
 ## Files
 
-_None yet._ Planned in M1: `GridPos`, `GridMap`, `Octagonal`, `Pathfinder`, `ReachableArea`, `LineOfSight`.
+### `CellFlags.cs` — `[Flags] enum CellFlags`
+Terrain of one cell: `None` (not walkable, see-through), `Walkable`, `BlocksSight`.
+
+### `GridPos.cs` — `readonly record struct GridPos(int X, int Y)`
+Cell coordinate; origin top-left, X right, Y down.
+- `GridPos Offset(int dx, int dy)` — displaced cell.
+
+### `GridMap.cs` — class `GridMap` (immutable)
+Rectangular map; size is per map.
+- `GridMap(int width, int height, IReadOnlyList<CellFlags> cells)` — row-major (`y * width + x`); throws on wrong count.
+- `int Width`, `int Height`
+- `bool Contains(GridPos pos)` — inside the map.
+- `CellFlags GetFlags(GridPos pos)` — throws outside the map.
+- `bool IsWalkable(GridPos pos)` — false outside the map.
+- `bool BlocksSight(GridPos pos)` — throws outside the map.
+
+### `Octagonal.cs` — static class `Octagonal`
+Octagonal distance and step costs (§3.3).
+- `const int OrthogonalStepCost` (1), `CheapDiagonalStepCost` (1), `ExpensiveDiagonalStepCost` (2).
+- `int Distance(GridPos a, GridPos b)` — obstacle-free distance `max(dx,dy) + floor(min(dx,dy)/2)`.
+- `int DiagonalStepCost(int diagonalsSoFar)` — 1 for even count, 2 for odd.
+- `bool IsDiagonal(GridPos from, GridPos to)` — true when both X and Y change.
+
+### `GridPath.cs` — `sealed record GridPath(IReadOnlyList<GridPos> Cells, int Cost, int EndParity)`
+A walked path. `Cells` includes start and destination.
+- `GridPos Start`, `GridPos Destination`, `int StepCount`
+- `EndParity` — diagonal parity (0/1) after the path; pass it as `startParity` for the next move this turn.
+
+### `Pathfinder.cs` — class `Pathfinder`
+Dijkstra over (cell, diagonal parity) with the corner-cutting rule (§3.3, §3.4).
+- `Pathfinder(GridMap map)`
+- `GridPath? FindPath(GridPos from, GridPos to, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`
+  — null if unreachable within `maxCost`, or `to == from`.
+- `ReachableArea FindReachable(GridPos from, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`
+
+### `ReachableArea.cs` — class `ReachableArea`
+Result of `FindReachable`: every destination within budget and the cheapest path to each.
+- `GridPos Origin`, `int StartParity`, `int MaxCost`
+- `IReadOnlyCollection<GridPos> Cells` — destinations, origin excluded.
+- `bool CanReach(GridPos cell)`
+- `int CostTo(GridPos cell)` — throws if unreachable.
+- `GridPath? TryGetPath(GridPos cell)` / `GridPath PathTo(GridPos cell)` (throws if unreachable).
+
+### `LineOfSight.cs` — static class `LineOfSight`
+Supercover line of sight between cell centers (§3.6).
+- `IReadOnlyList<GridPos> SupercoverLine(GridPos from, GridPos to)` — all touched cells, both ends included.
+- `bool HasLineOfSight(GridMap map, GridPos from, GridPos to)` — no `BlocksSight` cell strictly between; throws if either cell is outside the map.
+
+### `SearchState.cs` — internal `readonly record struct SearchState(GridPos Pos, int Parity)`
+Pathfinding node; used only by `Pathfinder` and `ReachableArea`.
 
 ## Notes
-Rules: spec §3.3, §3.4, §3.6.
+- `isBlocked` is for occupied cells (units): they can be neither entered nor passed through. Corner cutting
+  checks **terrain only**; a unit beside a diagonal does not block it.
+- Equal-cost paths are resolved toward even end parity (next diagonal is cheaper), then deterministically.
+- LOS: when the line passes exactly through a cell corner both side cells count, so a diagonal neighbour
+  is hidden if either corner cell blocks sight — the same "either side" rule as corner cutting.
+- LOS has no unit input: units never block sight.

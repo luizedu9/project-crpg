@@ -1,0 +1,50 @@
+namespace Crpg.Core.Grid;
+
+/// <summary>Immutable rectangular map of cells with terrain flags (spec §3.3).</summary>
+public sealed class GridMap
+{
+    private readonly CellFlags[] _cells;
+
+    /// <summary>Creates a map from row-major cells (index = y * width + x).</summary>
+    public GridMap(int width, int height, IReadOnlyList<CellFlags> cells)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        ArgumentNullException.ThrowIfNull(cells);
+        if (cells.Count != width * height)
+        {
+            throw new ArgumentException(
+                $"Expected {width * height} cells for a {width}x{height} map, got {cells.Count}.", nameof(cells));
+        }
+
+        Width = width;
+        Height = height;
+        _cells = cells.ToArray();
+    }
+
+    /// <summary>Number of columns.</summary>
+    public int Width { get; }
+
+    /// <summary>Number of rows.</summary>
+    public int Height { get; }
+
+    /// <summary>True when <paramref name="pos"/> lies inside the map.</summary>
+    public bool Contains(GridPos pos) => pos.X >= 0 && pos.Y >= 0 && pos.X < Width && pos.Y < Height;
+
+    /// <summary>Terrain flags of a cell; throws if the cell is outside the map.</summary>
+    public CellFlags GetFlags(GridPos pos)
+    {
+        if (!Contains(pos))
+        {
+            throw new ArgumentOutOfRangeException(nameof(pos), pos, $"Cell is outside the {Width}x{Height} map.");
+        }
+
+        return _cells[(pos.Y * Width) + pos.X];
+    }
+
+    /// <summary>True when the cell is inside the map and walkable. Outside the map is never walkable.</summary>
+    public bool IsWalkable(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.Walkable);
+
+    /// <summary>True when the cell blocks line of sight; throws if the cell is outside the map.</summary>
+    public bool BlocksSight(GridPos pos) => GetFlags(pos).HasFlag(CellFlags.BlocksSight);
+}

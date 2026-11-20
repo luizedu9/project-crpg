@@ -24,6 +24,12 @@ Throwaway repo tree for tests.
 - `void Write(string relativePath, string content)` — writes a file, creating folders.
 - `void Dispose()` — deletes the tree.
 
+### `Grid/` — tests for `Crpg.Core.Grid` (§3.3, §3.4, §3.6)
+`OctagonalTests.cs`, `GridMapTests.cs`, `PathfinderTests.cs`, `ReachableAreaTests.cs`, `LineOfSightTests.cs`, plus helpers:
+- `TestMap.cs` — static `TestMap`: `ParsedMap Parse(params string[] rows)` (`.` floor, `#` wall, `~` chasm,
+  `|` glass = walkable but blocks sight, letters = floor markers); `GridMap Open(int width, int height)`.
+- `ParsedMap.cs` — `record ParsedMap(GridMap Map, …Markers)`: `GridPos At(char)` (single marker), `All(char)`.
+
 ## Notes
 A folder is "documented" if it has `.cs` files or a `README.md`; it must then appear in `docs/CODEMAP.md`
 as `` `path/` `` (backticks, trailing slash). `bin/`, `obj/` and `.godot/` are skipped.

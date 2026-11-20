@@ -1,0 +1,125 @@
+using Crpg.Core.Grid;
+
+namespace Crpg.Core.Tests.Grid;
+
+/// <summary>Line of sight with a supercover line (spec §3.6).</summary>
+public sealed class LineOfSightTests
+{
+    [Fact]
+    public void Los_OpenField_IsClear()
+    {
+        var map = TestMap.Open(10, 10);
+
+        Assert.True(LineOfSight.HasLineOfSight(map, new GridPos(0, 0), new GridPos(9, 4)));
+    }
+
+    [Fact]
+    public void Los_WallBetween_Blocks()
+    {
+        var parsed = TestMap.Parse("A.#.B");
+
+        Assert.False(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void Los_ChasmBetween_DoesNotBlock()
+    {
+        var parsed = TestMap.Parse("A.~.B");
+
+        Assert.True(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void Los_WalkableSightBlocker_Blocks()
+    {
+        var parsed = TestMap.Parse("A.|.B");
+
+        Assert.False(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void Los_EndpointCells_DoNotBlockThemselves()
+    {
+        var parsed = TestMap.Parse("|..|");
+
+        Assert.True(LineOfSight.HasLineOfSight(parsed.Map, new GridPos(0, 0), new GridPos(3, 0)));
+    }
+
+    [Fact]
+    public void Los_OrthogonallyAdjacent_AlwaysClear()
+    {
+        var parsed = TestMap.Parse(
+            "###",
+            "AB#",
+            "###");
+
+        Assert.True(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void Los_DiagonalThroughCorner_BlockedWhenEitherCornerCellBlocksSight()
+    {
+        var oneSide = TestMap.Parse(
+            "A#",
+            ".B");
+        var bothOpen = TestMap.Parse(
+            "A.",
+            ".B");
+
+        Assert.False(LineOfSight.HasLineOfSight(oneSide.Map, oneSide.At('A'), oneSide.At('B')));
+        Assert.True(LineOfSight.HasLineOfSight(bothOpen.Map, bothOpen.At('A'), bothOpen.At('B')));
+    }
+
+    [Fact]
+    public void Los_SupercoverLine_IncludesBothCellsAtExactCorner()
+    {
+        var line = LineOfSight.SupercoverLine(new GridPos(0, 0), new GridPos(2, 2));
+
+        GridPos[] expected = [new(0, 0), new(1, 0), new(0, 1), new(1, 1), new(2, 1), new(1, 2), new(2, 2)];
+        Assert.Equal(expected, line);
+    }
+
+    [Fact]
+    public void Los_SupercoverLine_TouchesEveryCrossedCell()
+    {
+        // Center (0.5,0.5) → (3.5,1.5) crosses border x=1 inside row 0, then passes exactly through corner (2,1).
+        var line = LineOfSight.SupercoverLine(new GridPos(0, 0), new GridPos(3, 1));
+
+        GridPos[] expected = [new(0, 0), new(1, 0), new(2, 0), new(1, 1), new(2, 1), new(3, 1)];
+        Assert.Equal(expected, line);
+    }
+
+    [Fact]
+    public void Los_IsSymmetric()
+    {
+        var parsed = TestMap.Parse(
+            "........",
+            "..#.....",
+            "....|...",
+            ".#......",
+            "......#.",
+            "...#....");
+        var map = parsed.Map;
+        var cells = (from x in Enumerable.Range(0, map.Width)
+                     from y in Enumerable.Range(0, map.Height)
+                     select new GridPos(x, y)).ToList();
+
+        foreach (var a in cells)
+        {
+            foreach (var b in cells)
+            {
+                Assert.Equal(LineOfSight.HasLineOfSight(map, a, b), LineOfSight.HasLineOfSight(map, b, a));
+                Assert.Equal(
+                    LineOfSight.SupercoverLine(a, b).ToHashSet(),
+                    LineOfSight.SupercoverLine(b, a).ToHashSet());
+            }
+        }
+    }
+
+    [Fact]
+    public void Los_CellOutsideMap_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => LineOfSight.HasLineOfSight(TestMap.Open(3, 3), new GridPos(0, 0), new GridPos(5, 0)));
+    }
+}
