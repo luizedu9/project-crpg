@@ -1,13 +1,20 @@
 # game/Data
 
-**Purpose:** Godot Resources for content and mappers to Core definitions.
-**Depends on:** `Crpg.Core`
+**Purpose:** Converts Godot content into Core definitions; holds the first encounter's content until M7.
+**Depends on:** `Crpg.Core.Grid`, `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Dice`, Godot
 **Used by:** `game/Battle`
-**Rules:** Godot 4 API only; node classes are `public partial class`. Content lives in `content/*.tres`; this folder holds only the resource types and mappers.
+**Rules:** Godot 4 API only. Mapping only — no rules. Map tiles never decide rules except through their custom data.
 
 ## Files
 
-_None yet._ Planned in M3/M7: `UnitResource`, `WeaponResource`, `AbilityResource`, `EncounterResource`, `ContentMapper`.
+### `ContentMapper.cs` — static class `ContentMapper`
+- `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`) — tile custom-data layer names.
+- `GridMap ToGridMap(TileMapLayer terrain)` — layer cell (x, y) → `GridPos(x, y)`; empty cells are not walkable and see-through.
+  Throws if the layer is empty or does not start at (0, 0).
+
+### `DemoContent.cs` — static class `DemoContent` (**temporary, replaced in M7**)
+- `IReadOnlyList<UnitPlacement> FirstEncounterPlacements()` — §3.10 roster at cells matching `content/maps/first_encounter.tscn`.
 
 ## Notes
-Map tiles' custom data `walkable` / `blocks_sight` → `GridMap` (spec §7.8).
+- Terrain tiles: `content/maps/terrain_tileset.tres` (atlas `assets/placeholder/terrain_atlas.png`: floor, wall, chasm).
+- M7 adds `UnitResource`, `WeaponResource`, `AbilityResource`, `EncounterResource` and moves `DemoContent` into `.tres`.

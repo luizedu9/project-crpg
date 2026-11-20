@@ -1,3 +1,4 @@
+using Crpg.Core.AI;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
@@ -9,6 +10,7 @@ namespace Crpg.Core.Tests.Battle;
 public sealed class HeadlessBattleTests
 {
     private const int MaxRounds = 100;
+    private static readonly GreedyBrain Brain = new();
 
     private static readonly string[] Arena =
     [
@@ -57,7 +59,7 @@ public sealed class HeadlessBattleTests
         while (battle.State.Phase == BattlePhase.InProgress)
         {
             Assert.True(battle.State.Round <= MaxRounds, $"Seed {seed}: no winner after {MaxRounds} rounds.");
-            events.AddRange(GreedyPolicy.PlayTurn(battle.Engine, () => CheckInvariants(battle.State)));
+            events.AddRange(AiDriver.PlayTurn(battle.Engine, Brain, () => CheckInvariants(battle.State)));
         }
 
         return (battle, events);

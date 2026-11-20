@@ -15,20 +15,20 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / EndTurn commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
 | `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
 | `src/Crpg.Core/Battle/Validation/` | The single command validator and reasons | `ValidationReason` | [README](../src/Crpg.Core/Battle/Validation/README.md) |
-| `src/Crpg.Core/AI/` | Command selection for AI units | `IAiBrain` (M6) | [README](../src/Crpg.Core/AI/README.md) |
+| `src/Crpg.Core/AI/` | Command selection for AI units (interim greedy brain) | `IAiBrain`, `GreedyBrain` | [README](../src/Crpg.Core/AI/README.md) |
 
 ## Game — `game/` (Godot)
 
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
-| `game/Battle/` | Battle controller and turn flow; main scene | `BattleController` (M3) | [README](../game/Battle/README.md) |
+| `game/Battle/` | Battle controller and turn flow; main scene | `BattleController` | [README](../game/Battle/README.md) |
 | `game/Input/` | Input → player intents, targeting modes | `BattleInput` (M4) | [README](../game/Input/README.md) |
-| `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, highlights | `GridLayout` (M3) | [README](../game/Presentation/Board/README.md) |
-| `game/Presentation/Units/` | Unit views behind `IUnitVisual` | `UnitView` (M3) | [README](../game/Presentation/Units/README.md) |
-| `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` (M3) | [README](../game/Presentation/Events/README.md) |
+| `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, unit spawning | `GridLayout`, `BoardView` | [README](../game/Presentation/Board/README.md) |
+| `game/Presentation/Units/` | Unit views behind `IUnitVisual` | `UnitView`, `IUnitVisual` | [README](../game/Presentation/Units/README.md) |
+| `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` | [README](../game/Presentation/Events/README.md) |
 | `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `VfxLibrary` (M5) | [README](../game/Presentation/Feedback/README.md) |
 | `game/UI/` | HUD scenes | `Hud` (M4) | [README](../game/UI/README.md) |
-| `game/Data/` | Content resources and mappers to Core | `ContentMapper` (M3) | [README](../game/Data/README.md) |
+| `game/Data/` | Content mapping to Core (demo content until M7) | `ContentMapper` | [README](../game/Data/README.md) |
 
 ## Tests — `tests/`
 

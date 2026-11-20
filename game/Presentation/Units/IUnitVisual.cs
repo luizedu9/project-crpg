@@ -1,0 +1,34 @@
+using Godot;
+
+namespace Crpg.Game.Presentation.Units;
+
+/// <summary>
+/// How a unit looks and animates (spec §7). Swapping art means swapping the implementation; nothing else changes.
+/// Tasks complete when the animation is done.
+/// </summary>
+public interface IUnitVisual
+{
+    /// <summary>Called once after the visual is added to its unit view.</summary>
+    void Initialize(UnitVisualSetup setup);
+
+    /// <summary>Walks the body cell by cell; <paramref name="worldPath"/> starts at the current cell.</summary>
+    Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath);
+
+    /// <summary>Plays the ability's animation toward <paramref name="targetWorld"/>.</summary>
+    Task PlayAbilityAsync(string visualId, Vector2 targetWorld);
+
+    /// <summary>Reacts to being hit.</summary>
+    Task PlayHitAsync(bool critical);
+
+    /// <summary>Reacts to an attack that missed it.</summary>
+    Task PlayMissAsync();
+
+    /// <summary>Plays death; the unit is hidden afterwards.</summary>
+    Task PlayDeathAsync();
+
+    /// <summary>Faces <paramref name="direction"/> (world space).</summary>
+    void SetFacing(Vector2 direction);
+
+    /// <summary>Applies a persistent state look.</summary>
+    void SetState(UnitVisualState state);
+}

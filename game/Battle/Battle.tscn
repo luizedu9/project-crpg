@@ -1,3 +1,27 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://game/Presentation/Board/BoardView.cs" id="1_board"]
+[ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="2_map"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Units/UnitView.tscn" id="3_unit"]
+[ext_resource type="Script" path="res://game/Battle/BattleController.cs" id="4_controller"]
+[ext_resource type="Resource" path="res://content/settings/battle_settings.tres" id="5_settings"]
+
 [node name="Battle" type="Node2D"]
+
+[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("Terrain", "UnitsRoot", "Camera")]
+script = ExtResource("1_board")
+Terrain = NodePath("Map/Terrain")
+UnitsRoot = NodePath("Units")
+UnitViewScene = ExtResource("3_unit")
+Camera = NodePath("Camera")
+
+[node name="Map" parent="Board" instance=ExtResource("2_map")]
+
+[node name="Units" type="Node2D" parent="Board"]
+
+[node name="Camera" type="Camera2D" parent="Board"]
+
+[node name="Controller" type="Node" parent="." node_paths=PackedStringArray("Board")]
+script = ExtResource("4_controller")
+Board = NodePath("../Board")
+Settings = ExtResource("5_settings")

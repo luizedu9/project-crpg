@@ -1,0 +1,78 @@
+using Crpg.Core.AI;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Dice;
+using Crpg.Game.Data;
+using Crpg.Game.Presentation.Board;
+using Crpg.Game.Presentation.Events;
+using Godot;
+
+namespace Crpg.Game.Battle;
+
+/// <summary>
+/// Owns the <see cref="BattleEngine"/> and runs the turn flow (spec §6.4, §6.5): execute a command, present its
+/// events, decide who acts next. Contains no timing; presentation decides how long things take.
+/// </summary>
+public partial class BattleController : Node
+{
+    private readonly TurnFlow _flow = new();
+    private readonly IAiBrain _brain = new GreedyBrain();
+
+    /// <summary>The board to build and animate.</summary>
+    [Export] public BoardView Board { get; set; } = null!;
+
+    /// <summary>Seed, AI pacing and who controls the player units.</summary>
+    [Export] public BattleSettings Settings { get; set; } = null!;
+
+    /// <summary>Current flow state.</summary>
+    public TurnFlowState FlowState => _flow.State;
+
+    /// <inheritdoc />
+    public override void _Ready() => _ = RunGuardedAsync();
+
+    private async Task RunGuardedAsync()
+    {
+        try
+        {
+            await RunAsync();
+        }
+        catch (Exception ex)
+        {
+            GD.PushError($"Battle loop failed: {ex}");
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        var map = ContentMapper.ToGridMap(Board.Terrain);
+        var seed = Settings.Seed != 0 ? Settings.Seed : (int)(GD.Randi() & int.MaxValue);
+        GD.Print($"Battle seed: {seed}");
+        var engine = new BattleEngine(new BattleSetup(map, DemoContent.FirstEncounterPlacements()), new SeededDiceRoller(seed));
+        Board.Initialize(map);
+        Board.SpawnUnits(engine.State);
+        var player = EventPlayerFactory.CreateDefault(this, Board.Units, Board.Layout);
+        var context = new AiContext(engine);
+
+        IReadOnlyList<IBattleEvent> events = engine.Start();
+        while (true)
+        {
+            _flow.BeginPresenting();
+            await player.PlayAsync(events);
+            switch (_flow.Decide(engine.State, Settings.PlayersAreAi))
+            {
+                case TurnFlowState.Ended:
+                    GD.Print($"Battle over in round {engine.State.Round}: {engine.State.Winner} wins.");
+                    return;
+                case TurnFlowState.AwaitingPlayerInput:
+                    throw new NotSupportedException("Player input arrives in M4; set PlayersAreAi in battle_settings.tres.");
+            }
+
+            await player.PauseAsync(Settings.AiThinkSeconds);
+            var command = _brain.ChooseNext(context);
+            var result = engine.Execute(command);
+            events = result.IsAccepted
+                ? result.Events
+                : throw new InvalidOperationException($"AI issued an invalid command {command}: {result.Reason}.");
+        }
+    }
+}

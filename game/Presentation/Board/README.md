@@ -1,13 +1,27 @@
 # game/Presentation/Board
 
-**Purpose:** Terrain view, the single cell↔pixel mapper and highlight drawing.
-**Depends on:** `Crpg.Core.Grid`
-**Used by:** `game/Battle`, `game/Input`, `game/Presentation/Units`
-**Rules:** Godot 4 API only; node classes are `public partial class`. Only `GridLayout` converts cells to pixels. Highlight styles come from `HighlightStyles.tres`.
+**Purpose:** The board: terrain view, the single cell ↔ pixel mapper, unit view spawning, camera framing.
+**Depends on:** `Crpg.Core.Grid`, `Crpg.Core.Battle`, `game/Presentation/Units`, Godot
+**Used by:** `game/Battle`, `game/Presentation/Events`, later `game/Input`
+**Rules:** Godot 4 API only. Only `GridLayout` converts cells ↔ pixels. Highlights (M4) use `HighlightStyles.tres`.
 
 ## Files
 
-_None yet._ Planned in M3/M4: `BoardView`, `GridLayout`, `HighlightLayer`.
+### `GridLayout.cs` — class `GridLayout`
+- `GridLayout(Vector2 origin, Vector2 cellSize)` — throws on non-positive size.
+- `Vector2 Origin`, `Vector2 CellSize`
+- `static GridLayout FromTileMapLayer(TileMapLayer terrain)` — layer global position + tile size.
+- `Vector2 CellCenter(GridPos cell)`
+- `GridPos WorldToCell(Vector2 world)` — may return a cell outside the map.
+- `IReadOnlyList<Vector2> PathToWorld(IReadOnlyList<GridPos> path)`
+- `Rect2 WorldBounds(GridMap map)`
+
+### `BoardView.cs` — `partial class BoardView : Node2D`
+- `[Export] TileMapLayer Terrain`, `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`
+- `GridLayout Layout` — after `Initialize`.
+- `UnitViewRegistry Units`
+- `void Initialize(GridMap map)` — builds `Layout`, centers the camera.
+- `void SpawnUnits(IReadOnlyBattleState state)` — one `UnitView` per unit at its cell.
 
 ## Notes
-Highlights: spec §4.
+The map scene (`content/maps/*.tscn`) is instanced under `Board/Map`; its `Terrain` layer must start at cell (0, 0).

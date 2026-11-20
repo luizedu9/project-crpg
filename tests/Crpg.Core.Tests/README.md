@@ -33,6 +33,7 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
 ### `Units/` — `UnitDefinitionTests.cs` (§3.2)
+### `AI/` — `GreedyBrainTests.cs` (interim brain; §3.11 brains in M6)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `HeadlessBattleTests.cs`
@@ -42,8 +43,8 @@ Throwaway repo tree for tests.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
   `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.
-- `GreedyPolicy.cs` — static `GreedyPolicy.PlayTurn(engine, afterEachCommand)`: test-only controller (attack weakest,
-  else move to an attack cell, else close in; end turn). Not the M6 AI.
+- `AiDriver.cs` — static `AiDriver.PlayTurn(engine, brain, afterEachCommand)`: runs an `IAiBrain` for the active unit's
+  whole turn like the Godot controller; every command must be accepted (max 50 per turn).
 - `EventText.cs` — static `EventText.Describe(IBattleEvent)`: value-based text including list contents.
 
 ## Notes
