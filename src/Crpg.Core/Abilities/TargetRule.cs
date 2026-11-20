@@ -1,0 +1,20 @@
+namespace Crpg.Core.Abilities;
+
+/// <summary>What an ability may target (spec §3.5). v1 attacks use <see cref="Enemy"/>.</summary>
+public enum TargetRule
+{
+    /// <summary>A living unit of another faction.</summary>
+    Enemy,
+
+    /// <summary>A living unit of the same faction, other than the user.</summary>
+    Ally,
+
+    /// <summary>The user's own cell.</summary>
+    Self,
+
+    /// <summary>Any living unit.</summary>
+    AnyUnit,
+
+    /// <summary>Any cell.</summary>
+    Cell,
+}

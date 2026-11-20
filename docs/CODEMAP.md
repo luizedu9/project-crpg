@@ -7,11 +7,14 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
-| `src/Crpg.Core/Dice/` | Dice expressions and rolling | `IDiceRoller` (M2) | [README](../src/Crpg.Core/Dice/README.md) |
+| `src/Crpg.Core/Dice/` | Dice expressions and rolling | `DiceExpression`, `IDiceRoller` | [README](../src/Crpg.Core/Dice/README.md) |
 | `src/Crpg.Core/Grid/` | Map, octagonal distance, paths, reachability, LOS | `Pathfinder`, `LineOfSight` | [README](../src/Crpg.Core/Grid/README.md) |
-| `src/Crpg.Core/Units/` | Unit definitions and runtime state | `Unit` (M2) | [README](../src/Crpg.Core/Units/README.md) |
-| `src/Crpg.Core/Abilities/` | Abilities, weapons, attack resolution, previews | `AttackResolver` (M2) | [README](../src/Crpg.Core/Abilities/README.md) |
-| `src/Crpg.Core/Battle/` | Battle state, commands, validation, events | `BattleEngine` (M2) | [README](../src/Crpg.Core/Battle/README.md) |
+| `src/Crpg.Core/Units/` | Unit definitions and runtime state | `UnitDefinition`, `Unit` | [README](../src/Crpg.Core/Units/README.md) |
+| `src/Crpg.Core/Abilities/` | Abilities, weapons, range targeting, attack resolution | `AbilityDefinition`, `AttackResolver` | [README](../src/Crpg.Core/Abilities/README.md) |
+| `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |
+| `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / EndTurn commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
+| `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
+| `src/Crpg.Core/Battle/Validation/` | The single command validator and reasons | `ValidationReason` | [README](../src/Crpg.Core/Battle/Validation/README.md) |
 | `src/Crpg.Core/AI/` | Command selection for AI units | `IAiBrain` (M6) | [README](../src/Crpg.Core/AI/README.md) |
 
 ## Game — `game/` (Godot)

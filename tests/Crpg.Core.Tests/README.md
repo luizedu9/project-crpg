@@ -30,6 +30,22 @@ Throwaway repo tree for tests.
   `|` glass = walkable but blocks sight, letters = floor markers); `GridMap Open(int width, int height)`.
 - `ParsedMap.cs` — `record ParsedMap(GridMap Map, …Markers)`: `GridPos At(char)` (single marker), `All(char)`.
 
+### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
+### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
+### `Units/` — `UnitDefinitionTests.cs` (§3.2)
+
+### `Battle/` — engine tests (§3.4–§3.10, §11.2)
+`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `HeadlessBattleTests.cs`
+(25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
+- `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), abilities
+  (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, initiative, params abilities)`, `Melee(...)`, `Ranged(...)`.
+- `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, params (marker, definition, faction))` — map letters
+  are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
+  `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.
+- `GreedyPolicy.cs` — static `GreedyPolicy.PlayTurn(engine, afterEachCommand)`: test-only controller (attack weakest,
+  else move to an attack cell, else close in; end turn). Not the M6 AI.
+- `EventText.cs` — static `EventText.Describe(IBattleEvent)`: value-based text including list contents.
+
 ## Notes
 A folder is "documented" if it has `.cs` files or a `README.md`; it must then appear in `docs/CODEMAP.md`
 as `` `path/` `` (backticks, trailing slash). `bin/`, `obj/` and `.godot/` are skipped.

@@ -1,0 +1,86 @@
+using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.Battle;
+
+/// <summary>Pure queries for highlights and previews (spec §4, §6.3).</summary>
+public sealed class QueryTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+
+    [Fact]
+    public void Preview_ValidTarget_ShowsHitChanceAndDamageRange()
+    {
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(ac: 12), E));
+
+        var preview = battle.Engine.PreviewAbility(Id('A'), TestContent.Bow.Id, new GridPos(2, 0));
+
+        Assert.True(preview.IsValid);
+        Assert.True(preview.HasLineOfSight);
+        Assert.Equal(0.7, preview.HitChance, precision: 10);
+        Assert.Equal(1, preview.MinDamage);
+        Assert.Equal(6, preview.MaxDamage);
+    }
+
+    [Fact]
+    public void Preview_WithoutLineOfSight_IsInvalidWithReason()
+    {
+        var battle = Started(["A#c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        var preview = battle.Engine.PreviewAbility(Id('A'), TestContent.Bow.Id, new GridPos(2, 0));
+
+        Assert.False(preview.IsValid);
+        Assert.Equal(ValidationReason.NoLineOfSight, preview.Reason);
+        Assert.False(preview.HasLineOfSight);
+    }
+
+    [Fact]
+    public void Preview_AgreesWithValidate_AndChangesNothing()
+    {
+        var dice = new FixedDiceRoller(20, 1);
+        var battle = Started(["A...", "..#.", "...c"], dice,
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        for (var x = 0; x < 4; x++)
+        {
+            for (var y = 0; y < 3; y++)
+            {
+                var cell = new GridPos(x, y);
+                var preview = battle.Engine.PreviewAbility(Id('A'), TestContent.Bow.Id, cell);
+                var validation = battle.Engine.Validate(new UseAbilityCommand(Id('A'), TestContent.Bow.Id, cell));
+                Assert.Equal(validation.Reason, preview.Reason);
+            }
+        }
+
+        Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(0, dice.Remaining);
+    }
+
+    [Fact]
+    public void GetAbilityRangeCells_UsesOctagonalRange()
+    {
+        var battle = Started(["....", ".A..", "...c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        var cells = battle.Engine.GetAbilityRangeCells(Id('A'), TestContent.Strike.Id);
+
+        Assert.Equal(8, cells.Count);
+    }
+
+    [Fact]
+    public void Queries_UnknownUnitOrAbility_Throw()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        Assert.Throws<KeyNotFoundException>(() => battle.Engine.GetReachable(Id('Z')));
+        Assert.Throws<ArgumentException>(() => battle.Engine.GetAbilityRangeCells(Id('A'), TestContent.Javelin.Id));
+    }
+}

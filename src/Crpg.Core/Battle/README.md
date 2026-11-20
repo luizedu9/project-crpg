@@ -1,13 +1,58 @@
 # src/Crpg.Core/Battle
 
-**Purpose:** Battle state, turn order, commands, the single validator and battle events.
-**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`
+**Purpose:** Battle state, initiative, the public `BattleEngine` API, and command execution.
+**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`; subfolders `Commands/`, `Events/`, `Validation/`.
 **Used by:** `Crpg.Core.AI`, `game/Battle`, `game/Presentation/Events`
-**Rules:** No Godot types (no `using Godot;`). Deterministic; randomness only via `IDiceRoller`. State changes only through `Execute(ICommand)`; `Execute` is synchronous.
+**Rules:** No Godot types. State changes only through `BattleEngine.Execute`; it is synchronous and instant. Invalid commands change nothing.
 
 ## Files
 
-_None yet._ Planned in M2: `BattleState`, `BattleEngine`, `TurnOrder`, `ICommand`, `ValidationResult`, `IBattleEvent` (subfolders `Commands/`, `Events/`, `Validation/`).
+### `BattleEngine.cs` — class `BattleEngine` (the contract, §6.3)
+- `BattleEngine(BattleSetup setup, IDiceRoller dice)` — throws `ArgumentException` on a malformed setup.
+- `IReadOnlyBattleState State`
+- `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
+- `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
+- `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
+- `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
+- `ValidationResult Validate(ICommand command)`
+- `CommandResult Execute(ICommand command)`
+
+### `IReadOnlyBattleState.cs` — interface `IReadOnlyBattleState`
+- `GridMap Map`, `RulesConfig Rules`, `IReadOnlyList<Unit> Units` (placement order, defeated included)
+- `IReadOnlyList<UnitId> TurnOrder` — living units, initiative order.
+- `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
+- `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only).
+
+### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
+Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`.
+
+### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null)`
+Null rules ⇒ `RulesConfig.Default`.
+
+### `UnitPlacement.cs` — `sealed record UnitPlacement(UnitId Id, UnitDefinition Definition, Faction Faction, GridPos Position)`
+
+### `SetupValidator.cs` — internal static class `SetupValidator`
+- `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
+  non-positive HP, negative speed, duplicate ability ids, invalid ranges.
+
+### `BattlePhase.cs` — `enum BattlePhase`
+`NotStarted`, `InProgress`, `Ended`.
+
+### `TurnOrder.cs` — static class `TurnOrder`
+- `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)` — d20 + bonus, descending;
+  ties: higher bonus, then Player, then list order (§3.9).
+
+### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events)`
+- `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>)`
+
+### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage)`
+`HitChance` is 0 when no unit stands on the target cell.
+
+### `CommandExecutor.cs` — internal class `CommandExecutor`
+Applies validated commands and records events: `Start()`, `Execute(ICommand)`.
 
 ## Notes
-Public API contract: spec §6.3. Rules: spec §3.8, §3.9.
+- Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
+  living unit (resources refreshed, parity 0). Turns never end automatically.
+- Attack events: `AbilityUsed` → `AttackRolled` → (`DamageDealt` → `UnitDefeated` → `BattleEnded`) as applicable.
+- Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).

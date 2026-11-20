@@ -3,11 +3,31 @@
 **Purpose:** Unit definitions (immutable content) and runtime unit state.
 **Depends on:** `Crpg.Core.Grid`, `Crpg.Core.Abilities`
 **Used by:** `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`
-**Rules:** No Godot types (no `using Godot;`). Deterministic; randomness only via `IDiceRoller`. Definitions are immutable; runtime state is mutated only by `BattleEngine`.
+**Rules:** No Godot types. Definitions are immutable; `Unit` setters are `internal` and only `BattleEngine` uses them.
 
 ## Files
 
-_None yet._ Planned in M2: `UnitId`, `UnitDefinition`, `Unit`, `Faction`, `TurnResources`.
+### `UnitId.cs` — `readonly record struct UnitId(string Value)`
+Battle identity; the only way other layers refer to units.
+
+### `Faction.cs` — `enum Faction`
+`Player`, `Enemy`. Declaration order is the initiative tie-break (Player first).
+
+### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity)`
+- `static TurnResources None` — all zero (outside the unit's turn).
+- `static TurnResources ForTurnStart(int speed, int actions)` — full points, parity 0.
+
+### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, int InitiativeBonus, IReadOnlyList<WeaponDefinition> Weapons, IReadOnlyList<AbilityDefinition> InnateAbilities)`
+- `IReadOnlyList<AbilityDefinition> Abilities` — weapon abilities in weapon order, then innate.
+
+### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
+- `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
+- `GridPos Position` — the single source of truth for the unit's cell.
+- `int Hp` (floor 0), `bool IsAlive`, `int ArmorClass`
+- `TurnResources Resources` — `None` outside its turn.
+- `IReadOnlyList<AbilityDefinition> Abilities`
+- `AbilityDefinition? FindAbility(AbilityId id)`
 
 ## Notes
-Rules: spec §3.2, §3.10.
+- §3.2 says one weapon in v1, but the §3.10 roster gives Fighter and Archer two each, so `Weapons` is a list.
+- No ability scores in v1 (§3.2): bonuses live on abilities and `InitiativeBonus`.

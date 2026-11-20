@@ -1,0 +1,176 @@
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.Battle;
+
+/// <summary>The UseAbility command: validation, attack events, defeat and victory (spec §3.5–§3.9).</summary>
+public sealed class AbilityTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+
+    private static TestBattle Duel(string[] rows, params int[] rollsAfterInitiative) =>
+        Started(rows, new FixedDiceRoller([20, 1, .. rollsAfterInitiative]),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 10, ac: 12), E));
+
+    [Fact]
+    public void Attack_Hit_EmitsUsedRolledDamage_AndSpendsAction()
+    {
+        var battle = Duel(["Ac"], 10, 4);
+
+        var result = battle.Use('A', TestContent.Strike, 'c');
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(
+            new IBattleEvent[]
+            {
+                new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike"),
+                new AttackRolled(Id('A'), Id('c'), 10, 15, 12, Hit: true, Critical: false),
+                new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Slashing, 4),
+            },
+            result.Events);
+        Assert.Equal(4, battle.UnitOf('c').Hp);
+        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+    }
+
+    [Fact]
+    public void Attack_Miss_IsARealEvent_AndSpendsAction()
+    {
+        var battle = Duel(["Ac"], 2);
+
+        var result = battle.Use('A', TestContent.Strike, 'c');
+
+        var rolled = Assert.IsType<AttackRolled>(result.Events[1]);
+        Assert.False(rolled.Hit);
+        Assert.Equal(2, result.Events.Count);
+        Assert.Equal(10, battle.UnitOf('c').Hp);
+        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+    }
+
+    [Fact]
+    public void RejectedAttack_DoesNotSpendAction()
+    {
+        var dice = new FixedDiceRoller(20, 1);
+        var battle = Started(["A..c"], dice, ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        var result = battle.Use('A', TestContent.Strike, 'c');
+
+        Assert.Equal(ValidationReason.OutOfRange, result.Reason);
+        Assert.Empty(result.Events);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(0, dice.Remaining);
+    }
+
+    [Fact]
+    public void Attack_SecondInSameTurn_NoActionLeft()
+    {
+        var battle = Duel(["Ac"], 2);
+        battle.Use('A', TestContent.Strike, 'c');
+
+        Assert.Equal(ValidationReason.NoActionLeft, battle.Use('A', TestContent.Strike, 'c').Reason);
+    }
+
+    [Fact]
+    public void Attack_MeleeRange1_IncludesDiagonals()
+    {
+        var battle = Duel(["A.", ".c"], 2);
+
+        Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
+    }
+
+    [Fact]
+    public void Attack_RangedWithMinRange1_AllowedAgainstAdjacentEnemy()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 2),
+            ('A', TestContent.Dummy(abilities: TestContent.Javelin), P), ('c', TestContent.Dummy(), E));
+
+        Assert.True(battle.Use('A', TestContent.Javelin, 'c').IsAccepted);
+    }
+
+    [Fact]
+    public void Attack_RangedBelowMinRange_OutOfRange()
+    {
+        Assert.Equal(ValidationReason.OutOfRange, Duel(["Ac"]).Use('A', TestContent.Bow, 'c').Reason);
+    }
+
+    [Fact]
+    public void Attack_ThroughWall_NoLineOfSight()
+    {
+        Assert.Equal(ValidationReason.NoLineOfSight, Duel(["A.#.c"]).Use('A', TestContent.Bow, 'c').Reason);
+    }
+
+    [Fact]
+    public void Attack_UnitsDoNotBlockLineOfSight()
+    {
+        var battle = Started(["A.B.c"], new FixedDiceRoller(20, 1, 1, 2),
+            ('A', TestContent.Dummy(), P), ('B', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        Assert.True(battle.Use('A', TestContent.Bow, 'c').IsAccepted);
+    }
+
+    [Fact]
+    public void Attack_AllyOrEmptyCell_InvalidTarget()
+    {
+        var battle = Started(["AB.c"], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(), P), ('B', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
+
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.Strike, 'B').Reason);
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.Bow, new GridPos(2, 0)).Reason);
+    }
+
+    [Fact]
+    public void Attack_UnknownAbility_IsRejected()
+    {
+        var battle = Duel(["Ac"]);
+
+        Assert.Equal(ValidationReason.UnknownAbility, battle.Use('A', TestContent.Javelin, 'c').Reason);
+    }
+
+    [Fact]
+    public void Attack_Natural20_IsCritical()
+    {
+        var battle = Duel(["Ac"], 20, 1, 1);
+
+        var rolled = Assert.IsType<AttackRolled>(battle.Use('A', TestContent.Strike, 'c').Events[1]);
+
+        Assert.True(rolled.Critical);
+        Assert.Equal(6, battle.UnitOf('c').Hp); // 1 + 1 + 2
+    }
+
+    [Fact]
+    public void Defeat_RemovesFromTurnOrder_FreesCell_AndIsSkipped()
+    {
+        var battle = Started(["Ac.d"], new FixedDiceRoller(20, 5, 1, 15, 6),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 3), E), ('d', TestContent.Dummy(), E));
+
+        var result = battle.Use('A', TestContent.Strike, 'c');
+
+        Assert.Equal(new UnitDefeated(Id('c')), result.Events[^1]);
+        Assert.False(battle.UnitOf('c').IsAlive);
+        Assert.Equal(0, battle.UnitOf('c').Hp);
+        Assert.Equal(new[] { Id('A'), Id('d') }, battle.State.TurnOrder);
+        Assert.Null(battle.State.UnitAt(new GridPos(1, 0)));
+        Assert.True(battle.Move('A', new GridPos(1, 0)).IsAccepted);
+        Assert.Equal(Id('d'), Assert.IsType<TurnStarted>(battle.EndTurn('A').Events[^1]).Unit);
+    }
+
+    [Fact]
+    public void Victory_WhenLastEnemyIsDefeated_EndsBattle()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 6),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 3), E));
+
+        var result = battle.Use('A', TestContent.Strike, 'c');
+
+        Assert.Equal(new BattleEnded(Faction.Player), result.Events[^1]);
+        Assert.Equal(BattlePhase.Ended, battle.State.Phase);
+        Assert.Equal(Faction.Player, battle.State.Winner);
+        Assert.Null(battle.State.ActiveUnit);
+        Assert.Equal(ValidationReason.BattleOver, battle.EndTurn('A').Reason);
+    }
+}
