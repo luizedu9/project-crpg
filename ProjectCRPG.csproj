@@ -3,5 +3,15 @@
     <TargetFramework>net8.0</TargetFramework>
     <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Crpg.Game</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Core and tests are separate projects; keep them out of the Godot project's default glob. -->
+    <Compile Remove="src/**" />
+    <Compile Remove="tests/**" />
+    <None Remove="src/**;tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="src/Crpg.Core/Crpg.Core.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure C# rules library. Must never reference Godot (spec §6.1). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Crpg.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

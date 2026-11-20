@@ -436,11 +436,13 @@ public interface IUnitVisual
 ```
 /                                   Godot project root
 ├── project.godot
-├── Crpg.sln
-├── Crpg.csproj                     Godot SDK project; excludes src/Core and tests from its glob
+├── ProjectCRPG.sln
+├── ProjectCRPG.csproj              Godot SDK project (RootNamespace Crpg.Game); excludes src/ and tests/ from its glob
+├── Directory.Build.props           shared C# settings for all projects (§10)
 ├── docs/
 │   ├── PROJECT_SPEC.md             this file
-│   └── CODEMAP.md                  index of every code folder (one line each + link)
+│   ├── CODEMAP.md                  index of every code folder (one line each + link)
+│   └── checklists/                 manual Godot checklist per milestone (§11.3)
 ├── src/
 │   └── Crpg.Core/                  pure C# class library (net8.0, Nullable enabled)
 │       ├── Crpg.Core.csproj
