@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="UnitResource" format=3]
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://ccn4ni6x7t3eh"]
 
-[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_sk376"]
-[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_rl6ec"]
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_sk376"]
+[ext_resource type="Script" uid="uid://ihu3v3g88ma7" path="res://game/Data/WeaponResource.cs" id="2_rl6ec"]
 [ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="3_vb2jq"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="4_046cq"]
-[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
 [ext_resource type="PackedScene" path="res://content/visuals/archer_visual.tscn" id="9_visual"]
 
 [resource]

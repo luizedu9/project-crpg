@@ -209,9 +209,12 @@ Battle end: when one faction has no living units → Victory / Defeat
 | Unit | Faction | HP | AC | Speed | Init | Weapons → abilities |
 |---|---|---|---|---|---|---|
 | Fighter | Player | 24 | 16 | 6 | +1 | Longsword → *Slash* (melee 1, +5, 1d8+3) ; Javelin → *Throw* (ranged 1–6, +5, 1d6+3) |
-| Archer | Player | 16 | 13 | 6 | +3 | Shortbow → *Shoot* (ranged 2–12, +5, 1d6+3) ; Dagger → *Stab* (melee 1, +5, 1d4+3) |
+| Archer | Player | 16 | 13 | 6 | +3 | Shortbow → *Shoot* (ranged 2–8, +5, 1d6+3) ; Dagger → *Stab* (melee 1, +5, 1d4+3) |
 | Goblin | Enemy | 12 | 12 | 6 | +2 | Scimitar → *Slash* (melee 1, +4, 1d6+2) |
-| Goblin Archer | Enemy | 8 | 13 | 6 | +2 | Shortbow → *Shoot* (ranged 2–10, +4, 1d6+2) |
+| Goblin Archer | Enemy | 8 | 13 | 6 | +2 | Shortbow → *Shoot* (ranged 2–8, +5, 1d6+3) |
+
+Abilities belong to weapons and are generic: every unit holding a Shortbow uses the same *Shoot*. Units never get
+unit-specific copies of a weapon's ability (per-unit modifiers would come from a future stat block, §3.2).
 
 ### 3.11 Enemy AI (v1)
 

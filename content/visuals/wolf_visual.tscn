@@ -1,14 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bstqwmx6gokod"]
 
-[ext_resource type="Script" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
+[ext_resource type="Script" uid="uid://bh0slbwkmum04" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
 [ext_resource type="SpriteFrames" path="res://assets/placeholder/wolf_frames.tres" id="2_frames"]
 
-[node name="WolfVisual" type="Node2D" node_paths=PackedStringArray("Sprite")]
+[node name="WolfVisual" type="Node2D" unique_id=1240781976 node_paths=PackedStringArray("Sprite")]
 script = ExtResource("1_visual")
 Sprite = NodePath("Sprite")
-ImpactFrame = 1
 
-[node name="Sprite" type="AnimatedSprite2D" parent="."]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=300300452]
 position = Vector2(0, -2)
 sprite_frames = ExtResource("2_frames")
 animation = &"idle"

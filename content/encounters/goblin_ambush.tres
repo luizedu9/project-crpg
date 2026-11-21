@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="EncounterResource" format=3]
+[gd_resource type="Resource" script_class="EncounterResource" format=3 uid="uid://vd78nxhtffvk"]
 
 [ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_l1h2o"]
-[ext_resource type="Script" path="res://game/Data/UnitSpawnResource.cs" id="2_1a5fw"]
+[ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_1a5fw"]
 [ext_resource type="Resource" path="res://content/units/fighter.tres" id="3_gtsch"]
-[ext_resource type="Resource" path="res://content/units/archer.tres" id="4_cgsfo"]
+[ext_resource type="Resource" uid="uid://ccn4ni6x7t3eh" path="res://content/units/archer.tres" id="4_cgsfo"]
 [ext_resource type="Resource" path="res://content/units/goblin.tres" id="5_bmtfe"]
-[ext_resource type="Resource" path="res://content/units/goblin_archer.tres" id="6_jdlw2"]
-[ext_resource type="Resource" path="res://content/units/wolf.tres" id="7_dkr3t"]
-[ext_resource type="Script" path="res://game/Data/EncounterResource.cs" id="8_r4p11"]
+[ext_resource type="Resource" uid="uid://7unbcbikqjt1" path="res://content/units/goblin_archer.tres" id="6_jdlw2"]
+[ext_resource type="Resource" uid="uid://7dmy1r6472vi" path="res://content/units/wolf.tres" id="7_dkr3t"]
+[ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="8_r4p11"]
 
 [sub_resource type="Resource" id="Resource_ws7oi"]
 script = ExtResource("2_1a5fw")

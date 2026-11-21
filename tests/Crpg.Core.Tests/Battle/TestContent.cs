@@ -21,18 +21,17 @@ public static class TestContent
         Weapon("longsword", Melee("slash", 5, "1d8+3")),
         Weapon("javelin", Ranged("throw", 1, 6, 5, "1d6+3", DamageType.Piercing)));
 
-    /// <summary>Archer: 16 HP, AC 13, Speed 6, Init +3; Shortbow (Shoot) and Dagger (Stab).</summary>
+    /// <summary>Archer: 16 HP, AC 13, Speed 6, Init +3; Shortbow (Shoot 2–8) and Dagger (Stab).</summary>
     public static readonly UnitDefinition Archer = MakeUnit("archer", 16, 13, 3,
-        Weapon("shortbow", Ranged("shoot", 2, 12, 5, "1d6+3", DamageType.Piercing)),
+        Weapon("shortbow", Ranged("shoot", 2, 8, 5, "1d6+3", DamageType.Piercing)),
         Weapon("dagger", Melee("stab", 5, "1d4+3", DamageType.Piercing)));
 
     /// <summary>Goblin: 12 HP, AC 12, Speed 6, Init +2; Scimitar (Slash).</summary>
     public static readonly UnitDefinition Goblin = MakeUnit("goblin", 12, 12, 2,
         Weapon("scimitar", Melee("slash", 4, "1d6+2")));
 
-    /// <summary>Goblin Archer: 8 HP, AC 13, Speed 6, Init +2; Shortbow (Shoot).</summary>
-    public static readonly UnitDefinition GoblinArcher = MakeUnit("goblin-archer", 8, 13, 2,
-        Weapon("shortbow", Ranged("shoot", 2, 10, 4, "1d6+2", DamageType.Piercing)));
+    /// <summary>Goblin Archer: 8 HP, AC 13, Speed 6, Init +2; the same Shortbow (Shoot) as the Archer.</summary>
+    public static readonly UnitDefinition GoblinArcher = MakeUnit("goblin-archer", 8, 13, 2, Archer.Weapons[0]);
 
     /// <summary>A plain unit with innate <paramref name="abilities"/> (default: Strike and Bow).</summary>
     public static UnitDefinition Dummy(

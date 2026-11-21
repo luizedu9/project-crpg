@@ -1,11 +1,8 @@
-[gd_resource type="Resource" script_class="BattleSettings" format=3]
+[gd_resource type="Resource" script_class="BattleSettings" format=3 uid="uid://8w82qi8s4gx"]
 
-[ext_resource type="Script" path="res://game/Battle/BattleSettings.cs" id="1_settings"]
-[ext_resource type="Resource" path="res://content/encounters/first_encounter.tres" id="2_encounter"]
+[ext_resource type="Resource" path="res://content/encounters/goblin_ambush.tres" id="1_oeqpm"]
+[ext_resource type="Script" uid="uid://cogypyagf7h28" path="res://game/Battle/BattleSettings.cs" id="1_settings"]
 
 [resource]
 script = ExtResource("1_settings")
-Encounter = ExtResource("2_encounter")
-Seed = 0
-AiThinkSeconds = 0.35
-PlayersAreAi = false
+Encounter = ExtResource("1_oeqpm")
