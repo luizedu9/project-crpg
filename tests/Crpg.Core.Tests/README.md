@@ -33,7 +33,7 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
 ### `Units/` — `UnitDefinitionTests.cs` (§3.2)
-### `AI/` — `GreedyBrainTests.cs` (interim brain; §3.11 brains in M6)
+### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `BrainSelectorTests.cs` (§3.11 scenarios)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `HeadlessBattleTests.cs`
@@ -43,8 +43,9 @@ Throwaway repo tree for tests.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
   `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.
-- `AiDriver.cs` — static `AiDriver.PlayTurn(engine, brain, afterEachCommand)`: runs an `IAiBrain` for the active unit's
-  whole turn like the Godot controller; every command must be accepted (max 50 per turn).
+- `AiDriver.cs` — static `AiDriver.PlayTurn(engine, brainFor, afterEachCommand)`: runs the brain chosen by
+  `brainFor(unit)` (e.g. `BrainSelector.For`) for the active unit's whole turn like the Godot controller; every
+  command must be accepted (max 50 per turn).
 - `EventText.cs` — static `EventText.Describe(IBattleEvent)`: value-based text including list contents.
 
 ## Notes

@@ -12,7 +12,7 @@
 - `TurnFlowState FlowState`
 - `_Ready()` starts the guarded loop: build map → engine (seeded) → spawn views → `Start()`; then repeat
   present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → decide → command
-  (player: `PlayerTurnController`; AI: pause + `GreedyBrain`) → execute. On `Ended` shows the end screen;
+  (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
   its Restart reloads the scene. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`

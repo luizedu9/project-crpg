@@ -1,0 +1,113 @@
+using Crpg.Core.AI;
+using Crpg.Core.Battle.Commands;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Tests.Battle;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.AI;
+
+/// <summary>Melee brain scenarios (spec §3.11). Unit A acts first in every battle.</summary>
+public sealed class MeleeBrainTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+    private static readonly MeleeBrain Brain = new();
+
+    private static ICommand Decide(TestBattle battle) => Brain.ChooseNext(new AiContext(battle.Engine));
+
+    [Fact]
+    public void Melee_EnemiesInRange_AttacksLowestHp()
+    {
+        var battle = Started([".b.", "Ac."], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Strike), E),
+            ('b', TestContent.Dummy(hp: 9), P), ('c', TestContent.Dummy(hp: 4), P));
+
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Strike.Id, new GridPos(1, 1)), Decide(battle));
+    }
+
+    [Fact]
+    public void Melee_EqualHp_AttacksNearest()
+    {
+        var battle = Started(["A.b...c"], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Javelin), E),
+            ('b', TestContent.Dummy(hp: 5), P), ('c', TestContent.Dummy(hp: 5), P));
+
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Javelin.Id, new GridPos(2, 0)), Decide(battle));
+    }
+
+    [Fact]
+    public void Melee_NearestEnemyIsByPathCost_NotDistance()
+    {
+        // b is 2 cells away but behind a wall (path cost 7); c is 5 away in a straight line (path cost 4).
+        var battle = Started(["A#b", ".#.", ".#.", "...", "...", "c.."], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Strike), E),
+            ('b', TestContent.Dummy(hp: 3), P), ('c', TestContent.Dummy(hp: 10), P));
+
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(0, 4)), Decide(battle));
+    }
+
+    [Fact]
+    public void Melee_EnemyTooFar_WalksAsFarAsMovementAllows()
+    {
+        var battle = Started(["A.........c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(speed: 6, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(6, 0)), Decide(battle));
+    }
+
+    [Fact]
+    public void Melee_MovesAdjacent_ThenAttacks_ThenEndsTurnWithoutRetreating()
+    {
+        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 2),
+            ('A', TestContent.Dummy(abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+
+        var move = Decide(battle);
+        battle.Engine.Execute(move);
+        var attack = Decide(battle);
+        battle.Engine.Execute(attack);
+
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(5, 0)), move);
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Strike.Id, new GridPos(6, 0)), attack);
+        Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
+    }
+
+    [Fact]
+    public void Melee_GoesAroundWalls_AndArrivesOverTurns()
+    {
+        var battle = Started(["A#....", ".#.##.", ".#.#c.", "...#..", "......"], new FixedDiceRoller(20, 1, 2),
+            ('A', TestContent.Dummy(speed: 4, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+        var context = new AiContext(battle.Engine);
+
+        for (var turn = 0; turn < 6 && battle.UnitOf('A').Resources.Actions > 0; turn++)
+        {
+            ICommand command;
+            while ((command = Brain.ChooseNext(context)) is MoveCommand)
+            {
+                Assert.True(battle.Engine.Execute(command).IsAccepted);
+            }
+
+            if (command is UseAbilityCommand)
+            {
+                Assert.True(battle.Engine.Execute(command).IsAccepted);
+                break;
+            }
+
+            battle.EndTurn('A');
+            battle.EndTurn('c');
+        }
+
+        Assert.Equal(1, Octagonal.Distance(battle.UnitOf('A').Position, battle.UnitOf('c').Position));
+        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+    }
+
+    [Fact]
+    public void Melee_NoPathToAnyEnemy_EndsTurn()
+    {
+        var battle = Started(["A#c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+
+        Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
+    }
+}

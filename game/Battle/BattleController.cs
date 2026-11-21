@@ -20,7 +20,6 @@ namespace Crpg.Game.Battle;
 public partial class BattleController : Node
 {
     private readonly TurnFlow _flow = new();
-    private readonly IAiBrain _brain = new GreedyBrain();
 
     /// <summary>The board to build and animate.</summary>
     [Export] public BoardView Board { get; set; } = null!;
@@ -86,7 +85,7 @@ public partial class BattleController : Node
                     break;
                 default:
                     await player.PauseAsync(Settings.AiThinkSeconds);
-                    command = _brain.ChooseNext(context);
+                    command = BrainSelector.For(context.Self).ChooseNext(context);
                     break;
             }
 

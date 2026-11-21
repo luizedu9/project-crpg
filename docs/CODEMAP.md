@@ -15,7 +15,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / EndTurn commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
 | `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
 | `src/Crpg.Core/Battle/Validation/` | The single command validator and reasons | `ValidationReason` | [README](../src/Crpg.Core/Battle/Validation/README.md) |
-| `src/Crpg.Core/AI/` | Command selection for AI units (interim greedy brain) | `IAiBrain`, `GreedyBrain` | [README](../src/Crpg.Core/AI/README.md) |
+| `src/Crpg.Core/AI/` | Command selection for AI units (melee / ranged brains) | `IAiBrain`, `BrainSelector` | [README](../src/Crpg.Core/AI/README.md) |
 
 ## Game — `game/` (Godot)
 
