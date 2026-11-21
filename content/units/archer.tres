@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_sk376"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_rl6ec"]
+[ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="3_vb2jq"]
+[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="4_046cq"]
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
+
+[resource]
+script = ExtResource("5_ysdmo")
+Id = "archer"
+Name = "Archer"
+MaxHp = 16
+ArmorClass = 13
+InitiativeBonus = 3
+Weapons = Array[ExtResource("2_rl6ec")]([ExtResource("3_vb2jq"), ExtResource("4_046cq")])

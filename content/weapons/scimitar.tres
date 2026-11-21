@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_v0yjr"]
+[ext_resource type="Resource" path="res://content/abilities/scimitar_slash.tres" id="2_mylxh"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_eknmh"]
+
+[resource]
+script = ExtResource("3_eknmh")
+Id = "scimitar"
+Name = "Scimitar"
+Abilities = Array[ExtResource("1_v0yjr")]([ExtResource("2_mylxh")])

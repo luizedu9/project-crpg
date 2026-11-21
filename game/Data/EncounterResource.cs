@@ -1,0 +1,17 @@
+using Godot;
+
+namespace Crpg.Game.Data;
+
+/// <summary>An encounter edited as <c>content/encounters/*.tres</c>: a map scene plus unit spawns. Spawn order is the final initiative tie-break.</summary>
+[GlobalClass]
+public partial class EncounterResource : Resource
+{
+    /// <summary>UI name.</summary>
+    [Export] public string Name { get; set; } = "";
+
+    /// <summary>Map scene; must contain a <c>TileMapLayer</c> named <c>Terrain</c> authored from cell (0, 0).</summary>
+    [Export] public PackedScene Map { get; set; } = null!;
+
+    /// <summary>Units in placement order.</summary>
+    [Export] public Godot.Collections.Array<UnitSpawnResource> Spawns { get; set; } = [];
+}

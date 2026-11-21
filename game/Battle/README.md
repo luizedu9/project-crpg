@@ -1,6 +1,6 @@
 # game/Battle
 
-**Purpose:** Owns the `BattleEngine`, runs the turn flow, routes AI (and in M4 player) commands, feeds events to the presenter.
+**Purpose:** Owns the `BattleEngine`, runs the turn flow, routes player and AI commands, feeds events to the presenter.
 **Depends on:** `Crpg.Core`, `game/Data`, `game/Presentation/Board`, `game/Presentation/Events`, Godot
 **Used by:** main scene `Battle.tscn`
 **Rules:** Godot 4 API only. No timing here (no timers/tweens); pauses go through `EventPlayer`. One `async Task` loop; no `async void`.
@@ -10,7 +10,8 @@
 ### `BattleController.cs` — `partial class BattleController : Node`
 - `[Export] BoardView Board`, `[Export] BattleInput PlayerInput`, `[Export] Hud Hud`, `[Export] BattleSettings Settings`
 - `TurnFlowState FlowState`
-- `_Ready()` starts the guarded loop: build map → engine (seeded) → spawn views → `Start()`; then repeat
+- `_Ready()` starts the guarded loop: load the settings' encounter map → `ContentMapper` (grid map + placements) →
+  engine (seeded) → spawn views with their visuals → `Start()`; then repeat
   present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → decide → command
   (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
   its Restart reloads the scene. Errors are logged with `GD.PushError`.
@@ -35,10 +36,12 @@ Routes player intents during a player unit's turn (spec §4).
 `Presenting`, `NextDecision`, `AwaitingPlayerInput`, `AiThinking`, `Ended`.
 
 ### `BattleSettings.cs` — `[GlobalClass] partial class BattleSettings : Resource`
-- `[Export] int Seed` (0 = random; printed at start), `[Export] double AiThinkSeconds`, `[Export] bool PlayersAreAi`.
+- `[Export] EncounterResource Encounter`, `[Export] int Seed` (0 = random; printed at start),
+  `[Export] double AiThinkSeconds`, `[Export] bool PlayersAreAi`.
 
 ## Notes
-- `Battle.tscn` is the main scene: `Board` (BoardView with `Map`, `Units`, `Camera`) and `Controller`.
-- Settings live in `content/settings/battle_settings.tres`.
+- `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
+  loaded at runtime), `Input`, `Hud` and `Controller`.
+- Settings live in `content/settings/battle_settings.tres`; switch encounters there (`first_encounter`, `goblin_ambush`).
 - `PlayersAreAi = true` in the settings turns the battle into AI vs AI (demo / soak runs).
 - Commands reaching `Execute` are always pre-validated; a rejection there throws (it is a bug, not a player error).

@@ -17,12 +17,14 @@
 - `Rect2 WorldBounds(GridMap map)`
 
 ### `BoardView.cs` — `partial class BoardView : Node2D`
-- `[Export] TileMapLayer Terrain`, `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
+- `const string TerrainNodeName` (`"Terrain"`)
+- `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`
-- `GridLayout Layout` — after `Initialize`.
-- `UnitViewRegistry Units`
+- `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
+- `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
-- `void SpawnUnits(IReadOnlyBattleState state)` — one `UnitView` per unit at its cell.
+- `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals)` — one `UnitView` per unit
+  at its cell, with its visual scene (null = default).
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
 Draws highlights from Core query results (spec §4); computes no rules.
@@ -41,5 +43,5 @@ WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
 - `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default).
 
 ## Notes
-The map scene (`content/maps/*.tscn`) is instanced under `Board/Map`; its `Terrain` layer must start at cell (0, 0).
-Child order is `Map`, `Highlights`, `Units`, `Feedback`: tints under the units, numbers and effects above them.
+The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start
+at cell (0, 0). Child order is `Map`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above them.

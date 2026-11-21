@@ -28,7 +28,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` | [README](../game/Presentation/Events/README.md) |
 | `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `FeedbackLayer`, `VfxLibrary` | [README](../game/Presentation/Feedback/README.md) |
 | `game/UI/` | HUD: action bar, tooltip, turn order, unit panel, log, end screen | `Hud` | [README](../game/UI/README.md) |
-| `game/Data/` | Content mapping to Core (demo content until M7) | `ContentMapper` | [README](../game/Data/README.md) |
+| `game/Data/` | Content resources (unit/weapon/ability/encounter) and mapping to Core | `UnitResource`, `ContentMapper` | [README](../game/Data/README.md) |
 
 ## Tests — `tests/`
 

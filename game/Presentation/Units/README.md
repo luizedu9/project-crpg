@@ -31,7 +31,8 @@ v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
 - `[Export] PackedScene VisualScene` — root must implement `IUnitVisual`; `[Export] HealthBar HealthBar`
 - `UnitId Id`, `IUnitVisual Visual` (throws before `Setup`)
-- `void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition)`
+- `void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition, PackedScene? visualScene = null)`
+  — `visualScene` (from `UnitResource.VisualScene`) overrides `VisualScene`.
 - `void SetHealth(int hp)`
 
 ### `UnitViewRegistry.cs` — class `UnitViewRegistry`
@@ -39,4 +40,4 @@ v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death
 
 ## Notes
 - `IUnitVisual.Initialize` is an addition to the §7 interface: visuals need their body, faction and label.
-- Art swap (M8): point `UnitView.VisualScene` (later `UnitResource`) at a sprite visual scene; nothing else changes.
+- Art swap (M8): set `UnitResource.VisualScene` to a sprite visual scene; nothing else changes.

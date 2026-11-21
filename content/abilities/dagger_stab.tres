@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_3lu0b"]
+
+[resource]
+script = ExtResource("1_3lu0b")
+Id = "stab"
+Name = "Stab"
+Description = "A quick dagger thrust."
+AttackBonus = 5
+Damage = "1d4+3"
+DamageType = 1
+VisualId = "stab"

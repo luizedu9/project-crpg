@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_62ydo"]
+
+[resource]
+script = ExtResource("1_62ydo")
+Id = "throw"
+Name = "Throw"
+Description = "Hurl a javelin."
+Kind = 1
+MaxRange = 6
+AttackBonus = 5
+Damage = "1d6+3"
+DamageType = 1
+VisualId = "javelin"

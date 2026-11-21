@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_blhim"]
+
+[resource]
+script = ExtResource("1_blhim")
+Id = "slash"
+Name = "Slash"
+Description = "A heavy longsword cut."
+AttackBonus = 5
+Damage = "1d8+3"
+VisualId = "slash"

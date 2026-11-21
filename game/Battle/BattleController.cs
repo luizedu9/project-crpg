@@ -53,12 +53,15 @@ public partial class BattleController : Node
 
     private async Task RunAsync()
     {
+        var encounter = Settings.Encounter ?? throw new InvalidOperationException("BattleSettings has no Encounter.");
+        Board.LoadMap(encounter.Map);
         var map = ContentMapper.ToGridMap(Board.Terrain);
+        var content = ContentMapper.ToEncounter(encounter);
         var seed = Settings.Seed != 0 ? Settings.Seed : (int)(GD.Randi() & int.MaxValue);
-        GD.Print($"Battle seed: {seed}");
-        var engine = new BattleEngine(new BattleSetup(map, DemoContent.FirstEncounterPlacements()), new SeededDiceRoller(seed));
+        GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
+        var engine = new BattleEngine(new BattleSetup(map, content.Placements), new SeededDiceRoller(seed));
         Board.Initialize(map);
-        Board.SpawnUnits(engine.State);
+        Board.SpawnUnits(engine.State, content.Visuals);
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State);
         Hud.EndScreen.RestartRequested += Restart;

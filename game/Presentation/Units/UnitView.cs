@@ -21,15 +21,19 @@ public partial class UnitView : Node2D
     /// <summary>The visual; available after <see cref="Setup"/>.</summary>
     public IUnitVisual Visual => _visual ?? throw new InvalidOperationException("UnitView.Setup has not been called.");
 
-    /// <summary>Instantiates the visual and places the view at <paramref name="worldPosition"/>.</summary>
-    public void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition)
+    /// <summary>
+    /// Instantiates the visual (<paramref name="visualScene"/>, or <see cref="VisualScene"/> when null) and places the view
+    /// at <paramref name="worldPosition"/>.
+    /// </summary>
+    public void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition, PackedScene? visualScene = null)
     {
         Id = id;
         Name = id.Value;
         GlobalPosition = worldPosition;
-        var node = VisualScene.Instantiate();
+        var scene = visualScene ?? VisualScene;
+        var node = scene.Instantiate();
         _visual = node as IUnitVisual
-            ?? throw new InvalidOperationException($"'{VisualScene.ResourcePath}' root does not implement IUnitVisual.");
+            ?? throw new InvalidOperationException($"'{scene.ResourcePath}' root does not implement IUnitVisual.");
         AddChild(node);
         _visual.Initialize(new UnitVisualSetup(this, faction, Initials(name)));
         _maxHp = maxHp;

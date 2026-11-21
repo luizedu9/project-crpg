@@ -1,3 +1,4 @@
+using Crpg.Game.Data;
 using Godot;
 
 namespace Crpg.Game.Battle;
@@ -6,6 +7,9 @@ namespace Crpg.Game.Battle;
 [GlobalClass]
 public partial class BattleSettings : Resource
 {
+    /// <summary>The encounter to play (map + spawns).</summary>
+    [Export] public EncounterResource Encounter { get; set; } = null!;
+
     /// <summary>Dice seed; 0 picks a random seed (printed at start so the battle can be replayed).</summary>
     [Export] public int Seed { get; set; }
 

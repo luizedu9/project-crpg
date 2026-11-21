@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_1f7qj"]
+[ext_resource type="Resource" path="res://content/abilities/longsword_slash.tres" id="2_t0gr1"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_124nc"]
+
+[resource]
+script = ExtResource("3_124nc")
+Id = "longsword"
+Name = "Longsword"
+Abilities = Array[ExtResource("1_1f7qj")]([ExtResource("2_t0gr1")])
