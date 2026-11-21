@@ -16,6 +16,9 @@ Walk the cheapest path; spends its cost from the movement pool.
 ### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target) : ICommand`
 Use an ability on a cell; spends one Action.
 
+### `EquipWeaponCommand.cs` — `sealed record EquipWeaponCommand(UnitId Unit, string WeaponId) : ICommand`
+Put a carried weapon in hand; pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; §3.12).
+
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 
 ## Notes

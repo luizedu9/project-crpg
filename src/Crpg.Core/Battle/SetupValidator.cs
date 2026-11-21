@@ -30,7 +30,13 @@ internal static class SetupValidator
         var definition = placement.Definition;
         Require(definition.MaxHp > 0, $"Unit '{placement.Id}' has MaxHp {definition.MaxHp}; must be positive.");
         Require(definition.Speed >= 0, $"Unit '{placement.Id}' has negative Speed.");
-        var abilities = definition.Abilities;
+        Require(
+            definition.Weapons.Select(w => w.Id).Distinct().Count() == definition.Weapons.Count,
+            $"Unit '{placement.Id}' carries two weapons with the same id.");
+        Require(
+            definition.StartingWeaponId is null || definition.StartingWeapon is not null,
+            $"Unit '{placement.Id}' starts with weapon '{definition.StartingWeaponId}' it does not carry.");
+        var abilities = definition.AllAbilities;
         Require(
             abilities.Select(a => a.Id).Distinct().Count() == abilities.Count,
             $"Unit '{placement.Id}' has duplicate ability ids.");

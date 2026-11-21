@@ -33,13 +33,14 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
 ### `Units/` — `UnitDefinitionTests.cs` (§3.2)
-### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `BrainSelectorTests.cs` (§3.11 scenarios)
+### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
-`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `HeadlessBattleTests.cs`
+`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12), `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
-- `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), abilities
-  (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, initiative, params abilities)`, `Melee(...)`, `Ranged(...)`.
+- `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
+  `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, initiative,
+  params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
   `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.

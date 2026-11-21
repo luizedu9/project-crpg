@@ -23,8 +23,8 @@
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
-- `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals)` — one `UnitView` per unit
-  at its cell, with its visual scene (null = default).
+- `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, WeaponSprites weaponSprites)`
+  — one `UnitView` per unit at its cell, with its visual scene (null = default) and its equipped weapon's sprite.
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
 Draws highlights from Core query results (spec §4); computes no rules.

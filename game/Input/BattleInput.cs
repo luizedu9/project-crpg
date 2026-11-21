@@ -28,6 +28,9 @@ public partial class BattleInput : Node2D
     /// <summary>Space pressed.</summary>
     [Signal] public delegate void EndTurnRequestedEventHandler();
 
+    /// <summary>I pressed (open/close the inventory).</summary>
+    [Signal] public delegate void InventoryToggledEventHandler();
+
     /// <summary>Cell currently under the mouse; null before <see cref="Initialize"/>.</summary>
     public GridPos? HoveredCell { get; private set; }
 
@@ -78,6 +81,9 @@ public partial class BattleInput : Node2D
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space }:
                 EmitSignal(SignalName.EndTurnRequested);
+                return true;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }:
+                EmitSignal(SignalName.InventoryToggled);
                 return true;
             case InputEventKey { Pressed: true, Echo: false } key
                 when key.Keycode >= Key.Key1 && key.Keycode < Key.Key1 + AbilityHotkeyCount:

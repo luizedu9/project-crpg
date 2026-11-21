@@ -9,7 +9,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 ## Files
 
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
-- `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`, `EndScreen EndScreen`
+- `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
+  `EndScreen EndScreen`, `InventoryPanel Inventory`
 - `void Initialize(IReadOnlyBattleState state)` — name/stat lookups.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar and log.
 - `void RefreshActiveUnit()` — unit panel shows the active unit (call after presenting).
@@ -46,10 +47,19 @@ Follows the mouse; ignores mouse input.
 - `[Export] Label TitleLabel`, `Label DetailLabel`, `Button RestartButton`
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
+### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
+The acting hero's inventory (§3.12), opened with I during the player's own turn only.
+- Signals: `WeaponSelected(string weaponId)`, `CloseRequested()`
+- `[Export] Label TitleLabel`, `VBoxContainer Rows`, `Button CloseButton`; `bool IsOpen`
+- `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — one row per carried weapon: sprite, name, abilities;
+  the equipped one is marked and disabled. `void Close()`
+
 ### `TooltipText.cs` — static class `TooltipText`
+- `ForAbility(AbilityDefinition)` — `Throw: ranged 1–6, +5, 1d6+3 (thrown, weapon lost)`.
 - `ForUnit(Unit)`, `ForMove(int cost, int remaining)`, `ForAttack(Unit target, AbilityPreview)`, `ForResources(Unit)`,
   `ForReason(ValidationReason)` (throws on unknown values).
 
 ## Notes
-- Ability/End Turn buttons use `FocusMode = None` so Space always means End Turn.
+- Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
+- Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
 - Layout: unit panel top-left, turn order top-center, log right, action bar bottom-center, end screen on top.

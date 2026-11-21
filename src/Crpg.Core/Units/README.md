@@ -17,17 +17,22 @@ Battle identity; the only way other layers refer to units.
 - `static TurnResources None` — all zero (outside the unit's turn).
 - `static TurnResources ForTurnStart(int speed, int actions)` — full points, parity 0.
 
-### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, int InitiativeBonus, IReadOnlyList<WeaponDefinition> Weapons, IReadOnlyList<AbilityDefinition> InnateAbilities)`
-- `IReadOnlyList<AbilityDefinition> Abilities` — weapon abilities in weapon order, then innate.
+### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, int InitiativeBonus, IReadOnlyList<WeaponDefinition> Weapons, IReadOnlyList<AbilityDefinition> InnateAbilities, string? StartingWeaponId = null)`
+- `Weapons` — starting inventory (weapon ids unique).
+- `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate (for validation).
+- `WeaponDefinition? StartingWeapon` — `StartingWeaponId`'s weapon, or the first weapon when null; null = unarmed.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
 - `GridPos Position` — the single source of truth for the unit's cell.
 - `int Hp` (floor 0), `bool IsAlive`, `int ArmorClass`
 - `TurnResources Resources` — `None` outside its turn.
-- `IReadOnlyList<AbilityDefinition> Abilities`
-- `AbilityDefinition? FindAbility(AbilityId id)`
+- `IReadOnlyList<WeaponDefinition> Inventory` — carried weapons (equipped one included).
+- `WeaponDefinition? EquippedWeapon` — in hand; null = unarmed.
+- `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate.
+- `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
+- `WeaponDefinition? FindWeapon(string weaponId)` — among carried weapons.
 
 ## Notes
-- §3.2 says one weapon in v1, but the §3.10 roster gives Fighter and Archer two each, so `Weapons` is a list.
+- One weapon in hand, any number carried (§3.2, §3.12). Consumed weapons are removed by `BattleEngine`.
 - No ability scores in v1 (§3.2): bonuses live on abilities and `InitiativeBonus`.

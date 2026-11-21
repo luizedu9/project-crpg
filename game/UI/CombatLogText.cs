@@ -18,6 +18,8 @@ public static class CombatLogText
         AttackRolled e => $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs AC {e.TargetAc}: {Outcome(e)}",
         DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount} {e.Type.ToString().ToLowerInvariant()} ({e.HpAfter} HP left)",
         UnitDefeated e => $"{Name(state, e.Unit)} is defeated!",
+        WeaponEquipped e => $"{Name(state, e.Unit)} equips {WeaponName(state, e.Unit, e.WeaponId)}",
+        WeaponLost e => $"  {Name(state, e.Unit)}'s {WeaponName(state, e.Unit, e.WeaponId)} is gone",
         TurnEnded => null,
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
@@ -27,6 +29,9 @@ public static class CombatLogText
 
     private static string AbilityName(IReadOnlyBattleState state, AbilityUsed e) =>
         state.GetUnit(e.User).FindAbility(e.Ability)?.Name ?? e.Ability.Value;
+
+    private static string WeaponName(IReadOnlyBattleState state, UnitId unit, string weaponId) =>
+        state.GetUnit(unit).Definition.Weapons.FirstOrDefault(w => w.Id == weaponId)?.Name ?? weaponId;
 
     private static string Signed(int value) => value < 0 ? $"- {-value}" : $"+ {value}";
 

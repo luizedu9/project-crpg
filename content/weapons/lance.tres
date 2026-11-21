@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_qlrh1"]
+[ext_resource type="Resource" path="res://content/abilities/lance_pierce.tres" id="2_e1qm7"]
+[ext_resource type="Resource" path="res://content/abilities/lance_throw.tres" id="3_uaiuq"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/weapons/lance.png" id="4_uhdil"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="5_mr3qp"]
+
+[resource]
+script = ExtResource("5_mr3qp")
+Id = "lance"
+Name = "Lance"
+Abilities = Array[ExtResource("1_qlrh1")]([ExtResource("2_e1qm7"), ExtResource("3_uaiuq")])
+Sprite = ExtResource("4_uhdil")

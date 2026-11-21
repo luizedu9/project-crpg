@@ -19,6 +19,8 @@
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)`
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
 ### `BattleEnded.cs` — `BattleEnded(Faction Winner)`
+### `WeaponEquipped.cs` — `WeaponEquipped(UnitId Unit, string WeaponId)` — the weapon now in hand (§3.12).
+### `WeaponLost.cs` — `WeaponLost(UnitId Unit, string WeaponId)` — left the inventory (e.g. thrown); the unit is unarmed.
 
 All are `sealed record … : IBattleEvent`.
 

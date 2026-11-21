@@ -3,9 +3,9 @@
 [ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_bkcr6"]
 [ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_7wwq6"]
 [ext_resource type="Resource" path="res://content/units/fighter.tres" id="3_m2iyd"]
-[ext_resource type="Resource" uid="uid://ccn4ni6x7t3eh" path="res://content/units/archer.tres" id="4_lbftd"]
+[ext_resource type="Resource" path="res://content/units/archer.tres" id="4_lbftd"]
 [ext_resource type="Resource" path="res://content/units/goblin.tres" id="5_q6jjq"]
-[ext_resource type="Resource" uid="uid://7unbcbikqjt1" path="res://content/units/goblin_archer.tres" id="6_78xcd"]
+[ext_resource type="Resource" path="res://content/units/goblin_archer.tres" id="6_78xcd"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="7_nf0os"]
 
 [sub_resource type="Resource" id="Resource_q2vem"]

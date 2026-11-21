@@ -6,7 +6,7 @@ namespace Crpg.Core.Units;
 /// <summary>Runtime state of one unit in a battle. Read-only outside Core; only <c>BattleEngine</c> mutates it.</summary>
 public sealed class Unit
 {
-    private readonly IReadOnlyList<AbilityDefinition> _abilities;
+    private readonly List<WeaponDefinition> _inventory;
 
     internal Unit(UnitId id, UnitDefinition definition, Faction faction, GridPos position)
     {
@@ -15,7 +15,8 @@ public sealed class Unit
         Faction = faction;
         Position = position;
         Hp = definition.MaxHp;
-        _abilities = definition.Abilities;
+        _inventory = definition.Weapons.ToList();
+        EquippedWeapon = definition.StartingWeapon;
     }
 
     /// <summary>Battle identity.</summary>
@@ -36,15 +37,35 @@ public sealed class Unit
     /// <summary>Resources for the current turn; <see cref="TurnResources.None"/> outside its turn.</summary>
     public TurnResources Resources { get; internal set; }
 
+    /// <summary>Weapons currently carried (the equipped one included).</summary>
+    public IReadOnlyList<WeaponDefinition> Inventory => _inventory;
+
+    /// <summary>The weapon in hand; null when unarmed.</summary>
+    public WeaponDefinition? EquippedWeapon { get; internal set; }
+
     /// <summary>False once HP reaches 0 (§3.8).</summary>
     public bool IsAlive => Hp > 0;
 
     /// <summary>Armor class from the definition.</summary>
     public int ArmorClass => Definition.ArmorClass;
 
-    /// <summary>All abilities the unit can use.</summary>
-    public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
+    /// <summary>Abilities usable now: the equipped weapon's, then innate ones.</summary>
+    public IReadOnlyList<AbilityDefinition> Abilities =>
+        (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).ToList();
 
-    /// <summary>The ability with <paramref name="id"/>, or null if the unit has none.</summary>
-    public AbilityDefinition? FindAbility(AbilityId id) => _abilities.FirstOrDefault(a => a.Id == id);
+    /// <summary>The usable ability with <paramref name="id"/>, or null.</summary>
+    public AbilityDefinition? FindAbility(AbilityId id) => Abilities.FirstOrDefault(a => a.Id == id);
+
+    /// <summary>The carried weapon with <paramref name="weaponId"/>, or null.</summary>
+    public WeaponDefinition? FindWeapon(string weaponId) => _inventory.FirstOrDefault(w => w.Id == weaponId);
+
+    /// <summary>Removes a carried weapon; unequips it if it was in hand.</summary>
+    internal void RemoveWeapon(WeaponDefinition weapon)
+    {
+        _inventory.Remove(weapon);
+        if (EquippedWeapon == weapon)
+        {
+            EquippedWeapon = null;
+        }
+    }
 }

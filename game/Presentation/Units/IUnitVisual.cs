@@ -31,4 +31,7 @@ public interface IUnitVisual
 
     /// <summary>Applies a persistent state look.</summary>
     void SetState(UnitVisualState state);
+
+    /// <summary>Shows <paramref name="weaponSprite"/> in hand; null shows an empty hand (spec §3.12).</summary>
+    void SetWeapon(Texture2D? weaponSprite);
 }

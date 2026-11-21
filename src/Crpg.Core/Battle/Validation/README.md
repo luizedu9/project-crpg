@@ -10,7 +10,7 @@
 ### `ValidationReason.cs` — `enum ValidationReason`
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
-`InvalidTarget`, `NoLineOfSight`.
+`InvalidTarget`, `NoLineOfSight`, `WeaponNotCarried`, `AlreadyEquipped`.
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
@@ -23,4 +23,6 @@
 Check order (first failure wins):
 - **All commands:** `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`.
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
-- **UseAbility:** `UnknownAbility`, `NoActionLeft`, `OutsideMap`, `OutOfRange`, `InvalidTarget`, `NoLineOfSight`.
+- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `OutsideMap`, `OutOfRange`,
+  `InvalidTarget`, `NoLineOfSight`.
+- **EquipWeapon:** `WeaponNotCarried`, `AlreadyEquipped`, `NoActionLeft` / `NoMovementLeft` (only when the equip cost is set).

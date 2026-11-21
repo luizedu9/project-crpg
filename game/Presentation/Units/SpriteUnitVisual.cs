@@ -21,6 +21,15 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <summary>The animated sprite (its SpriteFrames must have all five animations).</summary>
     [Export] public AnimatedSprite2D Sprite { get; set; } = null!;
 
+    /// <summary>Shows the equipped weapon's own sprite (weapon art is not baked into the character sheet).</summary>
+    [Export] public Sprite2D Weapon { get; set; } = null!;
+
+    /// <summary>Hand position for the weapon when facing right (mirrored when facing left).</summary>
+    [Export] public Vector2 WeaponOffset { get; set; } = new(12, -2);
+
+    /// <summary>Radians the weapon swings during an attack.</summary>
+    [Export] public float WeaponSwing { get; set; } = 1.1f;
+
     /// <summary>Frame of <c>attack</c> on which the blow lands.</summary>
     [Export] public int ImpactFrame { get; set; } = 1;
 
@@ -88,6 +97,11 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     {
         SetFacing(targetWorld - _body.GlobalPosition);
         Sprite.Play(Attack);
+        var direction = Sprite.FlipH ? -1f : 1f;
+        var swing = CreateTween();
+        swing.TweenProperty(Weapon, "rotation", -WeaponSwing * direction, 0.08);
+        swing.TweenProperty(Weapon, "rotation", WeaponSwing * direction, 0.12);
+        swing.TweenProperty(Weapon, "rotation", 0f, 0.15);
         while (Sprite.Animation == Attack && Sprite.IsPlaying() && Sprite.Frame < ImpactFrame)
         {
             await ToSignal(Sprite, AnimatedSprite2D.SignalName.FrameChanged);
@@ -135,7 +149,17 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         if (Mathf.Abs(direction.X) > 0.01f)
         {
             Sprite.FlipH = direction.X < 0;
+            Weapon.FlipH = Sprite.FlipH;
+            Weapon.Position = new Vector2(Sprite.FlipH ? -WeaponOffset.X : WeaponOffset.X, WeaponOffset.Y);
         }
+    }
+
+    /// <inheritdoc />
+    public void SetWeapon(Texture2D? weaponSprite)
+    {
+        Weapon.Texture = weaponSprite;
+        Weapon.Visible = weaponSprite is not null;
+        Weapon.Position = new Vector2(Sprite.FlipH ? -WeaponOffset.X : WeaponOffset.X, WeaponOffset.Y);
     }
 
     /// <inheritdoc />

@@ -13,10 +13,13 @@ public static class EventPlayerFactory
     /// An <see cref="EventPlayer"/> covering all events. Events with nothing to animate on the board are ignored here;
     /// the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
     /// </summary>
-    public static EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)
+    public static EventPlayer CreateDefault(
+        Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites)
     {
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
+        player.Register(new WeaponEquippedPresenter(units, weaponSprites));
+        player.Register(new WeaponLostPresenter(units));
         player.Register(new UnitMovedPresenter(units, layout));
         player.Register(new AbilityUsedPresenter(units, layout, feedback));
         player.Register(new AttackRolledPresenter(units, feedback));

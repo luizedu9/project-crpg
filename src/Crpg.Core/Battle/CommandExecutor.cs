@@ -47,6 +47,9 @@ internal sealed class CommandExecutor
             case UseAbilityCommand use:
                 UseAbility(unit, use, events);
                 break;
+            case EquipWeaponCommand equip:
+                Equip(unit, equip, events);
+                break;
             case EndTurnCommand:
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
@@ -70,12 +73,32 @@ internal sealed class CommandExecutor
         events.Add(new UnitMoved(unit.Id, path.Cells, path.Cost));
     }
 
+    private void Equip(Unit unit, EquipWeaponCommand equip, List<IBattleEvent> events)
+    {
+        var weapon = unit.FindWeapon(equip.WeaponId)
+            ?? throw new InvalidOperationException($"Validated weapon '{equip.WeaponId}' is missing.");
+        unit.Resources = unit.Resources with
+        {
+            Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
+            MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
+        };
+        unit.EquippedWeapon = weapon;
+        events.Add(new WeaponEquipped(unit.Id, weapon.Id));
+    }
+
     private void UseAbility(Unit user, UseAbilityCommand use, List<IBattleEvent> events)
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
+        var weapon = user.EquippedWeapon;
         user.Resources = user.Resources with { Actions = user.Resources.Actions - 1 };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId));
+        if (ability.ConsumesWeapon && weapon is not null && weapon.Abilities.Contains(ability))
+        {
+            user.RemoveWeapon(weapon);
+            events.Add(new WeaponLost(user.Id, weapon.Id));
+        }
+
         if (!ability.IsAttack || _state.UnitAt(use.Target) is not { } target)
         {
             return;

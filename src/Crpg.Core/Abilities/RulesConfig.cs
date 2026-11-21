@@ -32,4 +32,10 @@ public sealed record RulesConfig
 
     /// <summary>Actions refreshed at the start of each turn.</summary>
     public int ActionsPerTurn { get; init; } = 1;
+
+    /// <summary>Actions spent to equip a weapon (§3.12; free by default).</summary>
+    public int EquipActionCost { get; init; }
+
+    /// <summary>Movement points spent to equip a weapon (§3.12; free by default).</summary>
+    public int EquipMoveCost { get; init; }
 }

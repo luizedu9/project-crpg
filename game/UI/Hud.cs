@@ -27,6 +27,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Victory/defeat overlay.</summary>
     [Export] public EndScreen EndScreen { get; set; } = null!;
 
+    /// <summary>The acting hero's inventory (opened with I on the player's turn).</summary>
+    [Export] public InventoryPanel Inventory { get; set; } = null!;
+
     /// <summary>Gives the HUD read access for names and stats.</summary>
     public void Initialize(IReadOnlyBattleState state)
     {
@@ -53,6 +56,7 @@ public partial class Hud : CanvasLayer
     {
         ActionBar.SetInteractive(false);
         Tooltip.HideText();
+        Inventory.Close();
         UnitPanel.ShowUnit(null);
         EndScreen.ShowResult(victory, round);
     }

@@ -10,6 +10,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     private Color _color;
     private string _label = "";
     private UnitVisualState _state;
+    private Texture2D? _weapon;
 
     /// <summary>Circle radius in pixels.</summary>
     [Export] public float Radius { get; set; } = 24f;
@@ -115,8 +116,20 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public void SetWeapon(Texture2D? weaponSprite)
+    {
+        _weapon = weaponSprite;
+        QueueRedraw();
+    }
+
+    /// <inheritdoc />
     public override void _Draw()
     {
+        if (_weapon is not null)
+        {
+            DrawTextureRect(_weapon, new Rect2(new Vector2(Radius * 0.4f, -Radius * 1.1f), new Vector2(Radius, Radius) * 1.2f), false);
+        }
+
         var fill = _state == UnitVisualState.Dimmed ? _color.Darkened(0.5f) : _color;
         DrawCircle(Vector2.Zero, Radius, fill);
         if (_state is UnitVisualState.ActiveTurn or UnitVisualState.Selected)

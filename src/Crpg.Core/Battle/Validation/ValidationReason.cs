@@ -53,4 +53,10 @@ public enum ValidationReason
 
     /// <summary>A sight-blocking cell is in the way.</summary>
     NoLineOfSight,
+
+    /// <summary>The unit does not carry that weapon.</summary>
+    WeaponNotCarried,
+
+    /// <summary>That weapon is already in hand.</summary>
+    AlreadyEquipped,
 }

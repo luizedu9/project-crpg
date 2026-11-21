@@ -13,6 +13,11 @@
 - `Task PlayAbilityAsync(string visualId, Vector2 targetWorld)`
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
+- `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite in hand; null = empty hand (§3.12).
+
+### `WeaponSprites.cs` — class `WeaponSprites`
+- `WeaponSprites(IReadOnlyDictionary<string, Texture2D?> sprites)` — from `EncounterContent.WeaponSprites`.
+- `Texture2D? For(string? weaponId)` — null for unarmed or weapons without art.
 
 ### `UnitVisualSetup.cs` — `sealed record UnitVisualSetup(Node2D Body, Faction Faction, string Label)`
 `Body` is the node the visual moves (the `UnitView`).
@@ -27,6 +32,7 @@ v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death
 ### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
 Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must have `idle`, `walk`, `attack`, `hit`,
 `death` (checked in `_Ready`; non-looping ones return to `idle`). Sheets face right; `SetFacing` flips.
+- `[Export] Sprite2D Weapon` (in-hand weapon sprite, mirrored with facing, swings on attack), `Vector2 WeaponOffset`, `float WeaponSwing`
 - `[Export] AnimatedSprite2D Sprite`, `int ImpactFrame` (`PlayAbilityAsync` completes on this attack frame, so effects
   and reactions land on the blow), `StepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
@@ -52,6 +58,8 @@ Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must ha
 - Art swap: set `UnitResource.VisualScene` to a visual scene. M8 proved it — every unit switched to sprites with a
   one-line data change each and no edits to Core, Battle or Data. `ShapeUnitVisual` remains the default when
   `VisualScene` is empty.
+- Character sheets are drawn **empty-handed**; weapon art lives on the weapon (`WeaponResource.Sprite`,
+  `assets/placeholder/weapons/*.png`) and is shown via `SetWeapon` (§3.12).
 - Sheet layout (48×56 frames, facing right): row 0 idle (2), 1 walk (4), 2 attack (3, impact = frame 1), 3 hit (2),
   4 death (4). Sprites may be taller than a cell (§5).
 - New sprite unit: draw a sheet (frames facing right), build a `SpriteFrames` with the five animations, make a scene

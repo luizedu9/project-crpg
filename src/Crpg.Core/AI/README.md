@@ -1,10 +1,10 @@
 # src/Crpg.Core/AI
 
-**Purpose:** Chooses commands for AI-controlled units (spec §3.11).
+**Purpose:** Chooses commands for AI-controlled units, including which carried weapon to hold (spec §3.11, §3.12).
 **Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`
 **Used by:** `game/Battle`
-**Rules:** No Godot types. Brains only return commands (the same ones a player issues); they never mutate state.
-Brains are stateless — all they know comes from `AiContext`.
+**Rules:** No Godot types. Brains only return commands (the same ones a player issues, equips included); they never
+mutate state. Brains are stateless — all they know comes from `AiContext`, so each call re-derives the same plan.
 
 ## Files
 
@@ -17,33 +17,39 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `AiContext(BattleEngine engine)`
 - `IReadOnlyBattleState State`, `Unit Self` (the active unit; throws when no turn is in progress)
 - `ReachableArea Reachable()` — cells reachable with this turn's remaining movement.
-- `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block) — "nearest by path cost".
+- `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block).
 - `ValidationResult Validate(ICommand command)`
 
 ### `MeleeBrain.cs` — class `MeleeBrain : IAiBrain`
 1. Action spent → end turn.
-2. Any valid attack → attack (target: lowest HP, then nearest, then id; first valid ability in order).
-3. Else pick the enemy-adjacent cell with the cheapest **path cost** (ties: enemy HP, enemy distance, cell row/column)
-   and walk along that path as far as movement allows.
-4. Nothing reachable → end turn. Never retreats.
+2. A melee attack is valid now → attack (target: lowest HP, then nearest, then id).
+3. The cheapest enemy-adjacent cell (by **path cost**) is reachable **this turn** → keep the melee weapon in hand
+   (or equip the best carried one) and walk there.
+4. Otherwise a carried ranged option (e.g. the lance's Throw) → `RangedOption` (equip, move if needed, attack).
+5. Otherwise keep/equip the melee weapon and walk toward that cell as far as movement allows; nothing reachable → end turn.
 
 ### `RangedBrain.cs` — class `RangedBrain : IAiBrain`
-1. Action spent → end turn.
-2. Any valid attack → attack (same target choice; a backup melee ability is used when adjacent).
-3. Else move to a cell reachable **this turn** from which an ability reaches an enemy with LOS, preferring
-   (1) least movement, (2) farthest from the nearest enemy, (3) row/column.
-4. Else approach: walk toward the cheapest such cell anywhere (same preferences). None → end turn. Never retreats.
+Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain` when it has none).
+1. Action spent → end turn. 2. A shot is valid now → shoot. 3. Could shoot from here with the ranged weapon → equip it.
+4. Enemy adjacent and a melee weapon is carried → strike, equipping it first. 5. Re-equip the ranged weapon, then move to the
+   reachable firing cell (least movement, then farthest from enemies), else approach the cheapest one; none → end turn.
+
+### `RangedOption.cs` — internal static class `RangedOption`
+- `ICommand? Choose(AiContext context, Unit self)` — best ranged attack using any carried weapon / innate ability:
+  cheapest firing cell (current cell first), reusable before consumed, then damage; returns the next step (equip, move
+  or attack) or null.
 
 ### `BrainSelector.cs` — static class `BrainSelector`
-- `IAiBrain For(Unit unit)` — primary (first) ability is a ranged attack → `RangedBrain`, otherwise `MeleeBrain`.
-  Roster: Fighter, Goblin → melee; Archer, Goblin Archer → ranged.
+- `IAiBrain For(Unit unit)` — the **starting** weapon's first ability (or first innate ability when unarmed) is a ranged
+  attack → `RangedBrain`, else `MeleeBrain`. Fixed per unit: swapping weapons doesn't change the brain.
 
 ### `AiTactics.cs` — internal static class `AiTactics`
-Shared helpers: `Enemies`, `BestAttack`, `CanAttackFrom(context, self, cell)`, `DistanceToNearestEnemy`,
-`MoveAlong(self, path)` (furthest affordable cell along a path, tracking diagonal parity; null if no step is affordable),
-`ThenByCell` (row/column tie-break).
+Shared helpers: `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `CanAttackFrom`, `DistanceToNearestEnemy`,
+`AverageDamage`, `PreferredWeapon(self, kind)` (keep the weapon in hand if it fits, else best carried — reusable first),
+`AbilitiesWith(self, weapon, kind)`, `EquipIfNeeded` (validated), `MoveAlong(self, path)`, `ThenByCell`.
 
 ## Notes
-- "In range" for the melee brain means any of its abilities: a Fighter throws its javelin before closing in.
-- A move is followed by another `ChooseNext`, so "move then attack" is two commands. Every move costs ≥ 1 point and
-  there is one Action, so a turn always terminates.
+- Goblin with Scimitar + Lance: closes in with the scimitar when it can strike this turn; otherwise equips the lance
+  and throws it; once unarmed it re-equips the scimitar next turn.
+- Every move costs ≥ 1 point, equips never repeat (the plan doesn't depend on what's in hand), and there is one Action,
+  so a turn always terminates.

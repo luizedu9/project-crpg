@@ -3,7 +3,11 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.AI;
 
-/// <summary>Picks the brain for a unit from its primary (first) ability: ranged attack → ranged brain, otherwise melee.</summary>
+/// <summary>
+/// Picks the brain for a unit from its starting weapon's first ability (or its first innate ability when it starts
+/// unarmed): ranged attack → ranged brain, otherwise melee. Fixed per unit, so swapping weapons mid-battle doesn't
+/// change who the unit is.
+/// </summary>
 public static class BrainSelector
 {
     private static readonly IAiBrain Melee = new MeleeBrain();
@@ -13,6 +17,8 @@ public static class BrainSelector
     public static IAiBrain For(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return unit.Abilities.FirstOrDefault()?.Kind == AbilityKind.RangedAttack ? Ranged : Melee;
+        var definition = unit.Definition;
+        var primary = definition.StartingWeapon?.Abilities.FirstOrDefault() ?? definition.InnateAbilities.FirstOrDefault();
+        return primary?.Kind == AbilityKind.RangedAttack ? Ranged : Melee;
     }
 }

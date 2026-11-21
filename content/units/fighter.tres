@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_a52ra"]
 [ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_7s6uv"]
 [ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="3_nwdvm"]
-[ext_resource type="Resource" path="res://content/weapons/javelin.tres" id="4_nlvu1"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="5_6hnic"]
+[ext_resource type="Resource" path="res://content/weapons/lance.tres" id="5_7s6uv"]
 [ext_resource type="PackedScene" path="res://content/visuals/fighter_visual.tscn" id="9_visual"]
 
 [resource]
@@ -14,5 +14,6 @@ Name = "Fighter"
 MaxHp = 24
 ArmorClass = 16
 InitiativeBonus = 1
-Weapons = Array[ExtResource("2_7s6uv")]([ExtResource("3_nwdvm"), ExtResource("4_nlvu1")])
+Weapons = Array[ExtResource("2_7s6uv")]([ExtResource("3_nwdvm"), ExtResource("5_7s6uv")])
+StartingWeapon = ExtResource("3_nwdvm")
 VisualScene = ExtResource("9_visual")

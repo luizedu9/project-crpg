@@ -5,7 +5,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.AI;
 
-/// <summary>Building blocks shared by the brains (spec §3.11).</summary>
+/// <summary>Building blocks shared by the brains (spec §3.11, §3.12).</summary>
 internal static class AiTactics
 {
     /// <summary>Living units hostile to <paramref name="self"/>.</summary>
@@ -13,27 +13,69 @@ internal static class AiTactics
         context.State.Units.Where(u => u.IsAlive && u.Faction != self.Faction);
 
     /// <summary>
-    /// A valid attack now: target with the lowest HP, then the nearest, then by id; the first of the unit's abilities
-    /// (in order) that is valid against it. Null when nothing can be attacked.
+    /// A valid attack now with a usable ability matching <paramref name="filter"/>: target with the lowest HP, then the
+    /// nearest, then by id; the first matching ability (in order) valid against it. Null when nothing qualifies.
     /// </summary>
-    internal static ICommand? BestAttack(AiContext context, Unit self) =>
+    internal static ICommand? BestAttack(AiContext context, Unit self, Func<AbilityDefinition, bool> filter) =>
         Enemies(context, self)
             .OrderBy(e => e.Hp)
             .ThenBy(e => Octagonal.Distance(self.Position, e.Position))
             .ThenBy(e => e.Id.Value, StringComparer.Ordinal)
-            .SelectMany(target => self.Abilities.Select(a => new UseAbilityCommand(self.Id, a.Id, target.Position)))
+            .SelectMany(target => self.Abilities.Where(filter)
+                .Select(a => new UseAbilityCommand(self.Id, a.Id, target.Position)))
             .FirstOrDefault(command => context.Validate(command).IsValid);
 
-    /// <summary>True when some ability of <paramref name="self"/> could hit some enemy standing still, from <paramref name="cell"/> (range + LOS).</summary>
-    internal static bool CanAttackFrom(AiContext context, Unit self, GridPos cell) =>
-        Enemies(context, self).Any(enemy => self.Abilities.Any(ability =>
-            ability.TargetRule == TargetRule.Enemy
-            && AbilityTargeting.IsInRange(ability, cell, enemy.Position)
-            && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(context.State.Map, cell, enemy.Position))));
+    /// <summary>True when <paramref name="ability"/> could hit some enemy (range + LOS) if used from <paramref name="cell"/>.</summary>
+    internal static bool CanHitFrom(AiContext context, Unit self, AbilityDefinition ability, GridPos cell) =>
+        ability.TargetRule == TargetRule.Enemy
+        && Enemies(context, self).Any(enemy =>
+            AbilityTargeting.IsInRange(ability, cell, enemy.Position)
+            && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(context.State.Map, cell, enemy.Position)));
+
+    /// <summary>True when any of <paramref name="abilities"/> could hit some enemy from <paramref name="cell"/>.</summary>
+    internal static bool CanAttackFrom(AiContext context, Unit self, IEnumerable<AbilityDefinition> abilities, GridPos cell) =>
+        abilities.Any(a => CanHitFrom(context, self, a, cell));
 
     /// <summary>Distance from <paramref name="cell"/> to the closest enemy (octagonal).</summary>
     internal static int DistanceToNearestEnemy(AiContext context, Unit self, GridPos cell) =>
         Enemies(context, self).Select(e => Octagonal.Distance(cell, e.Position)).DefaultIfEmpty(int.MaxValue).Min();
+
+    /// <summary>Mean damage of one non-critical hit.</summary>
+    internal static double AverageDamage(AbilityDefinition ability) => (ability.Damage.Min + ability.Damage.Max) / 2.0;
+
+    /// <summary>
+    /// The weapon to fight with for abilities of <paramref name="kind"/>: the equipped weapon if it has one (keep what
+    /// is in hand), else the carried weapon with the best average damage — reusable ones before ones that are consumed.
+    /// </summary>
+    internal static WeaponDefinition? PreferredWeapon(Unit self, AbilityKind kind)
+    {
+        if (self.EquippedWeapon is { } held && held.Abilities.Any(a => a.Kind == kind && !a.ConsumesWeapon))
+        {
+            return held;
+        }
+
+        return self.Inventory
+            .Where(w => w.Abilities.Any(a => a.Kind == kind))
+            .OrderBy(w => w.Abilities.Where(a => a.Kind == kind).All(a => a.ConsumesWeapon))
+            .ThenByDescending(w => w.Abilities.Where(a => a.Kind == kind).Max(AverageDamage))
+            .FirstOrDefault();
+    }
+
+    /// <summary>Abilities of <paramref name="kind"/> the unit can use with <paramref name="weapon"/> in hand (plus innate).</summary>
+    internal static IEnumerable<AbilityDefinition> AbilitiesWith(Unit self, WeaponDefinition? weapon, AbilityKind kind) =>
+        (weapon?.Abilities ?? []).Concat(self.Definition.InnateAbilities).Where(a => a.Kind == kind);
+
+    /// <summary>An equip command for <paramref name="weapon"/> when it is not in hand and equipping is allowed now; else null.</summary>
+    internal static ICommand? EquipIfNeeded(AiContext context, Unit self, WeaponDefinition? weapon)
+    {
+        if (weapon is null || self.EquippedWeapon?.Id == weapon.Id)
+        {
+            return null;
+        }
+
+        var command = new EquipWeaponCommand(self.Id, weapon.Id);
+        return context.Validate(command).IsValid ? command : null;
+    }
 
     /// <summary>
     /// Walks as far along <paramref name="path"/> as this turn's movement allows. Null when not even one step is

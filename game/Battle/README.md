@@ -18,8 +18,10 @@
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (spec §4).
-- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud)` — subscribes once;
-  intents are ignored while no command is requested (i.e. while presenting and on AI turns).
+- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, WeaponSprites weaponSprites)`
+  — subscribes once; intents are ignored while no command is requested (i.e. while presenting and on AI turns).
+- I toggles the inventory (only while a command is requested; leaves targeting); picking a weapon issues
+  `EquipWeaponCommand`; Esc closes the inventory before cancelling targeting.
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.

@@ -8,6 +8,7 @@ using Crpg.Game.Data;
 using Crpg.Game.Input;
 using Crpg.Game.Presentation.Board;
 using Crpg.Game.Presentation.Events;
+using Crpg.Game.Presentation.Units;
 using Crpg.Game.UI;
 using Godot;
 
@@ -60,14 +61,15 @@ public partial class BattleController : Node
         var seed = Settings.Seed != 0 ? Settings.Seed : (int)(GD.Randi() & int.MaxValue);
         GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
         var engine = new BattleEngine(new BattleSetup(map, content.Placements), new SeededDiceRoller(seed));
+        var weaponSprites = new WeaponSprites(content.WeaponSprites);
         Board.Initialize(map);
-        Board.SpawnUnits(engine.State, content.Visuals);
+        Board.SpawnUnits(engine.State, content.Visuals, weaponSprites);
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State);
         Hud.EndScreen.RestartRequested += Restart;
-        var player = EventPlayerFactory.CreateDefault(this, Board.Units, Board.Layout, Board.Feedback);
+        var player = EventPlayerFactory.CreateDefault(this, Board.Units, Board.Layout, Board.Feedback, weaponSprites);
         player.EventStarting += Hud.OnBattleEvent;
-        var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud);
+        var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud, weaponSprites);
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();

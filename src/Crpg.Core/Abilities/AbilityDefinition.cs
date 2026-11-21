@@ -16,6 +16,7 @@ namespace Crpg.Core.Abilities;
 /// <param name="DamageType">Damage type.</param>
 /// <param name="Cost">Turn resource consumed.</param>
 /// <param name="VisualId">Presentation key; no gameplay effect.</param>
+/// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown lance), hit or miss.</param>
 public sealed record AbilityDefinition(
     AbilityId Id,
     string Name,
@@ -29,7 +30,8 @@ public sealed record AbilityDefinition(
     DiceExpression Damage,
     DamageType DamageType,
     AbilityCost Cost,
-    string VisualId)
+    string VisualId,
+    bool ConsumesWeapon = false)
 {
     /// <summary>True for melee and ranged attacks (they roll to hit).</summary>
     public bool IsAttack => Kind is AbilityKind.MeleeAttack or AbilityKind.RangedAttack;

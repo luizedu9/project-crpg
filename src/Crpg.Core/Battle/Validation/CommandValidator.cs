@@ -22,6 +22,7 @@ internal sealed class CommandValidator
     {
         MoveCommand move => ValidateMove(move),
         UseAbilityCommand use => ValidateAbility(use),
+        EquipWeaponCommand equip => ValidateEquip(equip),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         null => throw new ArgumentNullException(nameof(command)),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
@@ -97,6 +98,23 @@ internal sealed class CommandValidator
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, target)
                 ? ValidationReason.NoLineOfSight
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
+    private ValidationResult ValidateEquip(EquipWeaponCommand equip)
+    {
+        var actor = ValidateActor(equip.Unit, out var unit);
+        if (!actor.IsValid)
+        {
+            return actor;
+        }
+
+        var rules = _state.Rules;
+        var reason = unit.FindWeapon(equip.WeaponId) is null ? ValidationReason.WeaponNotCarried
+            : unit.EquippedWeapon?.Id == equip.WeaponId ? ValidationReason.AlreadyEquipped
+            : unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
+            : unit.Resources.MovePoints < rules.EquipMoveCost ? ValidationReason.NoMovementLeft
             : ValidationReason.None;
         return new ValidationResult(reason);
     }

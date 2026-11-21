@@ -45,4 +45,7 @@ public partial class AbilityResource : Resource
 
     /// <summary>Presentation key (animation / VFX lookup); no gameplay effect.</summary>
     [Export] public string VisualId { get; set; } = "";
+
+    /// <summary>Using it removes the granting weapon from the inventory (e.g. a thrown lance).</summary>
+    [Export] public bool ConsumesWeapon { get; set; }
 }

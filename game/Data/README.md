@@ -10,13 +10,14 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 
 ### `AbilityResource.cs` — `[GlobalClass] partial class AbilityResource : Resource` (`content/abilities/*.tres`)
 Exports every §3.5 field: `Id`, `Name`, `Description`, `Kind`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `TargetRule`,
-`AttackBonus`, `Damage` (text, e.g. `1d8+3`), `DamageType`, `Cost`, `VisualId`.
+`AttackBonus`, `Damage` (text, e.g. `1d8+3`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw).
 
 ### `WeaponResource.cs` — `[GlobalClass] partial class WeaponResource : Resource` (`content/weapons/*.tres`)
-`Id`, `Name`, `Array<AbilityResource> Abilities`.
+`Id`, `Name`, `Array<AbilityResource> Abilities`, `Texture2D? Sprite` (shown in hand and in the inventory).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
-`Id`, `Name`, `MaxHp`, `ArmorClass`, `Speed`, `InitiativeBonus`, `Array<WeaponResource> Weapons`,
+`Id`, `Name`, `MaxHp`, `ArmorClass`, `Speed`, `InitiativeBonus`, `Array<WeaponResource> Weapons` (inventory),
+`WeaponResource? StartingWeapon` (must be one of `Weapons`; null = first),
 `Array<AbilityResource> InnateAbilities`, `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap).
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
@@ -26,7 +27,7 @@ Exports every §3.5 field: `Id`, `Name`, `Description`, `Kind`, `MinRange`, `Max
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<UnitSpawnResource> Spawns`
 (placement order = final initiative tie-break).
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> WeaponSprites)`
 
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`)
@@ -34,7 +35,7 @@ Exports every §3.5 field: `Id`, `Name`, `Description`, `Kind`, `MinRange`, `Max
   throws if empty or not starting at (0, 0).
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
 - `UnitDefinition ToUnit(UnitResource)`, `WeaponDefinition ToWeapon(WeaponResource)`, `AbilityDefinition ToAbility(AbilityResource)`
-  — throw on empty `Id`/`Name`, empty array slots, or unparsable `Damage`.
+  — throw on empty `Id`/`Name`, empty array slots, a `StartingWeapon` not in `Weapons`, or unparsable `Damage`.
 
 ## Adding a new enemy (no code)
 1. `content/abilities/` → New Resource → `AbilityResource`; fill the fields (e.g. `wolf_bite.tres`).

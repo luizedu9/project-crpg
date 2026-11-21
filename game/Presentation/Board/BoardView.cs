@@ -62,8 +62,12 @@ public partial class BoardView : Node2D
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }
 
-    /// <summary>Creates one view per unit at its current cell, using <paramref name="visuals"/> (null = the view's default).</summary>
-    public void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals)
+    /// <summary>
+    /// Creates one view per unit at its current cell, using <paramref name="visuals"/> (null = the view's default), with
+    /// its equipped weapon's sprite in hand.
+    /// </summary>
+    public void SpawnUnits(
+        IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, WeaponSprites weaponSprites)
     {
         foreach (var unit in state.Units)
         {
@@ -72,6 +76,7 @@ public partial class BoardView : Node2D
             var position = Layout.CellCenter(unit.Position);
             view.Setup(unit.Id, unit.Faction, unit.Definition.Name, unit.Hp, unit.Definition.MaxHp, position,
                 visuals.GetValueOrDefault(unit.Id));
+            view.Visual.SetWeapon(weaponSprites.For(unit.EquippedWeapon?.Id));
             Units.Add(view);
         }
     }

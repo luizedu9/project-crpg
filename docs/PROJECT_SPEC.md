@@ -93,7 +93,8 @@ without changing the combat resolver.
 Units can have **innate abilities** (no weapon, e.g. a wolf's *Bite*)? **Proposal:** yes —
 `UnitDefinition.InnateAbilities` plus abilities from weapons.
 
-How many weapons can a unit hold? v1 one weapon
+How many weapons can a unit hold? A unit **carries** any number of weapons (its inventory) but holds **one in hand**;
+only the equipped weapon's abilities (plus innate ones) are usable. See §3.12.
 
 ### 3.3 Grid and octagonal distance
 
@@ -140,6 +141,7 @@ An ability definition contains:
 | `DamageType` | `Slashing`, `Piercing`, `Bludgeoning` (later: elements). |
 | `Cost` | `Action` (later: `BonusAction`). |
 | `VisualId` | String key for presentation (animation/VFX lookup). Has no gameplay effect. |
+| `ConsumesWeapon` | Using it removes the granting weapon from the inventory, hit or miss (e.g. a thrown lance). |
 
 Ability limits: **Proposal:** unlimited in v1; add `UsesPerBattle` / `Cooldown` fields later.
 
@@ -206,12 +208,20 @@ Battle end: when one faction has no living units → Victory / Defeat
 - The player controls every hero on that hero's turn.
 - Starting heroes and enemies (names, stats, weapons). **Proposal for first encounter:**
 
-| Unit | Faction | HP | AC | Speed | Init | Weapons → abilities |
-|---|---|---|---|---|---|---|
-| Fighter | Player | 24 | 16 | 6 | +1 | Longsword → *Slash* (melee 1, +5, 1d8+3) ; Javelin → *Throw* (ranged 1–6, +5, 1d6+3) |
-| Archer | Player | 16 | 13 | 6 | +3 | Shortbow → *Shoot* (ranged 2–8, +5, 1d6+3) ; Dagger → *Stab* (melee 1, +5, 1d4+3) |
-| Goblin | Enemy | 12 | 12 | 6 | +2 | Scimitar → *Slash* (melee 1, +4, 1d6+2) |
-| Goblin Archer | Enemy | 8 | 13 | 6 | +2 | Shortbow → *Shoot* (ranged 2–8, +5, 1d6+3) |
+| Unit | Faction | HP | AC | Speed | Init | In hand | Also carried |
+|---|---|---|---|---|---|---|---|
+| Fighter | Player | 24 | 16 | 6 | +1 | Longsword | Lance |
+| Archer | Player | 16 | 13 | 6 | +3 | Shortbow | Dagger |
+| Goblin | Enemy | 12 | 12 | 6 | +2 | Scimitar | Lance |
+| Goblin Archer | Enemy | 8 | 13 | 6 | +2 | Shortbow | — |
+
+| Weapon | Abilities |
+|---|---|
+| Longsword | *Slash* (melee 1, +5, 1d8+3 slashing) |
+| Lance | *Pierce* (melee 1, +5, 1d8+3 piercing) ; *Throw* (ranged 1–6, +5, 1d6+3 piercing, **consumes the lance**) |
+| Shortbow | *Shoot* (ranged 2–8, +5, 1d6+3 piercing) |
+| Dagger | *Stab* (melee 1, +5, 1d4+3 piercing) |
+| Scimitar | *Slash* (melee 1, +4, 1d6+2 slashing) |
 
 Abilities belong to weapons and are generic: every unit holding a Shortbow uses the same *Shoot*. Units never get
 unit-specific copies of a weapon's ability (per-unit modifiers would come from a future stat block, §3.2).
@@ -226,6 +236,25 @@ AI produces the **same commands** a player would (§6.3); it never edits state d
   gives range + LOS, preferring (1) least movement spent, (2) farthest from enemies. If none → approach.
 - Target choice tie-break: lowest HP, then nearest.
 - Should ranged AI retreat after shooting? **Proposal:** no in v1.
+- **Weapons (§3.12):** the melee brain keeps the melee weapon in hand when it can reach and strike this turn;
+  otherwise it equips a carried ranged weapon (e.g. the lance) and throws/shoots, moving first if needed; when
+  unarmed it re-equips its best melee weapon. The ranged brain fights with its reusable ranged weapon and switches
+  to a carried melee weapon only against an adjacent enemy it cannot shoot. The brain is chosen by the starting weapon.
+
+### 3.12 Inventory & equipment
+
+- Each unit has an **inventory** of weapons and **one equipped weapon** (or none: unarmed). It starts with
+  `UnitDefinition.StartingWeaponId` (default: the first weapon) in hand.
+- Usable abilities = the equipped weapon's abilities + innate abilities. Abilities belong to weapons and are generic.
+- `EquipWeaponCommand(unit, weaponId)` equips a carried weapon on the unit's own turn. Its cost is
+  `RulesConfig.EquipActionCost` / `EquipMoveCost`, **free by default**. Rejections: `WeaponNotCarried`,
+  `AlreadyEquipped`, or not enough resources for the cost.
+- An ability with `ConsumesWeapon` removes its weapon when used (hit or miss): event order is `AbilityUsed`,
+  `WeaponLost`, `AttackRolled`, … The unit is then **unarmed** until it equips another weapon.
+- UI: `I` opens the inventory **only during the player's own input turn**; it lists every carried weapon with its
+  sprite and abilities; clicking one equips it. Weapon art belongs to the weapon (`WeaponResource.Sprite`), shown in
+  the holder's hand — never baked into the character sprite.
+- Later: thrown weapons dropped on the ground for pickup; loot; equip costs other than actions/movement.
 
 ---
 
@@ -242,7 +271,8 @@ All highlight data comes from **Core queries** (§6.3) so visuals can never disa
 
 Controls (v1):
 - Left click cell → move. Number keys `1..9` or action bar → select ability. Left click target → use.
-- Right click / `Esc` → cancel targeting. `Space` / "End Turn" button → end turn.
+- Right click / `Esc` → cancel targeting (or close the inventory). `Space` / "End Turn" button → end turn.
+- `I` → open/close the inventory (own turn only); click a weapon to equip it (§3.12).
 - Camera: fixed or pan/zoom? **Proposal:** `Camera2D` with pan (WASD/edge/middle mouse) + zoom.
 
 All highlight colors/styles live in a theme resource (`HighlightStyles.tres`), not in code.
@@ -337,6 +367,7 @@ public sealed class BattleEngine
 // Commands
 record MoveCommand(UnitId Unit, GridPos Destination) : ICommand;
 record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target) : ICommand;
+record EquipWeaponCommand(UnitId Unit, string WeaponId) : ICommand;   // §3.12
 record EndTurnCommand(UnitId Unit) : ICommand;
 
 // Events (immutable, ordered, enough data to animate without querying state)
@@ -350,6 +381,8 @@ record DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter);
 record UnitDefeated(UnitId Unit);
 record TurnEnded(UnitId Unit);
 record BattleEnded(Faction Winner);
+record WeaponEquipped(UnitId Unit, string WeaponId);   // §3.12
+record WeaponLost(UnitId Unit, string WeaponId);       // §3.12, e.g. thrown lance
 ```
 
 Notes:
@@ -609,6 +642,7 @@ Rules for README content:
 | M6 | AI | Melee and ranged brains (§3.11) with scenario tests. |
 | M7 | Content pipeline | Units/weapons/abilities/encounters as `.tres`; adding a new enemy requires no code. |
 | M8 | Art pass prep | `SpriteUnitVisual` prototype with one animated unit proves the visual swap needs no logic changes. |
+| M9 | Inventory & equipment | Inventory + one weapon in hand, free equip (cost in `RulesConfig`), I-key inventory panel, Lance with consumable Throw, weapon sprites separate from characters, AI weapon choice (§3.12). |
 
 ---
 

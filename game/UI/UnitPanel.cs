@@ -27,6 +27,7 @@ public partial class UnitPanel : PanelContainer
             $"{definition.Name}  ({unit.Faction})\n" +
             $"HP {unit.Hp}/{definition.MaxHp}   AC {unit.ArmorClass}   Speed {definition.Speed}\n" +
             $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}\n" +
-            $"{abilities}";
+            $"Weapon: {unit.EquippedWeapon?.Name ?? "none"}   ({unit.Inventory.Count} carried)\n" +
+            $"{(abilities.Length > 0 ? abilities : "No abilities")}";
     }
 }

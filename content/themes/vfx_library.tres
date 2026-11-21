@@ -8,6 +8,6 @@
 script = ExtResource("3_a14yf")
 Effects = Dictionary[String, PackedScene]({
 "arrow": ExtResource("2_jj1fc"),
-"javelin": ExtResource("2_jj1fc")
+"lance": ExtResource("2_jj1fc")
 })
 DefaultEffect = ExtResource("1_4i1p1")

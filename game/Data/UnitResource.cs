@@ -24,8 +24,11 @@ public partial class UnitResource : Resource
     /// <summary>Added to the initiative d20.</summary>
     [Export] public int InitiativeBonus { get; set; }
 
-    /// <summary>Carried weapons.</summary>
+    /// <summary>Carried weapons (the inventory).</summary>
     [Export] public Godot.Collections.Array<WeaponResource> Weapons { get; set; } = [];
+
+    /// <summary>Weapon in hand at battle start (must be one of <see cref="Weapons"/>); null = the first weapon.</summary>
+    [Export] public WeaponResource? StartingWeapon { get; set; }
 
     /// <summary>Abilities not tied to a weapon (e.g. a wolf's bite).</summary>
     [Export] public Godot.Collections.Array<AbilityResource> InnateAbilities { get; set; } = [];

@@ -23,7 +23,8 @@ Ability identity, unique within a unit.
 `Action`.
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
-Fields as in §3.5: `Id, Name, Description, Kind, MinRange, MaxRange, RequiresLineOfSight, TargetRule, AttackBonus, Damage, DamageType, Cost, VisualId`.
+Fields as in §3.5: `Id, Name, Description, Kind, MinRange, MaxRange, RequiresLineOfSight, TargetRule, AttackBonus, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false`.
+`ConsumesWeapon`: using it removes the granting weapon (e.g. the lance's Throw).
 - `bool IsAttack` — melee or ranged attack.
 
 ### `WeaponDefinition.cs` — `sealed record WeaponDefinition(string Id, string Name, IReadOnlyList<AbilityDefinition> Abilities)`
@@ -31,7 +32,8 @@ Fields as in §3.5: `Id, Name, Description, Kind, MinRange, MaxRange, RequiresLi
 ### `RulesConfig.cs` — `sealed record RulesConfig`
 - `static RulesConfig Default` — the spec's rules.
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
-  `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1).
+  `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1),
+  `EquipActionCost` (0), `EquipMoveCost` (0).
 
 ### `AttackOutcome.cs` — `sealed record AttackOutcome(int NaturalRoll, int Total, bool Hit, bool Critical, int Damage)`
 `Damage` is 0 on a miss.

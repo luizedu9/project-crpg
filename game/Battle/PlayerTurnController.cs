@@ -5,6 +5,7 @@ using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Crpg.Game.Input;
 using Crpg.Game.Presentation.Board;
+using Crpg.Game.Presentation.Units;
 using Crpg.Game.UI;
 using Godot;
 
@@ -21,19 +22,27 @@ public sealed class PlayerTurnController
     private readonly HighlightLayer _highlights;
     private readonly ActionBar _actionBar;
     private readonly TargetTooltip _tooltip;
+    private readonly InventoryPanel _inventory;
+    private readonly WeaponSprites _weaponSprites;
     private TaskCompletionSource<ICommand>? _pending;
     private UnitId _unit;
     private int? _abilityIndex;
     private ReachableArea? _reachable;
 
     /// <summary>Subscribes to input and action bar intents; they are ignored while no command is requested.</summary>
-    public PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud)
+    public PlayerTurnController(
+        BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, WeaponSprites weaponSprites)
     {
         _engine = engine;
         _input = input;
         _highlights = highlights;
         _actionBar = hud.ActionBar;
         _tooltip = hud.Tooltip;
+        _inventory = hud.Inventory;
+        _weaponSprites = weaponSprites;
+        input.InventoryToggled += ToggleInventory;
+        _inventory.CloseRequested += _inventory.Close;
+        _inventory.WeaponSelected += id => Complete(new EquipWeaponCommand(_unit, id));
         input.CellHovered += _ => UpdateHover();
         input.CellClicked += cell => OnCellClicked(BattleInput.ToGridPos(cell));
         input.AbilityHotkey += OnAbilitySelected;
@@ -96,10 +105,41 @@ public sealed class PlayerTurnController
 
     private void OnCancel()
     {
-        if (IsActive && Mode == InputMode.Targeting)
+        if (!IsActive)
+        {
+            return;
+        }
+
+        if (_inventory.IsOpen)
+        {
+            _inventory.Close();
+        }
+        else if (Mode == InputMode.Targeting)
         {
             EnterDefaultMode();
         }
+    }
+
+    /// <summary>I key: the inventory opens only while the player is being asked for a command (spec §3.12).</summary>
+    private void ToggleInventory()
+    {
+        if (!IsActive)
+        {
+            return;
+        }
+
+        if (_inventory.IsOpen)
+        {
+            _inventory.Close();
+            return;
+        }
+
+        if (Mode == InputMode.Targeting)
+        {
+            EnterDefaultMode();
+        }
+
+        _inventory.ShowInventory(Self, _weaponSprites.For);
     }
 
     private void OnCellClicked(GridPos cell)
@@ -159,6 +199,7 @@ public sealed class PlayerTurnController
         _actionBar.SetInteractive(false);
         _highlights.Clear();
         _tooltip.HideText();
+        _inventory.Close();
         pending.SetResult(command);
     }
 }

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_42adm"]
 [ext_resource type="Resource" path="res://content/weapons/scimitar.tres" id="3_4o5sp"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="4_ecrkv"]
+[ext_resource type="Resource" path="res://content/weapons/lance.tres" id="5_4o5sp"]
 [ext_resource type="PackedScene" path="res://content/visuals/goblin_visual.tscn" id="5_visual"]
 
 [resource]
@@ -13,5 +14,6 @@ Name = "Goblin"
 MaxHp = 12
 ArmorClass = 12
 InitiativeBonus = 2
-Weapons = Array[ExtResource("2_42adm")]([ExtResource("3_4o5sp")])
+Weapons = Array[ExtResource("2_42adm")]([ExtResource("3_4o5sp"), ExtResource("5_4o5sp")])
+StartingWeapon = ExtResource("3_4o5sp")
 VisualScene = ExtResource("5_visual")

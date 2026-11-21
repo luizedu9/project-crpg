@@ -18,7 +18,7 @@
 - `Task PauseAsync(double seconds)` — readability pause (game time).
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
-- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)` — registers every
+- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites)` — registers every
   presenter below; `BattleStarted`, `RoundStarted`, `TurnEnded`, `BattleEnded` have no board animation (ignored here, shown by the HUD).
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
@@ -30,6 +30,8 @@
   or miss reaction (+ "Miss").
 - `DamageDealtPresenter.cs` — `DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floating damage, health bar.
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
+- `WeaponEquippedPresenter.cs` — `WeaponEquippedPresenter(UnitViewRegistry units, WeaponSprites sprites)`: weapon sprite in hand.
+- `WeaponLostPresenter.cs` — `WeaponLostPresenter(UnitViewRegistry units)`: empty hand.
 
 ## Notes
 New event types fail loudly in `PlayAsync` until they are registered or ignored in the factory.

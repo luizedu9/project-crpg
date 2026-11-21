@@ -46,13 +46,17 @@ public static class ContentMapper
         return new GridMap(used.End.X, used.End.Y, cells);
     }
 
-    /// <summary>Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>) and visuals.</summary>
+    /// <summary>
+    /// Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>), unit visuals and the
+    /// sprites of every weapon carried by any unit.
+    /// </summary>
     public static EncounterContent ToEncounter(EncounterResource encounter)
     {
         ArgumentNullException.ThrowIfNull(encounter);
         Require(encounter.Spawns.Count > 0, encounter, "has no spawns");
         var placements = new List<UnitPlacement>();
         var visuals = new Dictionary<UnitId, PackedScene?>();
+        var weaponSprites = new Dictionary<string, Texture2D?>();
         var counters = new Dictionary<string, int>();
         foreach (var spawn in encounter.Spawns)
         {
@@ -62,9 +66,13 @@ public static class ContentMapper
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
             placements.Add(new UnitPlacement(id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y)));
             visuals[id] = unit.VisualScene;
+            foreach (var weapon in unit.Weapons)
+            {
+                weaponSprites[weapon.Id] = weapon.Sprite;
+            }
         }
 
-        return new EncounterContent(placements, visuals);
+        return new EncounterContent(placements, visuals, weaponSprites);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>
@@ -74,10 +82,15 @@ public static class ContentMapper
         RequireIdentity(unit, unit.Id, unit.Name);
         Require(unit.Weapons.All(w => w is not null), unit, "has an empty weapon slot");
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
+        Require(
+            unit.StartingWeapon is null || unit.Weapons.Contains(unit.StartingWeapon),
+            unit,
+            "starts with a weapon that is not in its Weapons");
         return new UnitDefinition(
             unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, unit.InitiativeBonus,
             unit.Weapons.Select(ToWeapon).ToList(),
-            unit.InnateAbilities.Select(ToAbility).ToList());
+            unit.InnateAbilities.Select(ToAbility).ToList(),
+            unit.StartingWeapon?.Id);
     }
 
     /// <summary>Maps weapon content.</summary>
@@ -98,7 +111,7 @@ public static class ContentMapper
         return new AbilityDefinition(
             new AbilityId(ability.Id), ability.Name, ability.Description, ability.Kind, ability.MinRange, ability.MaxRange,
             ability.RequiresLineOfSight, ability.TargetRule, ability.AttackBonus, damage, ability.DamageType, ability.Cost,
-            ability.VisualId);
+            ability.VisualId, ability.ConsumesWeapon);
     }
 
     private static CellFlags ReadFlags(TileData? tile)
