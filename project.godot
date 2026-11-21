@@ -26,10 +26,15 @@ window/stretch/aspect="expand"
 
 project/assembly_name="ProjectCRPG"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/crpg_tools/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"

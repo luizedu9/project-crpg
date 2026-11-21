@@ -43,6 +43,9 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     [Export] public float DeathSeconds { get; set; } = 0.45f;
 
     /// <inheritdoc />
+    public float TopOffset => Radius + 4;
+
+    /// <inheritdoc />
     public void Initialize(UnitVisualSetup setup)
     {
         _body = setup.Body;

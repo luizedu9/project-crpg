@@ -293,6 +293,12 @@ All highlight colors/styles live in a theme resource (`HighlightStyles.tres`), n
 Rule: **going from v1 to v3 must only touch the `Presentation` folders and data resources** — never Core,
 never the battle controller's logic. §7 explains how.
 
+Art pipeline: exported frames (e.g. PixelLab, facing right) go in `assets/art/<unit>/` with a `sprite.json`;
+**Project → Tools → CRPG: Build unit sprite frames** (`addons/crpg_tools`) turns them into `<unit>_frames.tres`,
+including the attack's impact frame. Textures use the Nearest filter; the HP bar follows each sprite's height.
+Sprites support **8 facings** (east, south-east, … north-east); units face the way they step and attack, and a
+missing direction falls back to its mirror, flipped. Weapon hand positions per facing come from `sprite.json`.
+
 Art style (pixel art - top-down view)? Affects tile size. **Proposal:**
 top-down, 64 px cells, sprites may be taller than one cell.
 

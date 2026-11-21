@@ -30,6 +30,12 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `game/UI/` | HUD: action bar, tooltip, turn order, unit panel, log, end screen | `Hud` | [README](../game/UI/README.md) |
 | `game/Data/` | Content resources (unit/weapon/ability/encounter) and mapping to Core | `UnitResource`, `ContentMapper` | [README](../game/Data/README.md) |
 
+## Tools — `addons/` (editor, GDScript)
+
+| Folder | Purpose | Main entry | README |
+|---|---|---|---|
+| `addons/crpg_tools/` | Build unit SpriteFrames from exported PNGs (Project → Tools menu + CLI) | `sprite_frames_builder.gd` | [README](../addons/crpg_tools/README.md) |
+
 ## Tests — `tests/`
 
 | Folder | Purpose | Main entry type | README |

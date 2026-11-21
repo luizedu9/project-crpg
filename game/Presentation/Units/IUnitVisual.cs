@@ -11,6 +11,9 @@ public interface IUnitVisual
     /// <summary>Called once after the visual is added to its unit view.</summary>
     void Initialize(UnitVisualSetup setup);
 
+    /// <summary>Pixels from the unit's origin (cell center) up to the top of the drawn figure; the HP bar sits above it.</summary>
+    float TopOffset { get; }
+
     /// <summary>Walks the body cell by cell; <paramref name="worldPath"/> starts at the current cell.</summary>
     Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath);
 

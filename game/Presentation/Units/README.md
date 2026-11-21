@@ -9,6 +9,7 @@
 
 ### `IUnitVisual.cs` — interface `IUnitVisual`
 - `void Initialize(UnitVisualSetup setup)` — once, after being added to its `UnitView`.
+- `float TopOffset` — pixels from the cell center up to the top of the figure; `UnitView` puts the HP bar above it.
 - `Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)` — path starts at the current cell.
 - `Task PlayAbilityAsync(string visualId, Vector2 targetWorld)`
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
@@ -30,14 +31,28 @@ v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death
 `EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`, `DeathSeconds`.
 
 ### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
-Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must have `idle`, `walk`, `attack`, `hit`,
-`death` (checked in `_Ready`; non-looping ones return to `idle`). Sheets face right; `SetFacing` flips.
-- `[Export] Sprite2D Weapon` (in-hand weapon sprite, mirrored with facing, swings on attack), `Vector2 WeaponOffset`, `float WeaponSwing`
-- `[Export] AnimatedSprite2D Sprite`, `int ImpactFrame` (`PlayAbilityAsync` completes on this attack frame, so effects
+Sprite-animated visual (v2 art) with up to **8 facings**. `AnimatedSprite2D` whose `SpriteFrames` has `idle`, `walk`,
+`attack`, `hit`, `death` — each per direction (`walk_south_east`, from the sprite builder) or undirected (drawn facing
+east); checked in `_Ready`; non-looping ones return to `idle`.
+- `SetFacing` snaps to the nearest of 8 facings (`FacingDirection`) and swaps animation keeping the current frame.
+  Missing direction → its mirror flipped → the undirected/east one flipped. Walking turns at every path step.
+- Starts facing east (player) / west (enemy).
+- `[Export] Sprite2D Weapon` (in-hand weapon sprite, swings on attack), placed at the SpriteFrames' `hands` metadata for
+  the drawn facing (mirrored when flipped) minus `WeaponGrip`; behind the body for `weapon_behind` facings.
+  `Vector2 WeaponOffset` is the fallback position when there is no `hands` entry. `float WeaponSwing`.
+- `TopOffset` is measured from the first idle frame's highest opaque pixel.
+- `[Export] AnimatedSprite2D Sprite`, `int ImpactFrame` (overridden by the SpriteFrames' `impact_frame` metadata from the
+  sprite builder) (`PlayAbilityAsync` completes on this attack frame, so effects
   and reactions land on the blow), `StepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
-- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, goblin, goblin_archer and wolf
-  (placeholder sheets and `SpriteFrames` in `assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`).
+- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, goblin, goblin_archer and wolf,
+  all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
+  flipped for west). Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
+
+### `FacingDirection.cs` — static class `FacingDirection`
+- `IReadOnlyList<string> All` — `east, south_east, south, south_west, west, north_west, north, north_east`.
+- `string FromVector(Vector2 direction)` — nearest facing (screen space, Y down).
+- `string Mirror(string facing)` — east ↔ west; north/south unchanged. `bool FacesWest(string facing)`.
 
 ### `HealthBar.cs` — `partial class HealthBar : Node2D`
 - `[Export] Vector2 Size`, `[Export] Color BackColor`, `[Export] Color FillColor`
@@ -46,6 +61,7 @@ Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must ha
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
 - `[Export] PackedScene VisualScene` — root must implement `IUnitVisual`; `[Export] HealthBar HealthBar`
 - `UnitId Id`, `IUnitVisual Visual` (throws before `Setup`)
+- `[Export] float HealthBarGap` — gap between the visual's `TopOffset` and the HP bar.
 - `void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition, PackedScene? visualScene = null)`
   — `visualScene` (from `UnitResource.VisualScene`) overrides `VisualScene`.
 - `void SetHealth(int hp)`
@@ -62,5 +78,7 @@ Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must ha
   `assets/placeholder/weapons/*.png`) and is shown via `SetWeapon` (§3.12).
 - Sheet layout (48×56 frames, facing right): row 0 idle (2), 1 walk (4), 2 attack (3, impact = frame 1), 3 hit (2),
   4 death (4). Sprites may be taller than a cell (§5).
-- New sprite unit: draw a sheet (frames facing right), build a `SpriteFrames` with the five animations, make a scene
-  with a `SpriteUnitVisual` root + `AnimatedSprite2D` child, set `ImpactFrame`, point the unit's `VisualScene` at it.
+- New sprite unit: export frames (facing right) into `assets/art/<unit>/` with a `sprite.json`, run
+  **Project → Tools → CRPG: Build unit sprite frames** (see `addons/crpg_tools/README.md`), make a scene with a
+  `SpriteUnitVisual` root + `AnimatedSprite2D` + `Weapon` children using the built frames, point the unit's `VisualScene` at it.
+- Textures render with the **Nearest** filter project-wide (`project.godot`), so pixel art stays crisp.

@@ -1,36 +1,42 @@
+using Crpg.Core.Units;
 using Godot;
 
 namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
-/// Sprite-animated visual (spec §5 v2, §7.4): an <see cref="AnimatedSprite2D"/> with <c>idle</c>, <c>walk</c>,
-/// <c>attack</c>, <c>hit</c> and <c>death</c> animations. <see cref="PlayAbilityAsync"/> completes on the attack's impact
-/// frame so effects and reactions land on the hit. Sheets face right; facing flips them.
+/// Sprite-animated visual (spec §5 v2, §7.4) with up to 8 facings. Animations are <c>idle</c>, <c>walk</c>, <c>attack</c>,
+/// <c>hit</c>, <c>death</c>, each either per direction (<c>walk_south_east</c>, from the sprite builder) or undirected
+/// (drawn facing east). A missing direction uses its mirror flipped, then the east/undirected one flipped.
+/// <see cref="PlayAbilityAsync"/> completes on the attack's impact frame so effects and reactions land on the blow.
 /// </summary>
 public partial class SpriteUnitVisual : Node2D, IUnitVisual
 {
-    private static readonly StringName Idle = "idle";
-    private static readonly StringName Walk = "walk";
-    private static readonly StringName Attack = "attack";
-    private static readonly StringName Hit = "hit";
-    private static readonly StringName Death = "death";
+    private static readonly string[] Required = ["idle", "walk", "attack", "hit", "death"];
+    private const string Idle = "idle", Walk = "walk", Attack = "attack", Hit = "hit", Death = "death";
 
     private Node2D _body = null!;
     private UnitVisualState _state;
+    private string _facing = "east";
+    private string _base = Idle;
+    private Godot.Collections.Dictionary _hands = new();
+    private string[] _weaponBehind = [];
 
-    /// <summary>The animated sprite (its SpriteFrames must have all five animations).</summary>
+    /// <summary>The animated sprite.</summary>
     [Export] public AnimatedSprite2D Sprite { get; set; } = null!;
 
     /// <summary>Shows the equipped weapon's own sprite (weapon art is not baked into the character sheet).</summary>
     [Export] public Sprite2D Weapon { get; set; } = null!;
 
-    /// <summary>Hand position for the weapon when facing right (mirrored when facing left).</summary>
+    /// <summary>Weapon position when facing east and the SpriteFrames has no <c>hands</c> entry (mirrored for west).</summary>
     [Export] public Vector2 WeaponOffset { get; set; } = new(12, -2);
+
+    /// <summary>Where the hand holds the weapon image, from the image's center (weapons are drawn upright, grip low).</summary>
+    [Export] public Vector2 WeaponGrip { get; set; } = new(0, 10);
 
     /// <summary>Radians the weapon swings during an attack.</summary>
     [Export] public float WeaponSwing { get; set; } = 1.1f;
 
-    /// <summary>Frame of <c>attack</c> on which the blow lands.</summary>
+    /// <summary>Attack frame where the blow lands; overridden by the SpriteFrames' <c>impact_frame</c> metadata.</summary>
     [Export] public int ImpactFrame { get; set; } = 1;
 
     /// <summary>Seconds per walked cell.</summary>
@@ -55,54 +61,67 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     [Export] public float RingRadius { get; set; } = 24f;
 
     /// <inheritdoc />
+    public float TopOffset { get; private set; }
+
+    /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (var animation in new[] { Idle, Walk, Attack, Hit, Death })
+        var frames = Sprite.SpriteFrames;
+        foreach (var animation in Required.Where(a => !HasAnimation(a)))
         {
-            if (!Sprite.SpriteFrames.HasAnimation(animation))
-            {
-                throw new InvalidOperationException($"'{SceneFilePath}' SpriteFrames lacks the '{animation}' animation.");
-            }
+            throw new InvalidOperationException($"'{SceneFilePath}' SpriteFrames lacks the '{animation}' animation.");
         }
 
+        ImpactFrame = frames.HasMeta("impact_frame") ? frames.GetMeta("impact_frame").AsInt32() : ImpactFrame;
+        _hands = frames.HasMeta("hands") ? frames.GetMeta("hands").AsGodotDictionary() : new();
+        _weaponBehind = frames.HasMeta("weapon_behind") ? frames.GetMeta("weapon_behind").AsStringArray() : [];
+        TopOffset = MeasureTop();
         Sprite.AnimationFinished += () =>
         {
-            if (Sprite.Animation != Death)
+            if (_base != Death)
             {
-                Sprite.Play(Idle);
+                Play(Idle);
             }
         };
-        Sprite.Play(Idle);
+        Play(Idle);
     }
 
     /// <inheritdoc />
-    public void Initialize(UnitVisualSetup setup) => _body = setup.Body;
+    public void Initialize(UnitVisualSetup setup)
+    {
+        _body = setup.Body;
+        _facing = setup.Faction == Faction.Player ? "east" : "west";
+        Play(Idle);
+    }
 
     /// <inheritdoc />
     public async Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)
     {
-        Sprite.Play(Walk);
+        Play(Walk);
         var tween = CreateTween();
-        foreach (var point in worldPath.Skip(1))
+        for (var i = 1; i < worldPath.Count; i++)
         {
-            tween.TweenProperty(_body, "global_position", point, StepSeconds);
+            var step = worldPath[i] - worldPath[i - 1];
+            tween.TweenCallback(Callable.From(() => SetFacing(step)));
+            tween.TweenProperty(_body, "global_position", worldPath[i], StepSeconds);
         }
 
         await ToSignal(tween, Tween.SignalName.Finished);
-        Sprite.Play(Idle);
+        Play(Idle);
     }
 
     /// <inheritdoc />
     public async Task PlayAbilityAsync(string visualId, Vector2 targetWorld)
     {
         SetFacing(targetWorld - _body.GlobalPosition);
-        Sprite.Play(Attack);
-        var direction = Sprite.FlipH ? -1f : 1f;
+        Play(Attack);
+        var animation = Sprite.Animation;
+        var sign = FacingDirection.FacesWest(_facing) ? -1f : 1f;
         var swing = CreateTween();
-        swing.TweenProperty(Weapon, "rotation", -WeaponSwing * direction, 0.08);
-        swing.TweenProperty(Weapon, "rotation", WeaponSwing * direction, 0.12);
+        swing.TweenProperty(Weapon, "rotation", -WeaponSwing * sign, 0.08);
+        swing.TweenProperty(Weapon, "rotation", WeaponSwing * sign, 0.12);
         swing.TweenProperty(Weapon, "rotation", 0f, 0.15);
-        while (Sprite.Animation == Attack && Sprite.IsPlaying() && Sprite.Frame < ImpactFrame)
+        while (Sprite.Animation == animation && Sprite.IsPlaying() && Sprite.Frame < ImpactFrame)
         {
             await ToSignal(Sprite, AnimatedSprite2D.SignalName.FrameChanged);
         }
@@ -124,7 +143,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <inheritdoc />
     public async Task PlayMissAsync()
     {
-        var side = Sprite.FlipH ? MissDistance : -MissDistance;
+        var side = FacingDirection.FacesWest(_facing) ? MissDistance : -MissDistance;
         var tween = CreateTween();
         tween.TweenProperty(Sprite, "position:x", Sprite.Position.X + side, MissSeconds / 2);
         tween.TweenProperty(Sprite, "position:x", Sprite.Position.X, MissSeconds / 2);
@@ -146,11 +165,16 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <inheritdoc />
     public void SetFacing(Vector2 direction)
     {
-        if (Mathf.Abs(direction.X) > 0.01f)
+        if (direction.LengthSquared() < 0.01f)
         {
-            Sprite.FlipH = direction.X < 0;
-            Weapon.FlipH = Sprite.FlipH;
-            Weapon.Position = new Vector2(Sprite.FlipH ? -WeaponOffset.X : WeaponOffset.X, WeaponOffset.Y);
+            return;
+        }
+
+        var facing = FacingDirection.FromVector(direction);
+        if (facing != _facing)
+        {
+            _facing = facing;
+            Play(_base, keepProgress: true);
         }
     }
 
@@ -159,7 +183,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     {
         Weapon.Texture = weaponSprite;
         Weapon.Visible = weaponSprite is not null;
-        Weapon.Position = new Vector2(Sprite.FlipH ? -WeaponOffset.X : WeaponOffset.X, WeaponOffset.Y);
+        PlaceWeapon(Resolve(_base));
     }
 
     /// <inheritdoc />
@@ -179,9 +203,75 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         }
     }
 
-    private async Task PlayOnceAsync(StringName animation)
+    /// <summary>Plays <paramref name="baseName"/> in the current facing; optionally keeps the frame (turning mid-walk).</summary>
+    private void Play(string baseName, bool keepProgress = false)
     {
-        Sprite.Play(animation);
+        var resolved = Resolve(baseName);
+        var (frame, progress) = (Sprite.Frame, Sprite.FrameProgress);
+        Sprite.FlipH = resolved.Flip;
+        Sprite.Play(resolved.Name);
+        if (keepProgress && baseName == _base && frame < Sprite.SpriteFrames.GetFrameCount(resolved.Name))
+        {
+            Sprite.SetFrameAndProgress(frame, progress);
+        }
+
+        _base = baseName;
+        PlaceWeapon(resolved);
+    }
+
+    /// <summary>The animation to play for the current facing, whether to flip it, and which facing its art was drawn for.</summary>
+    private (string Name, bool Flip, string Source) Resolve(string baseName)
+    {
+        var mirror = FacingDirection.Mirror(_facing);
+        if (HasAnimationName($"{baseName}_{_facing}"))
+        {
+            return ($"{baseName}_{_facing}", false, _facing);
+        }
+
+        if (mirror != _facing && HasAnimationName($"{baseName}_{mirror}"))
+        {
+            return ($"{baseName}_{mirror}", true, mirror);
+        }
+
+        var west = FacingDirection.FacesWest(_facing);
+        if (HasAnimationName(baseName))
+        {
+            return (baseName, west, "east");
+        }
+
+        var fallback = HasAnimationName($"{baseName}_east") ? "east"
+            : FacingDirection.All.First(d => HasAnimationName($"{baseName}_{d}"));
+        return ($"{baseName}_{fallback}", west && fallback == "east", fallback);
+    }
+
+    /// <summary>Puts the weapon at the hand for the drawn facing (mirrored when flipped), behind the body when facing away.</summary>
+    private void PlaceWeapon((string Name, bool Flip, string Source) resolved)
+    {
+        Vector2 hand = _hands.TryGetValue(resolved.Source, out var point)
+            ? Sprite.Position + point.AsVector2() - WeaponGrip
+            : WeaponOffset;
+        Weapon.Position = resolved.Flip ? new Vector2(-hand.X, hand.Y) : hand;
+        Weapon.FlipH = FacingDirection.FacesWest(_facing);
+        MoveChild(Weapon, _weaponBehind.Contains(_facing) ? 0 : GetChildCount() - 1);
+    }
+
+    private bool HasAnimation(string baseName) =>
+        HasAnimationName(baseName) || FacingDirection.All.Any(d => HasAnimationName($"{baseName}_{d}"));
+
+    private bool HasAnimationName(string name) => Sprite.SpriteFrames.HasAnimation(name);
+
+    /// <summary>Distance from the origin to the highest opaque pixel of the first idle frame.</summary>
+    private float MeasureTop()
+    {
+        var frame = Sprite.SpriteFrames.GetFrameTexture(Resolve(Idle).Name, 0);
+        var used = frame.GetImage()?.GetUsedRect() ?? new Rect2I(Vector2I.Zero, (Vector2I)frame.GetSize());
+        var frameTop = Sprite.Position.Y + (Sprite.Centered ? -frame.GetHeight() / 2f : 0f) + Sprite.Offset.Y;
+        return -(frameTop + used.Position.Y);
+    }
+
+    private async Task PlayOnceAsync(string baseName)
+    {
+        Play(baseName);
         await ToSignal(Sprite, AnimatedSprite2D.SignalName.AnimationFinished);
     }
 }

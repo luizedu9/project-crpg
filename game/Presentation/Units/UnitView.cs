@@ -15,6 +15,9 @@ public partial class UnitView : Node2D
     /// <summary>The unit's health bar.</summary>
     [Export] public HealthBar HealthBar { get; set; } = null!;
 
+    /// <summary>Pixels between the top of the visual and the center of the health bar.</summary>
+    [Export] public float HealthBarGap { get; set; } = 6f;
+
     /// <summary>The unit this view shows.</summary>
     public UnitId Id { get; private set; }
 
@@ -36,6 +39,7 @@ public partial class UnitView : Node2D
             ?? throw new InvalidOperationException($"'{scene.ResourcePath}' root does not implement IUnitVisual.");
         AddChild(node);
         _visual.Initialize(new UnitVisualSetup(this, faction, Initials(name)));
+        HealthBar.Position = new Vector2(HealthBar.Position.X, -(_visual.TopOffset + HealthBarGap));
         _maxHp = maxHp;
         SetHealth(hp);
     }
