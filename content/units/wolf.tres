@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://content/abilities/wolf_bite.tres" id="2_fqpq6"]
 [ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_yqc4c"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="4_q05aj"]
+[ext_resource type="PackedScene" path="res://content/visuals/wolf_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("4_q05aj")
@@ -14,3 +15,4 @@ ArmorClass = 13
 Speed = 8
 InitiativeBonus = 2
 InnateAbilities = Array[ExtResource("1_wermi")]([ExtResource("2_fqpq6")])
+VisualScene = ExtResource("9_visual")

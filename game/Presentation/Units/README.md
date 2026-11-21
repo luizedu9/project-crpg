@@ -24,6 +24,15 @@
 v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death fade. Exports: `Radius`, `PlayerColor`,
 `EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`, `DeathSeconds`.
 
+### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
+Sprite-animated visual (v2 art). `AnimatedSprite2D` whose `SpriteFrames` must have `idle`, `walk`, `attack`, `hit`,
+`death` (checked in `_Ready`; non-looping ones return to `idle`). Sheets face right; `SetFacing` flips.
+- `[Export] AnimatedSprite2D Sprite`, `int ImpactFrame` (`PlayAbilityAsync` completes on this attack frame, so effects
+  and reactions land on the blow), `StepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
+  `ActiveRingColor`, `RingRadius`.
+- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, goblin, goblin_archer and wolf
+  (placeholder sheets and `SpriteFrames` in `assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`).
+
 ### `HealthBar.cs` — `partial class HealthBar : Node2D`
 - `[Export] Vector2 Size`, `[Export] Color BackColor`, `[Export] Color FillColor`
 - `void SetHealth(int hp, int maxHp)` — throws if `maxHp <= 0`.
@@ -40,4 +49,10 @@ v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death
 
 ## Notes
 - `IUnitVisual.Initialize` is an addition to the §7 interface: visuals need their body, faction and label.
-- Art swap (M8): set `UnitResource.VisualScene` to a sprite visual scene; nothing else changes.
+- Art swap: set `UnitResource.VisualScene` to a visual scene. M8 proved it — every unit switched to sprites with a
+  one-line data change each and no edits to Core, Battle or Data. `ShapeUnitVisual` remains the default when
+  `VisualScene` is empty.
+- Sheet layout (48×56 frames, facing right): row 0 idle (2), 1 walk (4), 2 attack (3, impact = frame 1), 3 hit (2),
+  4 death (4). Sprites may be taller than a cell (§5).
+- New sprite unit: draw a sheet (frames facing right), build a `SpriteFrames` with the five animations, make a scene
+  with a `SpriteUnitVisual` root + `AnimatedSprite2D` child, set `ImpactFrame`, point the unit's `VisualScene` at it.

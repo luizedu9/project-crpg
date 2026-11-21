@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_0uw3p"]
 [ext_resource type="Resource" path="res://content/weapons/goblin_shortbow.tres" id="3_gkfjf"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="4_2rfo1"]
+[ext_resource type="PackedScene" path="res://content/visuals/goblin_archer_visual.tscn" id="9_visual"]
 
 [resource]
 script = ExtResource("4_2rfo1")
@@ -13,3 +14,4 @@ MaxHp = 8
 ArmorClass = 13
 InitiativeBonus = 2
 Weapons = Array[ExtResource("2_0uw3p")]([ExtResource("3_gkfjf")])
+VisualScene = ExtResource("9_visual")
