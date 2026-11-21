@@ -27,7 +27,8 @@ Routes player intents during a player unit's turn (spec §4).
   command that `BattleEngine.Validate` accepts.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`, click moves.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
-- Ability button / 1–9 toggles targeting; right click / Esc cancels; Space / End Turn ends the turn.
+- Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
+  and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
 
 ### `TurnFlow.cs` — class `TurnFlow`
 - `TurnFlowState State`

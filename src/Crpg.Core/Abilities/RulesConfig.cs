@@ -1,3 +1,6 @@
+using Crpg.Core.Conditions;
+using Crpg.Core.Magic;
+
 namespace Crpg.Core.Abilities;
 
 /// <summary>Rule numbers in one place (spec §10 "no magic numbers"). <see cref="Default"/> is the spec's rules.</summary>
@@ -18,7 +21,7 @@ public sealed record RulesConfig
     /// <summary>Natural roll that always hits and is critical.</summary>
     public int CriticalRoll { get; init; } = 20;
 
-    /// <summary>Damage dice are rolled this many times on a critical (bonus added once).</summary>
+    /// <summary>On a critical the damage dice are rolled this many times as often; the flat bonus is added once.</summary>
     public int CriticalDiceMultiplier { get; init; } = 2;
 
     /// <summary>Damage dealt by a hit is never below this.</summary>
@@ -38,4 +41,10 @@ public sealed record RulesConfig
 
     /// <summary>Movement points spent to equip a weapon (§3.12; free by default).</summary>
     public int EquipMoveCost { get; init; }
+
+    /// <summary>Magic resources and decay (MAGIC_SPEC).</summary>
+    public MagicRules Magic { get; init; } = MagicRules.Default;
+
+    /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>
+    public ConditionCatalog Conditions { get; init; } = ConditionCatalog.Default;
 }

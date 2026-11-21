@@ -20,6 +20,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     private string _base = Idle;
     private Godot.Collections.Dictionary _hands = new();
     private string[] _weaponBehind = [];
+    private Color _tint = Colors.White;
 
     /// <summary>The animated sprite.</summary>
     [Export] public AnimatedSprite2D Sprite { get; set; } = null!;
@@ -41,6 +42,9 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
 
     /// <summary>Seconds per walked cell.</summary>
     [Export] public float StepSeconds { get; set; } = 0.16f;
+
+    /// <summary>Seconds per cell of a forced slide (push).</summary>
+    [Export] public float SlideStepSeconds { get; set; } = 0.08f;
 
     /// <summary>Pixels of the dodge on a miss.</summary>
     [Export] public float MissDistance { get; set; } = 10f;
@@ -92,6 +96,26 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         _body = setup.Body;
         _facing = setup.Faction == Faction.Player ? "east" : "west";
         Play(Idle);
+    }
+
+    /// <inheritdoc />
+    public async Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)
+    {
+        var tween = CreateTween();
+        foreach (var point in worldPath.Skip(1))
+        {
+            tween.TweenProperty(_body, "global_position", point, SlideStepSeconds);
+        }
+
+        tween.TweenInterval(0.01);
+        await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <inheritdoc />
+    public void SetTemperature(float heat)
+    {
+        _tint = TemperatureTint.For(heat);
+        ApplyModulate();
     }
 
     /// <inheritdoc />
@@ -190,9 +214,12 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     public void SetState(UnitVisualState state)
     {
         _state = state;
-        Sprite.SelfModulate = state == UnitVisualState.Dimmed ? new Color(0.5f, 0.5f, 0.5f) : Colors.White;
+        ApplyModulate();
         QueueRedraw();
     }
+
+    private void ApplyModulate() =>
+        Sprite.SelfModulate = (_state == UnitVisualState.Dimmed ? new Color(0.5f, 0.5f, 0.5f) : Colors.White) * _tint;
 
     /// <inheritdoc />
     public override void _Draw()

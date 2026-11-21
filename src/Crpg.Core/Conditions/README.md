@@ -1,0 +1,36 @@
+# src/Crpg.Core/Conditions
+
+**Purpose:** Generic conditions — statuses a unit carries for a number of its own turns, whose behaviour is data
+(PROJECT_SPEC §3.14). First users: Overheated and Frostbite (thermal overload, MAGIC_SPEC §3.3).
+**Depends on:** `Crpg.Core.Abilities` (`AbilityKind`)
+**Used by:** `Crpg.Core.Abilities` (`RulesConfig.Conditions`), `Crpg.Core.Units` (`Unit.Conditions`),
+`Crpg.Core.Battle` (apply / tick / damage), `Crpg.Core.Magic` (thermal overload applies them), `game/UI`
+**Rules:** No Godot types. Rules never test for a specific condition id; they ask `ConditionRules` for the combined
+effect. A new condition is new data; only a new kind of effect needs a new `ConditionEffect` record (and its handling
+in `ConditionRules`).
+
+## Files
+
+### `ConditionDefinition.cs` — `sealed record ConditionDefinition(string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects)`
+`DurationTurns` = own future turns it lasts. Same id again refreshes instead of stacking.
+
+### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
+The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
+`Frostbite` (ranged damage dealt × ½, 2 turns); `static Default`. Thermal overload (Magic) uses them today; other
+causes can apply them later.
+
+### `ConditionEffect.cs` — `abstract record ConditionEffect`
+
+### `DamageDealtModifier.cs` — `DamageDealtModifier(AbilityKind Kind, int Numerator, int Denominator) : ConditionEffect`
+Scales damage the unit deals with abilities of `Kind`; `int Apply(int damage)` rounds up (half of 5 = 3).
+
+### `ActiveCondition.cs` — `sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn)`
+A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn, so that turn's end doesn't count.
+
+### `ConditionRules.cs` — static class `ConditionRules`
+- `int ModifyDamageDealt(IEnumerable<ActiveCondition> conditions, AbilityKind kind, int damage, int minimum)` — every
+  matching `DamageDealtModifier` in order, never below `minimum`. Used by weapon attacks and by previews.
+
+## Notes
+- Applying and counting down live in `Battle/StateOps` (`ApplyCondition`, `TickConditions` at the end of the unit's own
+  turn, before `TurnEnded`); events are `ConditionApplied` / `ConditionRemoved`.

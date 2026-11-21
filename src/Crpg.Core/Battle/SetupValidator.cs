@@ -30,6 +30,11 @@ internal static class SetupValidator
         var definition = placement.Definition;
         Require(definition.MaxHp > 0, $"Unit '{placement.Id}' has MaxHp {definition.MaxHp}; must be positive.");
         Require(definition.Speed >= 0, $"Unit '{placement.Id}' has negative Speed.");
+        Require(definition.Mass > 0, $"Unit '{placement.Id}' has Mass {definition.Mass}; must be positive.");
+        Require(definition.MaxMana >= 0, $"Unit '{placement.Id}' has negative MaxMana.");
+        Require(
+            definition.KnownSpells.All(s => s.IsSpell),
+            $"Unit '{placement.Id}' lists a non-spell ability among its spells.");
         Require(
             definition.Weapons.Select(w => w.Id).Distinct().Count() == definition.Weapons.Count,
             $"Unit '{placement.Id}' carries two weapons with the same id.");
@@ -45,6 +50,9 @@ internal static class SetupValidator
             Require(
                 ability.MinRange >= 0 && ability.MaxRange >= ability.MinRange,
                 $"Ability '{ability.Id}' of '{placement.Id}' has invalid range {ability.MinRange}..{ability.MaxRange}.");
+            Require(
+                ability.IsSpell == ability.Spell is not null,
+                $"Ability '{ability.Id}' of '{placement.Id}' must have spell data exactly when its kind is Spell.");
         }
     }
 

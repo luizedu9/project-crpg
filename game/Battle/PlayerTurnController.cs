@@ -1,7 +1,9 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Validation;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Crpg.Game.Input;
 using Crpg.Game.Presentation.Board;
@@ -45,7 +47,6 @@ public sealed class PlayerTurnController
         _inventory.WeaponSelected += id => Complete(new EquipWeaponCommand(_unit, id));
         input.CellHovered += _ => UpdateHover();
         input.CellClicked += cell => OnCellClicked(BattleInput.ToGridPos(cell));
-        input.AbilityHotkey += OnAbilitySelected;
         input.CancelRequested += OnCancel;
         input.EndTurnRequested += () => Complete(new EndTurnCommand(_unit));
         _actionBar.AbilitySelected += OnAbilitySelected;
@@ -60,14 +61,50 @@ public sealed class PlayerTurnController
     {
         _unit = unit;
         _pending = new TaskCompletionSource<ICommand>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var self = Self;
-        var abilities = self.Abilities.Select(a => (a.Name, self.Resources.Actions > 0)).ToList();
-        _actionBar.ShowTurn(TooltipText.ForResources(self), abilities);
+        _actionBar.ShowTurn(TooltipText.ForResources(Self), BuildActionGroups());
         EnterDefaultMode();
         return _pending.Task;
     }
 
     private Unit Self => _engine.State.GetUnit(_unit);
+
+    /// <summary>Weapon | Kinetic | Thermal groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
+    private List<ActionGroup> BuildActionGroups()
+    {
+        var self = Self;
+        var buttons = self.Abilities.Select((ability, index) => (ability, button: ToButton(self, ability, index))).ToList();
+        List<ActionButton> Group(Func<AbilityDefinition, bool> filter) =>
+            buttons.Where(b => filter(b.ability)).Select(b => b.button).ToList();
+        return
+        [
+            new ActionGroup("Weapon", Group(a => !a.IsSpell)),
+            new ActionGroup("Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic)),
+            new ActionGroup("Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal)),
+        ];
+    }
+
+    private ActionButton ToButton(Unit self, AbilityDefinition ability, int index)
+    {
+        var description = TooltipText.ForAbility(ability);
+        if (self.Resources.Actions < 1)
+        {
+            var reason = TooltipText.ForReason(ValidationReason.NoActionLeft);
+            return new ActionButton(index, ability.Name, "", false, $"{reason}\n{description}");
+        }
+
+        if (_engine.PreviewCost(_unit, ability.Id) is not { } cost)
+        {
+            var range = ability.MinRange == ability.MaxRange
+                ? $"{ability.MaxRange}"
+                : $"{ability.MinRange}–{ability.MaxRange}";
+            return new ActionButton(index, ability.Name, $"{ability.Damage} · range {range}", true, description);
+        }
+
+        var costText = TooltipText.ForCost(cost);
+        return cost.IsAffordable
+            ? new ActionButton(index, ability.Name, costText, true, description)
+            : new ActionButton(index, ability.Name, costText, false, $"{costText}\n{description}");
+    }
 
     private bool IsActive => _pending is not null;
 

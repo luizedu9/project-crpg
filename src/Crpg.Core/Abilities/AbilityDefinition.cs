@@ -1,4 +1,5 @@
 using Crpg.Core.Dice;
+using Crpg.Core.Magic;
 
 namespace Crpg.Core.Abilities;
 
@@ -17,6 +18,7 @@ namespace Crpg.Core.Abilities;
 /// <param name="Cost">Turn resource consumed.</param>
 /// <param name="VisualId">Presentation key; no gameplay effect.</param>
 /// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown lance), hit or miss.</param>
+/// <param name="Spell">Spell data (school, energy cost, effects) when <paramref name="Kind"/> is <see cref="AbilityKind.Spell"/>.</param>
 public sealed record AbilityDefinition(
     AbilityId Id,
     string Name,
@@ -31,8 +33,12 @@ public sealed record AbilityDefinition(
     DamageType DamageType,
     AbilityCost Cost,
     string VisualId,
-    bool ConsumesWeapon = false)
+    bool ConsumesWeapon = false,
+    SpellDefinition? Spell = null)
 {
-    /// <summary>True for melee and ranged attacks (they roll to hit).</summary>
+    /// <summary>True for melee and ranged weapon attacks (they roll to hit and deal <see cref="Damage"/>).</summary>
     public bool IsAttack => Kind is AbilityKind.MeleeAttack or AbilityKind.RangedAttack;
+
+    /// <summary>True for spells.</summary>
+    public bool IsSpell => Kind == AbilityKind.Spell;
 }

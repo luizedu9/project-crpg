@@ -10,6 +10,7 @@ public static class EventText
     {
         BattleStarted s => $"BattleStarted [{string.Join(", ", s.TurnOrder)}]",
         UnitMoved m => $"UnitMoved {m.Unit} [{string.Join(" ", m.Path)}] cost {m.CostSpent}",
+        UnitPushed p => $"UnitPushed {p.Unit} [{string.Join(" ", p.Path)}] early {p.StoppedEarly} by {p.BlockedBy?.ToString() ?? "-"}",
         _ => e.ToString() ?? e.GetType().Name,
     };
 }

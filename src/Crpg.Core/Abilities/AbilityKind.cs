@@ -8,4 +8,7 @@ public enum AbilityKind
 
     /// <summary>Weapon attack at range.</summary>
     RangedAttack,
+
+    /// <summary>A spell (MAGIC_SPEC): energy cost + effects; rolls a plain d20 vs AC against enemies.</summary>
+    Spell,
 }

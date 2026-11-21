@@ -1,7 +1,7 @@
 # src/Crpg.Core/Battle
 
 **Purpose:** Battle state, initiative, the public `BattleEngine` API, and command execution.
-**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`; subfolders `Commands/`, `Events/`, `Validation/`.
+**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Magic`; subfolders `Commands/`, `Events/`, `Validation/`.
 **Used by:** `Crpg.Core.AI`, `game/Battle`, `game/Presentation/Events`
 **Rules:** No Godot types. State changes only through `BattleEngine.Execute`; it is synchronous and instant. Invalid commands change nothing.
 
@@ -15,6 +15,7 @@
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
+- `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
 - `ValidationResult Validate(ICommand command)`
 - `CommandResult Execute(ICommand command)`
 
@@ -34,7 +35,8 @@ Null rules ⇒ `RulesConfig.Default`.
 
 ### `SetupValidator.cs` — internal static class `SetupValidator`
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
-  non-positive HP, negative speed, duplicate weapon ids, a starting weapon not carried, duplicate ability ids, invalid ranges.
+  non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
+  starting weapon not carried, duplicate ability ids, invalid ranges, `Kind == Spell` without spell data (or the reverse).
 
 ### `BattlePhase.cs` — `enum BattlePhase`
 `NotStarted`, `InProgress`, `Ended`.
@@ -46,14 +48,23 @@ Null rules ⇒ `RulesConfig.Default`.
 ### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events)`
 - `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>)`
 
-### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage)`
-`HitChance` is 0 when no unit stands on the target cell.
+### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
+`HitChance` is 0 when no unit stands on the target cell, 1 for a spell on an ally (no roll). Spells preview the damage
+effect's dice (or Push's collision dice) and their `Cost`.
 
 ### `TargetingArea.cs` — `sealed record TargetingArea(IReadOnlyList<GridPos> VisibleCells, IReadOnlyList<GridPos> BlockedCells, IReadOnlyList<GridPos> ValidTargets)`
 Targeting highlight data (§4): in range with LOS, in range without LOS, valid targets now (same validator as execution).
 
 ### `CommandExecutor.cs` — internal class `CommandExecutor`
-Applies validated commands and records events: `Start()`, `Execute(ICommand)`.
+Applies validated commands and records events: `Start()`, `Execute(ICommand)`. Moves gain kinetic per step, weapon hits
+gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
+and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
+`Magic/SpellExecutor`.
+
+### `StateOps.cs` — internal static class `StateOps`
+Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
+`ApplyCondition` (`ConditionApplied`; refreshes), `TickConditions` (end of own turn; `ConditionRemoved`),
+`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`).
 
 ## Notes
 - Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next

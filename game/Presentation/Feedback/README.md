@@ -1,7 +1,7 @@
 # game/Presentation/Feedback
 
 **Purpose:** Floating numbers, projectiles and ability effects in world space (spec §5, §7.5).
-**Depends on:** Godot
+**Depends on:** `Crpg.Core.Magic` (`PoolKind`), Godot
 **Used by:** `game/Presentation/Events` (presenters), `game/Presentation/Board` (`BoardView.Feedback`)
 **Rules:** Godot 4 API only. Pure presentation: never decides outcomes. Effects free themselves when done.
 
@@ -11,6 +11,8 @@
 Layer above the units (`Board/Feedback`).
 - `[Export] VfxLibrary Vfx`; colors/sizes: `DamageColor`, `MissColor`, `CriticalColor`, `FontSize`, `RiseDistance`, `FloatSeconds`, `TextOffset`
 - `void ShowDamage(Vector2 world, int amount)`, `void ShowMiss(Vector2 world)`, `void ShowCritical(Vector2 world)` — fire-and-forget.
+- `void ShowInfo(Vector2 world, string text)` ("Pushed 3"), `void ShowCondition(Vector2 world, string text)` ("Overheated!", `ConditionColor`), `void ShowResource(Vector2 world, string text, PoolKind pool, int delta)`
+  — above the damage numbers (`ResourceTextLift`); colors `InfoColor`, `HeatColor`, `ColdColor`, `KineticColor`, `ManaColor`.
 - `Task PlayEffectAsync(string visualId, Vector2 fromWorld, Vector2 toWorld)` — instantiates the `VfxLibrary` scene, awaits impact.
 
 ### `VfxLibrary.cs` — `[GlobalClass] partial class VfxLibrary : Resource` (`content/themes/vfx_library.tres`)
@@ -21,7 +23,8 @@ Layer above the units (`Board/Feedback`).
 - `Task PlayAsync(Vector2 from, Vector2 to)` — local to the feedback layer; completes on impact.
 
 ### `ProjectileView.cs` — `partial class ProjectileView : Node2D, IAbilityEffect` (scene `ProjectileView.tscn`)
-Line flying user → target. Exports: `Speed`, `Length`, `Width`, `Color`.
+Line flying user → target. Exports: `Speed`, `Length`, `Width`, `Color`. `FireBoltEffect.tscn` (orange) and
+`IceBoltEffect.tscn` (light blue) are thicker, slower instances of it.
 
 ### `ImpactEffect.cs` — `partial class ImpactEffect : Node2D, IAbilityEffect` (scene `ImpactEffect.tscn`)
 Default effect: expanding fading ring at the target. Exports: `MaxRadius`, `Seconds`, `Color`.
@@ -30,5 +33,6 @@ Default effect: expanding fading ring at the target. Exports: `MaxRadius`, `Seco
 - `static FloatingText Spawn(Node parent, Vector2 position, string text, Color color, int fontSize, float rise, float seconds)` — rises, fades, frees.
 
 ## Notes
-- Current mapping: `arrow`, `javelin` → projectile; `slash`, `stab` and anything unknown → impact ring.
+- Current mapping: `arrow`, `lance` → projectile; `fire_bolt` / `ice_bolt` → their bolt scenes; `slash`, `stab`, `push`
+  and anything unknown → impact ring.
 - `vfx_library.tres` uses a typed dictionary; edit it in the Godot inspector rather than by hand.

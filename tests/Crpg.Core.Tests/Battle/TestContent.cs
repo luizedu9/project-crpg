@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Dice;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
@@ -40,6 +41,33 @@ public static class TestContent
 
     /// <summary>Goblin Archer: 8 HP, AC 13, Speed 6, Init +2; the same Shortbow (Shoot) as the Archer.</summary>
     public static readonly UnitDefinition GoblinArcher = MakeUnit("goblin-archer", 8, 13, 2, Archer.Weapons[0]);
+
+    /// <summary>Push (MAGIC_SPEC §7.1): melee 1, OtherUnit, 4 kinetic or 2 mana, 4 cells, collision 2d6.</summary>
+    public static readonly AbilityDefinition Push = Spell(
+        "push", SpellSchool.Kinetic, 1, 1, TargetRule.OtherUnit, "2d6",
+        new ResourceOrManaCost(EnergyKind.Kinetic, 4, 2), new PushEffect(4, DiceExpression.Parse("2d6")));
+
+    /// <summary>Fire Bolt (§7.2): 1–6, Enemy, 2 heat or 4 mana, 1d6+2 damage, target thermal +2.</summary>
+    public static readonly AbilityDefinition FireBolt = Spell(
+        "fire_bolt", SpellSchool.Thermal, 1, 6, TargetRule.Enemy, "1d6+2",
+        new ResourceOrManaCost(EnergyKind.Heat, 2, 4), new DamageEffect(DiceExpression.Parse("1d6+2")), new ThermalEffect(2));
+
+    /// <summary>Ice Bolt (§7.3): 1–6, Enemy, 2 cold or 4 mana, 1d6+2 damage, target thermal −2.</summary>
+    public static readonly AbilityDefinition IceBolt = Spell(
+        "ice_bolt", SpellSchool.Thermal, 1, 6, TargetRule.Enemy, "1d6+2",
+        new ResourceOrManaCost(EnergyKind.Cold, 2, 4), new DamageEffect(DiceExpression.Parse("1d6+2")), new ThermalEffect(-2));
+
+    /// <summary>A caster (20 HP, AC 12, Speed 6, 10 mana by default) knowing Push, Fire Bolt and Ice Bolt, with no weapon.</summary>
+    public static UnitDefinition Mage(int mass = 2, int maxMana = 10) =>
+        new("mage", "Mage", 20, 12, 6, 0, [], [], Mass: mass, MaxMana: maxMana, Spells: [Push, FireBolt, IceBolt]);
+
+    /// <summary>A spell ability (plain d20 vs AC: attack bonus 0); <paramref name="damage"/> is the previewed dice.</summary>
+    public static AbilityDefinition Spell(
+        string id, SpellSchool school, int min, int max, TargetRule rule, string damage, EnergyCost cost,
+        params SpellEffect[] effects) =>
+        new(new AbilityId(id), id, "", AbilityKind.Spell, min, max, true, rule, 0,
+            DiceExpression.Parse(damage), DamageType.Untyped, AbilityCost.Action, id,
+            Spell: new SpellDefinition(school, cost, effects));
 
     /// <summary>A unit carrying <paramref name="weapons"/> (first in hand) with no innate abilities.</summary>
     public static UnitDefinition Armed(int hp = 10, int ac = 12, params WeaponDefinition[] weapons) =>

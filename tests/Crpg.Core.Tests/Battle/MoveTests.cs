@@ -25,7 +25,8 @@ public sealed class MoveTests
 
         var result = battle.Move('A', new GridPos(3, 0));
 
-        var moved = Assert.IsType<UnitMoved>(Assert.Single(result.Events));
+        var moved = Assert.IsType<UnitMoved>(result.Events[0]);
+        Assert.Single(result.Events.OfType<UnitMoved>());
         Assert.Equal(4, moved.Path.Count);
         Assert.Equal(3, moved.CostSpent);
         Assert.Equal(new GridPos(3, 0), battle.UnitOf('A').Position);

@@ -11,4 +11,7 @@ public enum DamageType
 
     /// <summary>Clubs, fists.</summary>
     Bludgeoning,
+
+    /// <summary>No damage type (spells and collisions for now, MAGIC_SPEC §5).</summary>
+    Untyped,
 }

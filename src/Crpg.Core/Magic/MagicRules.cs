@@ -1,0 +1,40 @@
+using Crpg.Core.Dice;
+
+namespace Crpg.Core.Magic;
+
+/// <summary>
+/// Magic rule numbers (MAGIC_SPEC §3, §6, §8); part of <c>RulesConfig</c>. Max mana is not here: it belongs to each
+/// character (<c>UnitDefinition.MaxMana</c>, MAGIC_SPEC §3.2). Mana does not regenerate.
+/// </summary>
+public sealed record MagicRules
+{
+    /// <summary>The spec's numbers.</summary>
+    public static MagicRules Default { get; } = new();
+
+    /// <summary>Kinetic pool maximum (starts at 0).</summary>
+    public int KineticMax { get; init; } = 8;
+
+    /// <summary>Kinetic gained per cell stepped by a voluntary move.</summary>
+    public int KineticPerStep { get; init; } = 1;
+
+    /// <summary>Kinetic gained by the attacker when a melee or ranged attack hits.</summary>
+    public int KineticPerHit { get; init; } = 2;
+
+    /// <summary>End-of-turn kinetic: value / this (integer division).</summary>
+    public int KineticDecayDivisor { get; init; } = 2;
+
+    /// <summary>Thermal minimum (coldest).</summary>
+    public int ThermalMin { get; init; } = -6;
+
+    /// <summary>Thermal maximum (hottest).</summary>
+    public int ThermalMax { get; init; } = 6;
+
+    /// <summary>End-of-turn thermal change toward 0.</summary>
+    public int ThermalDecayPerTurn { get; init; } = 1;
+
+    /// <summary>
+    /// Damage taken when thermal passes a limit (MAGIC_SPEC §3.3). The conditions it gives (Overheated / Frostbite) are
+    /// defined in <c>RulesConfig.Conditions</c>.
+    /// </summary>
+    public DiceExpression ThermalOverloadDamage { get; init; } = new(1, 4);
+}

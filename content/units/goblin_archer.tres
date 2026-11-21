@@ -15,4 +15,6 @@ ArmorClass = 13
 InitiativeBonus = 2
 Weapons = Array[ExtResource("2_0uw3p")]([ExtResource("3_gkfjf")])
 StartingWeapon = ExtResource("3_gkfjf")
+Mass = 2
+MaxMana = 0
 VisualScene = ExtResource("9_visual")

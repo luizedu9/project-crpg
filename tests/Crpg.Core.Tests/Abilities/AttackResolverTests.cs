@@ -24,11 +24,14 @@ public sealed class AttackResolverTests
     [Fact]
     public void Attack_Natural20_AlwaysHitsAndDoublesDice()
     {
-        var outcome = AttackResolver.Resolve(Slash, 99, new FixedDiceRoller(20, 5, 6), Rules);
+        var dice = new FixedDiceRoller(20, 5, 6);
+
+        var outcome = AttackResolver.Resolve(Slash, 99, dice, Rules);
 
         Assert.True(outcome.Hit);
         Assert.True(outcome.Critical);
-        Assert.Equal(5 + 6 + 3, outcome.Damage);
+        Assert.Equal(5 + 6 + 3, outcome.Damage); // 1d8+3 → 2d8+3: dice twice, bonus once
+        Assert.Equal(0, dice.Remaining);
     }
 
     [Fact]

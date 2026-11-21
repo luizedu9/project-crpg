@@ -2,6 +2,7 @@ using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
 using GridMap = Crpg.Core.Grid.GridMap;
@@ -82,6 +83,9 @@ public static class ContentMapper
         RequireIdentity(unit, unit.Id, unit.Name);
         Require(unit.Weapons.All(w => w is not null), unit, "has an empty weapon slot");
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
+        Require(unit.Spells.All(s => s is not null), unit, "has an empty spell slot");
+        Require(unit.Mass > 0, unit, "needs a positive Mass");
+        Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
         Require(
             unit.StartingWeapon is null || unit.Weapons.Contains(unit.StartingWeapon),
             unit,
@@ -90,7 +94,10 @@ public static class ContentMapper
             unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, unit.InitiativeBonus,
             unit.Weapons.Select(ToWeapon).ToList(),
             unit.InnateAbilities.Select(ToAbility).ToList(),
-            unit.StartingWeapon?.Id);
+            unit.StartingWeapon?.Id,
+            unit.Mass,
+            unit.MaxMana,
+            unit.Spells.Select(ToSpell).ToList());
     }
 
     /// <summary>Maps weapon content.</summary>
@@ -112,6 +119,35 @@ public static class ContentMapper
             new AbilityId(ability.Id), ability.Name, ability.Description, ability.Kind, ability.MinRange, ability.MaxRange,
             ability.RequiresLineOfSight, ability.TargetRule, ability.AttackBonus, damage, ability.DamageType, ability.Cost,
             ability.VisualId, ability.ConsumesWeapon);
+    }
+
+    /// <summary>Maps spell content to a <see cref="AbilityKind.Spell"/> ability (plain d20: attack bonus 0).</summary>
+    public static AbilityDefinition ToSpell(SpellResource spell)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        RequireIdentity(spell, spell.Id, spell.Name);
+        Require(spell.Effects.Count > 0 && spell.Effects.All(e => e is not null), spell, "needs effects and no empty slot");
+        var effects = spell.Effects.Select(e => e.ToEffect()).ToList();
+        var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? new DiceExpression(1, 1);
+        return new AbilityDefinition(
+            new AbilityId(spell.Id), spell.Name, spell.Description, AbilityKind.Spell, spell.MinRange, spell.MaxRange,
+            spell.RequiresLineOfSight, spell.TargetRule, 0, shown, DamageType.Untyped, AbilityCost.Action,
+            spell.VisualId, Spell: new SpellDefinition(spell.School, ToCost(spell), effects));
+    }
+
+    private static EnergyCost ToCost(SpellResource spell)
+    {
+        Require(spell.CostAmount >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
+        return spell.CostType switch
+        {
+            SpellCostType.Mana => new ManaCost(spell.CostMana),
+            SpellCostType.Resource => new ResourceCost(spell.CostKind, spell.CostAmount),
+            SpellCostType.ResourceOrMana => new ResourceOrManaCost(spell.CostKind, spell.CostAmount, spell.CostMana),
+            SpellCostType.ResourceAndMana => new ResourceAndManaCost(spell.CostKind, spell.CostAmount, spell.CostMana),
+            _ => throw new InvalidOperationException($"Content error: {spell.ResourcePath} has an unknown cost type."),
+        };
     }
 
     private static CellFlags ReadFlags(TileData? tile)

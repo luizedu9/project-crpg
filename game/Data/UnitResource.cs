@@ -33,6 +33,15 @@ public partial class UnitResource : Resource
     /// <summary>Abilities not tied to a weapon (e.g. a wolf's bite).</summary>
     [Export] public Godot.Collections.Array<AbilityResource> InnateAbilities { get; set; } = [];
 
+    /// <summary>Known spells (MAGIC_SPEC §5), usable with any weapon.</summary>
+    [Export] public Godot.Collections.Array<SpellResource> Spells { get; set; } = [];
+
+    /// <summary>How hard the unit is to move (kinetic spells); positive.</summary>
+    [Export] public int Mass { get; set; } = 2;
+
+    /// <summary>The character's mana capacity (starts full; MAGIC_SPEC §3.2); 0 = no mana (enemies for now).</summary>
+    [Export] public int MaxMana { get; set; }
+
     /// <summary>Visual scene (root implements <c>IUnitVisual</c>); null uses the unit view's default shape visual.</summary>
     [Export] public PackedScene? VisualScene { get; set; }
 }

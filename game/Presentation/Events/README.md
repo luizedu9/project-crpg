@@ -18,7 +18,7 @@
 - `Task PauseAsync(double seconds)` — readability pause (game time).
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
-- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites)` — registers every
+- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites, MagicRules magic)` — registers every
   presenter below; `BattleStarted`, `RoundStarted`, `TurnEnded`, `BattleEnded` have no board animation (ignored here, shown by the HUD).
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
@@ -32,6 +32,12 @@
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
 - `WeaponEquippedPresenter.cs` — `WeaponEquippedPresenter(UnitViewRegistry units, WeaponSprites sprites)`: weapon sprite in hand.
 - `WeaponLostPresenter.cs` — `WeaponLostPresenter(UnitViewRegistry units)`: empty hand.
+- `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
+  slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
+- `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic)`:
+  thermal changes update the unit's temperature tint; `Cost`/`Transfer` changes float text ("−2 heat", "−4 kin", "−2 mana").
+- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!".
+- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends".
 
 ## Notes
 New event types fail loudly in `PlayAsync` until they are registered or ignored in the factory.

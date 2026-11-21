@@ -11,6 +11,8 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Grid/` | Map, octagonal distance, paths, reachability, LOS | `Pathfinder`, `LineOfSight` | [README](../src/Crpg.Core/Grid/README.md) |
 | `src/Crpg.Core/Units/` | Unit definitions and runtime state | `UnitDefinition`, `Unit` | [README](../src/Crpg.Core/Units/README.md) |
 | `src/Crpg.Core/Abilities/` | Abilities, weapons, range targeting, attack resolution | `AbilityDefinition`, `AttackResolver` | [README](../src/Crpg.Core/Abilities/README.md) |
+| `src/Crpg.Core/Conditions/` | Generic conditions (timed statuses) and their effects | `ConditionDefinition`, `ConditionRules` | [README](../src/Crpg.Core/Conditions/README.md) |
+| `src/Crpg.Core/Magic/` | Magic pools, energy costs, spell data/effects, spell execution and Push | `SpellDefinition`, `EnergyCost`, `SpellExecutor` | [README](../src/Crpg.Core/Magic/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / EndTurn commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
 | `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
@@ -28,7 +30,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` | [README](../game/Presentation/Events/README.md) |
 | `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `FeedbackLayer`, `VfxLibrary` | [README](../game/Presentation/Feedback/README.md) |
 | `game/UI/` | HUD: action bar, tooltip, turn order, unit panel, log, end screen | `Hud` | [README](../game/UI/README.md) |
-| `game/Data/` | Content resources (unit/weapon/ability/encounter) and mapping to Core | `UnitResource`, `ContentMapper` | [README](../game/Data/README.md) |
+| `game/Data/` | Content resources (unit/weapon/ability/spell/encounter) and mapping to Core | `UnitResource`, `ContentMapper` | [README](../game/Data/README.md) |
 
 ## Tools — `addons/` (editor, GDScript)
 

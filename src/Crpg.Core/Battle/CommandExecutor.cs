@@ -2,7 +2,9 @@ using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
+using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
@@ -51,6 +53,8 @@ internal sealed class CommandExecutor
                 Equip(unit, equip, events);
                 break;
             case EndTurnCommand:
+                EndOfTurnDecay(unit, events);
+                StateOps.TickConditions(unit, events);
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
                 break;
@@ -71,6 +75,24 @@ internal sealed class CommandExecutor
             DiagonalParity = path.EndParity,
         };
         events.Add(new UnitMoved(unit.Id, path.Cells, path.Cost));
+        var magic = _state.Rules.Magic;
+        StateOps.ChangePool(
+            unit, PoolKind.Kinetic, (path.Cells.Count - 1) * magic.KineticPerStep, ResourceChangeCause.Gain, events);
+    }
+
+    /// <summary>MAGIC_SPEC §6: kinetic / divisor, thermal one step toward 0 (mana does not regenerate).</summary>
+    private void EndOfTurnDecay(Unit unit, List<IBattleEvent> events)
+    {
+        var magic = _state.Rules.Magic;
+        StateOps.SetPool(
+            unit,
+            PoolKind.Kinetic,
+            unit.Kinetic.WithValue(unit.Kinetic.Value / magic.KineticDecayDivisor),
+            ResourceChangeCause.Decay,
+            events);
+        var thermal = unit.Thermal.Value;
+        var step = Math.Min(Math.Abs(thermal), magic.ThermalDecayPerTurn) * -Math.Sign(thermal);
+        StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Decay, events);
     }
 
     private void Equip(Unit unit, EquipWeaponCommand equip, List<IBattleEvent> events)
@@ -99,6 +121,12 @@ internal sealed class CommandExecutor
             events.Add(new WeaponLost(user.Id, weapon.Id));
         }
 
+        if (ability.IsSpell)
+        {
+            SpellExecutor.Cast(_state, user, ability, _state.UnitAt(use.Target), _dice, events);
+            return;
+        }
+
         if (!ability.IsAttack || _state.UnitAt(use.Target) is not { } target)
         {
             return;
@@ -112,27 +140,12 @@ internal sealed class CommandExecutor
             return;
         }
 
-        target.Hp = Math.Max(0, target.Hp - outcome.Damage);
-        events.Add(new DamageDealt(target.Id, outcome.Damage, ability.DamageType, target.Hp));
-        if (!target.IsAlive)
-        {
-            target.Resources = TurnResources.None;
-            events.Add(new UnitDefeated(target.Id));
-            CheckVictory(events);
-        }
-    }
-
-    private void CheckVictory(List<IBattleEvent> events)
-    {
-        var standing = _state.Units.Where(u => u.IsAlive).Select(u => u.Faction).Distinct().ToList();
-        if (standing.Count != 1)
-        {
-            return;
-        }
-
-        _state.Phase = BattlePhase.Ended;
-        _state.Winner = standing[0];
-        events.Add(new BattleEnded(standing[0]));
+        StateOps.ChangePool(
+            user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
+        var damage = ConditionRules.ModifyDamageDealt(
+            user.Conditions, ability.Kind, outcome.Damage, _state.Rules.MinimumDamageOnHit);
+        StateOps.Damage(target, damage, ability.DamageType, events);
+        StateOps.ResolveDefeats(_state, [target], events);
     }
 
     private void AdvanceTurn(List<IBattleEvent> events)

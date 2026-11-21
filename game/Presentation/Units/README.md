@@ -11,6 +11,8 @@
 - `void Initialize(UnitVisualSetup setup)` — once, after being added to its `UnitView`.
 - `float TopOffset` — pixels from the cell center up to the top of the figure; `UnitView` puts the HP bar above it.
 - `Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)` — path starts at the current cell.
+- `Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)` — forced move (push), ~0.08 s per cell, no walk cycle.
+- `void SetTemperature(float heat)` — thermal tint, −1 (blue) … 0 … +1 (red) (MAGIC_SPEC §9).
 - `Task PlayAbilityAsync(string visualId, Vector2 targetWorld)`
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
@@ -28,7 +30,8 @@
 
 ### `ShapeUnitVisual.cs` — `partial class ShapeUnitVisual : Node2D, IUnitVisual` (scene `ShapeUnitVisual.tscn`)
 v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death fade. Exports: `Radius`, `PlayerColor`,
-`EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`, `DeathSeconds`.
+`EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `SlideStepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`,
+`DeathSeconds`. The temperature tint multiplies the fill.
 
 ### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
 Sprite-animated visual (v2 art) with up to **8 facings**. `AnimatedSprite2D` whose `SpriteFrames` has `idle`, `walk`,
@@ -43,11 +46,16 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
 - `TopOffset` is measured from the first idle frame's highest opaque pixel.
 - `[Export] AnimatedSprite2D Sprite`, `int ImpactFrame` (overridden by the SpriteFrames' `impact_frame` metadata from the
   sprite builder) (`PlayAbilityAsync` completes on this attack frame, so effects
-  and reactions land on the blow), `StepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
+  and reactions land on the blow), `StepSeconds`, `SlideStepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
 - Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, goblin, goblin_archer and wolf,
   all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
   flipped for west). Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
+
+- The temperature tint multiplies the sprite's `SelfModulate` (together with the dimmed look).
+
+### `TemperatureTint.cs` — static class `TemperatureTint`
+- `Color Cold`, `Color Hot`; `Color For(float heat)` — white at 0, lerped toward blue/red with |heat|.
 
 ### `FacingDirection.cs` — static class `FacingDirection`
 - `IReadOnlyList<string> All` — `east, south_east, south, south_west, west, north_west, north, north_east`.

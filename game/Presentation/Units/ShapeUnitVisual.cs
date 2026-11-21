@@ -11,6 +11,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     private string _label = "";
     private UnitVisualState _state;
     private Texture2D? _weapon;
+    private Color _tint = Colors.White;
 
     /// <summary>Circle radius in pixels.</summary>
     [Export] public float Radius { get; set; } = 24f;
@@ -29,6 +30,9 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
 
     /// <summary>Seconds per walked cell.</summary>
     [Export] public float StepSeconds { get; set; } = 0.14f;
+
+    /// <summary>Seconds per cell of a forced slide (push).</summary>
+    [Export] public float SlideStepSeconds { get; set; } = 0.08f;
 
     /// <summary>Pixels of the attack lunge.</summary>
     [Export] public float LungeDistance { get; set; } = 18f;
@@ -64,6 +68,26 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
         }
 
         await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <inheritdoc />
+    public async Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)
+    {
+        var tween = CreateTween();
+        foreach (var point in worldPath.Skip(1))
+        {
+            tween.TweenProperty(_body, "global_position", point, SlideStepSeconds);
+        }
+
+        tween.TweenInterval(0.01);
+        await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <inheritdoc />
+    public void SetTemperature(float heat)
+    {
+        _tint = TemperatureTint.For(heat);
+        QueueRedraw();
     }
 
     /// <inheritdoc />
@@ -133,7 +157,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
             DrawTextureRect(_weapon, new Rect2(new Vector2(Radius * 0.4f, -Radius * 1.1f), new Vector2(Radius, Radius) * 1.2f), false);
         }
 
-        var fill = _state == UnitVisualState.Dimmed ? _color.Darkened(0.5f) : _color;
+        var fill = (_state == UnitVisualState.Dimmed ? _color.Darkened(0.5f) : _color) * _tint;
         DrawCircle(Vector2.Zero, Radius, fill);
         if (_state is UnitVisualState.ActiveTurn or UnitVisualState.Selected)
         {

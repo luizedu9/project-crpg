@@ -31,6 +31,7 @@ public sealed class AbilityTests
             {
                 new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike"),
                 new AttackRolled(Id('A'), Id('c'), 10, 15, 12, Hit: true, Critical: false),
+                new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 2, Crpg.Core.Magic.ResourceChangeCause.Gain),
                 new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Slashing, 4),
             },
             result.Events);
@@ -132,14 +133,14 @@ public sealed class AbilityTests
     }
 
     [Fact]
-    public void Attack_Natural20_IsCritical()
+    public void Attack_Natural20_IsCritical_AndDoublesDice()
     {
-        var battle = Duel(["Ac"], 20, 1, 1);
+        var battle = Duel(["Ac"], 20, 3, 4);
 
         var rolled = Assert.IsType<AttackRolled>(battle.Use('A', TestContent.Strike, 'c').Events[1]);
 
         Assert.True(rolled.Critical);
-        Assert.Equal(6, battle.UnitOf('c').Hp); // 1 + 1 + 2
+        Assert.Equal(1, battle.UnitOf('c').Hp); // 10 − (3 + 4 + 2): 2d6+2
     }
 
     [Fact]

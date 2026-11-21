@@ -1,5 +1,7 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
@@ -14,9 +16,15 @@ public static class CombatLogText
         RoundStarted e => $"— Round {e.Round} —",
         TurnStarted e => $"{Name(state, e.Unit)}'s turn",
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
-        AbilityUsed e => $"{Name(state, e.User)} uses {AbilityName(state, e)}",
-        AttackRolled e => $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs AC {e.TargetAc}: {Outcome(e)}",
-        DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount} {e.Type.ToString().ToLowerInvariant()} ({e.HpAfter} HP left)",
+        AbilityUsed e => Used(state, e),
+        AttackRolled e => e.Total == e.NaturalRoll
+            ? $"  d20 {e.NaturalRoll} vs AC {e.TargetAc}: {Outcome(e)}"
+            : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs AC {e.TargetAc}: {Outcome(e)}",
+        DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
+        ResourceChanged e => Resource(state, e),
+        UnitPushed e => Pushed(state, e),
+        ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} turns ({ConditionText(state, e.Unit, e.ConditionId)})",
+        ConditionRemoved e => $"{Name(state, e.Unit)} is no longer {e.Name}",
         UnitDefeated e => $"{Name(state, e.Unit)} is defeated!",
         WeaponEquipped e => $"{Name(state, e.Unit)} equips {WeaponName(state, e.Unit, e.WeaponId)}",
         WeaponLost e => $"  {Name(state, e.Unit)}'s {WeaponName(state, e.Unit, e.WeaponId)} is gone",
@@ -26,6 +34,59 @@ public static class CombatLogText
     };
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;
+
+    private static string Used(IReadOnlyBattleState state, AbilityUsed e)
+    {
+        var user = state.GetUnit(e.User);
+        if (user.FindAbility(e.Ability) is not { IsSpell: true } spell)
+        {
+            return $"{user.Definition.Name} uses {AbilityName(state, e)}";
+        }
+
+        // The state is already past the whole command (a pushed target has left e.Target), so no target name here;
+        // the following lines name every unit affected.
+        return $"{user.Definition.Name} casts {spell.Name}";
+    }
+
+    /// <summary>Spell costs and transfers get a line (MAGIC_SPEC §7 logs); walking gains and turn-end decay do not.</summary>
+    private static string? Resource(IReadOnlyBattleState state, ResourceChanged e)
+    {
+        if (e.Cause == ResourceChangeCause.Overload)
+        {
+            return $"  {Name(state, e.Unit)}'s body overloads (thermal {e.Before:+0;-0;0} → 0)";
+        }
+
+        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer))
+        {
+            return null;
+        }
+
+        var amount = Math.Abs(e.Delta);
+        var change = e.Pool switch
+        {
+            PoolKind.Thermal => $"{(e.Delta < 0 ? "−" : "+")}{amount} heat (thermal {e.After:+0;-0;0})",
+            PoolKind.Kinetic => $"spends {amount} kinetic",
+            _ => e.Delta < 0 ? $"spends {amount} mana" : $"+{amount} mana",
+        };
+        return $"  {Name(state, e.Unit)} {change}";
+    }
+
+    /// <summary>The condition's description from the rules (events carry only id and name).</summary>
+    private static string ConditionText(IReadOnlyBattleState state, UnitId unit, string conditionId) =>
+        state.GetUnit(unit).Conditions.FirstOrDefault(c => c.Definition.Id == conditionId)?.Definition.Description
+        ?? conditionId;
+
+    private static string Pushed(IReadOnlyBattleState state, UnitPushed e)
+    {
+        var cells = e.CellsMoved == 1 ? "1 cell" : $"{e.CellsMoved} cells";
+        var stop = !e.StoppedEarly ? ""
+            : e.BlockedBy is { } other ? $", slams into {Name(state, other)}"
+            : ", hits an obstacle";
+        return $"  {Name(state, e.Unit)} is pushed {cells}{stop}";
+    }
+
+    private static string DamageTypeText(DamageType type) =>
+        type == DamageType.Untyped ? "" : $" {type.ToString().ToLowerInvariant()}";
 
     private static string AbilityName(IReadOnlyBattleState state, AbilityUsed e) =>
         state.GetUnit(e.User).FindAbility(e.Ability)?.Name ?? e.Ability.Value;

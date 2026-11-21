@@ -56,6 +56,10 @@ Supercover line of sight between cell centers (§3.6).
 - `bool HasLineOfSight(GridMap map, GridPos from, GridPos to)` — no crossed cell strictly between blocks sight, and no
   corner the line passes through has both side cells blocking; throws if either cell is outside the map.
 
+### `GridDirection.cs` — static class `GridDirection` (push line, MAGIC_SPEC §7.1)
+- `(int Dx, int Dy) Snap(GridPos from, GridPos to)` — nearest of the 8 directions (exact for neighbours); throws for `from == to`.
+- `bool CanStep(GridMap map, GridPos from, int dx, int dy)` — one walking step: walkable destination and no corner cut (§3.3); ignores units.
+
 ### `SearchState.cs` — internal `readonly record struct SearchState(GridPos Pos, int Parity)`
 Pathfinding node; used only by `Pathfinder` and `ReachableArea`.
 

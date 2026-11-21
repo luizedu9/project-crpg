@@ -1,3 +1,4 @@
+using Crpg.Core.Magic;
 using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
@@ -16,6 +17,27 @@ public partial class FeedbackLayer : Node2D
 
     /// <summary>Color of "Critical!".</summary>
     [Export] public Color CriticalColor { get; set; } = new("ffd34e");
+
+    /// <summary>Color of neutral info text ("Pushed 3").</summary>
+    [Export] public Color InfoColor { get; set; } = new("f0f0f0");
+
+    /// <summary>Color of thermal increases ("+2 heat").</summary>
+    [Export] public Color HeatColor { get; set; } = new("ff8a4c");
+
+    /// <summary>Color of thermal decreases ("−2 heat").</summary>
+    [Export] public Color ColdColor { get; set; } = new("7cc4ff");
+
+    /// <summary>Color of kinetic changes.</summary>
+    [Export] public Color KineticColor { get; set; } = new("ffd84e");
+
+    /// <summary>Color of mana changes.</summary>
+    [Export] public Color ManaColor { get; set; } = new("9aa8ff");
+
+    /// <summary>Color of a gained condition ("Overheated!").</summary>
+    [Export] public Color ConditionColor { get; set; } = new("e07bff");
+
+    /// <summary>Extra pixels above damage numbers for resource and info text.</summary>
+    [Export] public float ResourceTextLift { get; set; } = 26f;
 
     /// <summary>Font size of floating text.</summary>
     [Export] public int FontSize { get; set; } = 26;
@@ -38,6 +60,27 @@ public partial class FeedbackLayer : Node2D
     /// <summary>Floats "Critical!" above <paramref name="world"/>; does not block.</summary>
     public void ShowCritical(Vector2 world) => Float(world, "Critical!", CriticalColor);
 
+    /// <summary>Floats neutral info text (e.g. "Pushed 3") above <paramref name="world"/>; does not block.</summary>
+    public void ShowInfo(Vector2 world, string text) => Float(world, text, InfoColor, ResourceTextLift);
+
+    /// <summary>Floats a gained condition (e.g. "Overheated!") above <paramref name="world"/>; does not block.</summary>
+    public void ShowCondition(Vector2 world, string text) => Float(world, text, ConditionColor, ResourceTextLift * 2);
+
+    /// <summary>
+    /// Floats a resource change (e.g. "−2 heat") above <paramref name="world"/>, higher than damage numbers so both read;
+    /// thermal is red when heating and blue when cooling. Does not block.
+    /// </summary>
+    public void ShowResource(Vector2 world, string text, PoolKind pool, int delta)
+    {
+        var color = pool switch
+        {
+            PoolKind.Thermal => delta > 0 ? HeatColor : ColdColor,
+            PoolKind.Kinetic => KineticColor,
+            _ => ManaColor,
+        };
+        Float(world, text, color, ResourceTextLift);
+    }
+
     /// <summary>Plays the effect for <paramref name="visualId"/> between two world points and waits for impact.</summary>
     public async Task PlayEffectAsync(string visualId, Vector2 fromWorld, Vector2 toWorld)
     {
@@ -48,6 +91,7 @@ public partial class FeedbackLayer : Node2D
         await effect.PlayAsync(ToLocal(fromWorld), ToLocal(toWorld));
     }
 
-    private void Float(Vector2 world, string text, Color color) =>
-        FloatingText.Spawn(this, ToLocal(world) + new Vector2(0, -TextOffset), text, color, FontSize, RiseDistance, FloatSeconds);
+    private void Float(Vector2 world, string text, Color color, float lift = 0) =>
+        FloatingText.Spawn(
+            this, ToLocal(world) + new Vector2(0, -TextOffset - lift), text, color, FontSize, RiseDistance, FloatSeconds);
 }

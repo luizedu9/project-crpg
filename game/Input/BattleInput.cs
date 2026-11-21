@@ -5,12 +5,11 @@ using Godot;
 namespace Crpg.Game.Input;
 
 /// <summary>
-/// Turns raw mouse/keyboard input into intent signals (spec §4 controls). Knows cells, not rules: the battle side
+/// Turns raw mouse/keyboard input into intent signals (spec §4 controls; abilities are chosen by clicking the action bar only). Knows cells, not rules: the battle side
 /// decides what an intent means. Uses <c>_UnhandledInput</c>, so clicks on HUD controls never reach the board.
 /// </summary>
 public partial class BattleInput : Node2D
 {
-    private const int AbilityHotkeyCount = 9;
     private GridLayout? _layout;
 
     /// <summary>The mouse moved to another cell (or the camera moved under it).</summary>
@@ -18,9 +17,6 @@ public partial class BattleInput : Node2D
 
     /// <summary>Left click on a cell.</summary>
     [Signal] public delegate void CellClickedEventHandler(Vector2I cell);
-
-    /// <summary>Number key 1–9 pressed; <paramref name="index"/> is 0-based.</summary>
-    [Signal] public delegate void AbilityHotkeyEventHandler(int index);
 
     /// <summary>Right click or Esc.</summary>
     [Signal] public delegate void CancelRequestedEventHandler();
@@ -84,10 +80,6 @@ public partial class BattleInput : Node2D
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }:
                 EmitSignal(SignalName.InventoryToggled);
-                return true;
-            case InputEventKey { Pressed: true, Echo: false } key
-                when key.Keycode >= Key.Key1 && key.Keycode < Key.Key1 + AbilityHotkeyCount:
-                EmitSignal(SignalName.AbilityHotkey, (int)(key.Keycode - Key.Key1));
                 return true;
             default:
                 return false;

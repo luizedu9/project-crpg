@@ -15,4 +15,6 @@ ArmorClass = 13
 Speed = 8
 InitiativeBonus = 2
 InnateAbilities = Array[ExtResource("1_wermi")]([ExtResource("2_fqpq6")])
+Mass = 2
+MaxMana = 0
 VisualScene = ExtResource("9_visual")

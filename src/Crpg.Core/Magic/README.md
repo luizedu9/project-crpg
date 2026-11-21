@@ -1,0 +1,94 @@
+# src/Crpg.Core/Magic
+
+**Purpose:** The magic framework (MAGIC_SPEC): resource pools, energy costs, spell data and effects, and spell execution
+(including Push's forced-move resolution).
+**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Battle`
+(internal state, `StateOps`, events, validation reasons)
+**Used by:** `Crpg.Core.Abilities` (`AbilityDefinition.Spell`), `Crpg.Core.Units` (pools), `Crpg.Core.Battle`
+(execution, validation, previews), `game/Data`, `game/UI`, `game/Presentation`
+**Rules:** No Godot types. Spells are abilities: they use `UseAbilityCommand`, the single validator and the same event
+stream — there is no separate spell system. Numbers live in `MagicRules` or in spell content, never in logic.
+
+## Files
+
+### Pools
+
+### `ResourcePool.cs` — `readonly record struct ResourcePool(int Min, int Max, int Value)`
+- `static Create(min, max, value)` — clamped; throws when `max < min`.
+- `bool CanAdd(int delta)` — stays inside without clamping; `Add(delta)` / `WithValue(value)` — clamped copies.
+
+### `PoolKind.cs` — `enum PoolKind`
+`Mana`, `Kinetic`, `Thermal`.
+
+### `ResourceChangeCause.cs` — `enum ResourceChangeCause`
+`Cost` (spell payment), `Gain` (steps walked, weapon hits), `Decay` (end of the unit's own turn), `Transfer` (a spell
+effect on a target), `Overload` (thermal passed a limit and reset to 0).
+
+### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
+`KineticMax` 8, `KineticPerStep` 1, `KineticPerHit` 2, `KineticDecayDivisor` 2,
+`ThermalMin` −6, `ThermalMax` 6, `ThermalDecayPerTurn` 1; `static Default`. No mana maximum: that is per character
+(`UnitDefinition.MaxMana`, MAGIC_SPEC §3.2); mana does not regenerate. Thermal overload: `ThermalOverloadDamage`
+(`1d4`); the conditions it gives are defined in `Conditions/ConditionCatalog` (`RulesConfig.Conditions`).
+
+### Costs
+
+### `EnergyKind.cs` — `enum EnergyKind`
+`Kinetic` (drains the kinetic pool), `Heat` (thermal −amount; the caster gets colder), `Cold` (thermal +amount).
+
+### `PoolChange.cs` — `readonly record struct PoolChange(PoolKind Pool, int Delta)`
+
+### `CostPlan.cs` — `sealed record CostPlan(ValidationReason Reason, IReadOnlyList<PoolChange> Changes)`
+What a cost would take now, or why not. `bool IsAffordable`, `static Pay(params PoolChange[])`, `static Refuse(reason)`.
+
+### `Energy.cs` — static class `Energy`
+- `CostPlan Give(Unit unit, EnergyKind kind, int amount)` — refusals: `NotEnoughResources` (kinetic),
+  `TooColdToGiveHeat`, `TooHotToGiveCold`.
+- `CostPlan GiveMana(Unit unit, int mana)` — refusal: `NotEnoughResources`.
+
+### `EnergyCost.cs` — `abstract record EnergyCost` with `CostPlan Plan(Unit caster)`
+The Action is always paid in addition and is not part of it.
+
+### `ManaCost.cs` — `ManaCost(int Mana)`
+### `ResourceCost.cs` — `ResourceCost(EnergyKind Kind, int Amount)`
+### `ResourceOrManaCost.cs` — `ResourceOrManaCost(EnergyKind Kind, int Amount, int Mana)`
+Resource first; otherwise mana; otherwise the resource's refusal reason.
+### `ResourceAndManaCost.cs` — `ResourceAndManaCost(EnergyKind Kind, int Amount, int Mana)`
+Both parts or nothing; the first short part's reason.
+
+### Spells
+
+### `SpellSchool.cs` — `enum SpellSchool`
+`Kinetic`, `Thermal`.
+
+### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects)`
+Carried by `AbilityDefinition.Spell` when `Kind == Spell`.
+
+### `SpellEffect.cs` — `abstract record SpellEffect`
+### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice rolled twice on a critical (bonus once), at least 1; type from the ability (`Untyped`).
+### `ThermalEffect.cs` — `ThermalEffect(int TargetDelta)` — target thermal shift, cause `Transfer`, through `ThermalShock`.
+### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage)`
+
+### `SpellExecutor.cs` — internal static class `SpellExecutor`
+`Cast(state, caster, ability, target, dice, events)`, after `AbilityUsed`: pays the cost (`ResourceChanged`, `Cost`);
+against an **enemy** rolls `d20 + AttackBonus` (0 for spells) vs AC through `AttackResolver.RollToHit` (`AttackRolled`;
+a miss ends the cast); allies get no roll; then applies the effects in order, stopping if the battle ended, and resolves
+defeats.
+
+### `ThermalShock.cs` — internal static class `ThermalShock`
+`Shift(state, unit, delta, cause, dice, events)` — a thermal change that stays inside the limits is a plain
+`ResourceChanged`; one that would pass +max/−min resets thermal to 0 (`Overload`), applies `RulesConfig.Conditions.Overheated`/`Frostbite` and deals
+`ThermalOverloadDamage` (MAGIC_SPEC §3.3). Used by `ThermalEffect`.
+
+### `PushResolver.cs` — internal static class `PushResolver`
+Push (MAGIC_SPEC §7.1). Direction = `GridDirection.Snap(caster, target)`. Mass: heavier caster → target moves `Cells`;
+equal → target `Cells / 2`, then caster the rest backwards; lighter → only the caster moves `Cells` backwards. Slides
+stop before an unwalkable cell, a cut corner, the map edge or a living unit. A target that stopped early rolls the
+collision dice once (dice rolled twice on a critical): full damage against an obstacle, half rounded up to it **and** the unit it
+hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zero cells moved).
+
+## Notes
+- Validation (in `Battle/Validation/CommandValidator`): the cost is checked **last**, after range, target and LOS, so a
+  rejected cast pays nothing and rolls nothing.
+- Kinetic gain and the end-of-turn decay are applied by `Battle/CommandExecutor` (forced moves give no kinetic).
+  Mana is never regained.
+- The AI ignores spells for now (brains filter by `AbilityKind`).

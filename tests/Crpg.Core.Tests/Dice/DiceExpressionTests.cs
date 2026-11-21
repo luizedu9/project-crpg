@@ -59,11 +59,12 @@ public sealed class DiceExpressionTests
     }
 
     [Fact]
-    public void Dice_Roll_WithMultiplier_RollsDiceAgainButBonusOnce()
+    public void Dice_Roll_WithMultiplier_RollsMoreDice_AddsBonusOnce()
     {
-        var roller = new FixedDiceRoller(4, 6);
+        var roller = new FixedDiceRoller(5, 6);
 
-        Assert.Equal(13, DiceExpression.Parse("1d8+3").Roll(roller, diceMultiplier: 2));
+        Assert.Equal(5 + 6 + 3, DiceExpression.Parse("1d8+3").Roll(roller, 2));
+        Assert.Equal(0, roller.Remaining);
     }
 
     [Fact]

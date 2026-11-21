@@ -1,0 +1,106 @@
+using Crpg.Core.Abilities;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Units;
+
+namespace Crpg.Core.Magic;
+
+/// <summary>Resolves a <see cref="PushEffect"/> (MAGIC_SPEC §7.1): mass rule, cell-by-cell slides, collision damage.</summary>
+internal static class PushResolver
+{
+    /// <summary>Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already hit).</summary>
+    internal static void Apply(
+        BattleState state,
+        Unit caster,
+        Unit target,
+        PushEffect push,
+        bool critical,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var (dx, dy) = GridDirection.Snap(caster.Position, target.Position);
+        int targetCells, casterCells;
+        if (caster.Mass > target.Mass)
+        {
+            (targetCells, casterCells) = (push.Cells, 0);
+        }
+        else if (caster.Mass == target.Mass)
+        {
+            targetCells = push.Cells / 2;
+            casterCells = push.Cells - targetCells;
+        }
+        else
+        {
+            (targetCells, casterCells) = (0, push.Cells);
+        }
+
+        if (targetCells > 0)
+        {
+            var slide = Slide(state, target, dx, dy, targetCells, events);
+            if (slide.StoppedEarly)
+            {
+                Collide(state, target, slide.BlockedBy, push.CollisionDamage, critical, dice, events);
+            }
+        }
+
+        if (casterCells > 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
+        {
+            Slide(state, caster, -dx, -dy, casterCells, events);
+        }
+    }
+
+    private static UnitPushed Slide(BattleState state, Unit unit, int dx, int dy, int cells, List<IBattleEvent> events)
+    {
+        var path = new List<GridPos> { unit.Position };
+        Unit? blocker = null;
+        var current = unit.Position;
+        while (path.Count - 1 < cells)
+        {
+            var next = current.Offset(dx, dy);
+            if (!GridDirection.CanStep(state.Map, current, dx, dy))
+            {
+                break;
+            }
+
+            if (state.UnitAt(next) is { } other && other.Id != unit.Id)
+            {
+                blocker = other;
+                break;
+            }
+
+            current = next;
+            path.Add(current);
+        }
+
+        unit.Position = current;
+        var pushed = new UnitPushed(unit.Id, path, path.Count - 1 < cells, blocker?.Id);
+        events.Add(pushed);
+        return pushed;
+    }
+
+    private static void Collide(
+        BattleState state,
+        Unit target,
+        UnitId? blockedBy,
+        DiceExpression collision,
+        bool critical,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var damage = AttackResolver.RollDamage(collision, critical, dice, state.Rules);
+        if (blockedBy is not { } otherId)
+        {
+            StateOps.Damage(target, damage, DamageType.Untyped, events);
+            StateOps.ResolveDefeats(state, [target], events);
+            return;
+        }
+
+        var other = state.GetUnit(otherId);
+        var half = (damage + 1) / 2;
+        StateOps.Damage(target, half, DamageType.Untyped, events);
+        StateOps.Damage(other, half, DamageType.Untyped, events);
+        StateOps.ResolveDefeats(state, [target, other], events);
+    }
+}

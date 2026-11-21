@@ -3,14 +3,32 @@ using Godot;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Stats of the acting unit (top-left). Refreshed by the controller after each presentation finishes.</summary>
+/// <summary>
+/// Stats and magic pools of the acting unit (top-left, MAGIC_SPEC §9). Refreshed by the HUD after each presentation
+/// finishes.
+/// </summary>
 public partial class UnitPanel : PanelContainer
 {
+    private static readonly Color ManaColor = new(0.45f, 0.55f, 1f);
+    private static readonly Color KineticColor = new(1f, 0.85f, 0.3f);
+    private ResourceBar _mana = null!;
+    private ResourceBar _kinetic = null!;
+    private ResourceBar _thermal = null!;
+
     /// <summary>The stats text.</summary>
     [Export] public Label Stats { get; set; } = null!;
 
+    /// <summary>Container the three resource bars are created in.</summary>
+    [Export] public VBoxContainer Bars { get; set; } = null!;
+
     /// <inheritdoc />
-    public override void _Ready() => Visible = false;
+    public override void _Ready()
+    {
+        Visible = false;
+        _mana = AddBar();
+        _kinetic = AddBar();
+        _thermal = AddBar();
+    }
 
     /// <summary>Shows <paramref name="unit"/>, or hides the panel for null.</summary>
     public void ShowUnit(Unit? unit)
@@ -22,12 +40,22 @@ public partial class UnitPanel : PanelContainer
         }
 
         var definition = unit.Definition;
-        var abilities = string.Join(", ", unit.Abilities.Select(a => a.Name));
         Stats.Text =
             $"{definition.Name}  ({unit.Faction})\n" +
-            $"HP {unit.Hp}/{definition.MaxHp}   AC {unit.ArmorClass}   Speed {definition.Speed}\n" +
+            $"HP {unit.Hp}/{definition.MaxHp}   AC {unit.ArmorClass}   Speed {definition.Speed}   Mass {unit.Mass}\n" +
             $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}\n" +
-            $"Weapon: {unit.EquippedWeapon?.Name ?? "none"}   ({unit.Inventory.Count} carried)\n" +
-            $"{(abilities.Length > 0 ? abilities : "No abilities")}";
+            $"Weapon: {unit.EquippedWeapon?.Name ?? "none"}   ({unit.Inventory.Count} carried)" +
+            (unit.Conditions.Count > 0 ? $"\n{Crpg.Game.UI.TooltipText.ForConditions(unit)}" : "");
+        _mana.SetPool("Mana", unit.Mana, ManaColor);
+        _mana.Visible = unit.Mana.Max > 0;
+        _kinetic.SetPool("Kinetic", unit.Kinetic, KineticColor);
+        _thermal.SetPool("Thermal", unit.Thermal, Colors.White);
+    }
+
+    private ResourceBar AddBar()
+    {
+        var bar = new ResourceBar();
+        Bars.AddChild(bar);
+        return bar;
     }
 }

@@ -36,18 +36,22 @@ Throwaway repo tree for tests.
 ### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
-`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12), `HeadlessBattleTests.cs`
+`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12),
+`ResourceTests.cs` (magic pools, gains, decay, costs — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Bolt —
+MAGIC_SPEC §11 9–20), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — §11 21–25),
+`HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, initiative,
-  params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`.
-- `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, params (marker, definition, faction))` — map letters
+  params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
+  spells `Push`, `FireBolt`, `IceBolt`, `Mage(mass, maxMana)` (knows all three, no weapon), `Spell(...)`.
+- `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, [RulesConfig? rules,] params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
   `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.
 - `AiDriver.cs` — static `AiDriver.PlayTurn(engine, brainFor, afterEachCommand)`: runs the brain chosen by
   `brainFor(unit)` (e.g. `BrainSelector.For`) for the active unit's whole turn like the Godot controller; every
   command must be accepted (max 50 per turn).
-- `EventText.cs` — static `EventText.Describe(IBattleEvent)`: value-based text including list contents.
+- `EventText.cs` — static `EventText.Describe(IBattleEvent)`: value-based text including list contents (`UnitMoved`, `UnitPushed`).
 
 ## Notes
 A folder is "documented" if it has `.cs` files or a `README.md`; it must then appear in `docs/CODEMAP.md`

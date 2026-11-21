@@ -1,7 +1,7 @@
 # game/UI
 
 **Purpose:** Battle HUD: action bar, hover tooltip, turn order bar, unit panel, combat log, end screen.
-**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, Godot
+**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Layout with containers/anchors (no absolute positions). UI → controller via signals.
 Shows values computed by Core; never computes rules. Event-driven widgets update from events, not Core state.
@@ -17,9 +17,14 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
-- Signals: `AbilitySelected(int index)`, `EndTurnPressed()`
+**Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
+- Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `EndTurnPressed()`
 - `[Export] HBoxContainer AbilityButtons`, `[Export] Label StatusLabel`, `[Export] Button EndTurnButton`
-- `void ShowTurn(string status, IReadOnlyList<(string Label, bool Enabled)> abilities)`, `void SetSelected(int? index)`, `void SetInteractive(bool interactive)`
+- `void ShowTurn(string status, IReadOnlyList<ActionGroup> groups)` — one titled column per non-empty group
+  (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)`
+- `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions)`
+- `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip)` — `Detail` is
+  the damage/range line or the cost that would be paid now ("4 kin", "2 mana"); a disabled button's `Tooltip` says why.
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
 Follows the mouse; ignores mouse input.
@@ -32,15 +37,23 @@ Follows the mouse; ignores mouse input.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, removes on `UnitDefeated`.
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
-- `[Export] Label Stats`
-- `void ShowUnit(Unit? unit)` — name, faction, HP, AC, speed, move/action left, abilities; null hides.
+- `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
+- `void ShowUnit(Unit? unit)` — name, faction, HP, AC, speed, mass, move/action left, weapon, conditions; Mana (hidden when max 0),
+  Kinetic and Thermal bars; null hides.
+
+### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
+- `void SetPool(string title, ResourcePool pool, Color fill)` — label, bar and number; a pool spanning zero (thermal) is
+  centered: cold blue to the left, heat red to the right.
 
 ### `CombatLog.cs` — `partial class CombatLog : PanelContainer` (scene `CombatLog.tscn`)
 - `[Export] RichTextLabel Lines`, `[Export] int MaxLines`
 - `void Append(string line)` — plain text; trims oldest lines.
 
 ### `CombatLogText.cs` — static class `CombatLogText`
-- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 15 + 5 = 20 vs AC 12: hit`); null for `TurnEnded`.
+- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 15 + 5 = 20 vs AC 12: hit`;
+  spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer −2 heat (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
+  conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
+  null for `TurnEnded` and for walking gains / turn-end decay.
 
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
 - Signal: `RestartRequested()`
@@ -56,8 +69,11 @@ The acting hero's inventory (§3.12), opened with I during the player's own turn
 
 ### `TooltipText.cs` — static class `TooltipText`
 - `ForAbility(AbilityDefinition)` — `Throw: ranged 1–6, +5, 1d6+3 (thrown, weapon lost)`.
-- `ForUnit(Unit)`, `ForMove(int cost, int remaining)`, `ForAttack(Unit target, AbilityPreview)`, `ForResources(Unit)`,
-  `ForReason(ValidationReason)` (throws on unknown values).
+- `ForUnit(Unit)` (with thermal and conditions), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
+  `ForAttack(Unit target, AbilityPreview)` (hit chance or "No roll", damage, spell cost, target thermal), `ForResources(Unit)`,
+  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "Too cold to give heat", "Too hot to give cold").
+- Spells: `ForSpell(AbilityDefinition)` (full description; `ForAbility` delegates to it), `ForCost(CostPlan)` ("2 heat",
+  "4 mana", or the refusal), `ForCostOptions(EnergyCost)` ("4 kinetic, otherwise 2 mana"), `ForPoolChange(PoolChange)`.
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.

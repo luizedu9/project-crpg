@@ -1,0 +1,92 @@
+using Crpg.Core.Abilities;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Dice;
+using Crpg.Core.Units;
+
+namespace Crpg.Core.Magic;
+
+/// <summary>
+/// Executes a validated spell after <c>AbilityUsed</c> (MAGIC_SPEC §5): pays the energy cost, rolls a d20 vs AC against
+/// an enemy target (a miss ends the cast), then applies the effects in order until the battle ends.
+/// </summary>
+internal static class SpellExecutor
+{
+    /// <summary>Runs <paramref name="ability"/>'s spell from <paramref name="caster"/> at <paramref name="target"/>.</summary>
+    internal static void Cast(
+        BattleState state, Unit caster, AbilityDefinition ability, Unit? target, IDiceRoller dice, List<IBattleEvent> events)
+    {
+        var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
+        var plan = spell.Cost.Plan(caster);
+        if (!plan.IsAffordable)
+        {
+            throw new InvalidOperationException($"Validated spell '{ability.Id}' cost is unaffordable: {plan.Reason}.");
+        }
+
+        foreach (var change in plan.Changes)
+        {
+            StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
+        }
+
+        if (target is null)
+        {
+            return;
+        }
+
+        var critical = false;
+        if (target.Faction != caster.Faction)
+        {
+            var roll = AttackResolver.RollToHit(ability.AttackBonus, target.ArmorClass, dice, state.Rules);
+            events.Add(new AttackRolled(
+                caster.Id, target.Id, roll.NaturalRoll, roll.Total, target.ArmorClass, roll.Hit, roll.Critical));
+            if (!roll.Hit)
+            {
+                return;
+            }
+
+            critical = roll.Critical;
+        }
+
+        foreach (var effect in spell.Effects)
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                return;
+            }
+
+            Apply(state, caster, target, ability, effect, critical, dice, events);
+        }
+
+        StateOps.ResolveDefeats(state, [target], events);
+    }
+
+    private static void Apply(
+        BattleState state,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        SpellEffect effect,
+        bool critical,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        switch (effect)
+        {
+            case DamageEffect damage:
+                StateOps.Damage(
+                    target,
+                    AttackResolver.RollDamage(damage.Damage, critical, dice, state.Rules),
+                    ability.DamageType,
+                    events);
+                break;
+            case ThermalEffect thermal:
+                ThermalShock.Shift(state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, dice, events);
+                break;
+            case PushEffect push:
+                PushResolver.Apply(state, caster, target, push, critical, dice, events);
+                break;
+            default:
+                throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
+        }
+    }
+}

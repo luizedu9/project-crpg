@@ -17,4 +17,7 @@ public enum TargetRule
 
     /// <summary>Any cell.</summary>
     Cell,
+
+    /// <summary>Any living unit except the user (ally or enemy).</summary>
+    OtherUnit,
 }

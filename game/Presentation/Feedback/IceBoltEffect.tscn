@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/ProjectileView.cs" id="1_projectile"]
+
+[node name="IceBoltEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_projectile")
+Speed = 900.0
+Length = 16.0
+Width = 8.0
+Color = Color(0.56, 0.85, 1, 1)

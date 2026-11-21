@@ -10,7 +10,8 @@
 ### `ValidationReason.cs` — `enum ValidationReason`
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
-`InvalidTarget`, `NoLineOfSight`, `WeaponNotCarried`, `AlreadyEquipped`.
+`InvalidTarget`, `NoLineOfSight`, `WeaponNotCarried`, `AlreadyEquipped`, `NotEnoughResources`, `TooColdToGiveHeat`,
+`TooHotToGiveCold` (spell costs, MAGIC_SPEC §4).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
@@ -24,5 +25,6 @@ Check order (first failure wins):
 - **All commands:** `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`.
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
 - **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `OutsideMap`, `OutOfRange`,
-  `InvalidTarget`, `NoLineOfSight`.
+  `InvalidTarget`, `NoLineOfSight`, then for spells the energy cost (`NotEnoughResources`, `TooColdToGiveHeat`,
+  `TooHotToGiveCold`) — last, so a refused cast pays nothing.
 - **EquipWeapon:** `WeaponNotCarried`, `AlreadyEquipped`, `NoActionLeft` / `NoMovementLeft` (only when the equip cost is set).

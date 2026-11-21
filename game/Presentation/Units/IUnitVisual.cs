@@ -17,6 +17,12 @@ public interface IUnitVisual
     /// <summary>Walks the body cell by cell; <paramref name="worldPath"/> starts at the current cell.</summary>
     Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath);
 
+    /// <summary>Forced move (push): slides the body cell by cell without the walk cycle (MAGIC_SPEC §9).</summary>
+    Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath);
+
+    /// <summary>Thermal tint: <paramref name="heat"/> in −1 (coldest, blue) … 0 (none) … +1 (hottest, red).</summary>
+    void SetTemperature(float heat);
+
     /// <summary>Plays the ability's animation toward <paramref name="targetWorld"/>.</summary>
     Task PlayAbilityAsync(string visualId, Vector2 targetWorld);
 

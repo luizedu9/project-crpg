@@ -98,6 +98,7 @@ internal sealed class CommandValidator
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, target)
                 ? ValidationReason.NoLineOfSight
+            : ability.Spell is { } spell ? spell.Cost.Plan(unit).Reason
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
@@ -129,6 +130,7 @@ internal sealed class CommandValidator
             TargetRule.Self => target == user.Position,
             TargetRule.AnyUnit => other is not null,
             TargetRule.Cell => true,
+            TargetRule.OtherUnit => other is not null && other.Id != user.Id,
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "Unknown target rule."),
         };
     }

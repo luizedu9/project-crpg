@@ -62,7 +62,10 @@ public readonly record struct DiceExpression
         return true;
     }
 
-    /// <summary>Rolls <c>Count × diceMultiplier</c> dice and adds <see cref="Bonus"/> once (critical hits pass 2).</summary>
+    /// <summary>
+    /// Rolls <see cref="Count"/> × <paramref name="diceMultiplier"/> dice and adds <see cref="Bonus"/> once
+    /// (a critical uses multiplier 2: <c>1d8+3</c> → <c>2d8+3</c>).
+    /// </summary>
     public int Roll(IDiceRoller roller, int diceMultiplier = 1)
     {
         ArgumentNullException.ThrowIfNull(roller);

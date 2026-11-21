@@ -2,8 +2,10 @@ using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
+using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
@@ -65,23 +67,34 @@ public sealed class BattleEngine
         return new TargetingArea(visible, blocked, valid);
     }
 
-    /// <summary>Validity, LOS, hit chance and damage range for using an ability on <paramref name="target"/>.</summary>
+    /// <summary>Validity, LOS, hit chance, damage range and (spells) cost for using an ability on <paramref name="target"/>.</summary>
     public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         var validation = Validate(new UseAbilityCommand(unit, ability, target));
         var hasLos = _state.Map.Contains(target) && LineOfSight.HasLineOfSight(_state.Map, user.Position, target);
-        var hitChance = _state.UnitAt(target) is { } targetUnit
-            ? AttackResolver.HitChance(definition.AttackBonus, targetUnit.ArmorClass, _state.Rules)
-            : 0;
+        var targetUnit = _state.UnitAt(target);
+        var rolls = !definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction);
+        var hitChance = targetUnit is null ? 0
+            : rolls ? AttackResolver.HitChance(definition.AttackBonus, targetUnit.ArmorClass, _state.Rules)
+            : 1;
+        var damage = DamageDice(definition);
         return new AbilityPreview(
             validation.IsValid,
             validation.Reason,
             hasLos,
             hitChance,
-            AttackResolver.MinDamage(definition.Damage, _state.Rules),
-            AttackResolver.MaxDamage(definition.Damage, _state.Rules));
+            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, _state.Rules)) : 0,
+            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, _state.Rules)) : 0,
+            PreviewCost(unit, ability));
+    }
+
+    /// <summary>For a spell, what its energy cost would take from the unit now (or why it can't); null otherwise.</summary>
+    public CostPlan? PreviewCost(UnitId unit, AbilityId ability)
+    {
+        var user = _state.GetUnit(unit);
+        return RequireAbility(user, ability).Spell?.Cost.Plan(user);
     }
 
     /// <summary>Checks a command without changing anything.</summary>
@@ -96,7 +109,17 @@ public sealed class BattleEngine
             : CommandResult.Rejected(validation.Reason);
     }
 
+    /// <summary>Damage after the user's conditions (e.g. Overheated halves melee).</summary>
+    private int Dealt(Unit user, AbilityDefinition ability, int damage) =>
+        ConditionRules.ModifyDamageDealt(user.Conditions, ability.Kind, damage, _state.Rules.MinimumDamageOnHit);
+
     private static AbilityDefinition RequireAbility(Unit unit, AbilityId ability) =>
         unit.FindAbility(ability)
         ?? throw new ArgumentException($"Unit '{unit.Id}' has no ability '{ability}'.", nameof(ability));
+
+    /// <summary>The damage dice shown in previews: weapon damage, a spell's damage effect, or Push's collision dice.</summary>
+    private static DiceExpression? DamageDice(AbilityDefinition ability) => ability.Spell is not { } spell
+        ? ability.Damage
+        : spell.Effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
 }

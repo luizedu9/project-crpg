@@ -16,7 +16,7 @@ internal sealed class BattleState : IReadOnlyBattleState
         SetupValidator.Validate(setup);
         Map = setup.Map;
         Rules = setup.Rules ?? RulesConfig.Default;
-        _units = setup.Units.Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position)).ToList();
+        _units = setup.Units.Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules.Magic)).ToList();
         _byId = _units.ToDictionary(u => u.Id);
     }
 

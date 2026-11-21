@@ -31,18 +31,34 @@ public sealed class TestBattle
 
     /// <summary>Creates (not started) a battle; units are placed in argument order at their marker cells.</summary>
     public static TestBattle Create(
-        string[] rows, IDiceRoller dice, params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
+        string[] rows, IDiceRoller dice, params (char Marker, UnitDefinition Definition, Faction Faction)[] units) =>
+        Create(rows, dice, null, units);
+
+    /// <summary>Creates (not started) a battle with custom <paramref name="rules"/> (null = defaults).</summary>
+    public static TestBattle Create(
+        string[] rows,
+        IDiceRoller dice,
+        RulesConfig? rules,
+        params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
     {
         var parsed = TestMap.Parse(rows);
         var placements = units.Select(u => new UnitPlacement(Id(u.Marker), u.Definition, u.Faction, parsed.At(u.Marker)));
-        return new TestBattle(new BattleEngine(new BattleSetup(parsed.Map, placements.ToList()), dice), parsed);
+        return new TestBattle(new BattleEngine(new BattleSetup(parsed.Map, placements.ToList(), rules), dice), parsed);
     }
 
     /// <summary>Creates and starts a battle (consumes one initiative roll per unit, in argument order).</summary>
     public static TestBattle Started(
-        string[] rows, IDiceRoller dice, params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
+        string[] rows, IDiceRoller dice, params (char Marker, UnitDefinition Definition, Faction Faction)[] units) =>
+        Started(rows, dice, null, units);
+
+    /// <summary>Creates and starts a battle with custom <paramref name="rules"/> (null = defaults).</summary>
+    public static TestBattle Started(
+        string[] rows,
+        IDiceRoller dice,
+        RulesConfig? rules,
+        params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
     {
-        var battle = Create(rows, dice, units);
+        var battle = Create(rows, dice, rules, units);
         battle.Engine.Start();
         return battle;
     }

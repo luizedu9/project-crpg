@@ -1,4 +1,5 @@
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Magic;
 using Crpg.Game.Presentation.Board;
 using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
@@ -14,7 +15,12 @@ public static class EventPlayerFactory
     /// the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
     /// </summary>
     public static EventPlayer CreateDefault(
-        Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites)
+        Node host,
+        UnitViewRegistry units,
+        GridLayout layout,
+        FeedbackLayer feedback,
+        WeaponSprites weaponSprites,
+        MagicRules magic)
     {
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
@@ -25,6 +31,10 @@ public static class EventPlayerFactory
         player.Register(new AttackRolledPresenter(units, feedback));
         player.Register(new DamageDealtPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
+        player.Register(new UnitPushedPresenter(units, layout, feedback));
+        player.Register(new ResourceChangedPresenter(units, feedback, magic));
+        player.Register(new ConditionAppliedPresenter(units, feedback));
+        player.Register(new ConditionRemovedPresenter(units, feedback));
         player.Ignore<BattleStarted>();
         player.Ignore<RoundStarted>();
         player.Ignore<TurnEnded>();
