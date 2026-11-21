@@ -11,8 +11,9 @@
 - `[Export] BoardView Board`, `[Export] BattleInput PlayerInput`, `[Export] Hud Hud`, `[Export] BattleSettings Settings`
 - `TurnFlowState FlowState`
 - `_Ready()` starts the guarded loop: build map → engine (seeded) → spawn views → `Start()`; then repeat
-  present events → decide → command (player: `PlayerTurnController`; AI: pause + `GreedyBrain`) → execute.
-  Errors are logged with `GD.PushError`.
+  present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → decide → command
+  (player: `PlayerTurnController`; AI: pause + `GreedyBrain`) → execute. On `Ended` shows the end screen;
+  its Restart reloads the scene. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (spec §4).

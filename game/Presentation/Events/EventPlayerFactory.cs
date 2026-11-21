@@ -1,5 +1,6 @@
 using Crpg.Core.Battle.Events;
 using Crpg.Game.Presentation.Board;
+using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
 using Godot;
 
@@ -8,15 +9,18 @@ namespace Crpg.Game.Presentation.Events;
 /// <summary>Wires the default presenter for every battle event type.</summary>
 public static class EventPlayerFactory
 {
-    /// <summary>An <see cref="EventPlayer"/> covering all events: board animations now, HUD events ignored until M5.</summary>
-    public static EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout)
+    /// <summary>
+    /// An <see cref="EventPlayer"/> covering all events. Events with nothing to animate on the board are ignored here;
+    /// the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
+    /// </summary>
+    public static EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)
     {
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
         player.Register(new UnitMovedPresenter(units, layout));
-        player.Register(new AbilityUsedPresenter(units, layout));
-        player.Register(new AttackRolledPresenter(units));
-        player.Register(new DamageDealtPresenter(units));
+        player.Register(new AbilityUsedPresenter(units, layout, feedback));
+        player.Register(new AttackRolledPresenter(units, feedback));
+        player.Register(new DamageDealtPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
         player.Ignore<BattleStarted>();
         player.Ignore<RoundStarted>();

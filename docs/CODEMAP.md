@@ -26,8 +26,8 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, highlights, camera | `GridLayout`, `HighlightLayer` | [README](../game/Presentation/Board/README.md) |
 | `game/Presentation/Units/` | Unit views behind `IUnitVisual` | `UnitView`, `IUnitVisual` | [README](../game/Presentation/Units/README.md) |
 | `game/Presentation/Events/` | Plays battle events in order | `EventPlayer` | [README](../game/Presentation/Events/README.md) |
-| `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `VfxLibrary` (M5) | [README](../game/Presentation/Feedback/README.md) |
-| `game/UI/` | HUD scenes: action bar, tooltip | `Hud`, `ActionBar` | [README](../game/UI/README.md) |
+| `game/Presentation/Feedback/` | Floating text, projectiles, VFX | `FeedbackLayer`, `VfxLibrary` | [README](../game/Presentation/Feedback/README.md) |
+| `game/UI/` | HUD: action bar, tooltip, turn order, unit panel, log, end screen | `Hud` | [README](../game/UI/README.md) |
 | `game/Data/` | Content mapping to Core (demo content until M7) | `ContentMapper` | [README](../game/Data/README.md) |
 
 ## Tests — `tests/`

@@ -3,6 +3,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
+using Crpg.Core.Units;
 using Crpg.Game.Data;
 using Crpg.Game.Input;
 using Crpg.Game.Presentation.Board;
@@ -60,7 +61,10 @@ public partial class BattleController : Node
         Board.Initialize(map);
         Board.SpawnUnits(engine.State);
         PlayerInput.Initialize(Board.Layout);
-        var player = EventPlayerFactory.CreateDefault(this, Board.Units, Board.Layout);
+        Hud.Initialize(engine.State);
+        Hud.EndScreen.RestartRequested += Restart;
+        var player = EventPlayerFactory.CreateDefault(this, Board.Units, Board.Layout, Board.Feedback);
+        player.EventStarting += Hud.OnBattleEvent;
         var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud);
         var context = new AiContext(engine);
 
@@ -69,11 +73,13 @@ public partial class BattleController : Node
         {
             _flow.BeginPresenting();
             await player.PlayAsync(events);
+            Hud.RefreshActiveUnit();
             ICommand command;
             switch (_flow.Decide(engine.State, Settings.PlayersAreAi))
             {
                 case TurnFlowState.Ended:
                     GD.Print($"Battle over in round {engine.State.Round}: {engine.State.Winner} wins.");
+                    Hud.ShowResult(engine.State.Winner == Faction.Player, engine.State.Round);
                     return;
                 case TurnFlowState.AwaitingPlayerInput:
                     command = await playerTurn.RequestCommandAsync(engine.State.ActiveUnit!.Value);
@@ -87,6 +93,8 @@ public partial class BattleController : Node
             events = Execute(engine, command);
         }
     }
+
+    private void Restart() => GetTree().ReloadCurrentScene();
 
     private static IReadOnlyList<IBattleEvent> Execute(BattleEngine engine, ICommand command)
     {

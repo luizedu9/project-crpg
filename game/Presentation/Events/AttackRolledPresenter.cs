@@ -1,15 +1,27 @@
 using Crpg.Core.Battle.Events;
+using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Shows the target reacting: hit (critical or not) or miss.</summary>
-public sealed class AttackRolledPresenter(UnitViewRegistry units) : IEventPresenter<AttackRolled>
+/// <summary>Shows the target reacting: hit (with "Critical!" text on a crit) or miss (with "Miss" text).</summary>
+public sealed class AttackRolledPresenter(UnitViewRegistry units, FeedbackLayer feedback) : IEventPresenter<AttackRolled>
 {
     /// <inheritdoc />
     public Task PresentAsync(AttackRolled battleEvent)
     {
-        var target = units.Get(battleEvent.Target).Visual;
-        return battleEvent.Hit ? target.PlayHitAsync(battleEvent.Critical) : target.PlayMissAsync();
+        var target = units.Get(battleEvent.Target);
+        if (!battleEvent.Hit)
+        {
+            feedback.ShowMiss(target.GlobalPosition);
+            return target.Visual.PlayMissAsync();
+        }
+
+        if (battleEvent.Critical)
+        {
+            feedback.ShowCritical(target.GlobalPosition);
+        }
+
+        return target.Visual.PlayHitAsync(battleEvent.Critical);
     }
 }

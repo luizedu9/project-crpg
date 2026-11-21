@@ -18,7 +18,7 @@
 
 ### `BoardView.cs` — `partial class BoardView : Node2D`
 - `[Export] TileMapLayer Terrain`, `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
-  `[Export] HighlightLayer Highlights`
+  `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`
 - `GridLayout Layout` — after `Initialize`.
 - `UnitViewRegistry Units`
 - `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
@@ -42,4 +42,4 @@ WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
 
 ## Notes
 The map scene (`content/maps/*.tscn`) is instanced under `Board/Map`; its `Terrain` layer must start at cell (0, 0).
-`Highlights` sits between `Map` and `Units`, so tints draw under the units.
+Child order is `Map`, `Highlights`, `Units`, `Feedback`: tints under the units, numbers and effects above them.

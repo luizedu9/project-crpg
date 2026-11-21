@@ -1,15 +1,18 @@
 using Crpg.Core.Battle.Events;
+using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Updates the target's health bar from the event (floating numbers arrive in M5).</summary>
-public sealed class DamageDealtPresenter(UnitViewRegistry units) : IEventPresenter<DamageDealt>
+/// <summary>Floats the damage number and updates the target's health bar from the event.</summary>
+public sealed class DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback) : IEventPresenter<DamageDealt>
 {
     /// <inheritdoc />
     public Task PresentAsync(DamageDealt battleEvent)
     {
-        units.Get(battleEvent.Target).SetHealth(battleEvent.HpAfter);
+        var target = units.Get(battleEvent.Target);
+        feedback.ShowDamage(target.GlobalPosition, battleEvent.Amount);
+        target.SetHealth(battleEvent.HpAfter);
         return Task.CompletedTask;
     }
 }

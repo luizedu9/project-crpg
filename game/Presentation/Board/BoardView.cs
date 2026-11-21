@@ -1,4 +1,5 @@
 using Crpg.Core.Battle;
+using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
 using Godot;
 using GridMap = Crpg.Core.Grid.GridMap;
@@ -27,6 +28,10 @@ public partial class BoardView : Node2D
     /// <summary>Cell highlights drawn under the units.</summary>
     [Export]
     public HighlightLayer Highlights { get; set; } = null!;
+
+    /// <summary>Floating numbers and ability effects, drawn above the units.</summary>
+    [Export]
+    public FeedbackLayer Feedback { get; set; } = null!;
 
     /// <summary>The cell ↔ pixel mapper; available after <see cref="Initialize"/>.</summary>
     public GridLayout Layout { get; private set; } = null!;

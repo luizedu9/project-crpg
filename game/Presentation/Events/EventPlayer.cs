@@ -15,6 +15,12 @@ public sealed class EventPlayer
         _host = host ?? throw new ArgumentNullException(nameof(host));
     }
 
+    /// <summary>
+    /// Raised as each event starts presenting, in order — for instant, non-animated listeners (combat log, turn order
+    /// bar) so they stay in step with the board instead of running ahead with Core state.
+    /// </summary>
+    public event Action<IBattleEvent>? EventStarting;
+
     /// <summary>Uses <paramref name="presenter"/> for events of type <typeparamref name="T"/>.</summary>
     public void Register<T>(IEventPresenter<T> presenter)
         where T : IBattleEvent =>
@@ -35,6 +41,7 @@ public sealed class EventPlayer
                 throw new InvalidOperationException($"No presenter registered for {battleEvent.GetType().Name}.");
             }
 
+            EventStarting?.Invoke(battleEvent);
             await present(battleEvent);
         }
     }

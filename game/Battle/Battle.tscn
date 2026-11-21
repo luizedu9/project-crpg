@@ -10,16 +10,19 @@
 [ext_resource type="Script" path="res://game/Presentation/Board/BoardCamera.cs" id="8_camera"]
 [ext_resource type="Script" path="res://game/Input/BattleInput.cs" id="9_input"]
 [ext_resource type="PackedScene" path="res://game/UI/Hud.tscn" id="10_hud"]
+[ext_resource type="Script" path="res://game/Presentation/Feedback/FeedbackLayer.cs" id="11_feedback"]
+[ext_resource type="Resource" path="res://content/themes/vfx_library.tres" id="12_vfx"]
 
 [node name="Battle" type="Node2D"]
 
-[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("Terrain", "UnitsRoot", "Camera", "Highlights")]
+[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("Terrain", "UnitsRoot", "Camera", "Highlights", "Feedback")]
 script = ExtResource("1_board")
 Terrain = NodePath("Map/Terrain")
 UnitsRoot = NodePath("Units")
 UnitViewScene = ExtResource("3_unit")
 Camera = NodePath("Camera")
 Highlights = NodePath("Highlights")
+Feedback = NodePath("Feedback")
 
 [node name="Map" parent="Board" instance=ExtResource("2_map")]
 
@@ -28,6 +31,10 @@ script = ExtResource("6_highlights")
 Styles = ExtResource("7_styles")
 
 [node name="Units" type="Node2D" parent="Board"]
+
+[node name="Feedback" type="Node2D" parent="Board"]
+script = ExtResource("11_feedback")
+Vfx = ExtResource("12_vfx")
 
 [node name="Camera" type="Camera2D" parent="Board"]
 script = ExtResource("8_camera")

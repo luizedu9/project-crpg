@@ -3,11 +3,19 @@
 [ext_resource type="Script" path="res://game/UI/Hud.cs" id="1_hud"]
 [ext_resource type="PackedScene" path="res://game/UI/ActionBar.tscn" id="2_bar"]
 [ext_resource type="PackedScene" path="res://game/UI/TargetTooltip.tscn" id="3_tip"]
+[ext_resource type="PackedScene" path="res://game/UI/TurnOrderBar.tscn" id="4_order"]
+[ext_resource type="PackedScene" path="res://game/UI/UnitPanel.tscn" id="5_panel"]
+[ext_resource type="PackedScene" path="res://game/UI/CombatLog.tscn" id="6_log"]
+[ext_resource type="PackedScene" path="res://game/UI/EndScreen.tscn" id="7_end"]
 
-[node name="Hud" type="CanvasLayer" node_paths=PackedStringArray("ActionBar", "Tooltip")]
+[node name="Hud" type="CanvasLayer" node_paths=PackedStringArray("ActionBar", "Tooltip", "TurnOrderBar", "UnitPanel", "CombatLog", "EndScreen")]
 script = ExtResource("1_hud")
 ActionBar = NodePath("Root/ActionBar")
 Tooltip = NodePath("Tooltip")
+TurnOrderBar = NodePath("Root/TurnOrderBar")
+UnitPanel = NodePath("Root/UnitPanel")
+CombatLog = NodePath("Root/CombatLog")
+EndScreen = NodePath("Root/EndScreen")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
@@ -17,6 +25,32 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="UnitPanel" parent="Root" instance=ExtResource("5_panel")]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+
+[node name="TurnOrderBar" parent="Root" instance=ExtResource("4_order")]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 16.0
+grow_horizontal = 2
+
+[node name="CombatLog" parent="Root" instance=ExtResource("6_log")]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = 90.0
+offset_right = -16.0
+offset_bottom = -110.0
+grow_horizontal = 0
+grow_vertical = 2
 
 [node name="ActionBar" parent="Root" instance=ExtResource("2_bar")]
 layout_mode = 1
@@ -29,5 +63,8 @@ offset_top = -24.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
+
+[node name="EndScreen" parent="Root" instance=ExtResource("7_end")]
+layout_mode = 1
 
 [node name="Tooltip" parent="." instance=ExtResource("3_tip")]
