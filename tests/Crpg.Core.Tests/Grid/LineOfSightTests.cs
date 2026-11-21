@@ -57,7 +57,7 @@ public sealed class LineOfSightTests
     }
 
     [Fact]
-    public void Los_DiagonalThroughCorner_BlockedWhenEitherCornerCellBlocksSight()
+    public void Los_DiagonalPastASingleWallCorner_IsClear()
     {
         var oneSide = TestMap.Parse(
             "A#",
@@ -66,8 +66,52 @@ public sealed class LineOfSightTests
             "A.",
             ".B");
 
-        Assert.False(LineOfSight.HasLineOfSight(oneSide.Map, oneSide.At('A'), oneSide.At('B')));
+        Assert.True(LineOfSight.HasLineOfSight(oneSide.Map, oneSide.At('A'), oneSide.At('B')));
         Assert.True(LineOfSight.HasLineOfSight(bothOpen.Map, bothOpen.At('A'), bothOpen.At('B')));
+    }
+
+    [Fact]
+    public void Los_DiagonalBetweenTwoWallCorners_IsBlocked()
+    {
+        var parsed = TestMap.Parse(
+            "A#",
+            "#B");
+
+        Assert.False(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void Los_LongLineThroughCornerGap_BlockedOnlyWhenBothSidesBlock()
+    {
+        // A→B passes two corners: between (1,0)/(0,1) and between (2,1)/(1,2), and crosses (1,1) itself.
+        var oneWallPerCorner = TestMap.Parse(
+            "A#.",
+            "...",
+            ".#B");
+        var bothWallsAtFirstCorner = TestMap.Parse(
+            "A#.",
+            "#..",
+            "..B");
+        var wallOnTheLine = TestMap.Parse(
+            "A..",
+            ".#.",
+            "..B");
+
+        Assert.True(LineOfSight.HasLineOfSight(oneWallPerCorner.Map, oneWallPerCorner.At('A'), oneWallPerCorner.At('B')));
+        Assert.False(LineOfSight.HasLineOfSight(
+            bothWallsAtFirstCorner.Map, bothWallsAtFirstCorner.At('A'), bothWallsAtFirstCorner.At('B')));
+        Assert.False(LineOfSight.HasLineOfSight(wallOnTheLine.Map, wallOnTheLine.At('A'), wallOnTheLine.At('B')));
+    }
+
+    [Fact]
+    public void Los_AdjacentDiagonal_PastWallWithUnitOnOtherSide_IsClear()
+    {
+        // The screenshot case: unit above, wall to the right — units never block, one wall corner doesn't either.
+        var parsed = TestMap.Parse(
+            "wG",
+            "F#");
+
+        Assert.True(LineOfSight.HasLineOfSight(parsed.Map, parsed.At('F'), parsed.At('G')));
     }
 
     [Fact]

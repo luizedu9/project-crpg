@@ -134,7 +134,7 @@ An ability definition contains:
 | `Id`, `Name`, `Description` | Identity and UI text. |
 | `Kind` | `MeleeAttack`, `RangedAttack` (later: `Heal`, `Buff`, `Area`). |
 | `MinRange`, `MaxRange` | Octagonal distance from user to target. Melee: 1..1. |
-| `RequiresLineOfSight` | Ranged: true. Melee: true (adjacent cells always have LOS unless corner rule — see §3.6). |
+| `RequiresLineOfSight` | Ranged: true. Melee: true (an adjacent diagonal is hidden only between two sight-blocking corners — see §3.6). |
 | `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `Cell`. v1 attacks use `Enemy`. |
 | `AttackBonus` | Added to the d20 attack roll. |
 | `Damage` | Dice expression, e.g. `1d8+3`. |
@@ -154,7 +154,10 @@ Damage types: do resistances/vulnerabilities exist? **Proposal:** field exists, 
 - LOS is checked from the center of the user's cell to the center of the target's cell.
 - Cells with `BlocksSight` block LOS. **Units do not block LOS.**
 - Algorithm: supercover line (all cells the segment touches) — symmetric (A sees B ⇔ B sees A).
-- Cover (half / three-quarters, +AC)? **Proposal:** not in v1.
+- **Permissive corners:** where the line passes exactly through a cell corner, it is blocked only if **both** cells
+  beside that corner block sight. One wall corner never blocks sight or attacks (D&D / roguelike convention);
+  moving diagonally past a corner is still forbidden (§3.3).
+- Cover (half / three-quarters, +AC)? **Proposal:** not in v1 (a later option: +AC when one corner cell blocks).
 
 ### 3.7 Attack resolution (D&D style)
 

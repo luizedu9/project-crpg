@@ -53,7 +53,8 @@ Result of `FindReachable`: every destination within budget and the cheapest path
 ### `LineOfSight.cs` — static class `LineOfSight`
 Supercover line of sight between cell centers (§3.6).
 - `IReadOnlyList<GridPos> SupercoverLine(GridPos from, GridPos to)` — all touched cells, both ends included.
-- `bool HasLineOfSight(GridMap map, GridPos from, GridPos to)` — no `BlocksSight` cell strictly between; throws if either cell is outside the map.
+- `bool HasLineOfSight(GridMap map, GridPos from, GridPos to)` — no crossed cell strictly between blocks sight, and no
+  corner the line passes through has both side cells blocking; throws if either cell is outside the map.
 
 ### `SearchState.cs` — internal `readonly record struct SearchState(GridPos Pos, int Parity)`
 Pathfinding node; used only by `Pathfinder` and `ReachableArea`.
@@ -62,6 +63,7 @@ Pathfinding node; used only by `Pathfinder` and `ReachableArea`.
 - `isBlocked` is for occupied cells (units): they can be neither entered nor passed through. Corner cutting
   checks **terrain only**; a unit beside a diagonal does not block it.
 - Equal-cost paths are resolved toward even end parity (next diagonal is cheaper), then deterministically.
-- LOS: when the line passes exactly through a cell corner both side cells count, so a diagonal neighbour
-  is hidden if either corner cell blocks sight — the same "either side" rule as corner cutting.
+- LOS uses **permissive corners** (§3.6): where the line passes exactly through a cell corner it is blocked only if
+  **both** side cells block sight, so you can see and attack past a single wall corner. Movement is stricter: a
+  diagonal step past even one unwalkable corner cell is forbidden.
 - LOS has no unit input: units never block sight.
