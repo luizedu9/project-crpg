@@ -86,7 +86,7 @@ public sealed class ConditionTests
     [Fact]
     public void Overheated_PreviewShowsHalvedMeleeDamage_RoundedUp()
     {
-        var (battle, _) = Overload(TestContent.FireBolt, ["Ac.."], 1);
+        var (battle, _) = Overload(TestContent.FireBolt, ["A.c."], 1);
         battle.EndTurn('A');
 
         var strike = battle.Engine.PreviewAbility(Id('c'), TestContent.Strike.Id, battle.UnitOf('A').Position);
@@ -115,13 +115,14 @@ public sealed class ConditionTests
     [Fact]
     public void Overheated_MeleeHit_DealsHalf()
     {
-        var battle = Started(["Ac.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
+        var battle = Started(["A.c."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
             ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
         battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
+        battle.Move('c', new GridPos(1, 0)); // bolts are ranged (2+): the fight starts 2 cells apart
 
         var strike = battle.Use('c', TestContent.Strike, 'A'); // 1d6+2 = 6 → 3
 

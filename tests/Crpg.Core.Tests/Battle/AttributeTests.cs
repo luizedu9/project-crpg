@@ -86,7 +86,7 @@ public sealed class AttributeTests
     public void Preview_UsesFinesseMightAndTheTargetsEffectiveAc()
     {
         var battle = Started(["F.....c"], new FixedDiceRoller(20, 1),
-            ('F', TestContent.Fighter with { StartingWeaponId = "lance" }, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
+            ('F', TestContent.Fighter with { Equipment = TestContent.InHand("lance") }, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
 
         var preview = battle.Engine.PreviewAbility(Id('F'), new AbilityId("throw"), battle.UnitOf('c').Position);
 
@@ -137,7 +137,7 @@ public sealed class AttributeTests
     public void Overheated_HalvesMeleeSpellDamage_PushCollision()
     {
         // A heats enemy mage B twice (limit +3): Overheated. Then B pushes A into the wall: the collision is halved.
-        var battle = Started(["#AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 3, 4), Tight,
+        var battle = Started(["#A.B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 3, 4), Tight,
             ('A', TestContent.Mage(), P), ('B', TestContent.Mage(), E));
         battle.Use('A', TestContent.FireBolt, 'B');
         battle.EndTurn('A');
@@ -146,6 +146,7 @@ public sealed class AttributeTests
         battle.EndTurn('A');
         Assert.True(battle.UnitOf('B').HasCondition("overheated"));
         var hpBefore = battle.UnitOf('A').Hp;
+        battle.Move('B', new GridPos(2, 0));
 
         battle.Use('B', TestContent.Push, 'A');
 

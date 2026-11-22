@@ -11,3 +11,4 @@ Id = "shortbow"
 Name = "Shortbow"
 Abilities = Array[ExtResource("1_mt7b5")]([ExtResource("2_ssjnc")])
 Sprite = ExtResource("3_ssjnc")
+TwoHanded = true

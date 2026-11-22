@@ -61,16 +61,16 @@ public partial class BattleController : Node
         var seed = Settings.Seed != 0 ? Settings.Seed : (int)(GD.Randi() & int.MaxValue);
         GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
         var engine = new BattleEngine(new BattleSetup(map, content.Placements), new SeededDiceRoller(seed));
-        var weaponSprites = new WeaponSprites(content.WeaponSprites);
+        var itemSprites = new ItemSprites(content.ItemSprites);
         Board.Initialize(map);
-        Board.SpawnUnits(engine.State, content.Visuals, weaponSprites);
+        Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State);
         Hud.EndScreen.RestartRequested += Restart;
         var player = EventPlayerFactory.CreateDefault(
-            this, Board.Units, Board.Layout, Board.Feedback, weaponSprites, engine.State.Rules.Magic);
+            this, Board.Units, Board.Layout, Board.Feedback, itemSprites, engine.State.Rules.Magic);
         player.EventStarting += Hud.OnBattleEvent;
-        var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud, weaponSprites);
+        var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud, itemSprites);
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();

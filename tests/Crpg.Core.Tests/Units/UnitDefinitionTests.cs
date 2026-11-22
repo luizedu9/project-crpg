@@ -21,7 +21,7 @@ public sealed class UnitDefinitionTests
     public void StartingWeapon_DefaultsToFirst_OrTheNamedOne()
     {
         Assert.Equal("longsword", TestContent.Fighter.StartingWeapon?.Id);
-        Assert.Equal("lance", (TestContent.Fighter with { StartingWeaponId = "lance" }).StartingWeapon?.Id);
+        Assert.Equal("lance", (TestContent.Fighter with { Equipment = TestContent.InHand("lance") }).StartingWeapon?.Id);
         Assert.Null(TestContent.Dummy().StartingWeapon);
     }
 
@@ -35,7 +35,7 @@ public sealed class UnitDefinitionTests
         var fighter = battle.UnitOf('F');
 
         Assert.Equal("longsword", fighter.EquippedWeapon?.Id);
-        Assert.Equal(new[] { "longsword", "lance" }, fighter.Inventory.Select(w => w.Id));
+        Assert.Equal(new[] { "longsword", "lance" }, fighter.Inventory.Weapons.Select(w => w.Id));
         Assert.Equal(new[] { "slash", "bite" }, fighter.Abilities.Select(a => a.Id.Value));
         Assert.Null(fighter.FindAbility(new AbilityId("throw")));
     }

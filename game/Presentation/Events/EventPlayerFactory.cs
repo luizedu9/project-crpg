@@ -19,13 +19,14 @@ public static class EventPlayerFactory
         UnitViewRegistry units,
         GridLayout layout,
         FeedbackLayer feedback,
-        WeaponSprites weaponSprites,
+        ItemSprites itemSprites,
         MagicRules magic)
     {
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
-        player.Register(new WeaponEquippedPresenter(units, weaponSprites));
-        player.Register(new WeaponLostPresenter(units));
+        player.Register(new ItemEquippedPresenter(units, itemSprites));
+        player.Register(new ItemUnequippedPresenter(units));
+        player.Register(new ItemConsumedPresenter(units));
         player.Register(new UnitMovedPresenter(units, layout));
         player.Register(new AbilityUsedPresenter(units, layout, feedback));
         player.Register(new AttackRolledPresenter(units, feedback));

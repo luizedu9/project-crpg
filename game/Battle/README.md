@@ -18,10 +18,13 @@
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (spec §4).
-- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, WeaponSprites weaponSprites)`
+- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites)`
   — subscribes once; intents are ignored while no command is requested (i.e. while presenting and on AI turns).
-- I toggles the inventory (only while a command is requested; leaves targeting); picking a weapon issues
-  `EquipWeaponCommand`; Esc closes the inventory before cancelling targeting.
+- I toggles the inventory (only while a command is requested; leaves targeting); clicking a bag item issues
+  `EquipItemCommand`, a filled slot `UnequipItemCommand`, and the window reopens for the same unit afterwards; Esc
+  closes the inventory before cancelling targeting.
+- Abilities that need ammunition show the loaded stack on their button (`1d6+2 · range 2–8 · Arrow ×20`) and are
+  disabled with "No arrows" when the slot is empty; their target preview adds the ammunition's on-hit effect.
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.

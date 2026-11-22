@@ -24,12 +24,14 @@ ATTRIBUTES_SPEC §1. `int Total`, `IReadOnlyList<int> Values`.
 `Max` 4, `Points` 8 (checked on content), `PointsPerArmor` 2, `HpPerResilience` 3, `ManaPerIntellect` 2,
 `ThermalPerResilience` 1, `KineticPerMight` 1, `PointsPerConditionTurn` 2; `static Default`.
 
-### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, Attributes Attributes, IReadOnlyList<WeaponDefinition> Weapons, IReadOnlyList<AbilityDefinition> InnateAbilities, string? StartingWeaponId = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
+### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
 - `MaxHp`, `ArmorClass`, `MaxMana` are **base** values; the unit's numbers add its attributes.
-- `Weapons` — starting inventory (weapon ids unique).
+- `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
+- `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
+  (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
 - `Mass` (positive; kinetic spells), `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
-- `WeaponDefinition? StartingWeapon` — `StartingWeaponId`'s weapon, or the first weapon when null; null = unarmed.
+- `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
@@ -39,15 +41,14 @@ ATTRIBUTES_SPEC §1. `int Total`, `IReadOnlyList<int> Values`.
 - `int ArmorClass` (base, shown in the UI); `int ArmorClassAgainst(Delivery)` — + Might / 2 against melee, + Finesse / 2
   against ranged
 - `TurnResources Resources` — `None` outside its turn.
-- `IReadOnlyList<WeaponDefinition> Inventory` — carried weapons (equipped one included).
-- `WeaponDefinition? EquippedWeapon` — in hand; null = unarmed.
+- `Inventory Inventory` — bag and equipment (`Items/`).
+- `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.
 - `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `int Mass` — from the definition.
 - `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
-- `WeaponDefinition? FindWeapon(string weaponId)` — among carried weapons.
 
 ## Notes
-- One weapon in hand, any number carried (§3.2, §3.12). Consumed weapons are removed by `BattleEngine`.
+- One weapon in hand, any number of items carried (§3.12, INVENTORY_SPEC). Consumed items are removed by `BattleEngine`.
 - Every unit has the four attributes (ATTRIBUTES_SPEC); abilities carry only dice.

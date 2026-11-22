@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Validation;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -57,7 +58,7 @@ public static class TooltipText
     /// Attack or spell preview on <paramref name="target"/>: hit chance (or "No roll" for allies), damage, the spell cost
     /// that would be paid and the target's thermal; or why it is not allowed.
     /// </summary>
-    public static string ForAttack(Unit target, AbilityPreview preview)
+    public static string ForAttack(Unit target, AbilityPreview preview, string onHit = "")
     {
         var header = $"{target.Definition.Name} · {ForThermal(target.Thermal.Value)}";
         if (!preview.IsValid)
@@ -68,8 +69,70 @@ public static class TooltipText
         var hit = preview.HitChance >= 1 ? "No roll" : $"Hit {Math.Round(preview.HitChance * 100)}%";
         var damage = preview.MaxDamage > 0 ? $" · {preview.MinDamage}–{preview.MaxDamage} dmg" : "";
         var cost = preview.Cost is { } plan ? $"\nCost: Action + {ForCost(plan)}" : "";
-        return $"{header}\n{hit}{damage}{cost}";
+        var extra = onHit.Length > 0 ? $"\n{onHit}" : "";
+        return $"{header}\n{hit}{damage}{cost}{extra}";
     }
+
+    /// <summary>
+    /// What the loaded ammunition adds on a hit against <paramref name="target"/>, e.g. <c>On hit: thermal +3 (overload!)</c>;
+    /// empty when it adds nothing.
+    /// </summary>
+    public static string ForOnHit(AmmunitionDefinition? ammunition, Unit target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (ammunition is null || ammunition.OnHit.Count == 0)
+        {
+            return "";
+        }
+
+        var parts = ammunition.OnHit.Select(e => e switch
+        {
+            ThermalEffect t => $"thermal {Signed(t.TargetDelta)}{(target.Thermal.CanAdd(t.TargetDelta) ? "" : " (overload!)")}",
+            _ => e.GetType().Name,
+        });
+        return $"On hit: {string.Join(", ", parts)}";
+    }
+
+    /// <summary>Item tooltip: name, kind, where it fits, abilities (weapons) or on-hit effects (ammunition), text.</summary>
+    public static string ForItem(ItemDefinition item, int quantity = 1)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        var count = quantity > 1 ? $" ×{quantity}" : "";
+        var fits = item.IsEquippable ? $"Fits: {string.Join(", ", item.Slots.Select(ForSlot))}" : "Can't be equipped";
+        var details = item switch
+        {
+            WeaponDefinition w => (w.TwoHanded ? "Two-handed\n" : "") + string.Join("\n", w.Abilities.Select(ForAbility)),
+            AmmunitionDefinition a => $"{a.AmmoType}" + (a.OnHit.Count > 0
+                ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
+                : " · no extra effect"),
+            _ => "",
+        };
+        var description = item.Description.Length > 0 ? $"\n{item.Description}" : "";
+        return $"{item.Name}{count} ({item.Category})\n{fits}\n{details}{description}";
+    }
+
+    /// <summary>Slot name for the UI, e.g. <c>Right hand</c>, <c>Ring 1</c>.</summary>
+    public static string ForSlot(EquipmentSlot slot) => slot switch
+    {
+        EquipmentSlot.RightHand => "Right hand",
+        EquipmentSlot.LeftHand => "Left hand",
+        EquipmentSlot.Ring1 => "Ring 1",
+        EquipmentSlot.Ring2 => "Ring 2",
+        _ => slot.ToString(),
+    };
+
+    /// <summary>The loaded ammunition, e.g. <c>Arrow ×20</c>, or <c>no arrows</c>.</summary>
+    public static string ForAmmunition(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return unit.EquippedAmmunition is { } stack ? $"{stack.Item.Name} ×{stack.Quantity}" : "no arrows";
+    }
+
+    private static string OnHitText(SpellEffect effect) => effect switch
+    {
+        ThermalEffect t => $"thermal {Signed(t.TargetDelta)}",
+        _ => effect.GetType().Name,
+    };
 
     /// <summary>What a spell cost would take now, e.g. <c>4 kin</c>, <c>2 heat</c>, <c>4 mana</c>; or why it can't be paid.</summary>
     public static string ForCost(CostPlan plan)
@@ -108,9 +171,21 @@ public static class TooltipText
 
     /// <summary>Resource summary for the action bar, including the weapon in hand.</summary>
     public static string ForResources(Unit unit) =>
-        $"{unit.Definition.Name} ({unit.EquippedWeapon?.Name ?? "unarmed"}) · " +
+        $"{unit.Definition.Name} ({ForWeapon(unit)}) · " +
         $"Move {unit.Resources.MovePoints}/{unit.Definition.Speed} · Action {unit.Resources.Actions}\n" +
         $"Mana {unit.Mana.Value} · Kinetic {unit.Kinetic.Value} · {ForThermal(unit.Thermal.Value)}";
+
+    /// <summary>The weapon in hand, with the ammunition when it shoots, e.g. <c>Shortbow · Arrow ×20</c>.</summary>
+    public static string ForWeapon(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        if (unit.EquippedWeapon is not { } weapon)
+        {
+            return "unarmed";
+        }
+
+        return weapon.Abilities.Any(a => a.Ammunition is not null) ? $"{weapon.Name} · {ForAmmunition(unit)}" : weapon.Name;
+    }
 
     /// <summary>One-line ability summary, e.g. <c>Throw: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>.</summary>
     public static string ForAbility(AbilityDefinition ability)
@@ -122,7 +197,9 @@ public static class TooltipText
 
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
-        var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)" : "";
+        var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)"
+            : ability.Ammunition is { } ammo ? $" (spends one {ammo.ToString().ToLowerInvariant()})"
+            : "";
         return $"{ability.Name}: {kind} {range}, {ability.Damage} + Might{thrown}";
     }
 
@@ -146,8 +223,12 @@ public static class TooltipText
         ValidationReason.OutOfRange => "Out of range",
         ValidationReason.InvalidTarget => "Not a valid target",
         ValidationReason.NoLineOfSight => "No line of sight",
-        ValidationReason.WeaponNotCarried => "Weapon not carried",
-        ValidationReason.AlreadyEquipped => "Already in hand",
+        ValidationReason.ItemNotCarried => "Not in the bag",
+        ValidationReason.AlreadyEquipped => "Already equipped",
+        ValidationReason.WrongSlot => "Doesn't fit that slot",
+        ValidationReason.HandBlocked => "Blocked by a two-handed weapon",
+        ValidationReason.SlotEmpty => "Nothing equipped there",
+        ValidationReason.NoAmmunition => "No arrows",
         ValidationReason.NotEnoughResources => "Not enough resources",
         ValidationReason.TooColdToGiveHeat => "Too cold to give heat",
         ValidationReason.TooHotToGiveCold => "Too hot to give cold",

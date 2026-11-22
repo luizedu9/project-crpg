@@ -1,23 +1,46 @@
 [gd_resource type="Resource" script_class="UnitResource" format=3]
 
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_sk376"]
-[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_rl6ec"]
-[ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="3_vb2jq"]
-[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="4_046cq"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
 [ext_resource type="PackedScene" path="res://content/visuals/archer_visual.tscn" id="9_visual"]
 [ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="20_spell"]
 [ext_resource type="Resource" path="res://content/spells/fire_bolt.tres" id="22_fire"]
 [ext_resource type="Resource" path="res://content/spells/ice_bolt.tres" id="23_ice"]
+[ext_resource type="Script" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="80_item"]
+[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
+[ext_resource type="Resource" path="res://content/ammunition/arrow.tres" id="82_item"]
+[ext_resource type="Resource" path="res://content/ammunition/fire_arrow.tres" id="83_item"]
+
+[sub_resource type="Resource" id="ItemStack_0"]
+script = ExtResource("90_stack")
+Item = ExtResource("80_item")
+Quantity = 1
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_1"]
+script = ExtResource("90_stack")
+Item = ExtResource("81_item")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_2"]
+script = ExtResource("90_stack")
+Item = ExtResource("82_item")
+Quantity = 20
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_3"]
+script = ExtResource("90_stack")
+Item = ExtResource("83_item")
+Quantity = 10
 
 [resource]
 script = ExtResource("5_ysdmo")
 Id = "archer"
 Name = "Archer"
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3")])
 MaxHp = 13
 ArmorClass = 11
-Weapons = Array[ExtResource("2_rl6ec")]([ExtResource("3_vb2jq"), ExtResource("4_046cq")])
-StartingWeapon = ExtResource("3_vb2jq")
 Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice")])
 Might = 2
 Finesse = 4

@@ -54,11 +54,23 @@ public enum ValidationReason
     /// <summary>A sight-blocking cell is in the way.</summary>
     NoLineOfSight,
 
-    /// <summary>The unit does not carry that weapon.</summary>
-    WeaponNotCarried,
+    /// <summary>The item is not in the unit's bag.</summary>
+    ItemNotCarried,
 
-    /// <summary>That weapon is already in hand.</summary>
+    /// <summary>The item is already equipped.</summary>
     AlreadyEquipped,
+
+    /// <summary>The item doesn't fit that slot (or fits no slot).</summary>
+    WrongSlot,
+
+    /// <summary>The left hand is blocked by a two-handed weapon.</summary>
+    HandBlocked,
+
+    /// <summary>Nothing is equipped in that slot.</summary>
+    SlotEmpty,
+
+    /// <summary>The ability needs ammunition the Ammunition slot doesn't hold.</summary>
+    NoAmmunition,
 
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,

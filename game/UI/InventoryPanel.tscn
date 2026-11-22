@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://game/UI/InventoryPanel.cs" id="1_inventory"]
 
-[node name="InventoryPanel" type="PanelContainer" node_paths=PackedStringArray("TitleLabel", "Rows", "CloseButton")]
-custom_minimum_size = Vector2(440, 0)
+[node name="InventoryPanel" type="PanelContainer" node_paths=PackedStringArray("TitleLabel", "Content", "CloseButton")]
+custom_minimum_size = Vector2(620, 0)
 script = ExtResource("1_inventory")
 TitleLabel = NodePath("Margin/Column/Header/Title")
-Rows = NodePath("Margin/Column/Rows")
+Content = NodePath("Margin/Column/Content")
 CloseButton = NodePath("Margin/Column/Header/Close")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -32,11 +32,11 @@ theme_override_font_sizes/font_size = 20
 layout_mode = 2
 text = "Close (I)"
 
-[node name="Rows" type="VBoxContainer" parent="Margin/Column"]
+[node name="Content" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
 [node name="Hint" type="Label" parent="Margin/Column"]
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 2
-text = "Click a weapon to equip it."
+text = "Click a bag item to equip it, an equipped slot to put it away. Equipping is free."

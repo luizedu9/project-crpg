@@ -20,8 +20,9 @@
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)`
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
 ### `BattleEnded.cs` — `BattleEnded(Faction Winner)`
-### `WeaponEquipped.cs` — `WeaponEquipped(UnitId Unit, string WeaponId)` — the weapon now in hand (§3.12).
-### `WeaponLost.cs` — `WeaponLost(UnitId Unit, string WeaponId)` — left the inventory (e.g. thrown); the unit is unarmed.
+### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (INVENTORY_SPEC §3).
+### `ItemUnequipped.cs` — `ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item left `Slot` for the bag (unequipped or displaced).
+### `ItemConsumed.cs` — `ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining)` — one was spent from `Slot` (thrown lance, shot arrow); `Remaining` 0 = the slot is empty.
 ### `ResourceChanged.cs` — `ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause)` — a magic pool changed (only emitted when the value changes); `int Delta`.
 ### `ConditionApplied.cs` — `ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns)` — gained or refreshed.
 ### `ConditionRemoved.cs` — `ConditionRemoved(UnitId Unit, string ConditionId, string Name)` — ran out at the end of the unit's own turn.

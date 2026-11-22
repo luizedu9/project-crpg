@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Dice;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -14,48 +15,67 @@ public static class TestContent
     /// <summary>Ranged 2–6, 1d6.</summary>
     public static readonly AbilityDefinition Bow = Ranged("bow", 2, 6, "1d6");
 
-    /// <summary>Ranged 1–6, 1d6 (usable when adjacent).</summary>
-    public static readonly AbilityDefinition Javelin = Ranged("javelin", 1, 6, "1d6");
+    /// <summary>Ranged 2–6, 1d6.</summary>
+    public static readonly AbilityDefinition Javelin = Ranged("javelin", 2, 6, "1d6");
 
     /// <summary>Longsword: Slash (melee 1, 1d8).</summary>
     public static readonly WeaponDefinition Longsword = Weapon("longsword", Melee("slash", "1d8"));
 
-    /// <summary>Lance: Pierce (melee 1, 1d8) or Throw (ranged 1–6, 1d6; the lance is lost).</summary>
+    /// <summary>Lance (two-handed): Pierce (melee 1, 1d8) or Throw (ranged 2–6, 1d6; the lance is lost).</summary>
     public static readonly WeaponDefinition Lance = Weapon("lance",
         Melee("pierce", "1d8", DamageType.Piercing),
-        Ranged("throw", 1, 6, "1d6", DamageType.Piercing) with { ConsumesWeapon = true, VisualId = "lance" });
+        Ranged("throw", 2, 6, "1d6", DamageType.Piercing) with { ConsumesWeapon = true, VisualId = "lance" })
+        with { TwoHanded = true };
+
+    /// <summary>Shortbow (two-handed): Shoot (ranged 2–8, 1d6, spends an arrow).</summary>
+    public static readonly WeaponDefinition Shortbow = Weapon("shortbow",
+        Ranged("shoot", 2, 8, "1d6", DamageType.Piercing) with { Ammunition = AmmoType.Arrow }) with { TwoHanded = true };
+
+    /// <summary>Dagger: Stab (melee 1, 1d4).</summary>
+    public static readonly WeaponDefinition Dagger = Weapon("dagger", Melee("stab", "1d4", DamageType.Piercing));
+
+    /// <summary>Arrow: plain ammunition.</summary>
+    public static readonly AmmunitionDefinition Arrow = new("arrow", "Arrow", AmmoType.Arrow, []);
+
+    /// <summary>Fire Arrow: on a hit, target thermal +3 (INVENTORY_SPEC §4.2).</summary>
+    public static readonly AmmunitionDefinition FireArrow =
+        new("fire_arrow", "Fire Arrow", AmmoType.Arrow, [new ThermalEffect(3)]);
 
     /// <summary>Scimitar: Slash (melee 1, 1d6).</summary>
     public static readonly WeaponDefinition Scimitar = Weapon("scimitar", Melee("slash", "1d6"));
 
     /// <summary>Fighter: MIG 3 FIN 3 INT 0 RES 2, base 18 HP / AC 15; Longsword in hand, Lance carried.</summary>
-    public static readonly UnitDefinition Fighter = MakeUnit("fighter", 18, 15, new Attributes(3, 3, 0, 2), Longsword, Lance);
+    public static readonly UnitDefinition Fighter =
+        MakeUnit("fighter", 18, 15, new Attributes(3, 3, 0, 2), UnitDefinition.Carry(Longsword, Lance));
 
-    /// <summary>Archer: MIG 2 FIN 4 INT 1 RES 1, base 13 HP / AC 11; Shortbow (Shoot 2–8) and Dagger (Stab).</summary>
+    /// <summary>
+    /// Archer: MIG 2 FIN 4 INT 1 RES 1, base 13 HP / AC 11; Shortbow in hand, 20 Arrows loaded; Dagger and 10 Fire Arrows
+    /// in the bag.
+    /// </summary>
     public static readonly UnitDefinition Archer = MakeUnit("archer", 13, 11, new Attributes(2, 4, 1, 1),
-        Weapon("shortbow", Ranged("shoot", 2, 8, "1d6", DamageType.Piercing)),
-        Weapon("dagger", Melee("stab", "1d4", DamageType.Piercing)));
+        [new(Shortbow), new(Dagger), new(Arrow, 20), new(FireArrow, 10)]);
 
     /// <summary>Goblin: MIG 2 FIN 4 INT 0 RES 2, base 6 HP / AC 11; Scimitar in hand, Lance carried.</summary>
-    public static readonly UnitDefinition Goblin = MakeUnit("goblin", 6, 11, new Attributes(2, 4, 0, 2), Scimitar, Lance);
+    public static readonly UnitDefinition Goblin =
+        MakeUnit("goblin", 6, 11, new Attributes(2, 4, 0, 2), UnitDefinition.Carry(Scimitar, Lance));
 
-    /// <summary>Goblin Archer: MIG 2 FIN 4 INT 0 RES 2, base 2 HP / AC 11; the same Shortbow (Shoot) as the Archer.</summary>
+    /// <summary>Goblin Archer: MIG 2 FIN 4 INT 0 RES 2, base 2 HP / AC 11; Shortbow with 20 Arrows, Dagger in the bag.</summary>
     public static readonly UnitDefinition GoblinArcher =
-        MakeUnit("goblin-archer", 2, 11, new Attributes(2, 4, 0, 2), Archer.Weapons[0]);
+        MakeUnit("goblin-archer", 2, 11, new Attributes(2, 4, 0, 2), [new(Shortbow), new(Dagger), new(Arrow, 20)]);
 
     /// <summary>Push (MAGIC_SPEC §7.1): melee touch 1, OtherUnit, 4 kinetic or 2 mana, 4 cells, collision 2d6 + Might.</summary>
     public static readonly AbilityDefinition Push = Spell(
         "push", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "2d6",
         new ResourceOrManaCost(EnergyKind.Kinetic, 4, 2), new PushEffect(4, DiceExpression.Parse("2d6")));
 
-    /// <summary>Fire Bolt (§7.2): ranged 1–6, Enemy, 2 heat or 4 mana, 1d6 + Might damage, target thermal +2.</summary>
+    /// <summary>Fire Bolt (§7.2): ranged 2–6, Enemy, 2 heat or 4 mana, 1d6 + Might damage, target thermal +2.</summary>
     public static readonly AbilityDefinition FireBolt = Spell(
-        "fire_bolt", SpellSchool.Thermal, Delivery.Ranged, 1, 6, TargetRule.Enemy, "1d6",
+        "fire_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
         new ResourceOrManaCost(EnergyKind.Heat, 2, 4), new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2));
 
-    /// <summary>Ice Bolt (§7.3): ranged 1–6, Enemy, 2 cold or 4 mana, 1d6 + Might damage, target thermal −2.</summary>
+    /// <summary>Ice Bolt (§7.3): ranged 2–6, Enemy, 2 cold or 4 mana, 1d6 + Might damage, target thermal −2.</summary>
     public static readonly AbilityDefinition IceBolt = Spell(
-        "ice_bolt", SpellSchool.Thermal, Delivery.Ranged, 1, 6, TargetRule.Enemy, "1d6",
+        "ice_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
         new ResourceOrManaCost(EnergyKind.Cold, 2, 4), new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(-2));
 
     /// <summary>
@@ -76,7 +96,7 @@ public static class TestContent
 
     /// <summary>A unit carrying <paramref name="weapons"/> (first in hand) with no innate abilities and no attributes.</summary>
     public static UnitDefinition Armed(int hp = 10, int ac = 12, params WeaponDefinition[] weapons) =>
-        new("armed", "Armed", hp, ac, 6, default, weapons, []);
+        new("armed", "Armed", hp, ac, 6, default, UnitDefinition.Carry(weapons), []);
 
     /// <summary>
     /// A plain unit with innate <paramref name="abilities"/> (default: Strike and Bow) and Finesse
@@ -98,10 +118,14 @@ public static class TestContent
         new(new AbilityId(id), id, "", AbilitySource.Weapon, Delivery.Ranged, min, max, true, TargetRule.Enemy,
             DiceExpression.Parse(damage), type, AbilityCost.Action, "arrow");
 
+    /// <summary>Starting equipment with only <paramref name="weaponId"/> in the right hand.</summary>
+    public static IReadOnlyDictionary<EquipmentSlot, string> InHand(string weaponId) =>
+        new Dictionary<EquipmentSlot, string> { [EquipmentSlot.RightHand] = weaponId };
+
     /// <summary>A weapon granting <paramref name="abilities"/>.</summary>
     public static WeaponDefinition Weapon(string id, params AbilityDefinition[] abilities) => new(id, id, abilities);
 
     private static UnitDefinition MakeUnit(
-        string id, int hp, int ac, Attributes attributes, params WeaponDefinition[] weapons) =>
-        new(id, id, hp, ac, Speed: 6, attributes, weapons, []);
+        string id, int hp, int ac, Attributes attributes, IReadOnlyList<ItemStack> items) =>
+        new(id, id, hp, ac, Speed: 6, attributes, items, []);
 }

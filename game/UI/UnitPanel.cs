@@ -46,7 +46,7 @@ public partial class UnitPanel : PanelContainer
             $"Speed {definition.Speed}   Mass {unit.Mass}\n" +
             $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
             $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}\n" +
-            $"Weapon: {unit.EquippedWeapon?.Name ?? "none"}   ({unit.Inventory.Count} carried)" +
+            $"Weapon: {Crpg.Game.UI.TooltipText.ForWeapon(unit)}" +
             (unit.Conditions.Count > 0 ? $"\n{Crpg.Game.UI.TooltipText.ForConditions(unit)}" : "");
         _mana.SetPool("Mana", unit.Mana, ManaColor);
         _mana.Visible = unit.Mana.Max > 0;

@@ -67,7 +67,8 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | **Unit** | Anything that takes turns in combat (hero or enemy). |
 | **Faction** | `Player` or `Enemy`. |
 | **Ability** | Something a unit can do with its Action: a weapon attack or a spell. |
-| **Weapon** | Equipment that grants abilities. A unit carries several and holds one. |
+| **Item** | Anything a unit carries: weapons and ammunition (INVENTORY_SPEC). Equippable items list the slots they fit. |
+| **Weapon** | An item that grants abilities while in the right hand. A unit carries several and holds one. |
 | **Spell** | An ability with an energy cost and effects (MAGIC_SPEC). |
 | **Dice expression** | `NdS+B`, e.g. `1d8+3`: roll N dice with S sides, add B. |
 | **Attributes** | Might, Finesse, Intellect, Resilience — every unit has all four (§3.2, ATTRIBUTES_SPEC). |
@@ -100,7 +101,7 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | `MaxHp` | Base hit points; max HP = base + 3 × Resilience. At 0 HP the unit is defeated (§3.8). |
 | `ArmorClass` | Base armor (natural armor); attacks compare against it + Might / 2 (melee) or + Finesse / 2 (ranged). |
 | `Speed` | Movement points per turn (cells; 6 for most units). |
-| `Weapons` | Carried weapons (the inventory); one is in hand (§3.12). |
+| `Items` | Starting items with quantities and the starting equipment (§3.12, INVENTORY_SPEC). |
 | `InnateAbilities` | Abilities that need no weapon (e.g. a wolf's *Bite*). |
 | `Spells` | Known spells (MAGIC_SPEC §5). |
 | `Mass` | Resistance to being pushed (MAGIC_SPEC §3.1). |
@@ -159,7 +160,9 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | `Spell` | Spell data for `Kind = Spell`: school, energy cost, effects (MAGIC_SPEC §5). |
 
 - Abilities have no uses-per-battle or cooldown limits.
-- Ranged attacks against an adjacent enemy are allowed with no penalty; only `MinRange` can forbid them.
+- **Ranged abilities cannot target adjacent units:** every ability with `Ranged` delivery — weapons and spells — has a
+  minimum range of at least 2 (`RulesConfig.RangedMinRange`; content that breaks it is rejected). Up close, a unit
+  needs a melee ability or must step back first.
 - Abilities belong to weapons and are **generic**: every unit holding a Shortbow uses the same *Shoot*.
 
 ### 3.6 Line of sight (LOS)
@@ -225,10 +228,10 @@ Battle end: one faction has no living units → Victory / Defeat
 | Unit | Faction | MIG | FIN | INT | RES | HP (base) | AC base → melee / ranged | Speed | Mass | Mana (base) | In hand | Also carried | Other |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Fighter | Player | 3 | 3 | 0 | 2 | 24 (18) | 15 → 16 / 16 | 6 | 3 | 10 (10) | Longsword | Lance | Kinetic spells: Push |
-| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow | Dagger | Thermal spells: Fire Bolt, Ice Bolt |
+| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow, Arrow ×20 | Dagger, Fire Arrow ×10 | Thermal spells: Fire Bolt, Ice Bolt |
 | Mage | Player | 1 | 2 | 4 | 1 | 12 (9) | 10 → 10 / 11 | 6 | 2 | 14 (6) | — | — | All spells; no weapons |
 | Goblin | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 11 → 12 / 13 | 6 | 2 | 0 | Scimitar | Lance | |
-| Goblin Archer | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 11 → 12 / 13 | 6 | 2 | 0 | Shortbow | — | |
+| Goblin Archer | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 11 → 12 / 13 | 6 | 2 | 0 | Shortbow, Arrow ×20 | Dagger | |
 | Wolf | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 12 → 13 / 13 | 8 | 2 | 0 | — | — | Innate *Bite* |
 
 To hit = `d20 + FIN`; damage = dice + MIG; initiative = `d20 + FIN`. Numbers are starting values for a later balance
@@ -239,13 +242,15 @@ pass.
 | Weapon | Abilities |
 |---|---|
 | Longsword | *Slash* (melee 1, 1d8 slashing) |
-| Lance | *Pierce* (melee 1, 1d8 piercing); *Throw* (ranged 1–6, 1d6 piercing, **consumes the lance**) |
-| Shortbow | *Shoot* (ranged 2–8, 1d6 piercing) |
+| Lance (two-handed) | *Pierce* (melee 1, 1d8 piercing); *Throw* (ranged 2–6, 1d6 piercing, **consumes the lance**) |
+| Shortbow (two-handed) | *Shoot* (ranged 2–8, 1d6 piercing, **spends an arrow**) |
 | Dagger | *Stab* (melee 1, 1d4 piercing) |
 | Scimitar | *Slash* (melee 1, 1d6 slashing) |
 | — (innate) | *Bite* (melee 1, 2d4 piercing) |
 
 Every damage roll adds the user's Might.
+
+**Ammunition:** *Arrow* (no extra effect) and *Fire Arrow* (on a hit, target thermal +3; can overload it). Both stack.
 
 **Spell access by character:** the Fighter knows only the **Kinetic** school, the Archer only the **Thermal** school,
 and the Mage — who carries no weapon — knows **every** spell.
@@ -267,20 +272,28 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 - **Weapons:** the melee brain keeps its melee weapon when it can reach and strike this turn; otherwise it equips a
   carried ranged weapon (e.g. the lance) and throws, moving first if needed; when unarmed it re-equips its best melee
   weapon. The ranged brain keeps its reusable ranged weapon and switches to a melee weapon only against an adjacent
-  enemy it cannot shoot.
+  enemy it cannot shoot. A bow with no arrows loaded is not a ranged option: out of arrows, the Goblin Archer equips
+  its Dagger and closes to melee. The AI never equips ammunition (it keeps normal arrows).
 - The AI does **not** cast spells (MAGIC_SPEC §10).
 
 ### 3.12 Inventory & equipment
 
-- Each unit has an **inventory** of weapons and **one equipped weapon** (or none: unarmed). It starts with
-  `StartingWeaponId` (default: the first weapon) in hand.
-- **Equipping** a carried weapon happens on the unit's own turn and is **free** (`RulesConfig.EquipActionCost` /
-  `EquipMoveCost` = 0, configurable). Rejected when the weapon isn't carried, is already in hand, or the cost can't be
-  paid.
+Specified in full in [`INVENTORY_SPEC.md`](INVENTORY_SPEC.md). In short:
+
+- Everything a unit carries is an **item** (weapon, ammunition; body items later). Each unit has a **bag** and
+  **equipment slots**: Right hand, Left hand, Ammunition, and body slots Head, Neck, Chest, Hands, Feet, Ring 1, Ring 2
+  (shown, no items yet). An item lists the slots it fits; one item per slot.
+- **One weapon equipped:** abilities come from the right-hand weapon only. Two-handed weapons (Shortbow, Lance) keep the
+  left hand empty. The slot list already allows dual wielding later.
+- **Equipping and unequipping** happen on the unit's own turn and are **free** (`RulesConfig.EquipActionCost` /
+  `EquipMoveCost` = 0, configurable). Equipping into an occupied slot swaps the items.
+- **Ammunition:** *Shoot* needs arrows in the Ammunition slot and spends one per use, hit or miss. When the stack runs
+  out the slot stays empty until the player equips another. Ammunition can have **on-hit effects** (Fire Arrow:
+  target thermal +3, after the damage; the shooter causes any overload).
 - An ability with `ConsumesWeapon` removes its weapon when used, hit or miss; the unit is **unarmed** until it equips
   another weapon. Thrown weapons are gone (no pickup).
-- **UI:** `I` opens the inventory **only during the player's own turn**; it lists every carried weapon with its sprite
-  and abilities; clicking one equips it.
+- **UI:** `I` opens the inventory **only during the player's own turn**: equipment on the left, bag on the right; click
+  a bag item to equip it, a filled slot to put it away.
 - Weapon art belongs to the **weapon** and is drawn in the holder's hand — never baked into the character sprite.
 
 ### 3.13 Magic
@@ -341,7 +354,7 @@ All highlight data comes from **Core queries** (§6.3), so visuals never disagre
 - Left click a cell → move. **Click** an action bar button → select an ability or spell (no number-key shortcuts).
   Left click a target → use it. Clicking the selected button again cancels.
 - Right click / `Esc` → cancel targeting (or close the inventory). `Space` / **End Turn** → end the turn.
-- `I` → open / close the inventory (own turn only).
+- `I` → open / close the inventory (own turn only); click a bag item to equip, a filled slot to unequip.
 - Camera: `WASD` pan, mouse wheel zoom, middle-drag pan (edge pan available, off by default).
 
 **Action bar:** the unit's status (weapon, Move, Action, pools), then buttons grouped **Weapon | Kinetic | Thermal**
@@ -414,7 +427,8 @@ never the battle controller's logic (§7).
 | `Dice` | Dice expressions and rolling | `DiceExpression`, `IDiceRoller`, `SeededDiceRoller`, `FixedDiceRoller` |
 | `Grid` | Map, distance, paths, reachability, LOS, directions | `GridMap`, `Octagonal`, `Pathfinder`, `ReachableArea`, `LineOfSight`, `GridDirection` |
 | `Units` | Unit definitions, attributes and runtime state | `UnitDefinition`, `Attributes`, `Unit`, `Faction`, `TurnResources` |
-| `Abilities` | Ability / weapon definitions, targeting, attack resolution, rule numbers | `AbilityDefinition`, `WeaponDefinition`, `AttackResolver`, `RulesConfig` |
+| `Abilities` | Ability definitions, targeting, attack resolution, rule numbers | `AbilityDefinition`, `AttackResolver`, `RulesConfig` |
+| `Items` | Items, equipment slots, a unit's inventory (INVENTORY_SPEC) | `ItemDefinition`, `WeaponDefinition`, `AmmunitionDefinition`, `Inventory` |
 | `Conditions` | Timed statuses and their effects (§3.14) | `ConditionDefinition`, `ConditionCatalog`, `ConditionRules` |
 | `Magic` | Pools, energy costs, spells and their execution (MAGIC_SPEC) | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
 | `Battle` | Battle state, turn order, commands, validation, events | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
@@ -450,7 +464,8 @@ public sealed class BattleEngine
 // Commands
 record MoveCommand(UnitId Unit, GridPos Destination);
 record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target);   // attacks and spells
-record EquipWeaponCommand(UnitId Unit, string WeaponId);
+record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null);   // null = first free slot it fits
+record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot);
 record EndTurnCommand(UnitId Unit);
 
 // Events (immutable, ordered, enough data to animate without querying state)
@@ -465,8 +480,9 @@ record DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter);
 record UnitDefeated(UnitId Unit);
 record TurnEnded(UnitId Unit);
 record BattleEnded(Faction Winner);
-record WeaponEquipped(UnitId Unit, string WeaponId);
-record WeaponLost(UnitId Unit, string WeaponId);                         // e.g. thrown lance
+record ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot);
+record ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot);   // put away or displaced
+record ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining);   // thrown lance, shot arrow
 record ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause);
 record UnitPushed(UnitId Unit, IReadOnlyList<GridPos> Path, bool StoppedEarly, UnitId? BlockedBy);
 record ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns);
@@ -711,12 +727,15 @@ from `docs/CODEMAP.md`.
 | M10 | Magic framework | Pools, spells as abilities with energy costs, Push / Fire Bolt / Ice Bolt, thermal overload, generic conditions, resource bars, click-only grouped action bar. |
 | — | Content | Mage hero (all spells, no weapons); spell access by school; Mage placeholder art. |
 | M11 | Attributes | Might / Finesse / Intellect / Resilience on every unit; dice-only abilities; melee / ranged delivery for every ability; defense by delivery; conditions affect spells. |
+| — | Ranged minimum range | Ranged abilities (weapons and spells) can't target adjacent units (min range 2). |
+| M12 | Inventory & ammunition | Items with equipment slots (hands, ammunition, body slots in the UI), two-handed weapons, equip / unequip, arrows spent by Shoot, Fire Arrow (thermal +3 on hit), new inventory window, AI out of arrows. |
 
 ### 12.2 Ideas not in the game yet
 
 - **Combat:** bonus actions, reactions, opportunity attacks, cover, damage resistances, ability cooldowns, death saves.
 - **Units:** choosing attributes at character creation; leveling and XP.
-- **Equipment:** dropped / thrown weapons on the ground for pickup; loot; equip costs.
+- **Equipment:** body items (armor, rings), shields and dual wielding; dropped / thrown weapons and arrows on the
+  ground for pickup; loot; equip costs; carrying limits.
 - **Magic:** see MAGIC_SPEC §12.
 - **AI:** casting spells, retreating, flanking, focus fire.
 - **World:** campaign, story, save / load, fog of war.

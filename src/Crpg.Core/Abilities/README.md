@@ -1,6 +1,6 @@
 # src/Crpg.Core/Abilities
 
-**Purpose:** Ability and weapon definitions, range targeting, attack resolution and preview numbers.
+**Purpose:** Ability definitions, range targeting, attack resolution and preview numbers (weapons are items: `Items/`).
 **Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Magic` (spell data), `Crpg.Core.Conditions` (catalog)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`
 **Rules:** No Godot types. Rule numbers come from `RulesConfig`, never literals.
@@ -28,19 +28,18 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 `Action`.
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
-Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null`.
+Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null, AmmoType? Ammunition = null`.
 No attack bonus: attack rolls use the user's Finesse and damage adds its Might (ATTRIBUTES_SPEC §3).
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the lance's Throw).
+`Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; INVENTORY_SPEC §4).
 - `bool IsAttack` — a weapon or innate attack (not a spell).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
-
-### `WeaponDefinition.cs` — `sealed record WeaponDefinition(string Id, string Name, IReadOnlyList<AbilityDefinition> Abilities)`
 
 ### `RulesConfig.cs` — `sealed record RulesConfig`
 - `static RulesConfig Default` — the spec's rules.
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1),
-  `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
+  `RangedMinRange` (2), `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
 - Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
 - `Attributes` (`AttributeRules.Default`, `Units/`).
 
@@ -64,6 +63,7 @@ The to-hit part of an attack; shared by weapon attacks and the spell attack roll
 - `IReadOnlyList<GridPos> RangeCells(GridMap map, AbilityDefinition ability, GridPos from)` — in-range cells, row by row; ignores LOS and units.
 
 ## Notes
-- Ranged attacks against adjacent enemies have no penalty; only `MinRange` can forbid them (§3.5).
+- Ranged abilities (weapons and spells) never target adjacent units: their `MinRange` is at least
+  `RulesConfig.RangedMinRange` (2), checked at setup (§3.5).
 - Target-rule and LOS checks need battle state and live in `Battle/Validation/CommandValidator`.
 - `AbilityPreview` lives in `Battle/` because it carries a `ValidationReason`.

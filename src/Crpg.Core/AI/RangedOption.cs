@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.AI;
@@ -40,10 +41,10 @@ internal static class RangedOption
     }
 
     private static IEnumerable<(WeaponDefinition? Weapon, AbilityDefinition Ability)> Candidates(Unit self) =>
-        self.Inventory
+        self.Inventory.Weapons
             .SelectMany(w => w.Abilities.Select(a => ((WeaponDefinition?)w, a)))
             .Concat(self.Definition.InnateAbilities.Select(a => ((WeaponDefinition?)null, a)))
-            .Where(c => c.Item2.IsAttack && c.Item2.Delivery == Delivery.Ranged);
+            .Where(c => AiTactics.IsUsableAttack(self, c.Item2, Delivery.Ranged));
 
     private static IEnumerable<GridPos> FiringCells(AiContext context, Unit self, ReachableArea area, AbilityDefinition ability) =>
         area.Cells.Prepend(self.Position).Where(cell => AiTactics.CanHitFrom(context, self, ability, cell));

@@ -4,6 +4,7 @@ using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
 using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -49,8 +50,13 @@ internal sealed class CommandExecutor
             case UseAbilityCommand use:
                 UseAbility(unit, use, events);
                 break;
-            case EquipWeaponCommand equip:
+            case EquipItemCommand equip:
                 Equip(unit, equip, events);
+                break;
+            case UnequipItemCommand unequip:
+                PayEquipCost(unit);
+                var removed = unit.Inventory.Unequip(unequip.Slot);
+                events.Add(new ItemUnequipped(unit.Id, removed.Id, unequip.Slot));
                 break;
             case EndTurnCommand:
                 EndOfTurnDecay(unit, events);
@@ -95,31 +101,58 @@ internal sealed class CommandExecutor
         StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Decay, events);
     }
 
-    private void Equip(Unit unit, EquipWeaponCommand equip, List<IBattleEvent> events)
+    private void Equip(Unit unit, EquipItemCommand equip, List<IBattleEvent> events)
     {
-        var weapon = unit.FindWeapon(equip.WeaponId)
-            ?? throw new InvalidOperationException($"Validated weapon '{equip.WeaponId}' is missing.");
-        unit.Resources = unit.Resources with
+        var inventory = unit.Inventory;
+        var stack = inventory.FindInBag(equip.ItemId)
+            ?? throw new InvalidOperationException($"Validated item '{equip.ItemId}' is missing.");
+        var slot = inventory.SlotFor(stack.Item, equip.Slot)
+            ?? throw new InvalidOperationException($"Validated item '{equip.ItemId}' has no slot.");
+        PayEquipCost(unit);
+        foreach (var displaced in inventory.Equip(stack.Id, slot))
         {
-            Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
-            MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
-        };
-        unit.EquippedWeapon = weapon;
-        events.Add(new WeaponEquipped(unit.Id, weapon.Id));
+            events.Add(new ItemUnequipped(unit.Id, displaced.Stack.Id, displaced.Slot));
+        }
+
+        events.Add(new ItemEquipped(unit.Id, stack.Id, slot));
+    }
+
+    private void PayEquipCost(Unit unit) => unit.Resources = unit.Resources with
+    {
+        Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
+        MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
+    };
+
+    /// <summary>
+    /// Spends what the ability uses up (INVENTORY_SPEC §3, §4), hit or miss: a thrown weapon leaves the right hand and
+    /// the inventory; an ammunition user spends one from the Ammunition slot. Returns the ammunition spent, if any.
+    /// </summary>
+    private static AmmunitionDefinition? SpendItems(Unit user, AbilityDefinition ability, List<IBattleEvent> events)
+    {
+        var inventory = user.Inventory;
+        if (ability.ConsumesWeapon && inventory.Weapon is { } weapon && weapon.Abilities.Contains(ability))
+        {
+            var left = inventory.Consume(EquipmentSlot.RightHand);
+            events.Add(new ItemConsumed(user.Id, weapon.Id, EquipmentSlot.RightHand, left));
+        }
+
+        if (ability.Ammunition is null || inventory.Ammunition?.Item is not AmmunitionDefinition ammo)
+        {
+            return null;
+        }
+
+        var remaining = inventory.Consume(EquipmentSlot.Ammunition);
+        events.Add(new ItemConsumed(user.Id, ammo.Id, EquipmentSlot.Ammunition, remaining));
+        return ammo;
     }
 
     private void UseAbility(Unit user, UseAbilityCommand use, List<IBattleEvent> events)
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        var weapon = user.EquippedWeapon;
         user.Resources = user.Resources with { Actions = user.Resources.Actions - 1 };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId));
-        if (ability.ConsumesWeapon && weapon is not null && weapon.Abilities.Contains(ability))
-        {
-            user.RemoveWeapon(weapon);
-            events.Add(new WeaponLost(user.Id, weapon.Id));
-        }
+        var ammunition = SpendItems(user, ability, events);
 
         if (ability.IsSpell)
         {
@@ -146,7 +179,30 @@ internal sealed class CommandExecutor
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, outcome.Damage, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);
+        if (ammunition is not null && target.IsAlive)
+        {
+            ApplyOnHit(user, target, ammunition, events);
+        }
+
         StateOps.ResolveDefeats(_state, [target], events);
+    }
+
+    /// <summary>The ammunition's on-hit effects, after the damage (INVENTORY_SPEC §4.2); the shooter causes them.</summary>
+    private void ApplyOnHit(Unit user, Unit target, AmmunitionDefinition ammunition, List<IBattleEvent> events)
+    {
+        foreach (var effect in ammunition.OnHit)
+        {
+            switch (effect)
+            {
+                case ThermalEffect thermal:
+                    ThermalShock.Shift(
+                        _state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, user, _dice, events);
+                    break;
+                default:
+                    throw new InvalidOperationException(
+                        $"Ammunition '{ammunition.Id}' has an unsupported on-hit effect {effect.GetType().Name}.");
+            }
+        }
     }
 
     private void AdvanceTurn(List<IBattleEvent> events)

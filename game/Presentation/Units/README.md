@@ -18,9 +18,9 @@
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
 - `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite in hand; null = empty hand (§3.12).
 
-### `WeaponSprites.cs` — class `WeaponSprites`
-- `WeaponSprites(IReadOnlyDictionary<string, Texture2D?> sprites)` — from `EncounterContent.WeaponSprites`.
-- `Texture2D? For(string? weaponId)` — null for unarmed or weapons without art.
+### `ItemSprites.cs` — class `ItemSprites`
+- `ItemSprites(IReadOnlyDictionary<string, Texture2D?> sprites)` — from `EncounterContent.ItemSprites`.
+- `Texture2D? For(string? itemId)` — weapon sprite in hand / inventory icon; null for nothing or items without art.
 
 ### `UnitVisualSetup.cs` — `sealed record UnitVisualSetup(Node2D Body, Faction Faction, string Label)`
 `Body` is the node the visual moves (the `UnitView`).

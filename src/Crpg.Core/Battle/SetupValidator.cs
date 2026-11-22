@@ -1,3 +1,4 @@
+using Crpg.Core.Items;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
@@ -42,12 +43,7 @@ internal static class SetupValidator
             definition.Weapons.SelectMany(w => w.Abilities).All(a => a.Source == Abilities.AbilitySource.Weapon)
                 && definition.InnateAbilities.All(a => a.Source == Abilities.AbilitySource.Innate),
             $"Unit '{placement.Id}' has a weapon ability not marked Weapon or an innate ability not marked Innate.");
-        Require(
-            definition.Weapons.Select(w => w.Id).Distinct().Count() == definition.Weapons.Count,
-            $"Unit '{placement.Id}' carries two weapons with the same id.");
-        Require(
-            definition.StartingWeaponId is null || definition.StartingWeapon is not null,
-            $"Unit '{placement.Id}' starts with weapon '{definition.StartingWeaponId}' it does not carry.");
+        ValidateItems(placement);
         var abilities = definition.AllAbilities;
         Require(
             abilities.Select(a => a.Id).Distinct().Count() == abilities.Count,
@@ -58,9 +54,53 @@ internal static class SetupValidator
                 ability.MinRange >= 0 && ability.MaxRange >= ability.MinRange,
                 $"Ability '{ability.Id}' of '{placement.Id}' has invalid range {ability.MinRange}..{ability.MaxRange}.");
             Require(
+                ability.Delivery != Abilities.Delivery.Ranged || ability.MinRange >= rules.RangedMinRange,
+                $"Ranged ability '{ability.Id}' of '{placement.Id}' has MinRange {ability.MinRange}; ranged abilities " +
+                $"start at {rules.RangedMinRange} (they cannot target adjacent units).");
+            Require(
                 ability.IsSpell == ability.Spell is not null,
                 $"Ability '{ability.Id}' of '{placement.Id}' must have spell data exactly when its kind is Spell.");
         }
+    }
+
+    /// <summary>INVENTORY_SPEC §5: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
+    private static void ValidateItems(UnitPlacement placement)
+    {
+        var definition = placement.Definition;
+        var id = placement.Id;
+        Require(definition.Items.All(s => s?.Item is not null), $"Unit '{id}' has an empty item entry.");
+        Require(
+            definition.Items.Select(s => s.Id).Distinct().Count() == definition.Items.Count,
+            $"Unit '{id}' carries two items with the same id.");
+        foreach (var stack in definition.Items)
+        {
+            Require(stack.Quantity >= 1, $"Item '{stack.Id}' of '{id}' has quantity {stack.Quantity}; must be at least 1.");
+            Require(
+                stack.Item.Stackable || stack.Quantity == 1,
+                $"Item '{stack.Id}' of '{id}' doesn't stack but has quantity {stack.Quantity}.");
+            if (stack.Item is AmmunitionDefinition ammo)
+            {
+                Require(
+                    ammo.OnHit.All(e => e is Magic.ThermalEffect),
+                    $"Ammunition '{ammo.Id}' of '{id}' has an unsupported on-hit effect (only thermal for now).");
+            }
+        }
+
+        var equipment = definition.StartingEquipment;
+        Require(
+            equipment.Values.Distinct().Count() == equipment.Count,
+            $"Unit '{id}' equips the same item in two slots.");
+        foreach (var (slot, itemId) in equipment)
+        {
+            var item = definition.Items.FirstOrDefault(s => s.Id == itemId)?.Item;
+            Require(item is not null, $"Unit '{id}' equips '{itemId}' in {slot} but does not carry it.");
+            Require(item!.Fits(slot), $"Unit '{id}' equips '{itemId}' in {slot}, a slot it doesn't fit.");
+        }
+
+        var twoHanded = definition.StartingWeapon?.TwoHanded == true;
+        Require(
+            !twoHanded || !equipment.ContainsKey(EquipmentSlot.LeftHand),
+            $"Unit '{id}' holds a two-handed weapon and something in the left hand.");
     }
 
     private static void Require(bool condition, string message)

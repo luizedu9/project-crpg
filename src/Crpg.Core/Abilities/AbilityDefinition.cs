@@ -1,4 +1,5 @@
 using Crpg.Core.Dice;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 
 namespace Crpg.Core.Abilities;
@@ -19,6 +20,7 @@ namespace Crpg.Core.Abilities;
 /// <param name="VisualId">Presentation key; no gameplay effect.</param>
 /// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown lance), hit or miss.</param>
 /// <param name="Spell">Spell data (school, energy cost, effects) when <paramref name="Source"/> is <see cref="AbilitySource.Spell"/>.</param>
+/// <param name="Ammunition">Ammunition each use spends from the Ammunition slot (Shoot: arrows); null = none (INVENTORY_SPEC §4).</param>
 public sealed record AbilityDefinition(
     AbilityId Id,
     string Name,
@@ -34,7 +36,8 @@ public sealed record AbilityDefinition(
     AbilityCost Cost,
     string VisualId,
     bool ConsumesWeapon = false,
-    SpellDefinition? Spell = null)
+    SpellDefinition? Spell = null,
+    AmmoType? Ammunition = null)
 {
     /// <summary>True for weapon and innate attacks (they roll to hit and deal <see cref="Damage"/>).</summary>
     public bool IsAttack => Source != AbilitySource.Spell;

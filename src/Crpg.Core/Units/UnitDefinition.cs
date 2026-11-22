@@ -1,10 +1,11 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Items;
 
 namespace Crpg.Core.Units;
 
 /// <summary>
-/// Immutable unit content (spec §3.2, §3.12, MAGIC_SPEC §3, ATTRIBUTES_SPEC): attributes, base stats, carried weapons
-/// (one starts in hand), innate abilities, known spells and mass.
+/// Immutable unit content (spec §3.2, MAGIC_SPEC §3, ATTRIBUTES_SPEC, INVENTORY_SPEC §5): attributes, base stats,
+/// starting items and equipment, innate abilities, known spells and mass.
 /// </summary>
 /// <param name="Id">Content id (e.g. <c>goblin</c>); several units may share a definition.</param>
 /// <param name="Name">UI name.</param>
@@ -12,9 +13,12 @@ namespace Crpg.Core.Units;
 /// <param name="ArmorClass">Base armor class; Might (melee) or Finesse (ranged) is added when an attack is resolved.</param>
 /// <param name="Speed">Movement points per turn.</param>
 /// <param name="Attributes">Might, Finesse, Intellect, Resilience (each 0..max).</param>
-/// <param name="Weapons">Starting inventory (weapon ids unique).</param>
+/// <param name="Items">Starting items with quantities (ids unique), equipped ones included.</param>
 /// <param name="InnateAbilities">Abilities not tied to a weapon (e.g. a wolf's bite); always usable.</param>
-/// <param name="StartingWeaponId">Weapon equipped at battle start; null = the first weapon (or unarmed if none).</param>
+/// <param name="Equipment">
+/// Starting equipment (slot → item id from <paramref name="Items"/>); null = the first weapon in the right hand and the
+/// first ammunition in the Ammunition slot.
+/// </param>
 /// <param name="Mass">How hard the unit is to move (kinetic spells); positive.</param>
 /// <param name="MaxMana">Base mana (MAGIC_SPEC §3.2); the unit's max mana adds Intellect. Starts full.</param>
 /// <param name="Spells">Known spells (<see cref="AbilitySource.Spell"/>), usable regardless of the weapon in hand.</param>
@@ -25,9 +29,9 @@ public sealed record UnitDefinition(
     int ArmorClass,
     int Speed,
     Attributes Attributes,
-    IReadOnlyList<WeaponDefinition> Weapons,
+    IReadOnlyList<ItemStack> Items,
     IReadOnlyList<AbilityDefinition> InnateAbilities,
-    string? StartingWeaponId = null,
+    IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null,
     int Mass = 1,
     int MaxMana = 0,
     IReadOnlyList<AbilityDefinition>? Spells = null)
@@ -35,12 +39,45 @@ public sealed record UnitDefinition(
     /// <summary>Known spells (empty when none).</summary>
     public IReadOnlyList<AbilityDefinition> KnownSpells => Spells ?? [];
 
+    /// <summary>Every weapon among the starting items, in order.</summary>
+    public IReadOnlyList<WeaponDefinition> Weapons => Items.Select(s => s.Item).OfType<WeaponDefinition>().ToList();
+
     /// <summary>Every ability the unit could ever use: all carried weapons' abilities, innate ones, then spells.</summary>
     public IReadOnlyList<AbilityDefinition> AllAbilities =>
         Weapons.SelectMany(w => w.Abilities).Concat(InnateAbilities).Concat(KnownSpells).ToList();
 
-    /// <summary>The weapon equipped at battle start, or null (unarmed).</summary>
-    public WeaponDefinition? StartingWeapon => StartingWeaponId is null
-        ? Weapons.FirstOrDefault()
-        : Weapons.FirstOrDefault(w => w.Id == StartingWeaponId);
+    /// <summary>The starting equipment: <see cref="Equipment"/>, or the default described there.</summary>
+    public IReadOnlyDictionary<EquipmentSlot, string> StartingEquipment
+    {
+        get
+        {
+            if (Equipment is not null)
+            {
+                return Equipment;
+            }
+
+            var equipment = new Dictionary<EquipmentSlot, string>();
+            if (Weapons.FirstOrDefault() is { } weapon)
+            {
+                equipment[EquipmentSlot.RightHand] = weapon.Id;
+            }
+
+            if (Items.Select(s => s.Item).OfType<AmmunitionDefinition>().FirstOrDefault() is { } ammo)
+            {
+                equipment[EquipmentSlot.Ammunition] = ammo.Id;
+            }
+
+            return equipment;
+        }
+    }
+
+    /// <summary>The weapon in the right hand at battle start, or null (unarmed).</summary>
+    public WeaponDefinition? StartingWeapon =>
+        StartingEquipment.TryGetValue(EquipmentSlot.RightHand, out var id)
+            ? Weapons.FirstOrDefault(w => w.Id == id)
+            : null;
+
+    /// <summary>Convenience: each item once, quantity 1 (e.g. a list of weapons).</summary>
+    public static IReadOnlyList<ItemStack> Carry(params ItemDefinition[] items) =>
+        items.Select(i => new ItemStack(i)).ToList();
 }

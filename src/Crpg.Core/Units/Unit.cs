@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Conditions;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 
 namespace Crpg.Core.Units;
@@ -8,7 +9,6 @@ namespace Crpg.Core.Units;
 /// <summary>Runtime state of one unit in a battle. Read-only outside Core; only <c>BattleEngine</c> mutates it.</summary>
 public sealed class Unit
 {
-    private readonly List<WeaponDefinition> _inventory;
     private readonly List<ActiveCondition> _conditions = [];
     private readonly AttributeRules _attributeRules;
 
@@ -28,8 +28,7 @@ public sealed class Unit
         Faction = faction;
         Position = position;
         Hp = MaxHp;
-        _inventory = definition.Weapons.ToList();
-        EquippedWeapon = definition.StartingWeapon;
+        Inventory = new Inventory(definition.Items, definition.StartingEquipment);
     }
 
     /// <summary>Battle identity.</summary>
@@ -50,11 +49,14 @@ public sealed class Unit
     /// <summary>Resources for the current turn; <see cref="TurnResources.None"/> outside its turn.</summary>
     public TurnResources Resources { get; internal set; }
 
-    /// <summary>Weapons currently carried (the equipped one included).</summary>
-    public IReadOnlyList<WeaponDefinition> Inventory => _inventory;
+    /// <summary>Bag and equipment (INVENTORY_SPEC §5).</summary>
+    public Inventory Inventory { get; }
 
-    /// <summary>The weapon in hand; null when unarmed.</summary>
-    public WeaponDefinition? EquippedWeapon { get; internal set; }
+    /// <summary>The weapon in the right hand; null when unarmed.</summary>
+    public WeaponDefinition? EquippedWeapon => Inventory.Weapon;
+
+    /// <summary>The stack in the Ammunition slot; null when empty.</summary>
+    public ItemStack? EquippedAmmunition => Inventory.Ammunition;
 
     /// <summary>Mana pool (MAGIC_SPEC §3.1); starts full.</summary>
     public ResourcePool Mana { get; internal set; }
@@ -133,9 +135,6 @@ public sealed class Unit
     /// <summary>The usable ability with <paramref name="id"/>, or null.</summary>
     public AbilityDefinition? FindAbility(AbilityId id) => Abilities.FirstOrDefault(a => a.Id == id);
 
-    /// <summary>The carried weapon with <paramref name="weaponId"/>, or null.</summary>
-    public WeaponDefinition? FindWeapon(string weaponId) => _inventory.FirstOrDefault(w => w.Id == weaponId);
-
     /// <summary>Adds <paramref name="condition"/>, or replaces the one with the same id in place.</summary>
     internal void SetCondition(ActiveCondition condition)
     {
@@ -152,14 +151,4 @@ public sealed class Unit
 
     /// <summary>Removes the condition <paramref name="conditionId"/> if present.</summary>
     internal void RemoveCondition(string conditionId) => _conditions.RemoveAll(c => c.Definition.Id == conditionId);
-
-    /// <summary>Removes a carried weapon; unequips it if it was in hand.</summary>
-    internal void RemoveWeapon(WeaponDefinition weapon)
-    {
-        _inventory.Remove(weapon);
-        if (EquippedWeapon == weapon)
-        {
-            EquippedWeapon = null;
-        }
-    }
 }

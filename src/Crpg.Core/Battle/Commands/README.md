@@ -1,7 +1,7 @@
 # src/Crpg.Core/Battle/Commands
 
 **Purpose:** Commands — the only way to request a state change (spec §6.3).
-**Depends on:** `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`
+**Depends on:** `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Items`
 **Used by:** `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Battle`, `game/Input`
 **Rules:** Immutable records; no logic. Players and AI produce the same commands.
 
@@ -16,8 +16,12 @@ Walk the cheapest path; spends its cost from the movement pool.
 ### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target) : ICommand`
 Use an ability on a cell; spends one Action.
 
-### `EquipWeaponCommand.cs` — `sealed record EquipWeaponCommand(UnitId Unit, string WeaponId) : ICommand`
-Put a carried weapon in hand; pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; §3.12).
+### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null) : ICommand`
+Equip a bag item in `Slot` (null = the first free slot it fits, else its first slot); what was there goes to the bag.
+Pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; INVENTORY_SPEC §3).
+
+### `UnequipItemCommand.cs` — `sealed record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot) : ICommand`
+Put the item in `Slot` back in the bag; same cost.
 
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 

@@ -34,6 +34,9 @@ public sealed record RulesConfig
     /// <summary>Upper clamp of the previewed hit chance.</summary>
     public double MaxHitChance { get; init; } = 0.95;
 
+    /// <summary>Lowest minimum range a ranged ability may have: ranged attacks never hit adjacent units (spec §3.5).</summary>
+    public int RangedMinRange { get; init; } = 2;
+
     /// <summary>Actions refreshed at the start of each turn.</summary>
     public int ActionsPerTurn { get; init; } = 1;
 

@@ -3,6 +3,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Validation;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Crpg.Game.Input;
@@ -25,15 +26,16 @@ public sealed class PlayerTurnController
     private readonly ActionBar _actionBar;
     private readonly TargetTooltip _tooltip;
     private readonly InventoryPanel _inventory;
-    private readonly WeaponSprites _weaponSprites;
+    private readonly ItemSprites _itemSprites;
     private TaskCompletionSource<ICommand>? _pending;
+    private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
     private ReachableArea? _reachable;
 
     /// <summary>Subscribes to input and action bar intents; they are ignored while no command is requested.</summary>
     public PlayerTurnController(
-        BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, WeaponSprites weaponSprites)
+        BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites)
     {
         _engine = engine;
         _input = input;
@@ -41,10 +43,11 @@ public sealed class PlayerTurnController
         _actionBar = hud.ActionBar;
         _tooltip = hud.Tooltip;
         _inventory = hud.Inventory;
-        _weaponSprites = weaponSprites;
+        _itemSprites = itemSprites;
         input.InventoryToggled += ToggleInventory;
         _inventory.CloseRequested += _inventory.Close;
-        _inventory.WeaponSelected += id => Complete(new EquipWeaponCommand(_unit, id));
+        _inventory.ItemSelected += id => CompleteFromInventory(new EquipItemCommand(_unit, id));
+        _inventory.SlotSelected += slot => CompleteFromInventory(new UnequipItemCommand(_unit, (EquipmentSlot)slot));
         input.CellHovered += _ => UpdateHover();
         input.CellClicked += cell => OnCellClicked(BattleInput.ToGridPos(cell));
         input.CancelRequested += OnCancel;
@@ -59,10 +62,17 @@ public sealed class PlayerTurnController
     /// <summary>Enables input for <paramref name="unit"/> and completes with the first valid command the player issues.</summary>
     public Task<ICommand> RequestCommandAsync(UnitId unit)
     {
+        var reopen = _reopenInventory && unit == _unit;
+        _reopenInventory = false;
         _unit = unit;
         _pending = new TaskCompletionSource<ICommand>(TaskCreationOptions.RunContinuationsAsynchronously);
         _actionBar.ShowTurn(TooltipText.ForResources(Self), BuildActionGroups());
         EnterDefaultMode();
+        if (reopen)
+        {
+            _inventory.ShowInventory(Self, _itemSprites.For);
+        }
+
         return _pending.Task;
     }
 
@@ -99,7 +109,20 @@ public sealed class PlayerTurnController
                 : $"{ability.MinRange}–{ability.MaxRange}";
             var dice = ability.Damage;
             var damage = new Crpg.Core.Dice.DiceExpression(dice.Count, dice.Sides, dice.Bonus + self.DamageBonus);
-            return new ActionButton(index, ability.Name, $"{damage} · range {range}", true, description);
+            var detail = $"{damage} · range {range}";
+            if (ability.Ammunition is not { } ammo)
+            {
+                return new ActionButton(index, ability.Name, detail, true, description);
+            }
+
+            var loaded = TooltipText.ForAmmunition(self);
+            var onHit = self.EquippedAmmunition?.Item is AmmunitionDefinition { OnHit.Count: > 0 } a
+                ? $"\n{TooltipText.ForItem(a)}"
+                : "";
+            return self.Inventory.HasAmmunition(ammo)
+                ? new ActionButton(index, ability.Name, $"{detail} · {loaded}", true, $"{description}{onHit}")
+                : new ActionButton(index, ability.Name, $"{detail} · {loaded}", false,
+                    $"{TooltipText.ForReason(ValidationReason.NoAmmunition)}\n{description}");
         }
 
         var costText = TooltipText.ForCost(cost);
@@ -178,7 +201,7 @@ public sealed class PlayerTurnController
             EnterDefaultMode();
         }
 
-        _inventory.ShowInventory(Self, _weaponSprites.For);
+        _inventory.ShowInventory(Self, _itemSprites.For);
     }
 
     private void OnCellClicked(GridPos cell)
@@ -212,7 +235,10 @@ public sealed class PlayerTurnController
         var unitThere = _engine.State.UnitAt(hovered);
         if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
         {
-            _tooltip.ShowText(TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, ability.Id, hovered)));
+            var onHit = ability.Ammunition is null
+                ? ""
+                : TooltipText.ForOnHit(Self.EquippedAmmunition?.Item as AmmunitionDefinition, unitThere);
+            _tooltip.ShowText(TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, ability.Id, hovered), onHit));
         }
         else if (Mode == InputMode.Move && _reachable?.TryGetPath(hovered) is { } path)
         {
@@ -222,6 +248,16 @@ public sealed class PlayerTurnController
         else if (unitThere is not null)
         {
             _tooltip.ShowText(TooltipText.ForUnit(unitThere));
+        }
+    }
+
+    /// <summary>An equip / unequip from the inventory window: it reopens on the next request of the same unit.</summary>
+    private void CompleteFromInventory(ICommand command)
+    {
+        if (_pending is not null && _engine.Validate(command).IsValid)
+        {
+            _reopenInventory = true;
+            Complete(command);
         }
     }
 

@@ -2,6 +2,7 @@ using Crpg.Core.AI;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Tests.Battle;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
@@ -30,11 +31,11 @@ public sealed class WeaponChoiceTests
     [Fact]
     public void Melee_EnemyOutOfReach_EquipsLanceThrowsIt_ThenRearmsNextTurn()
     {
-        // Enemy 9 cells away: not reachable with 6 movement, but in throw range (1–6) after moving 3.
+        // Enemy 9 cells away: not reachable with 6 movement, but in throw range (2–6) after moving 3.
         var battle = Goblin(["A........c"], 15, 3);
         var brain = new MeleeBrain();
 
-        Assert.Equal(new EquipWeaponCommand(Id('A'), "lance"), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "lance", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
         var move = Assert.IsType<MoveCommand>(Decide(brain, battle));
         battle.Engine.Execute(move);
@@ -49,7 +50,7 @@ public sealed class WeaponChoiceTests
         battle.EndTurn('A');
         battle.EndTurn('c');
 
-        Assert.Equal(new EquipWeaponCommand(Id('A'), "scimitar"), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "scimitar", EquipmentSlot.RightHand), Decide(brain, battle));
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public sealed class WeaponChoiceTests
         // A chasm cuts off melee, but c is 6 cells away: within throw range without moving.
         var battle = Goblin(["A....~c"], 2);
         var brain = new MeleeBrain();
-        Assert.Equal(new EquipWeaponCommand(Id('A'), "lance"), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "lance", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
 
         var command = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
@@ -83,7 +84,7 @@ public sealed class WeaponChoiceTests
             ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P));
         var brain = new RangedBrain();
 
-        Assert.Equal(new EquipWeaponCommand(Id('A'), "dagger"), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "dagger", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
         var stab = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
         Assert.Equal("stab", stab.Ability.Value);
@@ -92,7 +93,34 @@ public sealed class WeaponChoiceTests
         battle.Engine.Execute(new MoveCommand(Id('c'), new GridPos(5, 1)));
         battle.EndTurn('c');
 
-        Assert.Equal(new EquipWeaponCommand(Id('A'), "shortbow"), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "shortbow", EquipmentSlot.RightHand), Decide(brain, battle));
+    }
+
+    [Fact]
+    public void Ranged_OutOfArrows_EquipsTheDagger_AndClosesToMelee()
+    {
+        var noArrows = TestContent.GoblinArcher with { Items = [new(TestContent.Shortbow), new(TestContent.Dagger)] };
+        var battle = Started(["A....c"], new FixedDiceRoller(20, 1), ('A', noArrows, E), ('c', TestContent.Dummy(hp: 30), P));
+        var brain = new RangedBrain();
+
+        Assert.Equal(new EquipItemCommand(Id('A'), "dagger", EquipmentSlot.RightHand), Decide(brain, battle));
+        battle.Engine.Execute(Decide(brain, battle));
+
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(4, 0)), Decide(brain, battle));
+    }
+
+    [Fact]
+    public void Ranged_NeverEquipsFireArrows()
+    {
+        var battle = Started(["A....c"], new FixedDiceRoller(20, 1, 15, 3),
+            ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P));
+        var brain = new RangedBrain();
+
+        var shot = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
+        battle.Engine.Execute(shot);
+
+        Assert.Equal("arrow", battle.UnitOf('A').EquippedAmmunition?.Id);
+        Assert.IsType<EndTurnCommand>(Decide(brain, battle));
     }
 
     [Fact]

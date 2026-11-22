@@ -18,7 +18,7 @@
 - `Task PauseAsync(double seconds)` — readability pause (game time).
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
-- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, WeaponSprites weaponSprites, MagicRules magic)` — registers every
+- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, ItemSprites itemSprites, MagicRules magic)` — registers every
   presenter below; `BattleStarted`, `RoundStarted`, `TurnEnded`, `BattleEnded` have no board animation (ignored here, shown by the HUD).
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
@@ -30,8 +30,9 @@
   or miss reaction (+ "Miss").
 - `DamageDealtPresenter.cs` — `DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floating damage, health bar.
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
-- `WeaponEquippedPresenter.cs` — `WeaponEquippedPresenter(UnitViewRegistry units, WeaponSprites sprites)`: weapon sprite in hand.
-- `WeaponLostPresenter.cs` — `WeaponLostPresenter(UnitViewRegistry units)`: empty hand.
+- `ItemEquippedPresenter.cs` — `ItemEquippedPresenter(UnitViewRegistry units, ItemSprites sprites)`: a right-hand weapon's sprite in hand.
+- `ItemUnequippedPresenter.cs` — `ItemUnequippedPresenter(UnitViewRegistry units)`: empty hand when the right hand is emptied.
+- `ItemConsumedPresenter.cs` — `ItemConsumedPresenter(UnitViewRegistry units)`: empty hand when the weapon is used up (thrown); arrows show nothing.
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
 - `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic)`:

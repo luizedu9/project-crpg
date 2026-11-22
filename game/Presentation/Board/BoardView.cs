@@ -67,7 +67,7 @@ public partial class BoardView : Node2D
     /// its equipped weapon's sprite in hand.
     /// </summary>
     public void SpawnUnits(
-        IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, WeaponSprites weaponSprites)
+        IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)
     {
         foreach (var unit in state.Units)
         {
@@ -76,7 +76,7 @@ public partial class BoardView : Node2D
             var position = Layout.CellCenter(unit.Position);
             view.Setup(unit.Id, unit.Faction, unit.Definition.Name, unit.Hp, unit.MaxHp, position,
                 visuals.GetValueOrDefault(unit.Id));
-            view.Visual.SetWeapon(weaponSprites.For(unit.EquippedWeapon?.Id));
+            view.Visual.SetWeapon(itemSprites.For(unit.EquippedWeapon?.Id));
             Units.Add(view);
         }
     }

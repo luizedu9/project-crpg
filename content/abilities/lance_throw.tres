@@ -8,6 +8,7 @@ Id = "throw"
 Name = "Throw"
 Description = "Hurl the lance. It is lost, hit or miss."
 Delivery = 1
+MinRange = 2
 MaxRange = 6
 Damage = "1d6"
 DamageType = 1

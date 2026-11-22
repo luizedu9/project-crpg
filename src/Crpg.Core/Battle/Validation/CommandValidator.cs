@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle.Validation;
@@ -22,7 +23,8 @@ internal sealed class CommandValidator
     {
         MoveCommand move => ValidateMove(move),
         UseAbilityCommand use => ValidateAbility(use),
-        EquipWeaponCommand equip => ValidateEquip(equip),
+        EquipItemCommand equip => ValidateEquip(equip),
+        UnequipItemCommand unequip => ValidateUnequip(unequip),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         null => throw new ArgumentNullException(nameof(command)),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
@@ -93,6 +95,7 @@ internal sealed class CommandValidator
         var target = use.Target;
         var reason = ability is null ? ValidationReason.UnknownAbility
             : unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
+            : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
@@ -103,7 +106,7 @@ internal sealed class CommandValidator
         return new ValidationResult(reason);
     }
 
-    private ValidationResult ValidateEquip(EquipWeaponCommand equip)
+    private ValidationResult ValidateEquip(EquipItemCommand equip)
     {
         var actor = ValidateActor(equip.Unit, out var unit);
         if (!actor.IsValid)
@@ -111,13 +114,41 @@ internal sealed class CommandValidator
             return actor;
         }
 
+        var inventory = unit.Inventory;
+        if (inventory.FindInBag(equip.ItemId) is not { } stack)
+        {
+            return ValidationResult.Fail(inventory.SlotOf(equip.ItemId) is null
+                ? ValidationReason.ItemNotCarried
+                : ValidationReason.AlreadyEquipped);
+        }
+
+        var slot = inventory.SlotFor(stack.Item, equip.Slot);
+        var reason = slot is not { } s || !stack.Item.Fits(s) ? ValidationReason.WrongSlot
+            : inventory.IsBlocked(s) ? ValidationReason.HandBlocked
+            : EquipCostReason(unit);
+        return new ValidationResult(reason);
+    }
+
+    private ValidationResult ValidateUnequip(UnequipItemCommand unequip)
+    {
+        var actor = ValidateActor(unequip.Unit, out var unit);
+        if (!actor.IsValid)
+        {
+            return actor;
+        }
+
+        return new ValidationResult(unit.Inventory.InSlot(unequip.Slot) is null
+            ? ValidationReason.SlotEmpty
+            : EquipCostReason(unit));
+    }
+
+    /// <summary>Whether the unit can pay <c>RulesConfig.EquipActionCost</c> / <c>EquipMoveCost</c> now.</summary>
+    private ValidationReason EquipCostReason(Unit unit)
+    {
         var rules = _state.Rules;
-        var reason = unit.FindWeapon(equip.WeaponId) is null ? ValidationReason.WeaponNotCarried
-            : unit.EquippedWeapon?.Id == equip.WeaponId ? ValidationReason.AlreadyEquipped
-            : unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
+        return unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
             : unit.Resources.MovePoints < rules.EquipMoveCost ? ValidationReason.NoMovementLeft
             : ValidationReason.None;
-        return new ValidationResult(reason);
     }
 
     private bool MatchesTargetRule(Unit user, TargetRule rule, GridPos target)

@@ -1,0 +1,157 @@
+namespace Crpg.Core.Items;
+
+/// <summary>
+/// What one unit carries in a battle (INVENTORY_SPEC §3, §5): a bag of item stacks and the equipment (slot → stack).
+/// Equipped items are not in the bag. Read-only outside Core; only the battle engine changes it.
+/// </summary>
+public sealed class Inventory
+{
+    private readonly List<ItemStack> _bag = [];
+    private readonly Dictionary<EquipmentSlot, ItemStack> _equipment = [];
+
+    /// <summary>Starts with <paramref name="items"/>; those named in <paramref name="equipment"/> go to their slots.</summary>
+    internal Inventory(IEnumerable<ItemStack> items, IReadOnlyDictionary<EquipmentSlot, string> equipment)
+    {
+        foreach (var stack in items)
+        {
+            var slot = equipment.Where(e => e.Value == stack.Id).Select(e => (EquipmentSlot?)e.Key).FirstOrDefault();
+            if (slot is { } s)
+            {
+                _equipment[s] = stack;
+            }
+            else
+            {
+                AddToBag(stack);
+            }
+        }
+    }
+
+    /// <summary>Carried items that are not equipped, in the order they were added.</summary>
+    public IReadOnlyList<ItemStack> Bag => _bag;
+
+    /// <summary>Equipped items by slot.</summary>
+    public IReadOnlyDictionary<EquipmentSlot, ItemStack> Equipment => _equipment;
+
+    /// <summary>The stack in <paramref name="slot"/>, or null when it is empty.</summary>
+    public ItemStack? InSlot(EquipmentSlot slot) => _equipment.GetValueOrDefault(slot);
+
+    /// <summary>The weapon in the right hand; null when unarmed.</summary>
+    public WeaponDefinition? Weapon => InSlot(EquipmentSlot.RightHand)?.Item as WeaponDefinition;
+
+    /// <summary>The ammunition stack in the Ammunition slot; null when empty.</summary>
+    public ItemStack? Ammunition => InSlot(EquipmentSlot.Ammunition);
+
+    /// <summary>True when a two-handed weapon keeps the left hand empty.</summary>
+    public bool IsLeftHandBlocked => Weapon?.TwoHanded == true;
+
+    /// <summary>Every weapon carried, the one in hand first.</summary>
+    public IEnumerable<WeaponDefinition> Weapons =>
+        _equipment.Values.Concat(_bag).Select(s => s.Item).OfType<WeaponDefinition>()
+            .OrderBy(w => w != Weapon);
+
+    /// <summary>True when <paramref name="slot"/> can't take an item now (the left hand under a two-handed weapon).</summary>
+    public bool IsBlocked(EquipmentSlot slot) => slot == EquipmentSlot.LeftHand && IsLeftHandBlocked;
+
+    /// <summary>The bag stack of <paramref name="itemId"/>, or null.</summary>
+    public ItemStack? FindInBag(string itemId) => _bag.FirstOrDefault(s => s.Id == itemId);
+
+    /// <summary>The slot holding <paramref name="itemId"/>, or null when it isn't equipped.</summary>
+    public EquipmentSlot? SlotOf(string itemId) =>
+        _equipment.Where(e => e.Value.Id == itemId).Select(e => (EquipmentSlot?)e.Key).FirstOrDefault();
+
+    /// <summary>True when the Ammunition slot holds at least one item of <paramref name="type"/>.</summary>
+    public bool HasAmmunition(AmmoType type) =>
+        Ammunition is { Item: AmmunitionDefinition ammo, Quantity: > 0 } && ammo.AmmoType == type;
+
+    /// <summary>
+    /// Where <paramref name="item"/> would be equipped (INVENTORY_SPEC §3): <paramref name="requested"/> if given (even if
+    /// the item doesn't fit; the validator rejects it), else the first free slot of its list, else its first slot.
+    /// Null for items with no slots.
+    /// </summary>
+    public EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (requested is not null)
+        {
+            return requested;
+        }
+
+        if (item.Slots.Count == 0)
+        {
+            return null;
+        }
+
+        return item.Slots.Where(s => InSlot(s) is null && !IsBlocked(s)).Select(s => (EquipmentSlot?)s).FirstOrDefault()
+            ?? item.Slots[0];
+    }
+
+    /// <summary>
+    /// Moves the bag stack <paramref name="itemId"/> to <paramref name="slot"/>; whatever was there (and the left hand,
+    /// for a two-handed weapon) goes back to the bag. Returns what was displaced.
+    /// </summary>
+    internal IReadOnlyList<DisplacedItem> Equip(string itemId, EquipmentSlot slot)
+    {
+        var stack = FindInBag(itemId) ?? throw new InvalidOperationException($"Item '{itemId}' is not in the bag.");
+        _bag.Remove(stack);
+        var displaced = new List<DisplacedItem>();
+        Displace(slot, displaced);
+        if (slot == EquipmentSlot.RightHand && stack.Item is WeaponDefinition { TwoHanded: true })
+        {
+            Displace(EquipmentSlot.LeftHand, displaced);
+        }
+
+        _equipment[slot] = stack;
+        return displaced;
+    }
+
+    /// <summary>Moves the stack in <paramref name="slot"/> back to the bag and returns it.</summary>
+    internal ItemStack Unequip(EquipmentSlot slot)
+    {
+        var stack = InSlot(slot) ?? throw new InvalidOperationException($"Slot {slot} is empty.");
+        _equipment.Remove(slot);
+        AddToBag(stack);
+        return stack;
+    }
+
+    /// <summary>Spends one item from <paramref name="slot"/>; the slot empties at 0. Returns the quantity left.</summary>
+    internal int Consume(EquipmentSlot slot)
+    {
+        var stack = InSlot(slot) ?? throw new InvalidOperationException($"Slot {slot} is empty.");
+        var left = stack.Quantity - 1;
+        if (left > 0)
+        {
+            _equipment[slot] = stack with { Quantity = left };
+        }
+        else
+        {
+            _equipment.Remove(slot);
+        }
+
+        return left;
+    }
+
+    private void Displace(EquipmentSlot slot, List<DisplacedItem> displaced)
+    {
+        if (InSlot(slot) is not { } old)
+        {
+            return;
+        }
+
+        _equipment.Remove(slot);
+        AddToBag(old);
+        displaced.Add(new DisplacedItem(slot, old));
+    }
+
+    private void AddToBag(ItemStack stack)
+    {
+        var index = stack.Item.Stackable ? _bag.FindIndex(s => s.Id == stack.Id) : -1;
+        if (index >= 0)
+        {
+            _bag[index] = _bag[index] with { Quantity = _bag[index].Quantity + stack.Quantity };
+        }
+        else
+        {
+            _bag.Add(stack);
+        }
+    }
+}

@@ -1,19 +1,37 @@
 [gd_resource type="Resource" script_class="UnitResource" format=3]
 
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_l5ab0"]
-[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="2_0uw3p"]
-[ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="3_gkfjf"]
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="4_2rfo1"]
 [ext_resource type="PackedScene" path="res://content/visuals/goblin_archer_visual.tscn" id="9_visual"]
+[ext_resource type="Script" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="80_item"]
+[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
+[ext_resource type="Resource" path="res://content/ammunition/arrow.tres" id="82_item"]
+
+[sub_resource type="Resource" id="ItemStack_0"]
+script = ExtResource("90_stack")
+Item = ExtResource("80_item")
+Quantity = 1
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_1"]
+script = ExtResource("90_stack")
+Item = ExtResource("81_item")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_2"]
+script = ExtResource("90_stack")
+Item = ExtResource("82_item")
+Quantity = 20
+Equipped = true
 
 [resource]
 script = ExtResource("4_2rfo1")
 Id = "goblin_archer"
 Name = "Goblin Archer"
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2")])
 MaxHp = 2
 ArmorClass = 11
-Weapons = Array[ExtResource("2_0uw3p")]([ExtResource("3_gkfjf")])
-StartingWeapon = ExtResource("3_gkfjf")
 Might = 2
 Finesse = 4
 Intellect = 0

@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.AI;
@@ -40,6 +41,14 @@ internal static class AiTactics
     internal static int DistanceToNearestEnemy(AiContext context, Unit self, GridPos cell) =>
         Enemies(context, self).Select(e => Octagonal.Distance(cell, e.Position)).DefaultIfEmpty(int.MaxValue).Min();
 
+    /// <summary>
+    /// True when <paramref name="ability"/> is a weapon or innate attack of <paramref name="delivery"/> that the unit could
+    /// use with its current ammunition (a bow with no arrows is not a ranged option, INVENTORY_SPEC §7).
+    /// </summary>
+    internal static bool IsUsableAttack(Unit self, AbilityDefinition ability, Delivery delivery) =>
+        ability.IsAttack && ability.Delivery == delivery
+        && (ability.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo));
+
     /// <summary>Mean damage of one non-critical hit.</summary>
     internal static double AverageDamage(AbilityDefinition ability) => (ability.Damage.Min + ability.Damage.Max) / 2.0;
 
@@ -49,21 +58,22 @@ internal static class AiTactics
     /// </summary>
     internal static WeaponDefinition? PreferredWeapon(Unit self, Delivery delivery)
     {
-        if (self.EquippedWeapon is { } held && held.Abilities.Any(a => a.IsAttack && a.Delivery == delivery && !a.ConsumesWeapon))
+        bool Usable(AbilityDefinition a) => IsUsableAttack(self, a, delivery);
+        if (self.EquippedWeapon is { } held && held.Abilities.Any(a => Usable(a) && !a.ConsumesWeapon))
         {
             return held;
         }
 
-        return self.Inventory
-            .Where(w => w.Abilities.Any(a => a.IsAttack && a.Delivery == delivery))
-            .OrderBy(w => w.Abilities.Where(a => a.IsAttack && a.Delivery == delivery).All(a => a.ConsumesWeapon))
-            .ThenByDescending(w => w.Abilities.Where(a => a.IsAttack && a.Delivery == delivery).Max(AverageDamage))
+        return self.Inventory.Weapons
+            .Where(w => w.Abilities.Any(Usable))
+            .OrderBy(w => w.Abilities.Where(Usable).All(a => a.ConsumesWeapon))
+            .ThenByDescending(w => w.Abilities.Where(Usable).Max(AverageDamage))
             .FirstOrDefault();
     }
 
     /// <summary>Abilities of <paramref name="delivery"/> the unit can use with <paramref name="weapon"/> in hand (plus innate).</summary>
     internal static IEnumerable<AbilityDefinition> AbilitiesWith(Unit self, WeaponDefinition? weapon, Delivery delivery) =>
-        (weapon?.Abilities ?? []).Concat(self.Definition.InnateAbilities).Where(a => a.IsAttack && a.Delivery == delivery);
+        (weapon?.Abilities ?? []).Concat(self.Definition.InnateAbilities).Where(a => IsUsableAttack(self, a, delivery));
 
     /// <summary>An equip command for <paramref name="weapon"/> when it is not in hand and equipping is allowed now; else null.</summary>
     internal static ICommand? EquipIfNeeded(AiContext context, Unit self, WeaponDefinition? weapon)
@@ -73,7 +83,7 @@ internal static class AiTactics
             return null;
         }
 
-        var command = new EquipWeaponCommand(self.Id, weapon.Id);
+        var command = new EquipItemCommand(self.Id, weapon.Id, EquipmentSlot.RightHand);
         return context.Validate(command).IsValid ? command : null;
     }
 

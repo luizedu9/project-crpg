@@ -53,6 +53,8 @@ Follows the mouse; ignores mouse input.
 - `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs AC 13 (11 + 2 ranged): hit`;
   spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer −2 heat (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
+  items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
+  `  Fighter's Lance is gone`;
   null for `TurnEnded` and for walking gains / turn-end decay.
 
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
@@ -61,17 +63,23 @@ Follows the mouse; ignores mouse input.
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
-The acting hero's inventory (§3.12), opened with I during the player's own turn only.
-- Signals: `WeaponSelected(string weaponId)`, `CloseRequested()`
-- `[Export] Label TitleLabel`, `VBoxContainer Rows`, `Button CloseButton`; `bool IsOpen`
-- `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — one row per carried weapon: sprite, name, abilities;
-  the equipped one is marked and disabled. `void Close()`
+The acting hero's inventory (INVENTORY_SPEC §6.1), opened with I during the player's own turn only.
+- Signals: `ItemSelected(string itemId)` (equip a bag item), `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
+  `CloseRequested()`
+- `[Export] Label TitleLabel`, `HBoxContainer Content`, `Button CloseButton`; `bool IsOpen`
+- `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — left: body slots as a figure (Head, Neck,
+  Ring 1, Chest, Ring 2, Hands, Feet; empty for now), then Right hand, Left hand ("blocked" under a two-handed weapon)
+  and Ammunition; right: the bag with icons and quantities. Item tooltips; hovering a bag item tints the slots it fits.
+  `void Close()`
 
 ### `TooltipText.cs` — static class `TooltipText`
-- `ForAbility(AbilityDefinition)` — `Throw: ranged 1–6, +5, 1d6+3 (thrown, weapon lost)`.
+- `ForAbility(AbilityDefinition)` — `Throw: ranged 2–6, 1d6 + Might (thrown, weapon lost)`.
 - `ForUnit(Unit)` (with AC breakdown, attributes, thermal and conditions), `ForArmor(Unit)` (`AC 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
-  `ForAttack(Unit target, AbilityPreview)` (hit chance or "No roll", damage, spell cost, target thermal), `ForResources(Unit)`,
+  `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
+  ammunition on-hit line), `ForResources(Unit)`, `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
+  `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
+  `ForSlot(EquipmentSlot)`,
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "Too cold to give heat", "Too hot to give cold").
 - Spells: `ForSpell(AbilityDefinition)` (full description; `ForAbility` delegates to it), `ForCost(CostPlan)` ("2 heat",
   "4 mana", or the refusal), `ForCostOptions(EnergyCost)` ("4 kinetic, otherwise 2 mana"), `ForPoolChange(PoolChange)`.

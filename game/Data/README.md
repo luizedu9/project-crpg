@@ -13,13 +13,21 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 `TargetRule`, `Damage` (dice only, e.g. `1d8`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw). The source
 (weapon / innate) comes from where it is listed.
 
-### `WeaponResource.cs` — `[GlobalClass] partial class WeaponResource : Resource` (`content/weapons/*.tres`)
-`Id`, `Name`, `Array<AbilityResource> Abilities`, `Texture2D? Sprite` (shown in hand and in the inventory).
+### `ItemResource.cs` — `[GlobalClass] abstract partial class ItemResource : Resource`
+`Id`, `Name`, `Description`, `Texture2D? Sprite` (inventory icon; for weapons also the sprite in hand).
+
+### `WeaponResource.cs` — `[GlobalClass] partial class WeaponResource : ItemResource` (`content/weapons/*.tres`)
+`Array<AbilityResource> Abilities`, `bool TwoHanded` (Shortbow, Lance), `bool OffHand` (also fits the left hand).
+
+### `AmmunitionResource.cs` — `[GlobalClass] partial class AmmunitionResource : ItemResource` (`content/ammunition/*.tres`)
+`AmmoType AmmoType`, `Array<SpellEffectResource> OnHit` (Fire Arrow: thermal +3).
+
+### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
+`ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
 `Id`, `Name`, base `MaxHp`, base `ArmorClass`, `Speed`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
-`Array<WeaponResource> Weapons` (inventory),
-`WeaponResource? StartingWeapon` (must be one of `Weapons`; null = first),
+`Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Mass` (default 2), base `int MaxMana`
 (default 0), `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap).
 
@@ -45,16 +53,18 @@ cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int Co
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<UnitSpawnResource> Spawns`
 (placement order = final initiative tie-break).
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> WeaponSprites)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites)`
 
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`)
 - `GridMap ToGridMap(TileMapLayer terrain)` — cell (x, y) → `GridPos(x, y)`; empty cells unwalkable and see-through;
   throws if empty or not starting at (0, 0).
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
-- `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8), `WeaponDefinition ToWeapon(WeaponResource)`,
-  `AbilityDefinition ToAbility(AbilityResource, AbilitySource)`
-  — throw on empty `Id`/`Name`, empty array slots, a `StartingWeapon` not in `Weapons`, non-positive `Mass`, or unparsable `Damage`.
+- `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8; `Equipped` stacks go to the item's first
+  slot, two in one slot throw), `ItemDefinition ToItem(ItemResource)`, `WeaponDefinition ToWeapon(WeaponResource)` (right
+  hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`,
+  `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
+  — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage`.
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
   the first damage effect's dice, else Push's collision dice; throws without effects or with a negative cost.
 

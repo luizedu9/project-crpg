@@ -85,12 +85,23 @@ public sealed class AbilityTests
     }
 
     [Fact]
-    public void Attack_RangedWithMinRange1_AllowedAgainstAdjacentEnemy()
+    public void Attack_Ranged_CannotTargetAnAdjacentEnemy()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 2),
+        var dice = new FixedDiceRoller(20, 1, 15);
+        var battle = Started(["Ac"], dice,
             ('A', TestContent.Dummy(abilities: TestContent.Javelin), P), ('c', TestContent.Dummy(), E));
 
-        Assert.True(battle.Use('A', TestContent.Javelin, 'c').IsAccepted);
+        Assert.Equal(ValidationReason.OutOfRange, battle.Use('A', TestContent.Javelin, 'c').Reason);
+        Assert.Equal(1, dice.Remaining);
+    }
+
+    [Fact]
+    public void Setup_RejectsARangedAbilityThatReachesAdjacentCells()
+    {
+        var pointBlank = TestContent.Javelin with { MinRange = 1 };
+
+        Assert.Throws<ArgumentException>(() => Create(["Ac"], new FixedDiceRoller(),
+            ('A', TestContent.Dummy(abilities: pointBlank), P), ('c', TestContent.Dummy(), E)));
     }
 
     [Fact]

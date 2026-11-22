@@ -12,3 +12,4 @@ Id = "lance"
 Name = "Lance"
 Abilities = Array[ExtResource("1_qlrh1")]([ExtResource("2_e1qm7"), ExtResource("3_uaiuq")])
 Sprite = ExtResource("4_uhdil")
+TwoHanded = true

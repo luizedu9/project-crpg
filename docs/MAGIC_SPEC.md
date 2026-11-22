@@ -275,7 +275,7 @@ The caster throws its own body heat at the target: the caster gets colder, the t
 |---|---|
 | School | Thermal — heat-giving |
 | Cost | Action + `ResourceOrManaCost(Heat, 2, 4)` → caster thermal −2, otherwise 4 mana |
-| Range | 1–6, line of sight required (a missile) |
+| Range | 2–6 (ranged: never adjacent), line of sight required (a missile) |
 | Target | `Enemy` |
 | Attack roll | Plain `d20` vs AC |
 | Delivery | Ranged (missile) |
@@ -295,7 +295,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 |---|---|
 | School | Thermal — cold-giving |
 | Cost | Action + `ResourceOrManaCost(Cold, 2, 4)` → caster thermal +2, otherwise 4 mana |
-| Range | 1–6, line of sight required |
+| Range | 2–6 (ranged: never adjacent), line of sight required |
 | Target | `Enemy` |
 | Attack roll | Plain `d20` vs AC |
 | Delivery | Ranged (missile) |
@@ -338,7 +338,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 | Overheated / Frostbite | melee × ½ / ranged × ½, 2 own turns | `RulesConfig.Conditions` |
 | Spell numbers (range, cost, effects) | per spell | `content/spells/*.tres` |
 | Push: cells / collision dice / unit-hit share | 4 / `2d6` + Might / half, rounded up | `push.tres` |
-| Fire Bolt & Ice Bolt: thermal shift / damage / range | 2 / `1d6` + Might / 1–6 | `fire_bolt.tres`, `ice_bolt.tres` |
+| Fire Bolt & Ice Bolt: thermal shift / damage / range | 2 / `1d6` + Might / 2–6 | `fire_bolt.tres`, `ice_bolt.tres` |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |

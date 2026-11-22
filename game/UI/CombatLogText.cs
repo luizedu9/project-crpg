@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -26,8 +27,13 @@ public static class CombatLogText
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} turns ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionRemoved e => $"{Name(state, e.Unit)} is no longer {e.Name}",
         UnitDefeated e => $"{Name(state, e.Unit)} is defeated!",
-        WeaponEquipped e => $"{Name(state, e.Unit)} equips {WeaponName(state, e.Unit, e.WeaponId)}",
-        WeaponLost e => $"  {Name(state, e.Unit)}'s {WeaponName(state, e.Unit, e.WeaponId)} is gone",
+        ItemEquipped e => e.Slot == EquipmentSlot.Ammunition
+            ? $"{Name(state, e.Unit)} loads {ItemName(state, e.Unit, e.ItemId)}"
+            : $"{Name(state, e.Unit)} equips {ItemName(state, e.Unit, e.ItemId)}",
+        ItemUnequipped e => $"{Name(state, e.Unit)} puts away {ItemName(state, e.Unit, e.ItemId)}",
+        ItemConsumed e => e.Slot == EquipmentSlot.Ammunition
+            ? $"  {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)"
+            : $"  {Name(state, e.Unit)}'s {ItemName(state, e.Unit, e.ItemId)} is gone",
         TurnEnded => null,
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
@@ -91,8 +97,8 @@ public static class CombatLogText
     private static string AbilityName(IReadOnlyBattleState state, AbilityUsed e) =>
         state.GetUnit(e.User).FindAbility(e.Ability)?.Name ?? e.Ability.Value;
 
-    private static string WeaponName(IReadOnlyBattleState state, UnitId unit, string weaponId) =>
-        state.GetUnit(unit).Definition.Weapons.FirstOrDefault(w => w.Id == weaponId)?.Name ?? weaponId;
+    private static string ItemName(IReadOnlyBattleState state, UnitId unit, string itemId) =>
+        state.GetUnit(unit).Definition.Items.FirstOrDefault(s => s.Id == itemId)?.Item.Name ?? itemId;
 
     private static string Signed(int value) => value < 0 ? $"- {-value}" : $"+ {value}";
 

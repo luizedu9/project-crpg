@@ -2,6 +2,7 @@ using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
@@ -49,7 +50,7 @@ public static class ContentMapper
 
     /// <summary>
     /// Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>), unit visuals and the
-    /// sprites of every weapon carried by any unit.
+    /// sprites of every item carried by any unit.
     /// </summary>
     public static EncounterContent ToEncounter(EncounterResource encounter)
     {
@@ -57,7 +58,7 @@ public static class ContentMapper
         Require(encounter.Spawns.Count > 0, encounter, "has no spawns");
         var placements = new List<UnitPlacement>();
         var visuals = new Dictionary<UnitId, PackedScene?>();
-        var weaponSprites = new Dictionary<string, Texture2D?>();
+        var itemSprites = new Dictionary<string, Texture2D?>();
         var counters = new Dictionary<string, int>();
         foreach (var spawn in encounter.Spawns)
         {
@@ -67,13 +68,16 @@ public static class ContentMapper
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
             placements.Add(new UnitPlacement(id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y)));
             visuals[id] = unit.VisualScene;
-            foreach (var weapon in unit.Weapons)
+            foreach (var stack in unit.Items)
             {
-                weaponSprites[weapon.Id] = weapon.Sprite;
+                if (stack?.Item is { } item)
+                {
+                    itemSprites[item.Id] = item.Sprite;
+                }
             }
         }
 
-        return new EncounterContent(placements, visuals, weaponSprites);
+        return new EncounterContent(placements, visuals, itemSprites);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>
@@ -81,36 +85,79 @@ public static class ContentMapper
     {
         ArgumentNullException.ThrowIfNull(unit);
         RequireIdentity(unit, unit.Id, unit.Name);
-        Require(unit.Weapons.All(w => w is not null), unit, "has an empty weapon slot");
+        Require(unit.Items.All(s => s?.Item is not null), unit, "has an empty item entry");
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
         Require(unit.Spells.All(s => s is not null), unit, "has an empty spell slot");
         Require(unit.Mass > 0, unit, "needs a positive Mass");
         Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
-        Require(
-            unit.StartingWeapon is null || unit.Weapons.Contains(unit.StartingWeapon),
-            unit,
-            "starts with a weapon that is not in its Weapons");
         var attributes = new Attributes(unit.Might, unit.Finesse, unit.Intellect, unit.Resilience);
         var points = AttributeRules.Default.Points;
         Require(attributes.Total == points, unit, $"spends {attributes.Total} attribute points; must be {points}");
+        var items = new List<ItemStack>();
+        var equipment = new Dictionary<EquipmentSlot, string>();
+        foreach (var stack in unit.Items)
+        {
+            var item = ToItem(stack.Item!);
+            items.Add(new ItemStack(item, stack.Quantity));
+            if (stack.Equipped)
+            {
+                Require(item.IsEquippable, unit, $"starts with '{item.Id}' equipped, but it fits no slot");
+                Require(equipment.TryAdd(item.Slots[0], item.Id), unit, $"starts with two items in {item.Slots[0]}");
+            }
+        }
+
         return new UnitDefinition(
             unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, attributes,
-            unit.Weapons.Select(ToWeapon).ToList(),
+            items,
             unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
-            unit.StartingWeapon?.Id,
+            equipment,
             unit.Mass,
             unit.MaxMana,
             unit.Spells.Select(ToSpell).ToList());
     }
 
-    /// <summary>Maps weapon content.</summary>
+    /// <summary>Maps item content (weapon or ammunition).</summary>
+    public static ItemDefinition ToItem(ItemResource item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item switch
+        {
+            WeaponResource weapon => ToWeapon(weapon),
+            AmmunitionResource ammunition => ToAmmunition(ammunition),
+            _ => throw new InvalidOperationException($"Content error: {item.ResourcePath} is an unknown item kind."),
+        };
+    }
+
+    /// <summary>Maps weapon content: right hand, plus the left hand when it can be dual wielded.</summary>
     public static WeaponDefinition ToWeapon(WeaponResource weapon)
     {
         ArgumentNullException.ThrowIfNull(weapon);
         RequireIdentity(weapon, weapon.Id, weapon.Name);
         Require(weapon.Abilities.All(a => a is not null), weapon, "has an empty ability slot");
+        Require(!(weapon.TwoHanded && weapon.OffHand), weapon, "can't be both two-handed and held in the left hand");
+        IReadOnlyList<EquipmentSlot> slots = weapon.OffHand
+            ? [EquipmentSlot.RightHand, EquipmentSlot.LeftHand]
+            : [EquipmentSlot.RightHand];
         return new WeaponDefinition(
-            weapon.Id, weapon.Name, weapon.Abilities.Select(a => ToAbility(a, AbilitySource.Weapon)).ToList());
+            weapon.Id, weapon.Name, weapon.Abilities.Select(a => ToAbility(a, AbilitySource.Weapon)).ToList())
+        {
+            Description = weapon.Description,
+            TwoHanded = weapon.TwoHanded,
+            Slots = slots,
+        };
+    }
+
+    /// <summary>Maps ammunition content.</summary>
+    public static AmmunitionDefinition ToAmmunition(AmmunitionResource ammunition)
+    {
+        ArgumentNullException.ThrowIfNull(ammunition);
+        RequireIdentity(ammunition, ammunition.Id, ammunition.Name);
+        Require(ammunition.OnHit.All(e => e is not null), ammunition, "has an empty on-hit effect slot");
+        return new AmmunitionDefinition(
+            ammunition.Id, ammunition.Name, ammunition.AmmoType, ammunition.OnHit.Select(e => e.ToEffect()).ToList())
+        {
+            Description = ammunition.Description,
+        };
     }
 
     /// <summary>
@@ -125,7 +172,7 @@ public static class ContentMapper
         return new AbilityDefinition(
             new AbilityId(ability.Id), ability.Name, ability.Description, source, ability.Delivery, ability.MinRange,
             ability.MaxRange, ability.RequiresLineOfSight, ability.TargetRule, damage, ability.DamageType, ability.Cost,
-            ability.VisualId, ability.ConsumesWeapon);
+            ability.VisualId, ability.ConsumesWeapon, Ammunition: ability.UsesAmmunition ? ability.AmmoType : null);
     }
 
     /// <summary>Maps spell content to an ability with <see cref="AbilitySource.Spell"/>.</summary>

@@ -10,7 +10,8 @@
 ### `ValidationReason.cs` — `enum ValidationReason`
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
-`InvalidTarget`, `NoLineOfSight`, `WeaponNotCarried`, `AlreadyEquipped`, `NotEnoughResources`, `TooColdToGiveHeat`,
+`InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
+`NoAmmunition`, `NotEnoughResources`, `TooColdToGiveHeat`,
 `TooHotToGiveCold` (spell costs, MAGIC_SPEC §4).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
@@ -24,7 +25,11 @@
 Check order (first failure wins):
 - **All commands:** `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`.
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
-- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `OutsideMap`, `OutOfRange`,
+- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `NoAmmunition` (the ability
+  needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget`, `NoLineOfSight`, then for spells the energy cost (`NotEnoughResources`, `TooColdToGiveHeat`,
   `TooHotToGiveCold`) — last, so a refused cast pays nothing.
-- **EquipWeapon:** `WeaponNotCarried`, `AlreadyEquipped`, `NoActionLeft` / `NoMovementLeft` (only when the equip cost is set).
+- **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
+  slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoActionLeft` / `NoMovementLeft` (only when
+  the equip cost is set).
+- **UnequipItem:** `SlotEmpty`, then the equip cost.

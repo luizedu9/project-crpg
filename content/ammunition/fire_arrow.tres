@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AmmunitionResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AmmunitionResource.cs" id="1_ammo"]
+[ext_resource type="Script" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/ThermalEffectResource.cs" id="3_thermal"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/fire_arrow.png" id="4_icon"]
+
+[sub_resource type="Resource" id="Resource_heat"]
+script = ExtResource("3_thermal")
+TargetDelta = 3
+
+[resource]
+script = ExtResource("1_ammo")
+AmmoType = 0
+OnHit = Array[ExtResource("2_effect")]([SubResource("Resource_heat")])
+Id = "fire_arrow"
+Name = "Fire Arrow"
+Description = "Its head is wrapped in burning pitch: on a hit, the target's thermal rises by 3."
+Sprite = ExtResource("4_icon")

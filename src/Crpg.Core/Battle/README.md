@@ -37,7 +37,7 @@ Null rules ⇒ `RulesConfig.Default`.
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
   non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
-  attributes outside 0..max, weapon abilities not marked `Weapon` or innate ones not marked `Innate`.
+  attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange`, weapon abilities not marked `Weapon` or innate ones not marked `Innate`.
 
 ### `BattlePhase.cs` — `enum BattlePhase`
 `NotStarted`, `InProgress`, `Ended`.
@@ -70,7 +70,9 @@ Shared state changes that record their events: `ChangePool` / `SetPool` (`Resour
 ## Notes
 - Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources refreshed, parity 0). Turns never end automatically.
-- Attack events: `AbilityUsed` → (`WeaponLost` if the ability `ConsumesWeapon`) → `AttackRolled` →
-  (`DamageDealt` → `UnitDefeated` → `BattleEnded`) as applicable.
-- Equip (§3.12): `EquipWeaponCommand` → `WeaponEquipped`; costs `RulesConfig.EquipActionCost` / `EquipMoveCost` (0 by default).
+- Attack events: `AbilityUsed` → (`ItemConsumed` for a thrown weapon or a spent arrow) → `AttackRolled` →
+  (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
+  stands → `UnitDefeated` → `BattleEnded`) as applicable.
+- Equip (INVENTORY_SPEC §3): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
+  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipActionCost` / `EquipMoveCost` (0 by default).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).

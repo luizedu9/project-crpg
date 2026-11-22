@@ -13,3 +13,5 @@ MaxRange = 8
 Damage = "1d6"
 DamageType = 1
 VisualId = "arrow"
+UsesAmmunition = true
+AmmoType = 0
