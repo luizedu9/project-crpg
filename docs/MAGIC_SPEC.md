@@ -69,7 +69,7 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Unit | Mass |
 |---|---|
 | Fighter | 3 |
-| Archer, Goblin, Goblin Archer, Wolf | 2 |
+| Archer, Mage, Goblin, Goblin Archer, Wolf | 2 |
 
 ### 3.2 Max mana — per character
 
@@ -79,6 +79,7 @@ has no mana. Units start with full mana.
 | Unit | MaxMana |
 |---|---|
 | Fighter, Archer | 10 |
+| Mage | 14 |
 | Goblin, Goblin Archer, Wolf | 0 |
 
 Kinetic and thermal limits are global (`MagicRules`): they describe physics, not the character.
@@ -255,8 +256,8 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 - Fighter (3) pushes an adjacent Goblin (2) on open floor → the Goblin slides 4 cells, no damage.
 - Same, a wall 1 or 3 cells behind the Goblin → it stops at the wall and takes `2d6` either way.
 - Same, another unit 2 cells behind → the Goblin moves 1, one `2d6` roll, each takes half rounded up.
-- Archer (2) pushes a Goblin (2) → the Goblin slides 2, then the Archer slides back 2.
-- Archer (2) pushes the Fighter (3, ally, no roll) → only the Archer slides back up to 4 cells, unharmed.
+- Mage (2) pushes a Goblin (2) → the Goblin slides 2, then the Mage slides back 2.
+- Mage (2) pushes the Fighter (3, ally, no roll) → only the Mage slides back up to 4 cells, unharmed.
 
 ### 7.2 Fire Bolt — Thermal (heat-giving)
 
@@ -316,7 +317,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 
 | Constant | Value | Where |
 |---|---|---|
-| Mana max (start = max) | per character: heroes 10, enemies 0 | unit content (`UnitResource.MaxMana`) |
+| Mana max (start = max) | per character: Fighter / Archer 10, Mage 14, enemies 0 | unit content (`UnitResource.MaxMana`) |
 | Mana regeneration | none | — |
 | Kinetic min / max / start | 0 / 8 / 0 | `MagicRules` |
 | Kinetic per step walked / per weapon hit | +1 / +2 | `MagicRules` |
@@ -330,6 +331,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 | Spell attack roll | plain d20 vs AC | — |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
+| Spells known | Fighter: Kinetic (Push); Archer: Thermal (Fire Bolt, Ice Bolt); Mage: all | unit content (`UnitResource.Spells`) |
 
 ---
 

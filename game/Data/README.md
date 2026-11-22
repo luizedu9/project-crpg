@@ -66,7 +66,7 @@ cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int Co
 
 ## Adding a spell (no code, existing effect types)
 `content/spells/` → New `SpellResource`; set school, range, target rule, cost and add effect resources; add it to a
-unit's `Spells`. Current spells: `push.tres`, `fire_bolt.tres`, `ice_bolt.tres` (both heroes know all three).
+unit's `Spells`. Current spells: `push.tres`, `fire_bolt.tres`, `ice_bolt.tres` (Fighter: Push; Archer: Fire Bolt, Ice Bolt; Mage: all three).
 
 ## Notes
 Example: the Wolf (`content/units/wolf.tres`, innate Bite, Speed 8) and `content/encounters/goblin_ambush.tres` were

@@ -8,8 +8,6 @@
 [ext_resource type="PackedScene" path="res://content/visuals/fighter_visual.tscn" id="9_visual"]
 [ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="20_spell"]
 [ext_resource type="Resource" path="res://content/spells/push.tres" id="21_push"]
-[ext_resource type="Resource" path="res://content/spells/fire_bolt.tres" id="22_fire"]
-[ext_resource type="Resource" path="res://content/spells/ice_bolt.tres" id="23_ice"]
 
 [resource]
 script = ExtResource("5_6hnic")
@@ -20,7 +18,7 @@ ArmorClass = 16
 InitiativeBonus = 1
 Weapons = Array[ExtResource("2_7s6uv")]([ExtResource("3_nwdvm"), ExtResource("5_7s6uv")])
 StartingWeapon = ExtResource("3_nwdvm")
-Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fire"), ExtResource("23_ice")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("21_push")])
 MaxMana = 10
 Mass = 3
 VisualScene = ExtResource("9_visual")

@@ -212,8 +212,9 @@ Battle end: one faction has no living units → Victory / Defeat
 
 | Unit | Faction | HP | AC | Speed | Init | Mass | Mana | In hand | Also carried | Other |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | Player | 24 | 16 | 6 | +1 | 3 | 10 | Longsword | Lance | Spells: Push, Fire Bolt, Ice Bolt |
-| Archer | Player | 16 | 13 | 6 | +3 | 2 | 10 | Shortbow | Dagger | Spells: Push, Fire Bolt, Ice Bolt |
+| Fighter | Player | 24 | 16 | 6 | +1 | 3 | 10 | Longsword | Lance | Kinetic spells: Push |
+| Archer | Player | 16 | 13 | 6 | +3 | 2 | 10 | Shortbow | Dagger | Thermal spells: Fire Bolt, Ice Bolt |
+| Mage | Player | 12 | 11 | 6 | +2 | 2 | 14 | — | — | All spells: Push, Fire Bolt, Ice Bolt; no weapons |
 | Goblin | Enemy | 12 | 12 | 6 | +2 | 2 | 0 | Scimitar | Lance | |
 | Goblin Archer | Enemy | 8 | 13 | 6 | +2 | 2 | 0 | Shortbow | — | |
 | Wolf | Enemy | 11 | 13 | 8 | +2 | 2 | 0 | — | — | Innate *Bite* |
@@ -229,8 +230,11 @@ Battle end: one faction has no living units → Victory / Defeat
 | Scimitar | *Slash* (melee 1, +4, 1d6+2 slashing) |
 | — (innate) | *Bite* (melee 1, +4, 2d4+2 piercing) |
 
-**Encounters:** `first_encounter` (Fighter and Archer vs. Goblin and Goblin Archer) and `goblin_ambush` (the same plus
-two Wolves; the default). The player controls every hero on that hero's turn; parties of up to 4 heroes are supported.
+**Spell access by character:** the Fighter knows only the **Kinetic** school, the Archer only the **Thermal** school,
+and the Mage — who carries no weapon — knows **every** spell.
+
+**Encounters:** `first_encounter` (Fighter, Archer and Mage vs. Goblin and Goblin Archer) and `goblin_ambush` (the
+same plus two Wolves; the default). The player controls every hero on that hero's turn; parties of up to 4 heroes are supported.
 
 ### 3.11 Enemy AI
 

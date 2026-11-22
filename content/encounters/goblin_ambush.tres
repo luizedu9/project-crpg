@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_1a5fw"]
 [ext_resource type="Resource" path="res://content/units/fighter.tres" id="3_gtsch"]
 [ext_resource type="Resource" path="res://content/units/archer.tres" id="4_cgsfo"]
+[ext_resource type="Resource" path="res://content/units/mage.tres" id="20_mage"]
 [ext_resource type="Resource" path="res://content/units/goblin.tres" id="5_bmtfe"]
 [ext_resource type="Resource" path="res://content/units/goblin_archer.tres" id="6_jdlw2"]
 [ext_resource type="Resource" uid="uid://7dmy1r6472vi" path="res://content/units/wolf.tres" id="7_dkr3t"]
@@ -43,8 +44,13 @@ Unit = ExtResource("7_dkr3t")
 Faction = 1
 Cell = Vector2i(15, 11)
 
+[sub_resource type="Resource" id="Resource_mage"]
+script = ExtResource("2_1a5fw")
+Unit = ExtResource("20_mage")
+Cell = Vector2i(2, 4)
+
 [resource]
 script = ExtResource("8_r4p11")
 Name = "Goblin Ambush"
 Map = ExtResource("1_l1h2o")
-Spawns = Array[ExtResource("2_1a5fw")]([SubResource("Resource_ws7oi"), SubResource("Resource_convi"), SubResource("Resource_f7ltp"), SubResource("Resource_xefei"), SubResource("Resource_fsav7"), SubResource("Resource_tx52r")])
+Spawns = Array[ExtResource("2_1a5fw")]([SubResource("Resource_ws7oi"), SubResource("Resource_convi"), SubResource("Resource_mage"), SubResource("Resource_f7ltp"), SubResource("Resource_xefei"), SubResource("Resource_fsav7"), SubResource("Resource_tx52r")])

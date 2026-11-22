@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="2_spell"]
+[ext_resource type="Resource" path="res://content/spells/push.tres" id="3_push"]
+[ext_resource type="Resource" path="res://content/spells/fire_bolt.tres" id="4_fire"]
+[ext_resource type="Resource" path="res://content/spells/ice_bolt.tres" id="5_ice"]
+[ext_resource type="PackedScene" path="res://content/visuals/mage_visual.tscn" id="6_visual"]
+
+[resource]
+script = ExtResource("1_unit")
+Id = "mage"
+Name = "Mage"
+MaxHp = 12
+ArmorClass = 11
+InitiativeBonus = 2
+Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("4_fire"), ExtResource("5_ice")])
+Mass = 2
+MaxMana = 14
+VisualScene = ExtResource("6_visual")

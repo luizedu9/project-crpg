@@ -48,7 +48,7 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
   sprite builder) (`PlayAbilityAsync` completes on this attack frame, so effects
   and reactions land on the blow), `StepSeconds`, `SlideStepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
-- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, goblin, goblin_archer and wolf,
+- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, mage, goblin, goblin_archer and wolf,
   all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
   flipped for west). Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
 
