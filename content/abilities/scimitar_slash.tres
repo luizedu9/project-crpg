@@ -7,6 +7,5 @@ script = ExtResource("1_cc40f")
 Id = "slash"
 Name = "Slash"
 Description = "A curved-blade slash."
-AttackBonus = 4
-Damage = "1d6+2"
+Damage = "1d6"
 VisualId = "slash"

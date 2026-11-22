@@ -9,20 +9,22 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 ## Files
 
 ### `AbilityResource.cs` — `[GlobalClass] partial class AbilityResource : Resource` (`content/abilities/*.tres`)
-Exports every §3.5 field: `Id`, `Name`, `Description`, `Kind`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `TargetRule`,
-`AttackBonus`, `Damage` (text, e.g. `1d8+3`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw).
+Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `MaxRange`, `RequiresLineOfSight`,
+`TargetRule`, `Damage` (dice only, e.g. `1d8`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw). The source
+(weapon / innate) comes from where it is listed.
 
 ### `WeaponResource.cs` — `[GlobalClass] partial class WeaponResource : Resource` (`content/weapons/*.tres`)
 `Id`, `Name`, `Array<AbilityResource> Abilities`, `Texture2D? Sprite` (shown in hand and in the inventory).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
-`Id`, `Name`, `MaxHp`, `ArmorClass`, `Speed`, `InitiativeBonus`, `Array<WeaponResource> Weapons` (inventory),
+`Id`, `Name`, base `MaxHp`, base `ArmorClass`, `Speed`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
+`Array<WeaponResource> Weapons` (inventory),
 `WeaponResource? StartingWeapon` (must be one of `Weapons`; null = first),
-`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Mass` (default 2), `int MaxMana`
-(per character, default 0; heroes 10), `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap).
+`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Mass` (default 2), base `int MaxMana`
+(default 0), `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap).
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, MAGIC_SPEC §5)
-`Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `TargetRule`,
+`Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
 cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int CostMana`),
 `Array<SpellEffectResource> Effects` (in order), `VisualId`.
 
@@ -32,7 +34,7 @@ cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int Co
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
 
-### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (e.g. `1d6+2`).
+### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added).
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Fire Bolt +2, Ice Bolt −2).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
 
@@ -50,9 +52,10 @@ cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int Co
 - `GridMap ToGridMap(TileMapLayer terrain)` — cell (x, y) → `GridPos(x, y)`; empty cells unwalkable and see-through;
   throws if empty or not starting at (0, 0).
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
-- `UnitDefinition ToUnit(UnitResource)`, `WeaponDefinition ToWeapon(WeaponResource)`, `AbilityDefinition ToAbility(AbilityResource)`
+- `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8), `WeaponDefinition ToWeapon(WeaponResource)`,
+  `AbilityDefinition ToAbility(AbilityResource, AbilitySource)`
   — throw on empty `Id`/`Name`, empty array slots, a `StartingWeapon` not in `Weapons`, non-positive `Mass`, or unparsable `Damage`.
-- `AbilityDefinition ToSpell(SpellResource)` — a `Kind = Spell` ability (attack bonus 0: plain d20); previewed `Damage` =
+- `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
   the first damage effect's dice, else Push's collision dice; throws without effects or with a negative cost.
 
 ## Adding a new enemy (no code)

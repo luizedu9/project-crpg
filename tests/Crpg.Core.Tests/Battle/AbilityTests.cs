@@ -16,7 +16,7 @@ public sealed class AbilityTests
 
     private static TestBattle Duel(string[] rows, params int[] rollsAfterInitiative) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rollsAfterInitiative]),
-            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 10, ac: 12), E));
+            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(hp: 10, ac: 12), E));
 
     [Fact]
     public void Attack_Hit_EmitsUsedRolledDamage_AndSpendsAction()
@@ -30,7 +30,7 @@ public sealed class AbilityTests
             new IBattleEvent[]
             {
                 new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike"),
-                new AttackRolled(Id('A'), Id('c'), 10, 15, 12, Hit: true, Critical: false),
+                new AttackRolled(Id('A'), Id('c'), 10, 14, 12, Hit: true, Critical: false, Crpg.Core.Abilities.Delivery.Melee),
                 new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 2, Crpg.Core.Magic.ResourceChangeCause.Gain),
                 new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Slashing, 4),
             },

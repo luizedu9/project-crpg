@@ -74,7 +74,7 @@ public partial class BoardView : Node2D
             var view = UnitViewScene.Instantiate<UnitView>();
             UnitsRoot.AddChild(view);
             var position = Layout.CellCenter(unit.Position);
-            view.Setup(unit.Id, unit.Faction, unit.Definition.Name, unit.Hp, unit.Definition.MaxHp, position,
+            view.Setup(unit.Id, unit.Faction, unit.Definition.Name, unit.Hp, unit.MaxHp, position,
                 visuals.GetValueOrDefault(unit.Id));
             view.Visual.SetWeapon(weaponSprites.For(unit.EquippedWeapon?.Id));
             Units.Add(view);

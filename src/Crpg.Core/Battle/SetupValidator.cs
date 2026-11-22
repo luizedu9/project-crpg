@@ -18,23 +18,30 @@ internal static class SetupValidator
             Require(ids.Add(placement.Id), $"Duplicate unit id '{placement.Id}'.");
             Require(setup.Map.IsWalkable(placement.Position), $"Unit '{placement.Id}' starts on a non-walkable cell {placement.Position}.");
             Require(cells.Add(placement.Position), $"Two units start on {placement.Position}.");
-            ValidateDefinition(placement);
+            ValidateDefinition(placement, setup.Rules ?? Abilities.RulesConfig.Default);
         }
 
         var factions = setup.Units.Select(u => u.Faction).Distinct().Count();
         Require(factions >= 2, "A battle needs units from at least two factions.");
     }
 
-    private static void ValidateDefinition(UnitPlacement placement)
+    private static void ValidateDefinition(UnitPlacement placement, Abilities.RulesConfig rules)
     {
         var definition = placement.Definition;
-        Require(definition.MaxHp > 0, $"Unit '{placement.Id}' has MaxHp {definition.MaxHp}; must be positive.");
+        Require(definition.MaxHp > 0, $"Unit '{placement.Id}' has base MaxHp {definition.MaxHp}; must be positive.");
+        Require(
+            definition.Attributes.Values.All(v => v >= 0 && v <= rules.Attributes.Max),
+            $"Unit '{placement.Id}' has an attribute outside 0..{rules.Attributes.Max}: {definition.Attributes}.");
         Require(definition.Speed >= 0, $"Unit '{placement.Id}' has negative Speed.");
         Require(definition.Mass > 0, $"Unit '{placement.Id}' has Mass {definition.Mass}; must be positive.");
         Require(definition.MaxMana >= 0, $"Unit '{placement.Id}' has negative MaxMana.");
         Require(
             definition.KnownSpells.All(s => s.IsSpell),
             $"Unit '{placement.Id}' lists a non-spell ability among its spells.");
+        Require(
+            definition.Weapons.SelectMany(w => w.Abilities).All(a => a.Source == Abilities.AbilitySource.Weapon)
+                && definition.InnateAbilities.All(a => a.Source == Abilities.AbilitySource.Innate),
+            $"Unit '{placement.Id}' has a weapon ability not marked Weapon or an innate ability not marked Innate.");
         Require(
             definition.Weapons.Select(w => w.Id).Distinct().Count() == definition.Weapons.Count,
             $"Unit '{placement.Id}' carries two weapons with the same id.");

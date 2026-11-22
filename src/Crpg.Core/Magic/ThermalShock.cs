@@ -12,9 +12,18 @@ namespace Crpg.Core.Magic;
 /// </summary>
 internal static class ThermalShock
 {
-    /// <summary>Shifts <paramref name="unit"/>'s thermal by <paramref name="delta"/>, overloading if it would pass a limit.</summary>
+    /// <summary>
+    /// Shifts <paramref name="unit"/>'s thermal by <paramref name="delta"/>, overloading if it would pass a limit; the
+    /// condition lasts longer by <paramref name="causer"/>'s Intellect bonus.
+    /// </summary>
     internal static void Shift(
-        BattleState state, Unit unit, int delta, ResourceChangeCause cause, IDiceRoller dice, List<IBattleEvent> events)
+        BattleState state,
+        Unit unit,
+        int delta,
+        ResourceChangeCause cause,
+        Unit causer,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
     {
         var thermal = unit.Thermal;
         if (thermal.CanAdd(delta))
@@ -25,7 +34,8 @@ internal static class ThermalShock
 
         var rules = state.Rules;
         StateOps.SetPool(unit, PoolKind.Thermal, thermal.WithValue(0), ResourceChangeCause.Overload, events);
-        StateOps.ApplyCondition(state, unit, delta > 0 ? rules.Conditions.Overheated : rules.Conditions.Frostbite, events);
+        var condition = delta > 0 ? rules.Conditions.Overheated : rules.Conditions.Frostbite;
+        StateOps.ApplyCondition(state, unit, condition, causer.ConditionTurnBonus, events);
         StateOps.Damage(unit, rules.Magic.ThermalOverloadDamage.Roll(dice), DamageType.Untyped, events);
     }
 }

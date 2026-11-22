@@ -171,14 +171,14 @@ public sealed class ConditionTests
     [InlineData(1, 1)]
     public void DamageDealtModifier_Half_RoundsUp(int damage, int expected)
     {
-        var half = new DamageDealtModifier(AbilityKind.MeleeAttack, 1, 2);
+        var half = new DamageDealtModifier(Delivery.Melee, 1, 2);
         var condition = new ConditionDefinition("x", "X", "", 2, [half]);
 
         Assert.Equal(expected, half.Apply(damage));
         Assert.Equal(expected, ConditionRules.ModifyDamageDealt(
-            [new ActiveCondition(condition, 2, false)], AbilityKind.MeleeAttack, damage, 1));
+            [new ActiveCondition(condition, 2, false)], Delivery.Melee, damage, 1));
         Assert.Equal(damage, ConditionRules.ModifyDamageDealt(
-            [new ActiveCondition(condition, 2, false)], AbilityKind.RangedAttack, damage, 1));
+            [new ActiveCondition(condition, 2, false)], Delivery.Ranged, damage, 1));
     }
 
     [Fact]

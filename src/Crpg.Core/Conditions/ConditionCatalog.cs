@@ -15,10 +15,10 @@ public sealed record ConditionCatalog
     /// <summary>Melee damage dealt is halved, for 2 own turns.</summary>
     public ConditionDefinition Overheated { get; init; } = new(
         "overheated", "Overheated", "Melee damage dealt is halved.", 2,
-        [new DamageDealtModifier(AbilityKind.MeleeAttack, 1, 2)]);
+        [new DamageDealtModifier(Delivery.Melee, 1, 2)]);
 
     /// <summary>Ranged damage dealt is halved, for 2 own turns.</summary>
     public ConditionDefinition Frostbite { get; init; } = new(
         "frostbite", "Frostbite", "Ranged damage dealt is halved.", 2,
-        [new DamageDealtModifier(AbilityKind.RangedAttack, 1, 2)]);
+        [new DamageDealtModifier(Delivery.Ranged, 1, 2)]);
 }

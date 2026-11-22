@@ -15,24 +15,24 @@ public sealed class TurnTests
     private static readonly string[] Field = ["A.B.....", "........", "......cd"];
 
     [Fact]
-    public void Initiative_SortedByRollPlusBonusDescending()
+    public void Initiative_SortedByRollPlusFinesseDescending()
     {
         var battle = Started(Field, new FixedDiceRoller(5, 12, 18, 9),
-            ('A', TestContent.Dummy(initiative: 4), P), ('B', TestContent.Dummy(), P),
-            ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(initiative: 2), E));
+            ('A', TestContent.Dummy(finesse: 4), P), ('B', TestContent.Dummy(), P),
+            ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(finesse: 2), E));
 
         // Totals: A 9, B 12, c 18, d 11.
         Assert.Equal(new[] { Id('c'), Id('B'), Id('d'), Id('A') }, battle.State.TurnOrder);
     }
 
     [Fact]
-    public void Initiative_Tie_HigherBonusThenPlayerThenPlacementOrder()
+    public void Initiative_Tie_HigherFinesseThenPlayerThenPlacementOrder()
     {
         var battle = Started(Field, new FixedDiceRoller(10, 12, 12, 12),
-            ('A', TestContent.Dummy(initiative: 2), P), ('c', TestContent.Dummy(), E),
+            ('A', TestContent.Dummy(finesse: 2), P), ('c', TestContent.Dummy(), E),
             ('B', TestContent.Dummy(), P), ('d', TestContent.Dummy(), E));
 
-        // All total 12: A wins on bonus; B (Player) before c, d (Enemy); c before d by placement.
+        // All total 12: A wins on Finesse; B (Player) before c, d (Enemy); c before d by placement.
         Assert.Equal(new[] { Id('A'), Id('B'), Id('c'), Id('d') }, battle.State.TurnOrder);
     }
 

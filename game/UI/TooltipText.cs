@@ -14,8 +14,24 @@ public static class TooltipText
     {
         ArgumentNullException.ThrowIfNull(unit);
         var conditions = unit.Conditions.Count > 0 ? $"\n{ForConditions(unit)}" : "";
-        return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.Definition.MaxHp} · AC {unit.ArmorClass} · " +
-            $"{ForThermal(unit.Thermal.Value)}{conditions}";
+        return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp} · {ForArmor(unit)} · " +
+            $"{ForThermal(unit.Thermal.Value)}\n{ForAttributes(unit)}{conditions}";
+    }
+
+    /// <summary>Base AC with the effective values, e.g. <c>AC 12 (melee 13 · ranged 14)</c>.</summary>
+    public static string ForArmor(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return $"AC {unit.ArmorClass} (melee {unit.ArmorClassAgainst(Delivery.Melee)} · " +
+            $"ranged {unit.ArmorClassAgainst(Delivery.Ranged)})";
+    }
+
+    /// <summary>The four attributes, e.g. <c>MIG 3 · FIN 3 · INT 0 · RES 2</c>.</summary>
+    public static string ForAttributes(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        var a = unit.Attributes;
+        return $"MIG {a.Might} · FIN {a.Finesse} · INT {a.Intellect} · RES {a.Resilience}";
     }
 
     /// <summary>Active conditions, e.g. <c>Overheated (2 turns): Melee damage dealt is halved.</c>; empty when none.</summary>
@@ -96,7 +112,7 @@ public static class TooltipText
         $"Move {unit.Resources.MovePoints}/{unit.Definition.Speed} · Action {unit.Resources.Actions}\n" +
         $"Mana {unit.Mana.Value} · Kinetic {unit.Kinetic.Value} · {ForThermal(unit.Thermal.Value)}";
 
-    /// <summary>One-line ability summary, e.g. <c>Throw: ranged 1–6, +5, 1d6+3 (thrown)</c>.</summary>
+    /// <summary>One-line ability summary, e.g. <c>Throw: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>.</summary>
     public static string ForAbility(AbilityDefinition ability)
     {
         if (ability.IsSpell)
@@ -104,10 +120,10 @@ public static class TooltipText
             return ForSpell(ability);
         }
 
-        var kind = ability.Kind == AbilityKind.MeleeAttack ? "melee" : "ranged";
+        var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
         var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)" : "";
-        return $"{ability.Name}: {kind} {range}, {Signed(ability.AttackBonus)}, {ability.Damage}{thrown}";
+        return $"{ability.Name}: {kind} {range}, {ability.Damage} + Might{thrown}";
     }
 
     /// <summary>Why a command was refused.</summary>

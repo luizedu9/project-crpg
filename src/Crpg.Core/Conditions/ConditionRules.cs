@@ -6,16 +6,16 @@ namespace Crpg.Core.Conditions;
 public static class ConditionRules
 {
     /// <summary>
-    /// <paramref name="damage"/> dealt with an ability of <paramref name="kind"/> after every matching
+    /// <paramref name="damage"/> dealt with an ability (weapon or spell) of <paramref name="delivery"/> after every matching
     /// <see cref="DamageDealtModifier"/>, applied in order. Never below <paramref name="minimum"/>.
     /// </summary>
     public static int ModifyDamageDealt(
-        IEnumerable<ActiveCondition> conditions, AbilityKind kind, int damage, int minimum)
+        IEnumerable<ActiveCondition> conditions, Delivery delivery, int damage, int minimum)
     {
         ArgumentNullException.ThrowIfNull(conditions);
         var result = conditions
             .SelectMany(c => c.Definition.Effects.OfType<DamageDealtModifier>())
-            .Where(m => m.Kind == kind)
+            .Where(m => m.Delivery == delivery)
             .Aggregate(damage, (value, modifier) => modifier.Apply(value));
         return Math.Max(minimum, result);
     }

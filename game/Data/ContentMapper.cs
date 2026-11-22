@@ -90,10 +90,13 @@ public static class ContentMapper
             unit.StartingWeapon is null || unit.Weapons.Contains(unit.StartingWeapon),
             unit,
             "starts with a weapon that is not in its Weapons");
+        var attributes = new Attributes(unit.Might, unit.Finesse, unit.Intellect, unit.Resilience);
+        var points = AttributeRules.Default.Points;
+        Require(attributes.Total == points, unit, $"spends {attributes.Total} attribute points; must be {points}");
         return new UnitDefinition(
-            unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, unit.InitiativeBonus,
+            unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, attributes,
             unit.Weapons.Select(ToWeapon).ToList(),
-            unit.InnateAbilities.Select(ToAbility).ToList(),
+            unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
             unit.StartingWeapon?.Id,
             unit.Mass,
             unit.MaxMana,
@@ -106,22 +109,26 @@ public static class ContentMapper
         ArgumentNullException.ThrowIfNull(weapon);
         RequireIdentity(weapon, weapon.Id, weapon.Name);
         Require(weapon.Abilities.All(a => a is not null), weapon, "has an empty ability slot");
-        return new WeaponDefinition(weapon.Id, weapon.Name, weapon.Abilities.Select(ToAbility).ToList());
+        return new WeaponDefinition(
+            weapon.Id, weapon.Name, weapon.Abilities.Select(a => ToAbility(a, AbilitySource.Weapon)).ToList());
     }
 
-    /// <summary>Maps ability content; the damage text must parse as a dice expression.</summary>
-    public static AbilityDefinition ToAbility(AbilityResource ability)
+    /// <summary>
+    /// Maps weapon or innate ability content (<paramref name="source"/> comes from where it is listed); the damage text
+    /// must parse as a dice expression.
+    /// </summary>
+    public static AbilityDefinition ToAbility(AbilityResource ability, AbilitySource source)
     {
         ArgumentNullException.ThrowIfNull(ability);
         RequireIdentity(ability, ability.Id, ability.Name);
         Require(DiceExpression.TryParse(ability.Damage, out var damage), ability, $"has invalid damage '{ability.Damage}'");
         return new AbilityDefinition(
-            new AbilityId(ability.Id), ability.Name, ability.Description, ability.Kind, ability.MinRange, ability.MaxRange,
-            ability.RequiresLineOfSight, ability.TargetRule, ability.AttackBonus, damage, ability.DamageType, ability.Cost,
+            new AbilityId(ability.Id), ability.Name, ability.Description, source, ability.Delivery, ability.MinRange,
+            ability.MaxRange, ability.RequiresLineOfSight, ability.TargetRule, damage, ability.DamageType, ability.Cost,
             ability.VisualId, ability.ConsumesWeapon);
     }
 
-    /// <summary>Maps spell content to a <see cref="AbilityKind.Spell"/> ability (plain d20: attack bonus 0).</summary>
+    /// <summary>Maps spell content to an ability with <see cref="AbilitySource.Spell"/>.</summary>
     public static AbilityDefinition ToSpell(SpellResource spell)
     {
         ArgumentNullException.ThrowIfNull(spell);
@@ -132,8 +139,8 @@ public static class ContentMapper
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
-            new AbilityId(spell.Id), spell.Name, spell.Description, AbilityKind.Spell, spell.MinRange, spell.MaxRange,
-            spell.RequiresLineOfSight, spell.TargetRule, 0, shown, DamageType.Untyped, AbilityCost.Action,
+            new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
+            spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, AbilityCost.Action,
             spell.VisualId, Spell: new SpellDefinition(spell.School, ToCost(spell), effects));
     }
 

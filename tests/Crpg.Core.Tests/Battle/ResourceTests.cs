@@ -32,7 +32,7 @@ public sealed class ResourceTests
 
         var mage = battle.UnitOf('A');
         Assert.Equal(new ResourcePool(0, 10, 10), mage.Mana);
-        Assert.Equal(new ResourcePool(0, 8, 0), mage.Kinetic);
+        Assert.Equal(new ResourcePool(0, 10, 0), mage.Kinetic); // 8 + Might 2
         Assert.Equal(new ResourcePool(-6, 6, 0), mage.Thermal);
         Assert.Equal(0, battle.UnitOf('c').Mana.Value);
         Assert.Equal(0, battle.UnitOf('c').Mana.Max);
@@ -69,11 +69,12 @@ public sealed class ResourceTests
     public void Kinetic_IsClampedToMax()
     {
         var battle = Started(["A.........c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Mage() with { Speed = 10 }, P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Mage(attributes: new Attributes(0, 0, 0, 0)) with { Speed = 10 }, P),
+            ('c', TestContent.Dummy(), E));
 
         battle.Move('A', new GridPos(9, 0));
 
-        Assert.Equal(8, battle.UnitOf('A').Kinetic.Value);
+        Assert.Equal(8, battle.UnitOf('A').Kinetic.Value); // Might 0: max 8
     }
 
     [Fact]

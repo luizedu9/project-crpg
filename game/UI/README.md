@@ -38,7 +38,7 @@ Follows the mouse; ignores mouse input.
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit)` — name, faction, HP, AC, speed, mass, move/action left, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move/action left, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
@@ -50,7 +50,7 @@ Follows the mouse; ignores mouse input.
 - `void Append(string line)` — plain text; trims oldest lines.
 
 ### `CombatLogText.cs` — static class `CombatLogText`
-- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 15 + 5 = 20 vs AC 12: hit`;
+- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs AC 13 (11 + 2 ranged): hit`;
   spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer −2 heat (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
   null for `TurnEnded` and for walking gains / turn-end decay.
@@ -69,7 +69,8 @@ The acting hero's inventory (§3.12), opened with I during the player's own turn
 
 ### `TooltipText.cs` — static class `TooltipText`
 - `ForAbility(AbilityDefinition)` — `Throw: ranged 1–6, +5, 1d6+3 (thrown, weapon lost)`.
-- `ForUnit(Unit)` (with thermal and conditions), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
+- `ForUnit(Unit)` (with AC breakdown, attributes, thermal and conditions), `ForArmor(Unit)` (`AC 12 (melee 13 · ranged 14)`),
+  `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview)` (hit chance or "No roll", damage, spell cost, target thermal), `ForResources(Unit)`,
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "Too cold to give heat", "Too hot to give cold").
 - Spells: `ForSpell(AbilityDefinition)` (full description; `ForAbility` delegates to it), `ForCost(CostPlan)` ("2 heat",

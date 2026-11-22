@@ -4,7 +4,8 @@
 > (architecture, conventions, documentation, testing). It describes the game **as it is now**; ideas not yet in the
 > game are listed in §12.
 >
-> **Companion documents:** [`MAGIC_SPEC.md`](MAGIC_SPEC.md) (the magic system in full),
+> **Companion documents:** [`ATTRIBUTES_SPEC.md`](ATTRIBUTES_SPEC.md) (the four attributes in full),
+> [`MAGIC_SPEC.md`](MAGIC_SPEC.md) (the magic system in full),
 > [`CODEMAP.md`](CODEMAP.md) (index of code folders), the `README.md` of each code folder, and
 > `checklists/` (manual test lists).
 >
@@ -49,7 +50,7 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 |---|---|
 | Hand-made encounters on tile maps | Campaign, world map, story, dialogue |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
-| Melee and ranged weapon abilities; inventory with one weapon in hand | Bonus actions, reactions, opportunity attacks |
+| Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Bonus actions, reactions, opportunity attacks |
 | Magic: mana / kinetic / thermal resources; Push, Fire Bolt, Ice Bolt | Areas of effect, more spells, AI casting |
 | Conditions (Overheated, Frostbite) | Fog of war, cover |
 | Initiative, Move + Action per turn, win / lose / restart | |
@@ -69,7 +70,9 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | **Weapon** | Equipment that grants abilities. A unit carries several and holds one. |
 | **Spell** | An ability with an energy cost and effects (MAGIC_SPEC). |
 | **Dice expression** | `NdS+B`, e.g. `1d8+3`: roll N dice with S sides, add B. |
-| **AC** | Armor Class. An attack hits if `d20 + attack bonus ≥ AC`. |
+| **Attributes** | Might, Finesse, Intellect, Resilience — every unit has all four (§3.2, ATTRIBUTES_SPEC). |
+| **AC** | Armor Class. An attack hits if `d20 + Finesse ≥` the target's AC for that attack (§3.7). |
+| **Delivery** | Whether an ability is **melee** or **ranged** — weapons and spells alike (§3.5). |
 | **Move** | Per-turn pool of movement points (`Speed`). |
 | **Action** | Per-turn resource: use one ability. |
 | **Octagonal distance** | Grid distance where diagonal steps alternate cost 1, 2, 1, 2… (§3.3). |
@@ -93,19 +96,26 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 
 | Stat | Meaning |
 |---|---|
-| `MaxHp` | Hit points. At 0 HP the unit is defeated (§3.8). |
-| `ArmorClass` | Natural armor; the target number for attacks. |
+| `Attributes` | **Might, Finesse, Intellect, Resilience**, 0–4 each, 8 points in total (ATTRIBUTES_SPEC). |
+| `MaxHp` | Base hit points; max HP = base + 3 × Resilience. At 0 HP the unit is defeated (§3.8). |
+| `ArmorClass` | Base armor (natural armor); attacks compare against it + Might / 2 (melee) or + Finesse / 2 (ranged). |
 | `Speed` | Movement points per turn (cells; 6 for most units). |
-| `InitiativeBonus` | Added to the initiative d20. |
 | `Weapons` | Carried weapons (the inventory); one is in hand (§3.12). |
 | `InnateAbilities` | Abilities that need no weapon (e.g. a wolf's *Bite*). |
 | `Spells` | Known spells (MAGIC_SPEC §5). |
 | `Mass` | Resistance to being pushed (MAGIC_SPEC §3.1). |
-| `MaxMana` | Mana capacity (MAGIC_SPEC §3.2). |
+| `MaxMana` | Base mana; max mana = base + 2 × Intellect (MAGIC_SPEC §3.2). |
 
-- There are **no ability scores** (STR, DEX, …). Attack and damage bonuses are written on each ability; initiative uses
-  `InitiativeBonus`. Ability scores could later become a stat block that *computes* these bonuses without changing
-  combat resolution.
+- **The four attributes** (full rules in [ATTRIBUTES_SPEC](ATTRIBUTES_SPEC.md)):
+
+  | Attribute | Attack | Defense | Energy |
+  |---|---|---|---|
+  | **Might** | + Might damage on every damaging ability and spell | + 1 AC per 2 points against melee | max kinetic = 8 + Might |
+  | **Finesse** | every attack roll is `d20 + Finesse` | + 1 AC per 2 points against ranged | initiative = `d20 + Finesse` |
+  | **Intellect** | conditions it causes last + 1 turn per 2 points | — | + 2 max mana per point |
+  | **Resilience** | — | + 3 max HP per point | thermal range −1 / +1 per point |
+
+- Abilities carry **only dice**: every attack and damage bonus comes from attributes.
 - Usable abilities = the weapon in hand's abilities + innate abilities + known spells.
 
 ### 3.3 Grid and octagonal distance
@@ -136,12 +146,12 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | Field | Meaning |
 |---|---|
 | `Id`, `Name`, `Description` | Identity and UI text. |
-| `Kind` | `MeleeAttack`, `RangedAttack` or `Spell`. |
+| `Source` | `Weapon`, `Innate` or `Spell`: where it comes from. |
+| `Delivery` | `Melee` or `Ranged`: decides the defense used against it and which melee / ranged rules apply. Set in content, not derived from distance. |
 | `MinRange`, `MaxRange` | Octagonal distance from user to target. Melee: 1..1. |
 | `RequiresLineOfSight` | Whether the target must be visible (§3.6). True for every current ability. |
 | `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit` (any unit but the user), `Cell`. |
-| `AttackBonus` | Added to the d20 attack roll (spells: 0). |
-| `Damage` | Dice expression, e.g. `1d8+3`. |
+| `Damage` | Dice only, e.g. `1d8`; the user's Might is added. |
 | `DamageType` | `Slashing`, `Piercing`, `Bludgeoning`, `Untyped`. Carried on events; no resistances yet. |
 | `Cost` | `Action`. |
 | `VisualId` | Presentation key (animation / VFX). No gameplay effect. |
@@ -168,17 +178,19 @@ Given attacker A, target T, ability X (validated as in §3.9):
 
 1. Roll `d20`.
 2. **Natural 1** → miss. **Natural 20** → hit and **critical**.
-3. Otherwise **hit if `d20 + X.AttackBonus ≥ T.ArmorClass`**.
-4. On a hit, damage = roll `X.Damage`. On a **critical**, the dice are rolled **twice as many times** and the flat
-   bonus is added **once** (`1d8+3` → `2d8+3`; `RulesConfig.CriticalDiceMultiplier = 2`). Applies to weapons and
+3. Otherwise **hit if `d20 + A.Finesse ≥` T's AC for X's delivery**: `T.ArmorClass + T.Might / 2` against melee,
+   `T.ArmorClass + T.Finesse / 2` against ranged.
+4. On a hit, damage = roll `X.Damage` **+ A.Might**. On a **critical**, the dice are rolled **twice as many times** and
+   Might is added **once** (`1d8` + 3 → `2d8 + 3`; `RulesConfig.CriticalDiceMultiplier = 2`). Applies to weapons and
    spells.
 5. A hit deals **at least 1** damage, after the attacker's conditions (§3.14).
 6. Subtract from T's HP (floor 0).
 7. A weapon hit gives the attacker kinetic energy (MAGIC_SPEC §3).
 
 **Previews** (computed by Core):
-- **Hit chance** = `clamp((21 - (AC - AttackBonus)) / 20, 0.05, 0.95)`.
-- **Damage range** = `[Count + Bonus, Count × Sides + Bonus]` (non-critical), after the attacker's conditions.
+- **Hit chance** = `clamp((21 - (effective AC - Finesse)) / 20, 0.05, 0.95)`.
+- **Damage range** = `[Count + Might, Count × Sides + Might]` (non-critical), after the attacker's conditions.
+- The log and tooltips show the effective AC with its parts: "vs AC 14 (12 + 2 ranged)", "AC 12 (melee 13 · ranged 14)".
 
 A **miss** (rolled and failed) is a real event shown as "Miss". An **invalid** attempt (out of range, no LOS, no Action,
 not enough resources) is **rejected before any roll** and **costs nothing**.
@@ -191,7 +203,7 @@ downed states or death saves.
 ### 3.9 Turn structure
 
 ```
-Battle start → roll initiative for every unit (d20 + InitiativeBonus), sort descending — once per battle
+Battle start → roll initiative for every unit (d20 + Finesse), sort descending — once per battle
 Round loop:
   for each living unit in order:
     TurnStart: Move points = Speed, Action = 1, diagonal parity = 0
@@ -201,7 +213,7 @@ Round loop:
 Battle end: one faction has no living units → Victory / Defeat
 ```
 
-- **Initiative ties:** higher `InitiativeBonus`, then the Player faction, then placement order.
+- **Initiative ties:** higher Finesse, then the Player faction, then placement order.
 - Turns **never end automatically**; the player presses End Turn.
 - A command is legal only if it's the unit's turn, the unit is alive, it has the resources, and the command-specific
   checks pass. **One validator** decides, for previews and execution alike (§6.3).
@@ -210,25 +222,30 @@ Battle end: one faction has no living units → Victory / Defeat
 
 **Units**
 
-| Unit | Faction | HP | AC | Speed | Init | Mass | Mana | In hand | Also carried | Other |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | Player | 24 | 16 | 6 | +1 | 3 | 10 | Longsword | Lance | Kinetic spells: Push |
-| Archer | Player | 16 | 13 | 6 | +3 | 2 | 10 | Shortbow | Dagger | Thermal spells: Fire Bolt, Ice Bolt |
-| Mage | Player | 12 | 11 | 6 | +2 | 2 | 14 | — | — | All spells: Push, Fire Bolt, Ice Bolt; no weapons |
-| Goblin | Enemy | 12 | 12 | 6 | +2 | 2 | 0 | Scimitar | Lance | |
-| Goblin Archer | Enemy | 8 | 13 | 6 | +2 | 2 | 0 | Shortbow | — | |
-| Wolf | Enemy | 11 | 13 | 8 | +2 | 2 | 0 | — | — | Innate *Bite* |
+| Unit | Faction | MIG | FIN | INT | RES | HP (base) | AC base → melee / ranged | Speed | Mass | Mana (base) | In hand | Also carried | Other |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fighter | Player | 3 | 3 | 0 | 2 | 24 (18) | 15 → 16 / 16 | 6 | 3 | 10 (10) | Longsword | Lance | Kinetic spells: Push |
+| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow | Dagger | Thermal spells: Fire Bolt, Ice Bolt |
+| Mage | Player | 1 | 2 | 4 | 1 | 12 (9) | 10 → 10 / 11 | 6 | 2 | 14 (6) | — | — | All spells; no weapons |
+| Goblin | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 11 → 12 / 13 | 6 | 2 | 0 | Scimitar | Lance | |
+| Goblin Archer | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 11 → 12 / 13 | 6 | 2 | 0 | Shortbow | — | |
+| Wolf | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 12 → 13 / 13 | 8 | 2 | 0 | — | — | Innate *Bite* |
+
+To hit = `d20 + FIN`; damage = dice + MIG; initiative = `d20 + FIN`. Numbers are starting values for a later balance
+pass.
 
 **Weapons and abilities**
 
 | Weapon | Abilities |
 |---|---|
-| Longsword | *Slash* (melee 1, +5, 1d8+3 slashing) |
-| Lance | *Pierce* (melee 1, +5, 1d8+3 piercing); *Throw* (ranged 1–6, +5, 1d6+3 piercing, **consumes the lance**) |
-| Shortbow | *Shoot* (ranged 2–8, +5, 1d6+3 piercing) |
-| Dagger | *Stab* (melee 1, +5, 1d4+3 piercing) |
-| Scimitar | *Slash* (melee 1, +4, 1d6+2 slashing) |
-| — (innate) | *Bite* (melee 1, +4, 2d4+2 piercing) |
+| Longsword | *Slash* (melee 1, 1d8 slashing) |
+| Lance | *Pierce* (melee 1, 1d8 piercing); *Throw* (ranged 1–6, 1d6 piercing, **consumes the lance**) |
+| Shortbow | *Shoot* (ranged 2–8, 1d6 piercing) |
+| Dagger | *Stab* (melee 1, 1d4 piercing) |
+| Scimitar | *Slash* (melee 1, 1d6 slashing) |
+| — (innate) | *Bite* (melee 1, 2d4 piercing) |
+
+Every damage roll adds the user's Might.
 
 **Spell access by character:** the Fighter knows only the **Kinetic** school, the Archer only the **Thermal** school,
 and the Mage — who carries no weapon — knows **every** spell.
@@ -271,9 +288,9 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 Magic is specified in full in [`MAGIC_SPEC.md`](MAGIC_SPEC.md). In short:
 
 - Every unit has three **pools**: **Mana** (per character; finite — it does not regenerate), **Kinetic** (earned by
-  walking and landing weapon hits) and **Thermal** (body temperature, −6…+6).
+  walking and landing weapon hits) and **Thermal** (body temperature, −6…+6, widened by Resilience).
 - **Spells** are abilities: same command, validation, previews and events as attacks. A spell costs the **Action** plus
-  one **energy cost** (kinetic, heat, cold and/or mana). Against an enemy it rolls a plain `d20` vs AC first.
+  one **energy cost** (kinetic, heat, cold and/or mana). Against an enemy it rolls `d20 + Finesse` vs AC first; damage adds Might.
 - **Spells today:** *Push* (kinetic; mass decides who slides), *Fire Bolt* and *Ice Bolt* (thermal; damage and heat
   transfer).
 - Pushing a unit's thermal past ±6 **overloads** it: reset to 0, `1d4` damage and a condition (Overheated /
@@ -290,7 +307,7 @@ A new condition is new data; only a new *kind* of effect needs code.
 
 | Effect | Meaning |
 |---|---|
-| `DamageDealtModifier(Kind, Numerator, Denominator)` | Scales damage the unit **deals** with abilities of that kind (rounded up, at least 1). |
+| `DamageDealtModifier(Delivery, Numerator, Denominator)` | Scales damage the unit **deals** with melee or ranged abilities — spells included (rounded up, at least 1). |
 
 **Conditions** (the catalog, `RulesConfig.Conditions`)
 
@@ -300,10 +317,11 @@ A new condition is new data; only a new *kind* of effect needs code.
 | **Frostbite** | Ranged damage dealt × ½ | 2 own turns | Thermal past −6 (MAGIC_SPEC §3.3) |
 
 - **Duration** counts the unit's **own future turns**: the condition is removed at the end of the last one, before
-  `TurnEnded`. If applied during the unit's own turn, that turn doesn't count.
+  `TurnEnded`. If applied during the unit's own turn, that turn doesn't count. The unit that **causes** a condition
+  adds `Intellect / 2` turns to it.
 - The **same condition again** refreshes its duration (no stacking); different conditions coexist.
-- Damage modifiers apply to weapon attacks (`MeleeAttack` / `RangedAttack`) and to their previews; spell damage is not
-  affected.
+- Damage modifiers follow the ability's **delivery**, whatever its source: Overheated halves every melee hit (sword,
+  bite, Push collision), Frostbite every ranged hit (arrow, thrown lance, Fire Bolt). Previews show the result.
 - The HUD lists conditions with turns left and effect; gaining and losing one floats text and logs a line.
 
 ---
@@ -395,7 +413,7 @@ never the battle controller's logic (§7).
 |---|---|---|
 | `Dice` | Dice expressions and rolling | `DiceExpression`, `IDiceRoller`, `SeededDiceRoller`, `FixedDiceRoller` |
 | `Grid` | Map, distance, paths, reachability, LOS, directions | `GridMap`, `Octagonal`, `Pathfinder`, `ReachableArea`, `LineOfSight`, `GridDirection` |
-| `Units` | Unit definitions and runtime state | `UnitDefinition`, `Unit`, `Faction`, `TurnResources` |
+| `Units` | Unit definitions, attributes and runtime state | `UnitDefinition`, `Attributes`, `Unit`, `Faction`, `TurnResources` |
 | `Abilities` | Ability / weapon definitions, targeting, attack resolution, rule numbers | `AbilityDefinition`, `WeaponDefinition`, `AttackResolver`, `RulesConfig` |
 | `Conditions` | Timed statuses and their effects (§3.14) | `ConditionDefinition`, `ConditionCatalog`, `ConditionRules` |
 | `Magic` | Pools, energy costs, spells and their execution (MAGIC_SPEC) | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
@@ -441,7 +459,8 @@ record RoundStarted(int Round);
 record TurnStarted(UnitId Unit);
 record UnitMoved(UnitId Unit, IReadOnlyList<GridPos> Path, int CostSpent);
 record AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId);
-record AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical);
+record AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical,
+                    Delivery Delivery);                    // TargetAc = effective AC for the delivery
 record DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter);
 record UnitDefeated(UnitId Unit);
 record TurnEnded(UnitId Unit);
@@ -551,6 +570,7 @@ public interface IUnitVisual
 ├── Directory.Build.props           shared C# settings for all projects (§10)
 ├── docs/
 │   ├── PROJECT_SPEC.md             this file
+│   ├── ATTRIBUTES_SPEC.md          the four attributes
 │   ├── MAGIC_SPEC.md               the magic system
 │   ├── CODEMAP.md                  index of every code folder
 │   └── checklists/                 manual Godot checklist per milestone (§11.3)
@@ -689,11 +709,13 @@ from `docs/CODEMAP.md`.
 | M9 | Inventory & equipment | One weapon in hand, free equip, inventory panel, Lance with Throw, weapon sprites, AI weapon choice. |
 | — | Follow-ups | Shortbow content, permissive LOS corners, art pipeline (sprite builder, 8 facings). |
 | M10 | Magic framework | Pools, spells as abilities with energy costs, Push / Fire Bolt / Ice Bolt, thermal overload, generic conditions, resource bars, click-only grouped action bar. |
+| — | Content | Mage hero (all spells, no weapons); spell access by school; Mage placeholder art. |
+| M11 | Attributes | Might / Finesse / Intellect / Resilience on every unit; dice-only abilities; melee / ranged delivery for every ability; defense by delivery; conditions affect spells. |
 
 ### 12.2 Ideas not in the game yet
 
 - **Combat:** bonus actions, reactions, opportunity attacks, cover, damage resistances, ability cooldowns, death saves.
-- **Units:** ability scores computing bonuses; leveling and XP.
+- **Units:** choosing attributes at character creation; leveling and XP.
 - **Equipment:** dropped / thrown weapons on the ground for pickup; loot; equip costs.
 - **Magic:** see MAGIC_SPEC §12.
 - **AI:** casting spells, retreating, flanking, focus fire.

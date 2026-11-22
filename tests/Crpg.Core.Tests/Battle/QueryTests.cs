@@ -17,13 +17,13 @@ public sealed class QueryTests
     public void Preview_ValidTarget_ShowsHitChanceAndDamageRange()
     {
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(ac: 12), E));
+            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(ac: 12), E));
 
         var preview = battle.Engine.PreviewAbility(Id('A'), TestContent.Bow.Id, new GridPos(2, 0));
 
         Assert.True(preview.IsValid);
         Assert.True(preview.HasLineOfSight);
-        Assert.Equal(0.7, preview.HitChance, precision: 10);
+        Assert.Equal(0.65, preview.HitChance, precision: 10); // d20 + Finesse 4 vs AC 12
         Assert.Equal(1, preview.MinDamage);
         Assert.Equal(6, preview.MaxDamage);
     }

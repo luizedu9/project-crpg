@@ -16,8 +16,8 @@ public partial class AbilityResource : Resource
     /// <summary>UI text.</summary>
     [Export(PropertyHint.MultilineText)] public string Description { get; set; } = "";
 
-    /// <summary>Melee or ranged attack.</summary>
-    [Export] public AbilityKind Kind { get; set; }
+    /// <summary>Melee or ranged: the defense used against it and the melee / ranged rules that apply.</summary>
+    [Export] public Delivery Delivery { get; set; }
 
     /// <summary>Minimum octagonal distance to the target.</summary>
     [Export] public int MinRange { get; set; } = 1;
@@ -31,10 +31,7 @@ public partial class AbilityResource : Resource
     /// <summary>What may be targeted.</summary>
     [Export] public TargetRule TargetRule { get; set; }
 
-    /// <summary>Added to the d20 attack roll.</summary>
-    [Export] public int AttackBonus { get; set; }
-
-    /// <summary>Damage dice, e.g. <c>1d8+3</c>.</summary>
+    /// <summary>Damage dice, e.g. <c>1d8</c> (the user's Might is added).</summary>
     [Export] public string Damage { get; set; } = "1d4";
 
     /// <summary>Damage type.</summary>

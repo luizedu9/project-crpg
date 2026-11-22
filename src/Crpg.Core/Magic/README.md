@@ -61,29 +61,30 @@ Both parts or nothing; the first short part's reason.
 `Kinetic`, `Thermal`.
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects)`
-Carried by `AbilityDefinition.Spell` when `Kind == Spell`.
+Carried by `AbilityDefinition.Spell` when `Source == Spell`.
 
 ### `SpellEffect.cs` — `abstract record SpellEffect`
-### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice rolled twice on a critical (bonus once), at least 1; type from the ability (`Untyped`).
+### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), halved by matching conditions, at least 1; type from the ability (`Untyped`).
 ### `ThermalEffect.cs` — `ThermalEffect(int TargetDelta)` — target thermal shift, cause `Transfer`, through `ThermalShock`.
 ### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage)`
 
 ### `SpellExecutor.cs` — internal static class `SpellExecutor`
 `Cast(state, caster, ability, target, dice, events)`, after `AbilityUsed`: pays the cost (`ResourceChanged`, `Cost`);
-against an **enemy** rolls `d20 + AttackBonus` (0 for spells) vs AC through `AttackResolver.RollToHit` (`AttackRolled`;
+against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`AttackRolled`;
 a miss ends the cast); allies get no roll; then applies the effects in order, stopping if the battle ended, and resolves
-defeats.
+defeats. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery.
 
 ### `ThermalShock.cs` — internal static class `ThermalShock`
-`Shift(state, unit, delta, cause, dice, events)` — a thermal change that stays inside the limits is a plain
+`Shift(state, unit, delta, cause, causer, dice, events)` — a thermal change that stays inside the limits is a plain
 `ResourceChanged`; one that would pass +max/−min resets thermal to 0 (`Overload`), applies `RulesConfig.Conditions.Overheated`/`Frostbite` and deals
-`ThermalOverloadDamage` (MAGIC_SPEC §3.3). Used by `ThermalEffect`.
+`ThermalOverloadDamage` (MAGIC_SPEC §3.3); the condition lasts longer by the causer's Intellect bonus. Used by
+`ThermalEffect`.
 
 ### `PushResolver.cs` — internal static class `PushResolver`
 Push (MAGIC_SPEC §7.1). Direction = `GridDirection.Snap(caster, target)`. Mass: heavier caster → target moves `Cells`;
 equal → target `Cells / 2`, then caster the rest backwards; lighter → only the caster moves `Cells` backwards. Slides
 stop before an unwalkable cell, a cut corner, the map edge or a living unit. A target that stopped early rolls the
-collision dice once (dice rolled twice on a critical): full damage against an obstacle, half rounded up to it **and** the unit it
+collision dice once + the caster's Might (dice twice on a critical; halved if the caster is Overheated — Push is melee): full damage against an obstacle, half rounded up to it **and** the unit it
 hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zero cells moved).
 
 ## Notes
@@ -91,4 +92,4 @@ hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zer
   rejected cast pays nothing and rolls nothing.
 - Kinetic gain and the end-of-turn decay are applied by `Battle/CommandExecutor` (forced moves give no kinetic).
   Mana is never regained.
-- The AI ignores spells for now (brains filter by `AbilityKind`).
+- The AI ignores spells for now (brains only use abilities with `IsAttack`).

@@ -26,14 +26,14 @@ public sealed class MeleeBrain : IAiBrain
             return end;
         }
 
-        var strike = AiTactics.BestAttack(context, self, a => a.Kind == AbilityKind.MeleeAttack);
+        var strike = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Melee);
         if (strike is not null)
         {
             return strike;
         }
 
-        var meleeWeapon = AiTactics.PreferredWeapon(self, AbilityKind.MeleeAttack);
-        var canMelee = AiTactics.AbilitiesWith(self, meleeWeapon, AbilityKind.MeleeAttack).Any();
+        var meleeWeapon = AiTactics.PreferredWeapon(self, Delivery.Melee);
+        var canMelee = AiTactics.AbilitiesWith(self, meleeWeapon, Delivery.Melee).Any();
         var goal = MeleeGoal(context, self);
         if (canMelee && goal is { } reachable && reachable.Cost <= self.Resources.MovePoints)
         {

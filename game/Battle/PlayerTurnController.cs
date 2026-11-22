@@ -97,7 +97,9 @@ public sealed class PlayerTurnController
             var range = ability.MinRange == ability.MaxRange
                 ? $"{ability.MaxRange}"
                 : $"{ability.MinRange}–{ability.MaxRange}";
-            return new ActionButton(index, ability.Name, $"{ability.Damage} · range {range}", true, description);
+            var dice = ability.Damage;
+            var damage = new Crpg.Core.Dice.DiceExpression(dice.Count, dice.Sides, dice.Bonus + self.DamageBonus);
+            return new ActionButton(index, ability.Name, $"{damage} · range {range}", true, description);
         }
 
         var costText = TooltipText.ForCost(cost);

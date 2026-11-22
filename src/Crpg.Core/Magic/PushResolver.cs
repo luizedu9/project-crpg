@@ -15,6 +15,7 @@ internal static class PushResolver
         BattleState state,
         Unit caster,
         Unit target,
+        AbilityDefinition ability,
         PushEffect push,
         bool critical,
         IDiceRoller dice,
@@ -41,7 +42,9 @@ internal static class PushResolver
             var slide = Slide(state, target, dx, dy, targetCells, events);
             if (slide.StoppedEarly)
             {
-                Collide(state, target, slide.BlockedBy, push.CollisionDamage, critical, dice, events);
+                var damage = SpellExecutor.Dealt(state, caster, ability, AttackResolver.RollDamage(
+                    push.CollisionDamage, caster.DamageBonus, critical, dice, state.Rules));
+                Collide(state, target, slide.BlockedBy, damage, events);
             }
         }
 
@@ -80,16 +83,11 @@ internal static class PushResolver
         return pushed;
     }
 
+    /// <summary>Applies one collision roll (already including the caster's Might): full to the target against an obstacle,
+    /// half (rounded up) to it and to the unit it hit.</summary>
     private static void Collide(
-        BattleState state,
-        Unit target,
-        UnitId? blockedBy,
-        DiceExpression collision,
-        bool critical,
-        IDiceRoller dice,
-        List<IBattleEvent> events)
+        BattleState state, Unit target, UnitId? blockedBy, int damage, List<IBattleEvent> events)
     {
-        var damage = AttackResolver.RollDamage(collision, critical, dice, state.Rules);
         if (blockedBy is not { } otherId)
         {
             StateOps.Damage(target, damage, DamageType.Untyped, events);

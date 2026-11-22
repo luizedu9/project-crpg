@@ -39,12 +39,15 @@ Throwaway repo tree for tests.
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12),
 `ResourceTests.cs` (magic pools, gains, decay, costs — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Bolt —
 MAGIC_SPEC §11 9–20), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — §11 21–25),
+`AttributeTests.cs` (attributes, derived numbers, melee / ranged defense, spells with Finesse / Might — ATTRIBUTES_SPEC),
 `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
-  `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, initiative,
+  `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,
   params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
-  spells `Push`, `FireBolt`, `IceBolt`, `Mage(mass, maxMana)` (knows all three, no weapon), `Spell(...)`.
+  spells `Push`, `FireBolt`, `IceBolt`, `Mage(mass, maxMana, attributes)` (knows all three, no weapon; Might 2 by default),
+  `Spell(...)`. Roster units carry their ATTRIBUTES_SPEC attributes and dice-only weapons; `Dummy(..., finesse, ...)` has
+  only Finesse.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, [RulesConfig? rules,] params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,
   `Move`, `Use`, `EndTurn`, `Engine`, `State`, `Parsed`.

@@ -18,8 +18,8 @@ public static class CombatLogText
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
-            ? $"  d20 {e.NaturalRoll} vs AC {e.TargetAc}: {Outcome(e)}"
-            : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs AC {e.TargetAc}: {Outcome(e)}",
+            ? $"  d20 {e.NaturalRoll} vs {Armor(state, e)}: {Outcome(e)}"
+            : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs {Armor(state, e)}: {Outcome(e)}",
         DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
@@ -95,6 +95,14 @@ public static class CombatLogText
         state.GetUnit(unit).Definition.Weapons.FirstOrDefault(w => w.Id == weaponId)?.Name ?? weaponId;
 
     private static string Signed(int value) => value < 0 ? $"- {-value}" : $"+ {value}";
+
+    /// <summary><c>AC 14 (12 + 2 ranged)</c>, or <c>AC 12</c> when no attribute bonus applied.</summary>
+    private static string Armor(IReadOnlyBattleState state, AttackRolled e)
+    {
+        var baseAc = state.GetUnit(e.Target).ArmorClass;
+        var delivery = e.Delivery == Delivery.Melee ? "melee" : "ranged";
+        return e.TargetAc == baseAc ? $"AC {e.TargetAc}" : $"AC {e.TargetAc} ({baseAc} + {e.TargetAc - baseAc} {delivery})";
+    }
 
     private static string Outcome(AttackRolled e) => e switch
     {

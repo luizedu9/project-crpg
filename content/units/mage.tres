@@ -11,10 +11,13 @@
 script = ExtResource("1_unit")
 Id = "mage"
 Name = "Mage"
-MaxHp = 12
-ArmorClass = 11
-InitiativeBonus = 2
+MaxHp = 9
+ArmorClass = 10
 Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("4_fire"), ExtResource("5_ice")])
+Might = 1
+Finesse = 2
+Intellect = 4
+Resilience = 1
+MaxMana = 6
 Mass = 2
-MaxMana = 14
 VisualScene = ExtResource("6_visual")

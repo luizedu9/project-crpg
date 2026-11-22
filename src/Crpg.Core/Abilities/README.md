@@ -10,8 +10,13 @@
 ### `AbilityId.cs` — `readonly record struct AbilityId(string Value)`
 Ability identity, unique within a unit.
 
-### `AbilityKind.cs` — `enum AbilityKind`
-`MeleeAttack`, `RangedAttack`, `Spell` (MAGIC_SPEC).
+### `AbilitySource.cs` — `enum AbilitySource`
+`Weapon` (usable while that weapon is in hand), `Innate` (the body), `Spell` (MAGIC_SPEC). Must match where the
+ability is listed (checked at setup).
+
+### `Delivery.cs` — `enum Delivery`
+`Melee`, `Ranged` (ATTRIBUTES_SPEC §2). Set in content, not derived from distance; decides the defense used against the
+ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply — spells included.
 
 ### `TargetRule.cs` — `enum TargetRule`
 `Enemy`, `Ally` (same faction, not self), `Self`, `AnyUnit`, `Cell`, `OtherUnit` (any living unit but the user).
@@ -23,10 +28,11 @@ Ability identity, unique within a unit.
 `Action`.
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
-Fields as in §3.5: `Id, Name, Description, Kind, MinRange, MaxRange, RequiresLineOfSight, TargetRule, AttackBonus, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null`.
+Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null`.
+No attack bonus: attack rolls use the user's Finesse and damage adds its Might (ATTRIBUTES_SPEC §3).
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the lance's Throw).
-- `bool IsAttack` — melee or ranged weapon attack.
-- `bool IsSpell` — `Kind == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
+- `bool IsAttack` — a weapon or innate attack (not a spell).
+- `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
 
 ### `WeaponDefinition.cs` — `sealed record WeaponDefinition(string Id, string Name, IReadOnlyList<AbilityDefinition> Abilities)`
 
@@ -35,7 +41,8 @@ Fields as in §3.5: `Id, Name, Description, Kind, MinRange, MaxRange, RequiresLi
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1),
   `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
-- Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8+3` → `2d8+3`).
+- Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
+- `Attributes` (`AttributeRules.Default`, `Units/`).
 
 ### `AttackRoll.cs` — `sealed record AttackRoll(int NaturalRoll, int Total, bool Hit, bool Critical)`
 The to-hit part of an attack; shared by weapon attacks and the spell attack roll.
@@ -44,11 +51,13 @@ The to-hit part of an attack; shared by weapon attacks and the spell attack roll
 `Damage` is 0 on a miss.
 
 ### `AttackResolver.cs` — static class `AttackResolver` (§3.7)
-- `AttackOutcome Resolve(AbilityDefinition ability, int targetArmorClass, IDiceRoller dice, RulesConfig rules)` — roll then damage.
+- `AttackOutcome Resolve(AbilityDefinition ability, int attackBonus, int damageBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)`
+  — roll then damage; bonuses are the user's Finesse and Might, the AC is the target's AC for the ability's delivery.
 - `AttackRoll RollToHit(int attackBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)` — natural 1 misses, natural 20 hits and is critical.
-- `int RollDamage(DiceExpression damage, bool critical, IDiceRoller dice, RulesConfig rules)` — critical: dice × `CriticalDiceMultiplier`, bonus once; at least `MinimumDamageOnHit`.
+- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules)` — dice + Might;
+  critical: dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `double HitChance(int attackBonus, int targetArmorClass, RulesConfig rules)` — `clamp((21 - (AC - bonus)) / 20, 0.05, 0.95)`.
-- `int MinDamage(DiceExpression damage, RulesConfig rules)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.
+- `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.
 
 ### `AbilityTargeting.cs` — static class `AbilityTargeting`
 - `bool IsInRange(AbilityDefinition ability, GridPos from, GridPos to)` — octagonal distance in `MinRange..MaxRange`.

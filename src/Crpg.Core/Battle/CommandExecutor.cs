@@ -132,9 +132,10 @@ internal sealed class CommandExecutor
             return;
         }
 
-        var outcome = AttackResolver.Resolve(ability, target.ArmorClass, _dice, _state.Rules);
+        var armor = target.ArmorClassAgainst(ability.Delivery);
+        var outcome = AttackResolver.Resolve(ability, user.AttackBonus, user.DamageBonus, armor, _dice, _state.Rules);
         events.Add(new AttackRolled(
-            user.Id, target.Id, outcome.NaturalRoll, outcome.Total, target.ArmorClass, outcome.Hit, outcome.Critical));
+            user.Id, target.Id, outcome.NaturalRoll, outcome.Total, armor, outcome.Hit, outcome.Critical, ability.Delivery));
         if (!outcome.Hit)
         {
             return;
@@ -143,7 +144,7 @@ internal sealed class CommandExecutor
         StateOps.ChangePool(
             user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
         var damage = ConditionRules.ModifyDamageDealt(
-            user.Conditions, ability.Kind, outcome.Damage, _state.Rules.MinimumDamageOnHit);
+            user.Conditions, ability.Delivery, outcome.Damage, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);
         StateOps.ResolveDefeats(_state, [target], events);
     }

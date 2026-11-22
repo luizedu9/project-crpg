@@ -5,7 +5,8 @@
 > in §12.
 >
 > **Part of:** [`PROJECT_SPEC.md`](PROJECT_SPEC.md) — §3.13 summarizes this document; conditions are generic and
-> specified in PROJECT_SPEC §3.14. The rules here are exact: if the code disagrees, the code is wrong (or this document
+> specified in PROJECT_SPEC §3.14; attributes (Might, Finesse, Intellect, Resilience) in
+> [`ATTRIBUTES_SPEC.md`](ATTRIBUTES_SPEC.md). The rules here are exact: if the code disagrees, the code is wrong (or this document
 > is updated first).
 
 ---
@@ -53,8 +54,8 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Pool | Range | Start | Changed by | End of the unit's own turn |
 |---|---|---|---|---|
 | **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by spells only | — (**no regeneration**) |
-| **Kinetic** | 0 … 8 | 0 | +1 per **cell stepped** by a voluntary move (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack | `value / 2` (integer division) |
-| **Thermal** | −6 … +6 (body temperature) | 0 | thermal spells: heat-giving spells cool the caster (−), cold-giving spells warm it (+); thermal effects on targets; passing a limit overloads (§3.3) | 1 toward 0 |
+| **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack | `value / 2` (integer division) |
+| **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: heat-giving spells cool the caster (−), cold-giving spells warm it (+); thermal effects on targets; passing a limit overloads (§3.3) | 1 toward 0 |
 
 - **Forced movement** (pushes) gives no kinetic energy.
 - Kinetic from a hit goes to the **attacker** only. Spells and misses give nothing.
@@ -73,21 +74,23 @@ Every unit has three pools, clamped to `[Min, Max]`.
 
 ### 3.2 Max mana — per character
 
-Mana capacity belongs to the **character**, not to the rules: `MaxMana` (≥ 0) on the unit. A unit that doesn't set it
-has no mana. Units start with full mana.
+Mana capacity belongs to the **character**, not to the rules: base `MaxMana` (≥ 0) on the unit **+ 2 per point of
+Intellect**. A unit with no base mana and no Intellect has no mana. Units start with full mana.
 
-| Unit | MaxMana |
-|---|---|
-| Fighter, Archer | 10 |
-| Mage | 14 |
-| Goblin, Goblin Archer, Wolf | 0 |
+| Unit | Base mana | Intellect | Max mana |
+|---|---|---|---|
+| Fighter | 10 | 0 | 10 |
+| Archer | 8 | 1 | 10 |
+| Mage | 6 | 4 | 14 |
+| Goblin, Goblin Archer, Wolf | 0 | 0 | 0 |
 
-Kinetic and thermal limits are global (`MagicRules`): they describe physics, not the character.
+The kinetic and thermal **base** limits are global (`MagicRules`, 8 and ±6); Might raises a unit's kinetic capacity and
+Resilience widens its thermal range (ATTRIBUTES_SPEC).
 
 ### 3.3 Thermal overload — Overheated and Frostbite
 
-When a change would take a unit's thermal **past** a limit (above **+6** or below **−6**; reaching exactly ±6 is
-fine), the body overloads instead:
+When a change would take a unit's thermal **past** its limit (above **+6 + Resilience** or below **−6 − Resilience**;
+reaching the limit exactly is fine), the body overloads instead:
 
 1. Its thermal **resets to 0**.
 2. It gains a **condition** for **2** of its own future turns:
@@ -164,10 +167,11 @@ A spell is an ability with `Kind = Spell` plus spell data:
 |---|---|
 | `School` | **Kinetic** or **Thermal**. Groups the action bar; a spell belongs to exactly one school. |
 | Energy cost | One cost from §4; the Action is always paid in addition. |
-| Attack roll | Against an enemy: a plain `d20` vs AC (§5.1). |
+| Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
 | `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1). |
 | `TargetRule` | Any ability target rule; spells use `Enemy` or `OtherUnit` (any unit but the caster). |
 | Range / LOS | Octagonal range; line of sight with the ranged rule (permissive corners). |
+| `Delivery` | **Melee** (touch) or **Ranged** (missile): the defense used against it and the melee / ranged rules that apply. |
 
 - **Every effect against an enemy checks against AC.** When the target is an **enemy**, the spell rolls first.
   **Miss:** the cost (Action + energy) is spent and **nothing else happens**. **Hit:** all effects apply.
@@ -175,22 +179,24 @@ A spell is an ability with `Kind = Spell` plus spell data:
 - The roll is made once per cast, against the primary target. Units affected as a consequence (a unit the target is
   slammed into) take the result without their own roll.
 - Units **know** spells through their `Spells` list; known spells are usable with any weapon in hand (or none).
-- Spell damage has no damage type (`Untyped`) and is not changed by conditions.
+- Spell damage adds the **caster's Might** and has no damage type (`Untyped`). Conditions apply by delivery:
+  Overheated halves melee spells, Frostbite halves ranged spells.
 - If the battle ends during a cast, the remaining effects are skipped.
 
-### 5.1 The spell attack roll: a plain d20 against AC
+### 5.1 The spell attack roll: d20 + Finesse against AC
 
-There are no attributes: spells have no attack bonus.
+Spells roll exactly like weapons (PROJECT_SPEC §3.7):
 
-- **Hit** if `d20 ≥ AC`. **Natural 20:** always hits and is **critical**. **Natural 1:** always misses.
-- **Hit chance** = `(21 − AC) / 20`, clamped to 5 %–95 %: AC 12 → 45 %, AC 13 → 40 %, AC 16 → 25 %.
+- **Hit** if `d20 + caster's Finesse ≥` the target's AC for the spell's delivery (base + Might / 2 against melee,
+  + Finesse / 2 against ranged). **Natural 20:** always hits and is **critical**. **Natural 1:** always misses.
+- **Hit chance** = `(21 − (effective AC − Finesse)) / 20`, clamped to 5 %–95 %.
 - The preview shows the hit chance against enemies ("No roll" against allies); the log shows the roll
-  ("d20 14 vs AC 12: hit").
+  ("d20 12 + 2 = 14 vs AC 13 (11 + 2 ranged): hit").
 
 ### 5.2 Critical hits
 
 Spells use the game's critical rule (PROJECT_SPEC §3.7): the damage dice are **rolled twice as many times** and the
-flat bonus is added **once**. Fire Bolt `1d6 + 2` → `2d6 + 2`; Push's collision `2d6` → `4d6`.
+caster's Might is added **once**. Fire Bolt `1d6` + Might → `2d6` + Might; Push's collision `2d6` + Might → `4d6` + Might.
 
 ---
 
@@ -219,7 +225,8 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 | Cost | Action + `ResourceOrManaCost(Kinetic, 4, 2)` → 4 kinetic, otherwise 2 mana |
 | Range | 1 (adjacent, including diagonals) |
 | Target | `OtherUnit` — enemy or ally (pushing an ally out of danger is a valid use) |
-| Attack roll | Enemy: plain `d20` vs AC. Ally: none |
+| Delivery | Melee (touch) |
+| Attack roll | Enemy: `d20 + Finesse` vs AC (melee). Ally: none |
 
 **Resolution**
 1. **Attack roll** (enemy only). Miss: the cost is spent, nobody moves.
@@ -237,10 +244,11 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 4. **Movement:** one cell at a time. A moving unit **stops before** a cell that is outside the map, not walkable (wall,
    chasm), a cut corner (PROJECT_SPEC §3.3), or occupied by a living unit. Forced movement gives no kinetic.
 5. **Collision damage — only for a pushed target:** if it **stopped early**, roll the collision dice **once**
-   (`2d6`, fixed — the same no matter how many cells were left):
+   (`2d6` + the caster's Might — the same no matter how many cells were left; halved if the caster is Overheated,
+   since Push is melee):
    - against an obstacle: the target takes the **full** roll;
    - against a unit: the target **and** that unit each take **half, rounded up**. No chain push.
-   - critical: `4d6` (§5.2). A target that moves its full distance takes nothing, even if it ends next to a wall.
+   - critical: `4d6` + Might (§5.2). A target that moves its full distance takes nothing, even if it ends next to a wall.
 6. **The caster never takes collision damage**, even when it slides into an obstacle or a unit. Collision damage can
    defeat units.
 
@@ -254,8 +262,8 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 
 **Examples** (all casts hit):
 - Fighter (3) pushes an adjacent Goblin (2) on open floor → the Goblin slides 4 cells, no damage.
-- Same, a wall 1 or 3 cells behind the Goblin → it stops at the wall and takes `2d6` either way.
-- Same, another unit 2 cells behind → the Goblin moves 1, one `2d6` roll, each takes half rounded up.
+- Same, a wall 1 or 3 cells behind the Goblin → it stops at the wall and takes `2d6 + 3` (Fighter's Might) either way.
+- Same, another unit 2 cells behind → the Goblin moves 1, one `2d6 + 3` roll, each takes half rounded up.
 - Mage (2) pushes a Goblin (2) → the Goblin slides 2, then the Mage slides back 2.
 - Mage (2) pushes the Fighter (3, ally, no roll) → only the Mage slides back up to 4 cells, unharmed.
 
@@ -270,7 +278,8 @@ The caster throws its own body heat at the target: the caster gets colder, the t
 | Range | 1–6, line of sight required (a missile) |
 | Target | `Enemy` |
 | Attack roll | Plain `d20` vs AC |
-| Effects on hit | **`1d6 + 2`** damage, then target thermal **+2** (passing +6 overloads it: Overheated, §3.3) |
+| Delivery | Ranged (missile) |
+| Effects on hit | **`1d6` + Might** damage, then target thermal **+2** (passing its limit overloads it: Overheated, §3.3) |
 
 - Miss: the heat is lost to the environment; nothing happens to the target.
 - **Events:** `AbilityUsed` → `ResourceChanged(caster)` (cost) → `AttackRolled` → `DamageDealt(target)` →
@@ -289,7 +298,8 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 | Range | 1–6, line of sight required |
 | Target | `Enemy` |
 | Attack roll | Plain `d20` vs AC |
-| Effects on hit | **`1d6 + 2`** damage, then target thermal **−2** (passing −6 overloads it: Frostbite, §3.3) |
+| Delivery | Ranged (missile) |
+| Effects on hit | **`1d6` + Might** damage, then target thermal **−2** (passing its limit overloads it: Frostbite, §3.3) |
 
 `VisualId = "ice_bolt"`.
 
@@ -306,7 +316,8 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 | Cost | Action + one energy cost (§4) |
 | Range | min–max (octagonal); line of sight yes / no |
 | Target | target rule |
-| Attack roll | plain `d20` vs AC against enemies; allies: none |
+| Delivery | Melee / Ranged |
+| Attack roll | `d20 + Finesse` vs AC against enemies; allies: none |
 | Effects | in order |
 | Events | in order |
 | Log / floating text | examples |
@@ -317,18 +328,18 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 
 | Constant | Value | Where |
 |---|---|---|
-| Mana max (start = max) | per character: Fighter / Archer 10, Mage 14, enemies 0 | unit content (`UnitResource.MaxMana`) |
+| Mana max (start = max) | base mana + 2 × Intellect: Fighter / Archer 10, Mage 14, enemies 0 | unit content (`UnitResource.MaxMana`, `Intellect`) |
 | Mana regeneration | none | — |
-| Kinetic min / max / start | 0 / 8 / 0 | `MagicRules` |
+| Kinetic min / max / start | 0 / 8 + Might / 0 | `MagicRules` + attributes |
 | Kinetic per step walked / per weapon hit | +1 / +2 | `MagicRules` |
 | Kinetic decay | value / 2 | `MagicRules` |
-| Thermal min / max / start / decay | −6 / +6 / 0 / 1 toward 0 | `MagicRules` |
+| Thermal min / max / start / decay | −6 − Res / +6 + Res / 0 / 1 toward 0 | `MagicRules` + attributes |
 | Thermal overload damage | `1d4` | `MagicRules` |
 | Overheated / Frostbite | melee × ½ / ranged × ½, 2 own turns | `RulesConfig.Conditions` |
 | Spell numbers (range, cost, effects) | per spell | `content/spells/*.tres` |
-| Push: cells / collision dice / unit-hit share | 4 / `2d6` / half, rounded up | `push.tres` |
-| Fire Bolt & Ice Bolt: thermal shift / damage / range | 2 / `1d6+2` / 1–6 | `fire_bolt.tres`, `ice_bolt.tres` |
-| Spell attack roll | plain d20 vs AC | — |
+| Push: cells / collision dice / unit-hit share | 4 / `2d6` + Might / half, rounded up | `push.tres` |
+| Fire Bolt & Ice Bolt: thermal shift / damage / range | 2 / `1d6` + Might / 1–6 | `fire_bolt.tres`, `ice_bolt.tres` |
+| Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
 | Spells known | Fighter: Kinetic (Push); Archer: Thermal (Fire Bolt, Ice Bolt); Mage: all | unit content (`UnitResource.Spells`) |
@@ -339,7 +350,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 
 - **Unit panel** (acting unit): three bars with numbers — **Mana** (hidden when the unit has none), **Kinetic**, and
   **Thermal** centered on zero (cold fills blue to the left, heat red to the right) — plus its conditions.
-- **Target tooltip** (hover): thermal and conditions; while targeting, the hit chance of the plain d20 (or "No roll"),
+- **Target tooltip** (hover): thermal and conditions; while targeting, the hit chance of `d20 + Finesse` (or "No roll"),
   the damage range and the cost that would be paid.
 - **Action bar — click only.** Buttons grouped **Weapon | Kinetic | Thermal**, then End Turn (empty groups hidden).
   Spell buttons show the cost that would be paid now ("4 kin", "2 heat", "4 mana"). States: normal; selected
@@ -391,19 +402,20 @@ Core tests (`ResourceTests`, `SpellTests`, `ConditionTests`, with fixed dice) ve
 
 **Spells**
 9. **Push, caster heavier:** the target slides 4 cells away, no damage.
-10. **Push into a wall:** the target stops early and takes one `2d6` roll — the same whether the wall was 1 or 3 cells
+10. **Push into a wall:** the target stops early and takes one `2d6` + caster's Might roll — the same whether the wall was 1 or 3 cells
     away.
-11. **Push into a unit:** one `2d6` roll; the target and that unit take half each (rounded up); no chain push.
+11. **Push into a unit:** one `2d6` + Might roll; the target and that unit take half each (rounded up); no chain push.
 12. **Push, equal mass:** the target slides 2, then the caster slides back 2.
 13. **Push, caster lighter:** only the caster moves, up to 4 cells back, and never takes collision damage.
 14. Pushes respect walls, chasms, map edges and the corner rule; diagonal pushes work like straight ones.
 15. **Fire Bolt:** caster thermal −2; hit → damage and target thermal +2; miss → target unchanged, cost still paid.
 16. **Ice Bolt:** caster thermal +2; hit → damage and target thermal −2.
 17. A caster that can't give the heat pays 4 mana instead; with no mana either it is refused ("Too cold to give heat").
-18. Every spell against an enemy rolls a plain `d20` vs AC first; a miss spends the cost and applies no effect. Against
+18. Every spell against an enemy rolls `d20 + Finesse` vs AC first; a miss spends the cost and applies no effect. Against
     an ally there is no roll.
-19. **Plain d20:** 12 vs AC 12 hits; 11 misses; natural 20 hits AC 25; natural 1 misses AC 2.
-20. **Critical:** dice rolled twice, bonus once — Fire Bolt `2d6+2`, Push into a wall `4d6`, Slash `2d8+3`.
+19. **The spell roll:** with Finesse 0, 12 vs AC 12 hits and 11 misses; natural 20 hits AC 25; natural 1 misses AC 2;
+    Finesse is added like on weapons, and spell damage adds Might.
+20. **Critical:** dice rolled twice, Might once — Fire Bolt `2d6` + Might, Push into a wall `4d6` + Might, Slash `2d8` + Might.
 
 **Thermal overload and conditions**
 21. **Overheated:** a Fire Bolt taking a target past the maximum resets its thermal to 0, applies Overheated (2 turns)
@@ -424,7 +436,6 @@ Core tests (`ResourceTests`, `SpellTests`, `ConditionTests`, with fixed dice) ve
 - **Choosing the payment:** let the player pick resource or mana when both are affordable.
 - **Mana recovery:** rest, items or spells that restore mana.
 - **Caster overload as a risk:** allow a caster to push its own body past the limit instead of refusing the cost.
-- **Conditions on spells:** whether Overheated / Frostbite should also weaken spell damage.
 - **Spell damage types** (fire, cold, force) and resistances.
 - **AI casting** for enemies with mana and spells.
 - **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectiles.

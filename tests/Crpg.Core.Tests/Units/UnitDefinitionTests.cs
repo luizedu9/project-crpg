@@ -11,7 +11,7 @@ public sealed class UnitDefinitionTests
     [Fact]
     public void AllAbilities_ComeFromEveryCarriedWeaponThenInnate()
     {
-        var bite = TestContent.Melee("bite", 3, "1d6");
+        var bite = TestContent.Melee("bite", "1d6") with { Source = AbilitySource.Innate };
         var fighter = TestContent.Fighter with { InnateAbilities = [bite] };
 
         Assert.Equal(new[] { "slash", "pierce", "throw", "bite" }, fighter.AllAbilities.Select(a => a.Id.Value));
@@ -28,7 +28,7 @@ public sealed class UnitDefinitionTests
     [Fact]
     public void Unit_UsesOnlyTheEquippedWeaponsAbilities_PlusInnate()
     {
-        var bite = TestContent.Melee("bite", 3, "1d6");
+        var bite = TestContent.Melee("bite", "1d6") with { Source = AbilitySource.Innate };
         var battle = TestBattle.Create(["Fc"], new FixedDiceRoller(),
             ('F', TestContent.Fighter with { InnateAbilities = [bite] }, Faction.Player),
             ('c', TestContent.Dummy(), Faction.Enemy));

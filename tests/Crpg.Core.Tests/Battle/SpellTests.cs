@@ -36,7 +36,7 @@ public sealed class SpellTests
             [
                 "AbilityUsed { User = A, Ability = push, Target = (1, 0), VisualId = push }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
-                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False }",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Melee }",
                 "UnitPushed c [(1, 0) (2, 0) (3, 0) (4, 0) (5, 0)] early False by -",
             ],
             result.Events.Select(EventText.Describe));
@@ -49,7 +49,7 @@ public sealed class SpellTests
     [Theory]
     [InlineData("Ac.#....", 1)]
     [InlineData("Ac...#..", 3)]
-    public void Push_IntoAWall_StopsEarly_AndTakesTheSameFixedRoll(string row, int moved)
+    public void Push_IntoAWall_StopsEarly_AndTakesTheSameRollPlusMight(string row, int moved)
     {
         var battle = Cast([row], 3, 2, 15, 3, 5);
 
@@ -59,8 +59,8 @@ public sealed class SpellTests
         Assert.Equal(moved, pushed.CellsMoved);
         Assert.True(pushed.StoppedEarly);
         Assert.Null(pushed.BlockedBy);
-        Assert.Contains(new DamageDealt(Id('c'), 8, Crpg.Core.Abilities.DamageType.Untyped, 4), result.Events);
-        Assert.Equal(4, battle.UnitOf('c').Hp);
+        Assert.Contains(new DamageDealt(Id('c'), 10, Crpg.Core.Abilities.DamageType.Untyped, 2), result.Events);
+        Assert.Equal(2, battle.UnitOf('c').Hp);
     }
 
     [Fact]
@@ -74,8 +74,8 @@ public sealed class SpellTests
         var pushed = Pushed(result, 'c');
         Assert.Equal(1, pushed.CellsMoved);
         Assert.Equal(Id('d'), pushed.BlockedBy);
-        Assert.Equal(8, battle.UnitOf('c').Hp);
-        Assert.Equal(8, battle.UnitOf('d').Hp);
+        Assert.Equal(7, battle.UnitOf('c').Hp);
+        Assert.Equal(7, battle.UnitOf('d').Hp);
         Assert.Equal(new GridPos(3, 0), battle.UnitOf('d').Position);
         Assert.Single(result.Events.OfType<UnitPushed>());
     }
@@ -141,7 +141,7 @@ public sealed class SpellTests
 
         Assert.Equal(new GridPos(2, 2), battle.UnitOf('c').Position);
         Assert.True(Pushed(result, 'c').StoppedEarly);
-        Assert.Equal(10, battle.UnitOf('c').Hp);
+        Assert.Equal(8, battle.UnitOf('c').Hp);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class SpellTests
 
         Assert.Equal(0, Pushed(result, 'c').CellsMoved);
         Assert.Equal(new GridPos(1, 0), battle.UnitOf('c').Position);
-        Assert.Equal(8, battle.UnitOf('c').Hp);
+        Assert.Equal(6, battle.UnitOf('c').Hp);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class SpellTests
 
         battle.Use('A', TestContent.Push, 'c');
 
-        Assert.Equal(30 - 18, battle.UnitOf('c').Hp); // 2d6 → 4d6
+        Assert.Equal(30 - 20, battle.UnitOf('c').Hp); // 2d6 → 4d6, + Might 2
         Assert.Equal(0, dice.Remaining);
     }
 
@@ -217,7 +217,7 @@ public sealed class SpellTests
             [
                 "AbilityUsed { User = A, Ability = fire_bolt, Target = (4, 0), VisualId = fire_bolt }",
                 "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -2, Cause = Cost, Delta = -2 }",
-                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False }",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Ranged }",
                 "DamageDealt { Target = c, Amount = 5, Type = Untyped, HpAfter = 7 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 2, Cause = Transfer, Delta = 2 }",
             ],

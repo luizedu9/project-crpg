@@ -71,7 +71,7 @@ public sealed class HeadlessBattleTests
         Assert.All(living, u => Assert.True(state.Map.IsWalkable(u.Position)));
         Assert.All(state.Units, u =>
         {
-            Assert.InRange(u.Hp, 0, u.Definition.MaxHp);
+            Assert.InRange(u.Hp, 0, u.MaxHp);
             Assert.True(u.Resources.MovePoints >= 0 && u.Resources.Actions >= 0);
         });
     }

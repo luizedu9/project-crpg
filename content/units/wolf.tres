@@ -10,11 +10,13 @@
 script = ExtResource("4_q05aj")
 Id = "wolf"
 Name = "Wolf"
-MaxHp = 11
-ArmorClass = 13
+MaxHp = 2
+ArmorClass = 12
 Speed = 8
-InitiativeBonus = 2
 InnateAbilities = Array[ExtResource("1_wermi")]([ExtResource("2_fqpq6")])
+Might = 2
+Finesse = 3
+Intellect = 0
+Resilience = 3
 Mass = 2
-MaxMana = 0
 VisualScene = ExtResource("9_visual")

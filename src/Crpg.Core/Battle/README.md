@@ -36,14 +36,15 @@ Null rules ⇒ `RulesConfig.Default`.
 ### `SetupValidator.cs` — internal static class `SetupValidator`
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
   non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
-  starting weapon not carried, duplicate ability ids, invalid ranges, `Kind == Spell` without spell data (or the reverse).
+  starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
+  attributes outside 0..max, weapon abilities not marked `Weapon` or innate ones not marked `Innate`.
 
 ### `BattlePhase.cs` — `enum BattlePhase`
 `NotStarted`, `InProgress`, `Ended`.
 
 ### `TurnOrder.cs` — static class `TurnOrder`
-- `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)` — d20 + bonus, descending;
-  ties: higher bonus, then Player, then list order (§3.9).
+- `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)` — d20 + Finesse, descending;
+  ties: higher Finesse, then Player, then list order (§3.9).
 
 ### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events)`
 - `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>)`
@@ -63,7 +64,7 @@ and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
-`ApplyCondition` (`ConditionApplied`; refreshes), `TickConditions` (end of own turn; `ConditionRemoved`),
+`ApplyCondition` (`ConditionApplied`; refreshes; + the causer's Intellect turns), `TickConditions` (end of own turn; `ConditionRemoved`),
 `Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`).
 
 ## Notes

@@ -41,11 +41,11 @@ PixelLab example: `animations/Walking/east/frame_000.png …` → `"walk": { "so
   "align": "center",
   "frame_size": [48, 48],
   "animations": {
-    "idle":   { "source": "animations/Idle", "fps": 6 },
-    "walk":   { "source": "animations/Walking", "fps": 12 },
-    "attack": { "source": "animations/Attack", "fps": 12 },
-    "hit":    { "source": "animations/Hurt" },
-    "death":  { "source": "animations/Death", "fps": 8 }
+	"idle":   { "source": "animations/Idle", "fps": 6 },
+	"walk":   { "source": "animations/Walking", "fps": 12 },
+	"attack": { "source": "animations/Attack", "fps": 12 },
+	"hit":    { "source": "animations/Hurt" },
+	"death":  { "source": "animations/Death", "fps": 8 }
   },
   "hands": { "east": [40, 35], "south": [20, 39], "north": [46, 38] },
   "weapon_behind": ["north", "north-east", "north-west"]

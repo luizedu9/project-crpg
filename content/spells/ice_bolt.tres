@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("3_damage")
-Damage = "1d6+2"
+Damage = "1d6"
 
 [sub_resource type="Resource" id="Resource_thermal"]
 script = ExtResource("4_thermal")
@@ -22,6 +22,7 @@ School = 1
 MinRange = 1
 MaxRange = 6
 RequiresLineOfSight = true
+Delivery = 1
 TargetRule = 0
 CostType = 2
 CostKind = 2

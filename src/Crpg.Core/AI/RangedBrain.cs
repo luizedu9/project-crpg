@@ -27,14 +27,14 @@ public sealed class RangedBrain : IAiBrain
             return new EndTurnCommand(self.Id);
         }
 
-        var weapon = AiTactics.PreferredWeapon(self, AbilityKind.RangedAttack);
-        var ranged = AiTactics.AbilitiesWith(self, weapon, AbilityKind.RangedAttack).Where(a => !a.ConsumesWeapon).ToList();
+        var weapon = AiTactics.PreferredWeapon(self, Delivery.Ranged);
+        var ranged = AiTactics.AbilitiesWith(self, weapon, Delivery.Ranged).Where(a => !a.ConsumesWeapon).ToList();
         if (ranged.Count == 0)
         {
             return Fallback.ChooseNext(context);
         }
 
-        var shot = AiTactics.BestAttack(context, self, a => a.Kind == AbilityKind.RangedAttack && !a.ConsumesWeapon);
+        var shot = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon);
         if (shot is not null)
         {
             return shot;
@@ -55,14 +55,14 @@ public sealed class RangedBrain : IAiBrain
 
     private static ICommand? BackupMelee(AiContext context, Unit self)
     {
-        var strike = AiTactics.BestAttack(context, self, a => a.Kind == AbilityKind.MeleeAttack);
+        var strike = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Melee);
         if (strike is not null)
         {
             return strike;
         }
 
-        var melee = AiTactics.PreferredWeapon(self, AbilityKind.MeleeAttack);
-        var abilities = AiTactics.AbilitiesWith(self, melee, AbilityKind.MeleeAttack);
+        var melee = AiTactics.PreferredWeapon(self, Delivery.Melee);
+        var abilities = AiTactics.AbilitiesWith(self, melee, Delivery.Melee);
         return AiTactics.CanAttackFrom(context, self, abilities, self.Position)
             ? AiTactics.EquipIfNeeded(context, self, melee)
             : null;

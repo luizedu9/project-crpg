@@ -19,6 +19,6 @@ public static class BrainSelector
         ArgumentNullException.ThrowIfNull(unit);
         var definition = unit.Definition;
         var primary = definition.StartingWeapon?.Abilities.FirstOrDefault() ?? definition.InnateAbilities.FirstOrDefault();
-        return primary?.Kind == AbilityKind.RangedAttack ? Ranged : Melee;
+        return primary?.Delivery == Delivery.Ranged ? Ranged : Melee;
     }
 }

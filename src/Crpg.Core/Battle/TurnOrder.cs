@@ -8,8 +8,8 @@ namespace Crpg.Core.Battle;
 public static class TurnOrder
 {
     /// <summary>
-    /// Rolls <c>d20 + InitiativeBonus</c> for each unit (in list order) and sorts descending.
-    /// Ties: higher bonus first, then Player faction, then list order.
+    /// Rolls <c>d20 + Finesse</c> for each unit (in list order) and sorts descending.
+    /// Ties: higher Finesse first, then Player faction, then list order.
     /// </summary>
     public static IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)
     {
@@ -21,12 +21,12 @@ public static class TurnOrder
             .Select((unit, index) => (
                 Unit: unit,
                 Index: index,
-                Total: dice.Roll(rules.InitiativeDieSides) + unit.Definition.InitiativeBonus))
+                Total: dice.Roll(rules.InitiativeDieSides) + unit.Attributes.Finesse))
             .ToList();
 
         return rolled
             .OrderByDescending(r => r.Total)
-            .ThenByDescending(r => r.Unit.Definition.InitiativeBonus)
+            .ThenByDescending(r => r.Unit.Attributes.Finesse)
             .ThenBy(r => r.Unit.Faction)
             .ThenBy(r => r.Index)
             .Select(r => r.Unit.Id)

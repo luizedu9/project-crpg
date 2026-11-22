@@ -43,7 +43,7 @@ internal static class RangedOption
         self.Inventory
             .SelectMany(w => w.Abilities.Select(a => ((WeaponDefinition?)w, a)))
             .Concat(self.Definition.InnateAbilities.Select(a => ((WeaponDefinition?)null, a)))
-            .Where(c => c.Item2.Kind == AbilityKind.RangedAttack);
+            .Where(c => c.Item2.IsAttack && c.Item2.Delivery == Delivery.Ranged);
 
     private static IEnumerable<GridPos> FiringCells(AiContext context, Unit self, ReachableArea area, AbilityDefinition ability) =>
         area.Cells.Prepend(self.Position).Where(cell => AiTactics.CanHitFrom(context, self, ability, cell));

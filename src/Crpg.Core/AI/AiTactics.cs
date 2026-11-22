@@ -44,26 +44,26 @@ internal static class AiTactics
     internal static double AverageDamage(AbilityDefinition ability) => (ability.Damage.Min + ability.Damage.Max) / 2.0;
 
     /// <summary>
-    /// The weapon to fight with for abilities of <paramref name="kind"/>: the equipped weapon if it has one (keep what
+    /// The weapon to fight with for abilities of <paramref name="delivery"/>: the equipped weapon if it has one (keep what
     /// is in hand), else the carried weapon with the best average damage — reusable ones before ones that are consumed.
     /// </summary>
-    internal static WeaponDefinition? PreferredWeapon(Unit self, AbilityKind kind)
+    internal static WeaponDefinition? PreferredWeapon(Unit self, Delivery delivery)
     {
-        if (self.EquippedWeapon is { } held && held.Abilities.Any(a => a.Kind == kind && !a.ConsumesWeapon))
+        if (self.EquippedWeapon is { } held && held.Abilities.Any(a => a.IsAttack && a.Delivery == delivery && !a.ConsumesWeapon))
         {
             return held;
         }
 
         return self.Inventory
-            .Where(w => w.Abilities.Any(a => a.Kind == kind))
-            .OrderBy(w => w.Abilities.Where(a => a.Kind == kind).All(a => a.ConsumesWeapon))
-            .ThenByDescending(w => w.Abilities.Where(a => a.Kind == kind).Max(AverageDamage))
+            .Where(w => w.Abilities.Any(a => a.IsAttack && a.Delivery == delivery))
+            .OrderBy(w => w.Abilities.Where(a => a.IsAttack && a.Delivery == delivery).All(a => a.ConsumesWeapon))
+            .ThenByDescending(w => w.Abilities.Where(a => a.IsAttack && a.Delivery == delivery).Max(AverageDamage))
             .FirstOrDefault();
     }
 
-    /// <summary>Abilities of <paramref name="kind"/> the unit can use with <paramref name="weapon"/> in hand (plus innate).</summary>
-    internal static IEnumerable<AbilityDefinition> AbilitiesWith(Unit self, WeaponDefinition? weapon, AbilityKind kind) =>
-        (weapon?.Abilities ?? []).Concat(self.Definition.InnateAbilities).Where(a => a.Kind == kind);
+    /// <summary>Abilities of <paramref name="delivery"/> the unit can use with <paramref name="weapon"/> in hand (plus innate).</summary>
+    internal static IEnumerable<AbilityDefinition> AbilitiesWith(Unit self, WeaponDefinition? weapon, Delivery delivery) =>
+        (weapon?.Abilities ?? []).Concat(self.Definition.InnateAbilities).Where(a => a.IsAttack && a.Delivery == delivery);
 
     /// <summary>An equip command for <paramref name="weapon"/> when it is not in hand and equipping is allowed now; else null.</summary>
     internal static ICommand? EquipIfNeeded(AiContext context, Unit self, WeaponDefinition? weapon)

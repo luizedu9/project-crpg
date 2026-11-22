@@ -29,6 +29,9 @@ public partial class SpellResource : Resource
     /// <summary>Whether the target must be visible.</summary>
     [Export] public bool RequiresLineOfSight { get; set; } = true;
 
+    /// <summary>Melee (touch) or ranged (missile): the defense used against it and the melee / ranged rules that apply.</summary>
+    [Export] public Delivery Delivery { get; set; }
+
     /// <summary>What may be targeted.</summary>
     [Export] public TargetRule TargetRule { get; set; }
 

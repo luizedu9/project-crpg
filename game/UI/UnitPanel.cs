@@ -42,7 +42,9 @@ public partial class UnitPanel : PanelContainer
         var definition = unit.Definition;
         Stats.Text =
             $"{definition.Name}  ({unit.Faction})\n" +
-            $"HP {unit.Hp}/{definition.MaxHp}   AC {unit.ArmorClass}   Speed {definition.Speed}   Mass {unit.Mass}\n" +
+            $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForArmor(unit)}\n" +
+            $"Speed {definition.Speed}   Mass {unit.Mass}\n" +
+            $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
             $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}\n" +
             $"Weapon: {unit.EquippedWeapon?.Name ?? "none"}   ({unit.Inventory.Count} carried)" +
             (unit.Conditions.Count > 0 ? $"\n{Crpg.Game.UI.TooltipText.ForConditions(unit)}" : "");

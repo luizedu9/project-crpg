@@ -36,9 +36,10 @@ internal static class SpellExecutor
         var critical = false;
         if (target.Faction != caster.Faction)
         {
-            var roll = AttackResolver.RollToHit(ability.AttackBonus, target.ArmorClass, dice, state.Rules);
+            var armor = target.ArmorClassAgainst(ability.Delivery);
+            var roll = AttackResolver.RollToHit(caster.AttackBonus, armor, dice, state.Rules);
             events.Add(new AttackRolled(
-                caster.Id, target.Id, roll.NaturalRoll, roll.Total, target.ArmorClass, roll.Hit, roll.Critical));
+                caster.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
             if (!roll.Hit)
             {
                 return;
@@ -75,18 +76,24 @@ internal static class SpellExecutor
             case DamageEffect damage:
                 StateOps.Damage(
                     target,
-                    AttackResolver.RollDamage(damage.Damage, critical, dice, state.Rules),
+                    Dealt(state, caster, ability, AttackResolver.RollDamage(
+                        damage.Damage, caster.DamageBonus, critical, dice, state.Rules)),
                     ability.DamageType,
                     events);
                 break;
             case ThermalEffect thermal:
-                ThermalShock.Shift(state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, dice, events);
+                ThermalShock.Shift(state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, dice, events);
                 break;
             case PushEffect push:
-                PushResolver.Apply(state, caster, target, push, critical, dice, events);
+                PushResolver.Apply(state, caster, target, ability, push, critical, dice, events);
                 break;
             default:
                 throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
         }
     }
+
+    /// <summary>Damage after the caster's conditions for the spell's delivery (Overheated halves melee spells, …).</summary>
+    internal static int Dealt(BattleState state, Unit caster, AbilityDefinition ability, int damage) =>
+        Crpg.Core.Conditions.ConditionRules.ModifyDamageDealt(
+            caster.Conditions, ability.Delivery, damage, state.Rules.MinimumDamageOnHit);
 }

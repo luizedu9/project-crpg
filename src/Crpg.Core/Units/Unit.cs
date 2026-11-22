@@ -10,17 +10,24 @@ public sealed class Unit
 {
     private readonly List<WeaponDefinition> _inventory;
     private readonly List<ActiveCondition> _conditions = [];
+    private readonly AttributeRules _attributeRules;
 
-    internal Unit(UnitId id, UnitDefinition definition, Faction faction, GridPos position, MagicRules magic)
+    internal Unit(UnitId id, UnitDefinition definition, Faction faction, GridPos position, RulesConfig rules)
     {
-        Mana = ResourcePool.Create(0, definition.MaxMana, definition.MaxMana);
-        Kinetic = ResourcePool.Create(0, magic.KineticMax, 0);
-        Thermal = ResourcePool.Create(magic.ThermalMin, magic.ThermalMax, 0);
+        var a = definition.Attributes;
+        var magic = rules.Magic;
+        _attributeRules = rules.Attributes;
+        MaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
+        var maxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
+        var thermal = a.Resilience * _attributeRules.ThermalPerResilience;
+        Mana = ResourcePool.Create(0, maxMana, maxMana);
+        Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
+        Thermal = ResourcePool.Create(magic.ThermalMin - thermal, magic.ThermalMax + thermal, 0);
         Id = id;
         Definition = definition;
         Faction = faction;
         Position = position;
-        Hp = definition.MaxHp;
+        Hp = MaxHp;
         _inventory = definition.Weapons.ToList();
         EquippedWeapon = definition.StartingWeapon;
     }
@@ -91,8 +98,33 @@ public sealed class Unit
     /// <summary>False once HP reaches 0 (§3.8).</summary>
     public bool IsAlive => Hp > 0;
 
-    /// <summary>Armor class from the definition.</summary>
+    /// <summary>Base armor class (shown in the UI); see <see cref="ArmorClassAgainst"/> for an attack.</summary>
     public int ArmorClass => Definition.ArmorClass;
+
+    /// <summary>Max HP: base + Resilience (ATTRIBUTES_SPEC §4).</summary>
+    public int MaxHp { get; }
+
+    /// <summary>The unit's attributes.</summary>
+    public Attributes Attributes => Definition.Attributes;
+
+    /// <summary>Added to every attack roll: Finesse.</summary>
+    public int AttackBonus => Attributes.Finesse;
+
+    /// <summary>Added to every damage roll: Might.</summary>
+    public int DamageBonus => Attributes.Might;
+
+    /// <summary>
+    /// AC against an attack of <paramref name="delivery"/>: base + Might / 2 against melee, + Finesse / 2 against ranged
+    /// (ATTRIBUTES_SPEC §3.2).
+    /// </summary>
+    public int ArmorClassAgainst(Delivery delivery)
+    {
+        var points = delivery == Delivery.Melee ? Attributes.Might : Attributes.Finesse;
+        return ArmorClass + (points / _attributeRules.PointsPerArmor);
+    }
+
+    /// <summary>Extra turns on conditions this unit causes: Intellect / 2.</summary>
+    public int ConditionTurnBonus => Attributes.Intellect / _attributeRules.PointsPerConditionTurn;
 
     /// <summary>Abilities usable now: the equipped weapon's, then innate ones, then known spells.</summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>

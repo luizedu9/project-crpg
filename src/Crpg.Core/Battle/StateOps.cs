@@ -31,13 +31,15 @@ internal static class StateOps
 
     /// <summary>
     /// Gives <paramref name="unit"/> a fresh <paramref name="condition"/> (refreshing one it already has) and records
-    /// <see cref="ConditionApplied"/>. Applied during the unit's own turn, that turn does not count toward the duration.
+    /// <see cref="ConditionApplied"/>; <paramref name="extraTurns"/> is the causer's Intellect bonus. Applied during the
+    /// unit's own turn, that turn does not count toward the duration.
     /// </summary>
     internal static void ApplyCondition(
-        BattleState state, Unit unit, ConditionDefinition condition, List<IBattleEvent> events)
+        BattleState state, Unit unit, ConditionDefinition condition, int extraTurns, List<IBattleEvent> events)
     {
-        unit.SetCondition(new ActiveCondition(condition, condition.DurationTurns, state.ActiveUnit == unit.Id));
-        events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, condition.DurationTurns));
+        var turns = condition.DurationTurns + extraTurns;
+        unit.SetCondition(new ActiveCondition(condition, turns, state.ActiveUnit == unit.Id));
+        events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, turns));
     }
 
     /// <summary>End of <paramref name="unit"/>'s own turn: counts its conditions down and removes expired ones.</summary>

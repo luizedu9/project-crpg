@@ -12,17 +12,26 @@ public partial class UnitResource : Resource
     /// <summary>UI name.</summary>
     [Export] public string Name { get; set; } = "";
 
-    /// <summary>Hit points.</summary>
+    /// <summary>Base hit points (max HP adds 3 per Resilience).</summary>
     [Export] public int MaxHp { get; set; } = 10;
 
-    /// <summary>Armor class.</summary>
+    /// <summary>Base armor class (Might / Finesse add against melee / ranged when attacked).</summary>
     [Export] public int ArmorClass { get; set; } = 10;
 
     /// <summary>Movement points per turn.</summary>
     [Export] public int Speed { get; set; } = 6;
 
-    /// <summary>Added to the initiative d20.</summary>
-    [Export] public int InitiativeBonus { get; set; }
+    /// <summary>Might: damage, defense against melee, max kinetic (0–4).</summary>
+    [Export(PropertyHint.Range, "0,4")] public int Might { get; set; }
+
+    /// <summary>Finesse: attack rolls, defense against ranged, initiative (0–4).</summary>
+    [Export(PropertyHint.Range, "0,4")] public int Finesse { get; set; }
+
+    /// <summary>Intellect: duration of conditions it causes, max mana (0–4).</summary>
+    [Export(PropertyHint.Range, "0,4")] public int Intellect { get; set; }
+
+    /// <summary>Resilience: max HP, thermal range (0–4).</summary>
+    [Export(PropertyHint.Range, "0,4")] public int Resilience { get; set; }
 
     /// <summary>Carried weapons (the inventory).</summary>
     [Export] public Godot.Collections.Array<WeaponResource> Weapons { get; set; } = [];
@@ -39,7 +48,7 @@ public partial class UnitResource : Resource
     /// <summary>How hard the unit is to move (kinetic spells); positive.</summary>
     [Export] public int Mass { get; set; } = 2;
 
-    /// <summary>The character's mana capacity (starts full; MAGIC_SPEC §3.2); 0 = no mana (enemies for now).</summary>
+    /// <summary>Base mana (max mana adds 2 per Intellect; starts full); 0 = none.</summary>
     [Export] public int MaxMana { get; set; }
 
     /// <summary>Visual scene (root implements <c>IUnitVisual</c>); null uses the unit view's default shape visual.</summary>

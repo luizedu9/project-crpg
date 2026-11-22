@@ -10,11 +10,13 @@
 script = ExtResource("4_2rfo1")
 Id = "goblin_archer"
 Name = "Goblin Archer"
-MaxHp = 8
-ArmorClass = 13
-InitiativeBonus = 2
+MaxHp = 2
+ArmorClass = 11
 Weapons = Array[ExtResource("2_0uw3p")]([ExtResource("3_gkfjf")])
 StartingWeapon = ExtResource("3_gkfjf")
+Might = 2
+Finesse = 4
+Intellect = 0
+Resilience = 2
 Mass = 2
-MaxMana = 0
 VisualScene = ExtResource("9_visual")

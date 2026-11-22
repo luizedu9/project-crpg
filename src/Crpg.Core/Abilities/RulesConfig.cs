@@ -1,5 +1,6 @@
 using Crpg.Core.Conditions;
 using Crpg.Core.Magic;
+using Crpg.Core.Units;
 
 namespace Crpg.Core.Abilities;
 
@@ -44,6 +45,9 @@ public sealed record RulesConfig
 
     /// <summary>Magic resources and decay (MAGIC_SPEC).</summary>
     public MagicRules Magic { get; init; } = MagicRules.Default;
+
+    /// <summary>Attribute numbers (ATTRIBUTES_SPEC).</summary>
+    public AttributeRules Attributes { get; init; } = AttributeRules.Default;
 
     /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>
     public ConditionCatalog Conditions { get; init; } = ConditionCatalog.Default;

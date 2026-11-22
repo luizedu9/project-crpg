@@ -2,15 +2,24 @@ using Crpg.Core.Dice;
 
 namespace Crpg.Core.Abilities;
 
-/// <summary>D&amp;D-style attack resolution and preview numbers (spec §3.7). Critical hits roll the damage dice twice.</summary>
+/// <summary>
+/// D&amp;D-style attack resolution and preview numbers (spec §3.7, ATTRIBUTES_SPEC §3.1). The attack bonus is the user's
+/// Finesse and the damage bonus its Might; critical hits roll the damage dice twice and add the bonus once.
+/// </summary>
 public static class AttackResolver
 {
     /// <summary>Rolls to hit against <paramref name="targetArmorClass"/> and, on a hit, the damage.</summary>
-    public static AttackOutcome Resolve(AbilityDefinition ability, int targetArmorClass, IDiceRoller dice, RulesConfig rules)
+    public static AttackOutcome Resolve(
+        AbilityDefinition ability,
+        int attackBonus,
+        int damageBonus,
+        int targetArmorClass,
+        IDiceRoller dice,
+        RulesConfig rules)
     {
         ArgumentNullException.ThrowIfNull(ability);
-        var roll = RollToHit(ability.AttackBonus, targetArmorClass, dice, rules);
-        var damage = roll.Hit ? RollDamage(ability.Damage, roll.Critical, dice, rules) : 0;
+        var roll = RollToHit(attackBonus, targetArmorClass, dice, rules);
+        var damage = roll.Hit ? RollDamage(ability.Damage, damageBonus, roll.Critical, dice, rules) : 0;
         return new AttackOutcome(roll.NaturalRoll, roll.Total, roll.Hit, roll.Critical, damage);
     }
 
@@ -30,15 +39,16 @@ public static class AttackResolver
     }
 
     /// <summary>
-    /// Damage of a hit: a roll of <paramref name="damage"/>; on a critical its dice are rolled
-    /// <c>CriticalDiceMultiplier</c> times as often and the bonus is added once. At least the minimum damage on hit.
+    /// Damage of a hit: a roll of <paramref name="damage"/> plus <paramref name="damageBonus"/>; on a critical the dice
+    /// are rolled <c>CriticalDiceMultiplier</c> times as often and the bonuses are added once. At least the minimum
+    /// damage on hit.
     /// </summary>
-    public static int RollDamage(DiceExpression damage, bool critical, IDiceRoller dice, RulesConfig rules)
+    public static int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules)
     {
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
         var multiplier = critical ? rules.CriticalDiceMultiplier : 1;
-        return Math.Max(rules.MinimumDamageOnHit, damage.Roll(dice, multiplier));
+        return Math.Max(rules.MinimumDamageOnHit, damage.Roll(dice, multiplier) + damageBonus);
     }
 
     /// <summary>Previewed hit chance: <c>clamp((sides + 1 - (AC - bonus)) / sides, min, max)</c>.</summary>
@@ -50,11 +60,17 @@ public static class AttackResolver
         return Math.Clamp(raw, rules.MinHitChance, rules.MaxHitChance);
     }
 
-    /// <summary>Lowest damage of a non-critical hit (dice minimum, raised to the minimum damage on hit).</summary>
-    public static int MinDamage(DiceExpression damage, RulesConfig rules) =>
-        Math.Max(rules.MinimumDamageOnHit, damage.Min);
+    /// <summary>Lowest damage of a non-critical hit (dice minimum + bonus, raised to the minimum damage on hit).</summary>
+    public static int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return Math.Max(rules.MinimumDamageOnHit, damage.Min + damageBonus);
+    }
 
-    /// <summary>Highest damage of a non-critical hit (dice maximum, raised to the minimum damage on hit).</summary>
-    public static int MaxDamage(DiceExpression damage, RulesConfig rules) =>
-        Math.Max(rules.MinimumDamageOnHit, damage.Max);
+    /// <summary>Highest damage of a non-critical hit (dice maximum + bonus, raised to the minimum damage on hit).</summary>
+    public static int MaxDamage(DiceExpression damage, int damageBonus, RulesConfig rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return Math.Max(rules.MinimumDamageOnHit, damage.Max + damageBonus);
+    }
 }

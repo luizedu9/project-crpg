@@ -77,7 +77,8 @@ public sealed class BattleEngine
         var targetUnit = _state.UnitAt(target);
         var rolls = !definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction);
         var hitChance = targetUnit is null ? 0
-            : rolls ? AttackResolver.HitChance(definition.AttackBonus, targetUnit.ArmorClass, _state.Rules)
+            : rolls ? AttackResolver.HitChance(
+                user.AttackBonus, targetUnit.ArmorClassAgainst(definition.Delivery), _state.Rules)
             : 1;
         var damage = DamageDice(definition);
         return new AbilityPreview(
@@ -85,8 +86,8 @@ public sealed class BattleEngine
             validation.Reason,
             hasLos,
             hitChance,
-            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, _state.Rules)) : 0,
-            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, _state.Rules)) : 0,
+            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, user.DamageBonus, _state.Rules)) : 0,
+            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, user.DamageBonus, _state.Rules)) : 0,
             PreviewCost(unit, ability));
     }
 
@@ -111,7 +112,7 @@ public sealed class BattleEngine
 
     /// <summary>Damage after the user's conditions (e.g. Overheated halves melee).</summary>
     private int Dealt(Unit user, AbilityDefinition ability, int damage) =>
-        ConditionRules.ModifyDamageDealt(user.Conditions, ability.Kind, damage, _state.Rules.MinimumDamageOnHit);
+        ConditionRules.ModifyDamageDealt(user.Conditions, ability.Delivery, damage, _state.Rules.MinimumDamageOnHit);
 
     private static AbilityDefinition RequireAbility(Unit unit, AbilityId ability) =>
         unit.FindAbility(ability)

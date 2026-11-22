@@ -14,7 +14,8 @@
 ### `TurnStarted.cs` — `TurnStarted(UnitId Unit)`
 ### `UnitMoved.cs` — `UnitMoved(UnitId Unit, IReadOnlyList<GridPos> Path, int CostSpent)` — `Path` starts with the origin cell.
 ### `AbilityUsed.cs` — `AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId)`
-### `AttackRolled.cs` — `AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical)`
+### `AttackRolled.cs` — `AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical, Delivery Delivery)`
+`Total` = d20 + attacker's Finesse; `TargetAc` = the target's AC for `Delivery` (base + Might or Finesse bonus).
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)`
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
