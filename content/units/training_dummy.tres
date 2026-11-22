@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="PackedScene" path="res://content/visuals/training_dummy_visual.tscn" id="2_visual"]
+
+[resource]
+script = ExtResource("1_unit")
+Id = "training_dummy"
+Name = "Training Dummy"
+MaxHp = 100
+ArmorClass = 10
+Speed = 0
+Might = 2
+Finesse = 2
+Intellect = 4
+Resilience = 0
+MaxMana = 0
+Mass = 2
+VisualScene = ExtResource("2_visual")

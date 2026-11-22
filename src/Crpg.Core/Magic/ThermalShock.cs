@@ -14,14 +14,15 @@ internal static class ThermalShock
 {
     /// <summary>
     /// Shifts <paramref name="unit"/>'s thermal by <paramref name="delta"/>, overloading if it would pass a limit; the
-    /// condition lasts longer by <paramref name="causer"/>'s Intellect bonus.
+    /// condition lasts longer by <paramref name="causer"/>'s Intellect bonus (none when the unit overloads itself:
+    /// <paramref name="causer"/> null).
     /// </summary>
     internal static void Shift(
         BattleState state,
         Unit unit,
         int delta,
         ResourceChangeCause cause,
-        Unit causer,
+        Unit? causer,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
@@ -35,7 +36,7 @@ internal static class ThermalShock
         var rules = state.Rules;
         StateOps.SetPool(unit, PoolKind.Thermal, thermal.WithValue(0), ResourceChangeCause.Overload, events);
         var condition = delta > 0 ? rules.Conditions.Overheated : rules.Conditions.Frostbite;
-        StateOps.ApplyCondition(state, unit, condition, causer.ConditionTurnBonus, events);
+        StateOps.ApplyCondition(state, unit, condition, causer?.ConditionTurnBonus ?? 0, events);
         StateOps.Damage(unit, rules.Magic.ThermalOverloadDamage.Roll(dice), DamageType.Untyped, events);
     }
 }

@@ -18,7 +18,7 @@ Battle identity; the only way other layers refer to units.
 - `static TurnResources ForTurnStart(int speed, int actions)` — full points, parity 0.
 
 ### `Attributes.cs` — `readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)`
-ATTRIBUTES_SPEC §1. `int Total`, `IReadOnlyList<int> Values`.
+spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `AttributeRules.cs` — `sealed record AttributeRules` (`RulesConfig.Attributes`)
 `Max` 4, `Points` 8 (checked on content), `PointsPerArmor` 2, `HpPerResilience` 3, `ManaPerIntellect` 2,
@@ -50,5 +50,5 @@ ATTRIBUTES_SPEC §1. `int Total`, `IReadOnlyList<int> Values`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
 
 ## Notes
-- One weapon in hand, any number of items carried (§3.12, INVENTORY_SPEC). Consumed items are removed by `BattleEngine`.
-- Every unit has the four attributes (ATTRIBUTES_SPEC); abilities carry only dice.
+- One weapon in hand, any number of items carried (§3.12). Consumed items are removed by `BattleEngine`.
+- Every unit has the four attributes (spec §3.2); abilities carry only dice.

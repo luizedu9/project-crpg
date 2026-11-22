@@ -4,7 +4,7 @@ using Crpg.Core.Items;
 namespace Crpg.Core.Units;
 
 /// <summary>
-/// Immutable unit content (spec §3.2, MAGIC_SPEC §3, ATTRIBUTES_SPEC, INVENTORY_SPEC §5): attributes, base stats,
+/// Immutable unit content (spec §3.2, MAGIC_SPEC §3, spec §3.12): attributes, base stats,
 /// starting items and equipment, innate abilities, known spells and mass.
 /// </summary>
 /// <param name="Id">Content id (e.g. <c>goblin</c>); several units may share a definition.</param>

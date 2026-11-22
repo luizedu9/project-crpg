@@ -1,7 +1,7 @@
 namespace Crpg.Core.Items;
 
 /// <summary>
-/// Immutable item content (INVENTORY_SPEC §2): everything a unit carries. <see cref="Slots"/> lists where it can be
+/// Immutable item content (spec §3.12): everything a unit carries. <see cref="Slots"/> lists where it can be
 /// equipped (empty = carried only).
 /// </summary>
 /// <param name="Id">Content id, unique within a unit's inventory.</param>

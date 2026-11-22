@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://content/units/goblin_archer.tres" id="6_jdlw2"]
 [ext_resource type="Resource" uid="uid://7dmy1r6472vi" path="res://content/units/wolf.tres" id="7_dkr3t"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="8_r4p11"]
+[ext_resource type="Resource" path="res://content/units/goblin_thermal_mage.tres" id="21_gmage"]
 
 [sub_resource type="Resource" id="Resource_ws7oi"]
 script = ExtResource("2_1a5fw")
@@ -40,7 +41,7 @@ Cell = Vector2i(17, 6)
 
 [sub_resource type="Resource" id="Resource_tx52r"]
 script = ExtResource("2_1a5fw")
-Unit = ExtResource("7_dkr3t")
+Unit = ExtResource("21_gmage")
 Faction = 1
 Cell = Vector2i(15, 11)
 

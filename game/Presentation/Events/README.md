@@ -36,7 +36,7 @@
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
 - `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic)`:
-  thermal changes update the unit's temperature tint; `Cost`/`Transfer` changes float text ("−2 heat", "−4 kin", "−2 mana").
+  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence` changes float text ("−2 heat", "−4 kin", "−2 mana").
 - `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends".
 

@@ -22,7 +22,8 @@ stream — there is no separate spell system. Numbers live in `MagicRules` or in
 
 ### `ResourceChangeCause.cs` — `enum ResourceChangeCause`
 `Cost` (spell payment), `Gain` (steps walked, weapon hits), `Decay` (end of the unit's own turn), `Transfer` (a spell
-effect on a target), `Overload` (thermal passed a limit and reset to 0).
+effect on a target), `Overload` (thermal passed a limit and reset to 0), `Consequence` (a spell's thermal shift on its
+own caster).
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8, `KineticPerStep` 1, `KineticPerHit` 2, `KineticDecayDivisor` 2,
@@ -33,7 +34,8 @@ effect on a target), `Overload` (thermal passed a limit and reset to 0).
 ### Costs
 
 ### `EnergyKind.cs` — `enum EnergyKind`
-`Kinetic` (drains the kinetic pool), `Heat` (thermal −amount; the caster gets colder), `Cold` (thermal +amount).
+`Kinetic` (drains the kinetic pool) — the only resource a cost asks for besides mana. Thermal is never a cost: it is
+a spell's consequence (`SpellDefinition.CasterThermal`).
 
 ### `PoolChange.cs` — `readonly record struct PoolChange(PoolKind Pool, int Delta)`
 
@@ -41,17 +43,14 @@ effect on a target), `Overload` (thermal passed a limit and reset to 0).
 What a cost would take now, or why not. `bool IsAffordable`, `static Pay(params PoolChange[])`, `static Refuse(reason)`.
 
 ### `Energy.cs` — static class `Energy`
-- `CostPlan Give(Unit unit, EnergyKind kind, int amount)` — refusals: `NotEnoughResources` (kinetic),
-  `TooColdToGiveHeat`, `TooHotToGiveCold`.
+- `CostPlan Give(Unit unit, EnergyKind kind, int amount)` — refusal: `NotEnoughResources`.
 - `CostPlan GiveMana(Unit unit, int mana)` — refusal: `NotEnoughResources`.
 
 ### `EnergyCost.cs` — `abstract record EnergyCost` with `CostPlan Plan(Unit caster)`
-The Action is always paid in addition and is not part of it.
+The Action is always paid in addition and is not part of it. Every spell costs mana: Thermal spells `ManaCost`,
+Kinetic spells `ResourceAndManaCost(Kinetic, …)` (checked at setup).
 
 ### `ManaCost.cs` — `ManaCost(int Mana)`
-### `ResourceCost.cs` — `ResourceCost(EnergyKind Kind, int Amount)`
-### `ResourceOrManaCost.cs` — `ResourceOrManaCost(EnergyKind Kind, int Amount, int Mana)`
-Resource first; otherwise mana; otherwise the resource's refusal reason.
 ### `ResourceAndManaCost.cs` — `ResourceAndManaCost(EnergyKind Kind, int Amount, int Mana)`
 Both parts or nothing; the first short part's reason.
 
@@ -60,8 +59,9 @@ Both parts or nothing; the first short part's reason.
 ### `SpellSchool.cs` — `enum SpellSchool`
 `Kinetic`, `Thermal`.
 
-### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects)`
-Carried by `AbilityDefinition.Spell` when `Source == Spell`.
+### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
+Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
+the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads.
 
 ### `SpellEffect.cs` — `abstract record SpellEffect`
 ### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), halved by matching conditions, at least 1; type from the ability (`Untyped`).
@@ -71,14 +71,15 @@ Carried by `AbilityDefinition.Spell` when `Source == Spell`.
 ### `SpellExecutor.cs` — internal static class `SpellExecutor`
 `Cast(state, caster, ability, target, dice, events)`, after `AbilityUsed`: pays the cost (`ResourceChanged`, `Cost`);
 against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`AttackRolled`;
-a miss ends the cast); allies get no roll; then applies the effects in order, stopping if the battle ended, and resolves
-defeats. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery.
+a miss skips the effects); allies get no roll; then applies the effects in order, stopping if the battle ended, and
+resolves defeats; finally, hit or miss, the caster's `CasterThermal` consequence (`Consequence`, may overload the caster)
+and its defeat. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery.
 
 ### `ThermalShock.cs` — internal static class `ThermalShock`
 `Shift(state, unit, delta, cause, causer, dice, events)` — a thermal change that stays inside the limits is a plain
 `ResourceChanged`; one that would pass +max/−min resets thermal to 0 (`Overload`), applies `RulesConfig.Conditions.Overheated`/`Frostbite` and deals
-`ThermalOverloadDamage` (MAGIC_SPEC §3.3); the condition lasts longer by the causer's Intellect bonus. Used by
-`ThermalEffect`.
+`ThermalOverloadDamage` (MAGIC_SPEC §3.3); the condition lasts longer by the causer's Intellect bonus (`causer` null =
+the unit overloads itself: no bonus). Used by `ThermalEffect`, ammunition on-hit effects and spell consequences.
 
 ### `PushResolver.cs` — internal static class `PushResolver`
 Push (MAGIC_SPEC §7.1). Direction = `GridDirection.Snap(caster, target)`. Mass: heavier caster → target moves `Cells`;

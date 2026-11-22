@@ -3,7 +3,7 @@ using Crpg.Core.Magic;
 namespace Crpg.Core.Items;
 
 /// <summary>
-/// Ammunition content (INVENTORY_SPEC §4): fits the Ammunition slot and stacks. Abilities that need
+/// Ammunition content (spec §3.12): fits the Ammunition slot and stacks. Abilities that need
 /// <paramref name="AmmoType"/> spend one per use; on a hit, <paramref name="OnHit"/> applies to the target after the
 /// damage (Fire Arrow: <see cref="ThermalEffect"/> +3).
 /// </summary>

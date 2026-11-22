@@ -1,6 +1,6 @@
 # src/Crpg.Core/Items
 
-**Purpose:** Items (weapons, ammunition), equipment slots and a unit's runtime inventory (INVENTORY_SPEC).
+**Purpose:** Items (weapons, ammunition), equipment slots and a unit's runtime inventory (spec §3.12).
 **Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
 **Rules:** No Godot types. Definitions are immutable records; only the battle engine changes an `Inventory`.

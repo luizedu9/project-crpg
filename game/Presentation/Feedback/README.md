@@ -23,16 +23,17 @@ Layer above the units (`Board/Feedback`).
 - `Task PlayAsync(Vector2 from, Vector2 to)` — local to the feedback layer; completes on impact.
 
 ### `ProjectileView.cs` — `partial class ProjectileView : Node2D, IAbilityEffect` (scene `ProjectileView.tscn`)
-Line flying user → target. Exports: `Speed`, `Length`, `Width`, `Color`. `FireBoltEffect.tscn` (orange) and
-`IceBoltEffect.tscn` (light blue) are thicker, slower instances of it.
+Line flying user → target. Exports: `Speed`, `Length`, `Width`, `Color`. `FireBoltEffect.tscn` (orange) is a thicker,
+slower instance of it.
 
 ### `ImpactEffect.cs` — `partial class ImpactEffect : Node2D, IAbilityEffect` (scene `ImpactEffect.tscn`)
-Default effect: expanding fading ring at the target. Exports: `MaxRadius`, `Seconds`, `Color`.
+Default effect: expanding fading ring at the target. Exports: `MaxRadius`, `Seconds`, `Color`. `IceGraspEffect.tscn`
+is a larger, slower light-blue burst.
 
 ### `FloatingText.cs` — `partial class FloatingText : Node2D` (code-only)
 - `static FloatingText Spawn(Node parent, Vector2 position, string text, Color color, int fontSize, float rise, float seconds)` — rises, fades, frees.
 
 ## Notes
-- Current mapping: `arrow`, `lance` → projectile; `fire_bolt` / `ice_bolt` → their bolt scenes; `slash`, `stab`, `push`
+- Current mapping: `arrow`, `lance` → projectile; `fire_bolt` → its bolt; `ice_grasp` → the icy burst; `slash`, `stab`, `push`
   and anything unknown → impact ring.
 - `vfx_library.tres` uses a typed dictionary; edit it in the Godot inspector rather than by hand.

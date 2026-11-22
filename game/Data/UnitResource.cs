@@ -33,7 +33,7 @@ public partial class UnitResource : Resource
     /// <summary>Resilience: max HP, thermal range (0–4).</summary>
     [Export(PropertyHint.Range, "0,4")] public int Resilience { get; set; }
 
-    /// <summary>Starting items (INVENTORY_SPEC §5): weapons and ammunition, with quantities and what starts equipped.</summary>
+    /// <summary>Starting items (spec §3.12): weapons and ammunition, with quantities and what starts equipped.</summary>
     [Export] public Godot.Collections.Array<ItemStackResource> Items { get; set; } = [];
 
     /// <summary>Abilities not tied to a weapon (e.g. a wolf's bite).</summary>

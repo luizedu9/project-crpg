@@ -35,17 +35,14 @@ public partial class SpellResource : Resource
     /// <summary>What may be targeted.</summary>
     [Export] public TargetRule TargetRule { get; set; }
 
-    /// <summary>Which energy cost type.</summary>
-    [Export] public SpellCostType CostType { get; set; } = SpellCostType.ResourceOrMana;
-
-    /// <summary>Resource kind of the cost (ignored for <see cref="SpellCostType.Mana"/>).</summary>
-    [Export] public EnergyKind CostKind { get; set; }
-
-    /// <summary>Resource amount of the cost.</summary>
-    [Export] public int CostAmount { get; set; }
-
-    /// <summary>Mana amount of the cost (ignored for <see cref="SpellCostType.Resource"/>).</summary>
+    /// <summary>Mana paid on every cast (MAGIC_SPEC §4).</summary>
     [Export] public int CostMana { get; set; }
+
+    /// <summary>Kinetic paid on every cast; Kinetic school only (0 for Thermal spells).</summary>
+    [Export] public int CostKinetic { get; set; }
+
+    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2).</summary>
+    [Export] public int CasterThermal { get; set; }
 
     /// <summary>Effects in order.</summary>
     [Export] public Godot.Collections.Array<SpellEffectResource> Effects { get; set; } = [];

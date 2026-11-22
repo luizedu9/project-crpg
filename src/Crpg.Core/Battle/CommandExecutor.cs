@@ -124,7 +124,7 @@ internal sealed class CommandExecutor
     };
 
     /// <summary>
-    /// Spends what the ability uses up (INVENTORY_SPEC §3, §4), hit or miss: a thrown weapon leaves the right hand and
+    /// Spends what the ability uses up (spec §3.12, §4), hit or miss: a thrown weapon leaves the right hand and
     /// the inventory; an ammunition user spends one from the Ammunition slot. Returns the ammunition spent, if any.
     /// </summary>
     private static AmmunitionDefinition? SpendItems(Unit user, AbilityDefinition ability, List<IBattleEvent> events)
@@ -187,7 +187,7 @@ internal sealed class CommandExecutor
         StateOps.ResolveDefeats(_state, [target], events);
     }
 
-    /// <summary>The ammunition's on-hit effects, after the damage (INVENTORY_SPEC §4.2); the shooter causes them.</summary>
+    /// <summary>The ammunition's on-hit effects, after the damage (spec §3.12); the shooter causes them.</summary>
     private void ApplyOnHit(Unit user, Unit target, AmmunitionDefinition ammunition, List<IBattleEvent> events)
     {
         foreach (var effect in ammunition.OnHit)

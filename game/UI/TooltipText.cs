@@ -134,22 +134,32 @@ public static class TooltipText
         _ => effect.GetType().Name,
     };
 
-    /// <summary>What a spell cost would take now, e.g. <c>4 kin</c>, <c>2 heat</c>, <c>4 mana</c>; or why it can't be paid.</summary>
+    /// <summary>What a spell cost would take now, e.g. <c>2 mana</c>, <c>4 kin + 1 mana</c>; or why it can't be paid.</summary>
     public static string ForCost(CostPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return plan.IsAffordable ? string.Join(" + ", plan.Changes.Select(ForPoolChange)) : ForReason(plan.Reason);
     }
 
-    /// <summary>A spell's energy cost options, e.g. <c>4 kinetic, otherwise 2 mana</c>.</summary>
+    /// <summary>A spell's energy cost, e.g. <c>2 mana</c> or <c>4 kinetic and 1 mana</c>.</summary>
     public static string ForCostOptions(EnergyCost cost) => cost switch
     {
         ManaCost c => $"{c.Mana} mana",
-        ResourceCost c => $"{c.Amount} {KindName(c.Kind)}",
-        ResourceOrManaCost c => $"{c.Amount} {KindName(c.Kind)}, otherwise {c.Mana} mana",
         ResourceAndManaCost c => $"{c.Amount} {KindName(c.Kind)} and {c.Mana} mana",
         _ => cost.ToString() ?? "",
     };
+
+    /// <summary>A spell's consequence on its caster, e.g. <c>your thermal −2 (cools you)</c>; empty when none.</summary>
+    public static string ForConsequence(SpellDefinition spell)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        return spell.CasterThermal switch
+        {
+            < 0 => $"Afterwards: your thermal {spell.CasterThermal} (cools you; past the limit you overload)",
+            > 0 => $"Afterwards: your thermal +{spell.CasterThermal} (warms you; past the limit you overload)",
+            _ => "",
+        };
+    }
 
     /// <summary>Full spell description for the action bar tooltip: range, roll, effects, cost options, text.</summary>
     public static string ForSpell(AbilityDefinition ability)
@@ -165,8 +175,10 @@ public static class TooltipText
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
-        return $"{ability.Name} ({spell.School})\nRange {range} · d20 vs AC against enemies\n{effects}\n" +
-            $"Cost: Action + {ForCostOptions(spell.Cost)}{description}";
+        var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}" : "";
+        var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
+        return $"{ability.Name} ({spell.School}, {kind})\nRange {range} · d20 vs AC against enemies\n{effects}\n" +
+            $"Cost: Action + {ForCostOptions(spell.Cost)}{consequence}{description}";
     }
 
     /// <summary>Resource summary for the action bar, including the weapon in hand.</summary>
@@ -230,8 +242,6 @@ public static class TooltipText
         ValidationReason.SlotEmpty => "Nothing equipped there",
         ValidationReason.NoAmmunition => "No arrows",
         ValidationReason.NotEnoughResources => "Not enough resources",
-        ValidationReason.TooColdToGiveHeat => "Too cold to give heat",
-        ValidationReason.TooHotToGiveCold => "Too hot to give cold",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 
@@ -247,8 +257,6 @@ public static class TooltipText
     private static string KindName(EnergyKind kind) => kind switch
     {
         EnergyKind.Kinetic => "kinetic",
-        EnergyKind.Heat => "heat",
-        EnergyKind.Cold => "cold",
         _ => kind.ToString(),
     };
 

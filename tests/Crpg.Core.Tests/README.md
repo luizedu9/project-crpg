@@ -33,20 +33,22 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
 ### `Units/` — `UnitDefinitionTests.cs` (§3.2)
-### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
+### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12),
-`ResourceTests.cs` (magic pools, gains, decay, costs — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Bolt —
+`ResourceTests.cs` (magic pools, gains, decay, costs, caster consequence — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Grasp —
 MAGIC_SPEC §11 9–20), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — §11 21–25),
-`AttributeTests.cs` (attributes, derived numbers, melee / ranged defense, spells with Finesse / Might — ATTRIBUTES_SPEC),
+`AttributeTests.cs` (attributes, derived numbers, melee / ranged defense, spells with Finesse / Might — spec §3.2),
 `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,
   params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
-  spells `Push`, `FireBolt`, `IceBolt`, `Mage(mass, maxMana, attributes)` (knows all three, no weapon; Might 2 by default),
-  `Spell(...)`. Roster units carry their ATTRIBUTES_SPEC attributes and dice-only weapons; `Dummy(..., finesse, ...)` has
+  spells `Push`, `FireBolt`, `IceGrasp`, `Mage(mass, maxMana, attributes)` (knows all three, no weapon; Might 2 by default),
+  `LabMage(...)` (same, but no thermal consequence and a Push that needs no kinetic — isolates one rule),
+  `GoblinThermalMage`,
+  `Spell(...)`. Roster units carry their spec §3.2 attributes and dice-only weapons; `Dummy(..., finesse, ...)` has
   only Finesse.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, [RulesConfig? rules,] params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; `Id(char)`, `UnitOf(char)`,

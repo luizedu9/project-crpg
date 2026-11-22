@@ -8,7 +8,8 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Executes a validated spell after <c>AbilityUsed</c> (MAGIC_SPEC §5): pays the energy cost, rolls a d20 vs AC against
-/// an enemy target (a miss ends the cast), then applies the effects in order until the battle ends.
+/// an enemy target (a miss skips the effects), applies the effects in order until the battle ends, then the caster's
+/// thermal consequence (hit or miss; it may overload the caster), and finally resolves defeats.
 /// </summary>
 internal static class SpellExecutor
 {
@@ -28,11 +29,29 @@ internal static class SpellExecutor
             StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
         }
 
-        if (target is null)
+        if (target is not null && Resolve(state, caster, target, ability, spell, dice, events))
         {
-            return;
+            StateOps.ResolveDefeats(state, [target], events);
         }
 
+        if (spell.CasterThermal != 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
+        {
+            ThermalShock.Shift(
+                state, caster, spell.CasterThermal, ResourceChangeCause.Consequence, causer: null, dice, events);
+            StateOps.ResolveDefeats(state, [caster], events);
+        }
+    }
+
+    /// <summary>The roll (against an enemy) and the effects; false on a miss.</summary>
+    private static bool Resolve(
+        BattleState state,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
         var critical = false;
         if (target.Faction != caster.Faction)
         {
@@ -42,7 +61,7 @@ internal static class SpellExecutor
                 caster.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
             if (!roll.Hit)
             {
-                return;
+                return false;
             }
 
             critical = roll.Critical;
@@ -52,13 +71,13 @@ internal static class SpellExecutor
         {
             if (state.Phase == BattlePhase.Ended)
             {
-                return;
+                break;
             }
 
             Apply(state, caster, target, ability, effect, critical, dice, events);
         }
 
-        StateOps.ResolveDefeats(state, [target], events);
+        return true;
     }
 
     private static void Apply(

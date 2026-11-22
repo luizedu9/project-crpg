@@ -43,7 +43,7 @@ internal static class AiTactics
 
     /// <summary>
     /// True when <paramref name="ability"/> is a weapon or innate attack of <paramref name="delivery"/> that the unit could
-    /// use with its current ammunition (a bow with no arrows is not a ranged option, INVENTORY_SPEC §7).
+    /// use with its current ammunition (a bow with no arrows is not a ranged option, spec §3.12).
     /// </summary>
     internal static bool IsUsableAttack(Unit self, AbilityDefinition ability, Delivery delivery) =>
         ability.IsAttack && ability.Delivery == delivery
@@ -112,6 +112,35 @@ internal static class AiTactics
 
         return furthest is { } cell ? new MoveCommand(self.Id, cell) : null;
     }
+
+    /// <summary>
+    /// A move toward a cell from which one of <paramref name="abilities"/> could hit an enemy: the reachable firing cell
+    /// (least movement, then farthest from enemies) if there is one this turn, else as far as possible toward the
+    /// cheapest firing cell overall. Null when there is none.
+    /// </summary>
+    internal static ICommand? MoveToFire(AiContext context, Unit self, IReadOnlyList<AbilityDefinition> abilities)
+    {
+        var area = context.Reachable();
+        if (FiringCells(context, self, area, abilities).FirstOrDefault() is { } here)
+        {
+            return new MoveCommand(self.Id, here);
+        }
+
+        var far = context.ReachableIgnoringBudget();
+        return FiringCells(context, self, far, abilities).FirstOrDefault() is { } cell
+            ? MoveAlong(self, far.PathTo(cell))
+            : null;
+    }
+
+    /// <summary>Cells of <paramref name="area"/> to fire from, best first: cheapest, then farthest from enemies, then by cell.</summary>
+    private static IEnumerable<GridPos?> FiringCells(
+        AiContext context, Unit self, ReachableArea area, IReadOnlyList<AbilityDefinition> abilities) =>
+        area.Cells
+            .Where(cell => CanAttackFrom(context, self, abilities, cell))
+            .OrderBy(area.CostTo)
+            .ThenByDescending(cell => DistanceToNearestEnemy(context, self, cell))
+            .ThenByCell(cell => cell)
+            .Select(cell => (GridPos?)cell);
 
     /// <summary>Deterministic final tie-break for cells: row, then column.</summary>
     internal static IOrderedEnumerable<T> ThenByCell<T>(this IOrderedEnumerable<T> source, Func<T, GridPos> cell) =>

@@ -23,11 +23,12 @@ public sealed class ConditionTests
     };
 
     /// <summary>
-    /// Mage 'A' acts first against dummy 'c' (Strike + Bow, 30 HP). <paramref name="rolls"/> follow initiative.
+    /// Lab mage 'A' (no thermal consequence on itself) acts first against dummy 'c' (Strike + Bow, 30 HP).
+    /// <paramref name="rolls"/> follow initiative.
     /// </summary>
     private static TestBattle Duel(string[] rows, params int[] rolls) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rolls]), Tight,
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 30), E));
 
     /// <summary>Two hitting bolts (d20 15, damage die 3) with c passing its turn in between; the second overloads.</summary>
     private static (TestBattle Battle, CommandResult Second) Overload(AbilityDefinition bolt, string[] rows, int overloadRoll)
@@ -59,9 +60,14 @@ public sealed class ConditionTests
     }
 
     [Fact]
-    public void IceBolt_PastTheMinimum_GivesFrostbite()
+    public void IceGrasp_PastTheMinimum_GivesFrostbite()
     {
-        var (battle, _) = Overload(TestContent.IceBolt, ["A...c"], 1);
+        // Ice Grasp is melee (touch) and rolls 2d6: two damage dice per hit.
+        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1);
+        battle.Use('A', TestContent.IceGrasp, 'c');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.Use('A', TestContent.IceGrasp, 'c');
 
         Assert.True(battle.UnitOf('c').HasCondition("frostbite"));
         Assert.False(battle.UnitOf('c').HasCondition("overheated"));
@@ -75,7 +81,7 @@ public sealed class ConditionTests
             {
                 Magic = Tight.Magic with { ThermalMax = 2 },
             },
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 30), E));
 
         battle.Use('A', TestContent.FireBolt, 'c');
 
@@ -98,7 +104,7 @@ public sealed class ConditionTests
     public void Overheated_HalvesMeleeAttack_ButNotRanged()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 6), Tight,
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -116,7 +122,7 @@ public sealed class ConditionTests
     public void Overheated_MeleeHit_DealsHalf()
     {
         var battle = Started(["A.c."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -155,7 +161,7 @@ public sealed class ConditionTests
     public void OverloadDamage_CanDefeat()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 4), Tight,
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 14), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 14), E));
         battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -188,7 +194,7 @@ public sealed class ConditionTests
         // Max 1: every Fire Bolt (+2) on a target at 0 passes the limit.
         var rules = Tight with { Magic = Tight.Magic with { ThermalMax = 1 } };
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1, 15, 3, 1), rules,
-            ('A', TestContent.Mage(), P), ('c', TestContent.Dummy(hp: 60), E));
+            ('A', TestContent.LabMage(), P), ('c', TestContent.Dummy(hp: 60), E));
         battle.Use('A', TestContent.FireBolt, 'c'); // overheated (2)
         battle.EndTurn('A');
         battle.EndTurn('c'); // 1 left

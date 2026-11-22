@@ -16,12 +16,6 @@ public static class Energy
             EnergyKind.Kinetic => unit.Kinetic.Value >= amount
                 ? CostPlan.Pay(new PoolChange(PoolKind.Kinetic, -amount))
                 : CostPlan.Refuse(ValidationReason.NotEnoughResources),
-            EnergyKind.Heat => unit.Thermal.CanAdd(-amount)
-                ? CostPlan.Pay(new PoolChange(PoolKind.Thermal, -amount))
-                : CostPlan.Refuse(ValidationReason.TooColdToGiveHeat),
-            EnergyKind.Cold => unit.Thermal.CanAdd(amount)
-                ? CostPlan.Pay(new PoolChange(PoolKind.Thermal, amount))
-                : CostPlan.Refuse(ValidationReason.TooHotToGiveCold),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown energy kind."),
         };
     }

@@ -22,7 +22,8 @@ public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLay
             view.Visual.SetTemperature(limit == 0 ? 0 : (float)battleEvent.After / limit);
         }
 
-        if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Transfer)
+        if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Transfer
+            or ResourceChangeCause.Consequence)
         {
             feedback.ShowResource(view.GlobalPosition, Text(battleEvent), battleEvent.Pool, battleEvent.Delta);
         }

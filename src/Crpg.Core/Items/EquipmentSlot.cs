@@ -1,6 +1,6 @@
 namespace Crpg.Core.Items;
 
-/// <summary>Where an item can be equipped (INVENTORY_SPEC §3). One item per slot.</summary>
+/// <summary>Where an item can be equipped (spec §3.12). One item per slot.</summary>
 public enum EquipmentSlot
 {
     /// <summary>The weapon in hand: abilities come from the item here.</summary>

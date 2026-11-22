@@ -46,7 +46,7 @@ public partial class AbilityResource : Resource
     /// <summary>Using it removes the granting weapon from the inventory (e.g. a thrown lance).</summary>
     [Export] public bool ConsumesWeapon { get; set; }
 
-    /// <summary>Each use spends one <see cref="AmmoType"/> from the Ammunition slot (INVENTORY_SPEC §4).</summary>
+    /// <summary>Each use spends one <see cref="AmmoType"/> from the Ammunition slot (spec §3.12).</summary>
     [Export] public bool UsesAmmunition { get; set; }
 
     /// <summary>The ammunition spent when <see cref="UsesAmmunition"/> is set.</summary>

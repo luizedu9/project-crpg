@@ -1,6 +1,6 @@
 namespace Crpg.Core.Abilities;
 
-/// <summary>Where an ability comes from (ATTRIBUTES_SPEC §2).</summary>
+/// <summary>Where an ability comes from (spec §3.2).</summary>
 public enum AbilitySource
 {
     /// <summary>Granted by a weapon; usable while that weapon is in hand.</summary>

@@ -2,20 +2,19 @@
 
 > **What this is:** the full design of the magic system **as it is in the game now**: resources, costs, the spell
 > model, the spells, thermal overload, numbers, presentation and the rules the tests verify. Ideas not yet built are
-> in §12.
+> in §11.
 >
 > **Part of:** [`PROJECT_SPEC.md`](PROJECT_SPEC.md) — §3.13 summarizes this document; conditions are generic and
-> specified in PROJECT_SPEC §3.14; attributes (Might, Finesse, Intellect, Resilience) in
-> [`ATTRIBUTES_SPEC.md`](ATTRIBUTES_SPEC.md). The rules here are exact: if the code disagrees, the code is wrong (or this document
+> specified in PROJECT_SPEC §3.14; attributes (Might, Finesse, Intellect, Resilience) in PROJECT_SPEC §3.2. The rules here are exact: if the code disagrees, the code is wrong (or this document
 > is updated first).
 
 ---
 
 ## 1. Design pillars
 
-1. **Magic is physics with a budget.** Spells move energy around the battlefield instead of creating it. Heat is
-   **transferred**, never created; kinetic energy comes from **motion the unit actually made**. Mana is the "fuel"
-   that lets a caster skip the physics — and it is **finite**: it does not regenerate.
+1. **Magic is physics with a budget.** Every spell burns **mana** — the caster's finite fuel; it does not regenerate.
+   Kinetic spells also need **kinetic energy**, which comes from **motion the unit actually made**. Thermal spells
+   move heat: the target gets hotter or colder and the caster's own body pays the **consequence**.
 2. **Resources are earned by play, not by timers.** Walking and landing hits charge kinetic energy; casting changes the
    caster's body heat. A good turn sets up the next spell.
 3. **Bodies have limits.** Pushing a body's temperature past its limit overloads it: it hurts and leaves a condition.
@@ -37,7 +36,7 @@
 |---|---|
 | Pools | `ResourcePool` values (`src/Crpg.Core/Magic/`) owned by each runtime `Unit`; every change emits `ResourceChanged` |
 | Rule numbers | `RulesConfig.Magic` (`MagicRules`); conditions in `RulesConfig.Conditions`; spell numbers in spell content |
-| Spells | `AbilityDefinition` with `Kind = Spell` and a `SpellDefinition` (school, energy cost, effects) |
+| Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, caster thermal consequence) |
 | Casting | `UseAbilityCommand`, validated by the single command validator, executed by `SpellExecutor` |
 | Push | `PushResolver` (mass rule, slides, collisions); `UnitPushed` events |
 | Thermal overload | `ThermalShock`; conditions from the condition catalog (PROJECT_SPEC §3.14) |
@@ -53,15 +52,15 @@ Every unit has three pools, clamped to `[Min, Max]`.
 
 | Pool | Range | Start | Changed by | End of the unit's own turn |
 |---|---|---|---|---|
-| **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by spells only | — (**no regeneration**) |
+| **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by **every** spell | — (**no regeneration**) |
 | **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack | `value / 2` (integer division) |
-| **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: heat-giving spells cool the caster (−), cold-giving spells warm it (+); thermal effects on targets; passing a limit overloads (§3.3) | 1 toward 0 |
+| **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: their effects on targets, and their consequence on the caster (Fire Bolt cools it, Ice Grasp warms it, §4.1); passing a limit overloads (§3.3) | 1 toward 0 |
 
 - **Forced movement** (pushes) gives no kinetic energy.
 - Kinetic from a hit goes to the **attacker** only. Spells and misses give nothing.
 - Thermal decay toward 0 is heat exchange with the environment — the one place heat leaves the system.
-- Every unit has all three pools; enemies have 0 mana and know no spells, but they gain kinetic and can be heated or
-  chilled by spells.
+- Every unit has all three pools; most enemies have 0 mana and know no spells, but they gain kinetic and can be heated
+  or chilled by spells. The Goblin Thermal Mage has mana and the thermal spells.
 
 ### 3.1 Mass
 
@@ -70,7 +69,7 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Unit | Mass |
 |---|---|
 | Fighter | 3 |
-| Archer, Mage, Goblin, Goblin Archer, Wolf | 2 |
+| Archer, Mage, Goblin, Goblin Archer, Wolf, Goblin Thermal Mage | 2 |
 
 ### 3.2 Max mana — per character
 
@@ -82,10 +81,11 @@ Intellect**. A unit with no base mana and no Intellect has no mana. Units start 
 | Fighter | 10 | 0 | 10 |
 | Archer | 8 | 1 | 10 |
 | Mage | 6 | 4 | 14 |
+| Goblin Thermal Mage | 2 | 3 | 8 |
 | Goblin, Goblin Archer, Wolf | 0 | 0 | 0 |
 
 The kinetic and thermal **base** limits are global (`MagicRules`, 8 and ±6); Might raises a unit's kinetic capacity and
-Resilience widens its thermal range (ATTRIBUTES_SPEC).
+Resilience widens its thermal range (spec §3.2).
 
 ### 3.3 Thermal overload — Overheated and Frostbite
 
@@ -103,8 +103,10 @@ reaching the limit exactly is fine), the body overloads instead:
 3. It takes **`1d4`** damage (untyped; can defeat it).
 
 - Events, in order: `ResourceChanged(cause: Overload)` → `ConditionApplied` → `DamageDealt` → (`UnitDefeated`…).
-- **Who can overload:** a **target** of a thermal effect (Fire Bolt on a target at +5 → overload). A caster cannot
-  overload itself: a heat or cold cost that would pass the limit is refused (§4.1) and the mana fallback pays instead.
+- **Who can overload:** a **target** of a thermal effect (Fire Bolt on a target at +5 → overload), and a **caster**
+  whose own consequence passes its limit (§4.1: Fire Bolt cast at −5 → the caster overloads into Frostbite).
+- **Who causes it:** the unit that triggered the change — its Intellect lengthens the condition. A caster overloading
+  itself gets no Intellect bonus.
 - The overload damage is `MagicRules.ThermalOverloadDamage`. The conditions are not magic-specific: they come from the
   condition catalog, and their rules (duration, refresh, how halving works) are in PROJECT_SPEC §3.14.
 
@@ -119,54 +121,50 @@ Conditions are generic and specified in PROJECT_SPEC §3.14. Magic is their firs
 Every spell pays **two parts**:
 
 1. **The Action — always.** A cast uses the unit's one Action, like an attack: one attack *or* one spell per turn.
-2. **One energy cost.** Every cost names its **resource**, the **resource amount** and (when mana is involved) the
-   **mana amount** explicitly. The resource kind is **`Kinetic`**, **`Heat`** or **`Cold`** (the last two are thermal,
-   §4.1).
+2. **An energy cost — always mana.** The school decides what else is needed:
 
-| Energy cost | Pays | Refused when |
-|---|---|---|
-| `ManaCost(mana)` | `mana` from Mana | Mana < `mana` |
-| `ResourceCost(kind, amount)` | `amount` of `kind` | the caster can't give `amount` of `kind` |
-| `ResourceOrManaCost(kind, amount, mana)` | `amount` of `kind` if the caster can give it, **otherwise** `mana` from Mana | neither is affordable |
-| `ResourceAndManaCost(kind, amount, mana)` | `amount` of `kind` **and** `mana` from Mana | either part is short |
+| School | Energy cost | Pays | Refused when |
+|---|---|---|---|
+| **Thermal** (lower spells) | `ManaCost(mana)` | `mana` from Mana | Mana < `mana` |
+| **Kinetic** | `ResourceAndManaCost(Kinetic, amount, mana)` | `amount` kinetic **and** `mana` from Mana | either part is short |
 
-Examples: `ResourceOrManaCost(Kinetic, 4, 2)` = "4 kinetic, otherwise 2 mana"; `ResourceAndManaCost(Heat, 2, 1)` =
-"2 heat **and** 1 mana".
-
-- **Or:** the resource is always preferred when both options are affordable.
-- **And:** both parts are checked first; if either is short nothing is paid.
+- Both parts are checked first; if either is short **nothing** is paid ("Not enough resources").
 - Costs are checked **during validation, after every other check**, and paid during execution; payment is
   all-or-nothing.
-- The preview reports **what** would be paid now ("2 heat" or "4 mana"), so the UI can show it.
+- The preview reports what would be paid now ("2 mana", "4 kin + 1 mana"), so the UI can show it.
 - Payment emits `ResourceChanged(…, cause: Cost)` per pool paid.
+- Setup rejects content that breaks the school rule (a Kinetic spell without kinetic, a Thermal spell with it).
 
-### 4.1 Thermal costs — the caster's own body heat
+### 4.1 Thermal — a consequence, not a cost
 
-Thermal is the caster's **body temperature**. Thermal spells are powered by pulling heat or cold **out of the caster's
-own body**:
+Thermal is the caster's **body temperature**. Lower thermal spells don't need any thermal to be cast: the change in the
+caster's body is a **consequence** (`SpellDefinition.CasterThermal`):
 
-| Kind | Giving `amount` shifts the caster's thermal | Refused when | Fantasy |
-|---|---|---|---|
-| `Heat` (heat-giving spells) | `−amount` | `Thermal − amount < −6` | the caster pours its body heat into the spell and gets colder |
-| `Cold` (cold-giving spells) | `+amount` | `Thermal + amount > +6` | the caster draws the cold out of its body and warms up |
+| Spell | Consequence on the caster | Fantasy |
+|---|---|---|
+| Fire Bolt | thermal **−2** | the caster pours its body heat into the bolt and gets colder |
+| Ice Grasp | thermal **+2** | the caster draws the cold out of its body and warms up |
 
-- **Heat-giving spells build frost in the caster; cold-giving spells build heat.**
-- Refusal texts: **"Too cold to give heat"** / **"Too hot to give cold"**; other shortages: **"Not enough resources"**.
-- **The loop this creates:** alternating heat and cold keeps the body near 0; spamming one direction runs dry and the
-  caster must warm up (decay, or a cold-giving spell) or pay mana.
-- **Conservation:** a heat-giving spell moves the caster's heat into the target (target +n); a cold-giving spell pulls
-  heat out of the target (target −n). When the cost is paid with mana, the mana supplies the energy.
+- It is applied **after the spell resolves, hit or miss** (`ResourceChanged(…, cause: Consequence)`), so a spell is
+  never weakened by the condition its own cast causes.
+- It **never blocks** a cast. Past the limit the caster **overloads** (§3.3): thermal 0, `1d4` damage and Frostbite
+  (too cold) or Overheated (too hot), with no Intellect bonus. The overload can defeat the caster.
+- **The loop this creates:** alternating Fire Bolt and Ice Grasp keeps the body near 0; spamming one direction
+  overloads the caster. Thermal decay (1 per turn) also helps.
+- **Later:** higher thermal spells will *require* a certain thermal to be cast (e.g. "thermal ≤ −3"); that is a
+  requirement, checked before paying, not a cost (§11).
 
 ---
 
 ## 5. Spell model
 
-A spell is an ability with `Kind = Spell` plus spell data:
+A spell is an ability with `Source = Spell` plus spell data:
 
 | Field | Meaning |
 |---|---|
 | `School` | **Kinetic** or **Thermal**. Groups the action bar; a spell belongs to exactly one school. |
-| Energy cost | One cost from §4; the Action is always paid in addition. |
+| Energy cost | Mana, plus kinetic for the Kinetic school (§4); the Action is always paid in addition. |
+| `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none. |
 | Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
 | `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1). |
 | `TargetRule` | Any ability target rule; spells use `Enemy` or `OtherUnit` (any unit but the caster). |
@@ -174,7 +172,8 @@ A spell is an ability with `Kind = Spell` plus spell data:
 | `Delivery` | **Melee** (touch) or **Ranged** (missile): the defense used against it and the melee / ranged rules that apply. |
 
 - **Every effect against an enemy checks against AC.** When the target is an **enemy**, the spell rolls first.
-  **Miss:** the cost (Action + energy) is spent and **nothing else happens**. **Hit:** all effects apply.
+  **Miss:** the cost (Action + energy) is spent and no effect applies (the caster's consequence still does).
+  **Hit:** all effects apply.
   Against an **ally** there is no roll — the effects simply apply.
 - The roll is made once per cast, against the primary target. Units affected as a consequence (a unit the target is
   slammed into) take the result without their own roll.
@@ -196,7 +195,8 @@ Spells roll exactly like weapons (PROJECT_SPEC §3.7):
 ### 5.2 Critical hits
 
 Spells use the game's critical rule (PROJECT_SPEC §3.7): the damage dice are **rolled twice as many times** and the
-caster's Might is added **once**. Fire Bolt `1d6` + Might → `2d6` + Might; Push's collision `2d6` + Might → `4d6` + Might.
+caster's Might is added **once**. Fire Bolt `1d6` + Might → `2d6` + Might; Ice Grasp `2d6` + Might → `4d6` + Might; Push's
+collision `2d6` + Might → `4d6` + Might.
 
 ---
 
@@ -222,7 +222,7 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 | | |
 |---|---|
 | School | Kinetic |
-| Cost | Action + `ResourceOrManaCost(Kinetic, 4, 2)` → 4 kinetic, otherwise 2 mana |
+| Cost | Action + `ResourceAndManaCost(Kinetic, 4, 1)` → **4 kinetic and 1 mana** |
 | Range | 1 (adjacent, including diagonals) |
 | Target | `OtherUnit` — enemy or ally (pushing an ally out of danger is a valid use) |
 | Delivery | Melee (touch) |
@@ -267,53 +267,61 @@ flying, a light caster bounces off a heavy target, equals push each other apart.
 - Mage (2) pushes a Goblin (2) → the Goblin slides 2, then the Mage slides back 2.
 - Mage (2) pushes the Fighter (3, ally, no roll) → only the Mage slides back up to 4 cells, unharmed.
 
-### 7.2 Fire Bolt — Thermal (heat-giving)
+### 7.2 Fire Bolt — Thermal, ranged
 
-The caster throws its own body heat at the target: the caster gets colder, the target hotter, and it burns.
+The caster throws its own body heat at the target: the target burns and gets hotter, the caster colder.
 
 | | |
 |---|---|
-| School | Thermal — heat-giving |
-| Cost | Action + `ResourceOrManaCost(Heat, 2, 4)` → caster thermal −2, otherwise 4 mana |
+| School | Thermal |
+| Cost | Action + `ManaCost(2)` → **2 mana** |
 | Range | 2–6 (ranged: never adjacent), line of sight required (a missile) |
 | Target | `Enemy` |
-| Attack roll | Plain `d20` vs AC |
+| Attack roll | `d20 + Finesse` vs AC (ranged) |
 | Delivery | Ranged (missile) |
 | Effects on hit | **`1d6` + Might** damage, then target thermal **+2** (passing its limit overloads it: Overheated, §3.3) |
+| Consequence | caster thermal **−2**, hit or miss (§4.1) |
 
 - Miss: the heat is lost to the environment; nothing happens to the target.
-- **Events:** `AbilityUsed` → `ResourceChanged(caster)` (cost) → `AttackRolled` → `DamageDealt(target)` →
-  `ResourceChanged(target, Transfer)` (or the overload events) → `UnitDefeated`…
-- **Log:** "Archer casts Fire Bolt" · "Archer −2 heat" · "d20 14 vs AC 12: hit" · "Goblin takes 5" · "Goblin +2 heat".
-- **Floating text:** "−2 heat" on the caster, damage and "+2 heat" on the target. Projectile `VisualId = "fire_bolt"`.
+- **Events:** `AbilityUsed` → `ResourceChanged(caster, Cost: mana)` → `AttackRolled` → `DamageDealt(target)` →
+  `ResourceChanged(target, Transfer)` (or the overload events) → `UnitDefeated`… →
+  `ResourceChanged(caster, Consequence)` (or the caster's overload events).
+- **Log:** "Archer casts Fire Bolt" · "Archer spends 2 mana" · "d20 14 vs AC 12: hit" · "Goblin takes 5" ·
+  "Goblin +2 heat" · "Archer cools by 2 (thermal −2)".
+- **Floating text:** "−2 mana" and "−2 heat" on the caster, damage and "+2 heat" on the target. Projectile
+  `VisualId = "fire_bolt"`.
 
-### 7.3 Ice Bolt — Thermal (cold-giving)
+### 7.3 Ice Grasp — Thermal, melee
 
-The mirror of Fire Bolt: the caster throws its body's cold, warming itself and chilling the target.
+Ice magic works up close: the caster grips an adjacent enemy with its body's cold. It hits harder than Fire Bolt to pay
+for the risk of melee range.
 
 | | |
 |---|---|
-| School | Thermal — cold-giving |
-| Cost | Action + `ResourceOrManaCost(Cold, 2, 4)` → caster thermal +2, otherwise 4 mana |
-| Range | 2–6 (ranged: never adjacent), line of sight required |
+| School | Thermal |
+| Cost | Action + `ManaCost(2)` → **2 mana** |
+| Range | 1 (adjacent, including diagonals) |
 | Target | `Enemy` |
-| Attack roll | Plain `d20` vs AC |
-| Delivery | Ranged (missile) |
-| Effects on hit | **`1d6` + Might** damage, then target thermal **−2** (passing its limit overloads it: Frostbite, §3.3) |
+| Attack roll | `d20 + Finesse` vs AC (melee) |
+| Delivery | Melee (touch) |
+| Effects on hit | **`2d6` + Might** damage, then target thermal **−2** (passing its limit overloads it: Frostbite, §3.3) |
+| Consequence | caster thermal **+2**, hit or miss (§4.1) |
 
-`VisualId = "ice_bolt"`.
+`VisualId = "ice_grasp"` (an icy burst on the target). As a melee spell it is halved by Overheated, not by Frostbite.
 
-**Playing the bolts**
-- Fire Bolt cools the caster by 2 and Ice Bolt warms it by 2, so alternating keeps the body near 0. Repeating one bolt
-  reaches the limit and then mana pays.
-- Fire Bolt heats enemies and Ice Bolt chills them; hitting the same enemy repeatedly overloads it.
+**Playing the thermal spells**
+- Fire Bolt cools the caster by 2 and Ice Grasp warms it by 2, so mixing them keeps the body near 0. Repeating one
+  overloads the caster.
+- Fire Bolt keeps the caster at range; Ice Grasp rewards getting close with double the dice.
+- Fire Bolt heats enemies and Ice Grasp chills them; hitting the same enemy repeatedly overloads it.
 
 ### 7.4 Spell template
 
 | | |
 |---|---|
 | School | Kinetic / Thermal |
-| Cost | Action + one energy cost (§4) |
+| Cost | Action + mana (+ kinetic for Kinetic spells) (§4) |
+| Consequence | caster thermal shift, hit or miss (Thermal spells) |
 | Range | min–max (octagonal); line of sight yes / no |
 | Target | target rule |
 | Delivery | Melee / Ranged |
@@ -328,7 +336,7 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 
 | Constant | Value | Where |
 |---|---|---|
-| Mana max (start = max) | base mana + 2 × Intellect: Fighter / Archer 10, Mage 14, enemies 0 | unit content (`UnitResource.MaxMana`, `Intellect`) |
+| Mana max (start = max) | base mana + 2 × Intellect: Fighter / Archer 10, Mage 14, Goblin Thermal Mage 8, other enemies 0 | unit content (`UnitResource.MaxMana`, `Intellect`) |
 | Mana regeneration | none | — |
 | Kinetic min / max / start | 0 / 8 + Might / 0 | `MagicRules` + attributes |
 | Kinetic per step walked / per weapon hit | +1 / +2 | `MagicRules` |
@@ -336,13 +344,14 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 | Thermal min / max / start / decay | −6 − Res / +6 + Res / 0 / 1 toward 0 | `MagicRules` + attributes |
 | Thermal overload damage | `1d4` | `MagicRules` |
 | Overheated / Frostbite | melee × ½ / ranged × ½, 2 own turns | `RulesConfig.Conditions` |
-| Spell numbers (range, cost, effects) | per spell | `content/spells/*.tres` |
-| Push: cells / collision dice / unit-hit share | 4 / `2d6` + Might / half, rounded up | `push.tres` |
-| Fire Bolt & Ice Bolt: thermal shift / damage / range | 2 / `1d6` + Might / 2–6 | `fire_bolt.tres`, `ice_bolt.tres` |
+| Spell numbers (range, cost, consequence, effects) | per spell | `content/spells/*.tres` (`CostMana`, `CostKinetic`, `CasterThermal`) |
+| Push: cost / cells / collision dice / unit-hit share | 4 kinetic + 1 mana / 4 / `2d6` + Might / half, rounded up | `push.tres` |
+| Fire Bolt: cost / damage / range / target / caster | 2 mana / `1d6` + Might / 2–6 / +2 / −2 | `fire_bolt.tres` |
+| Ice Grasp: cost / damage / range / target / caster | 2 mana / `2d6` + Might / 1 / −2 / +2 | `ice_grasp.tres` |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
-| Spells known | Fighter: Kinetic (Push); Archer: Thermal (Fire Bolt, Ice Bolt); Mage: all | unit content (`UnitResource.Spells`) |
+| Spells known | Fighter: Kinetic (Push); Archer and Goblin Thermal Mage: Thermal (Fire Bolt, Ice Grasp); Mage: all | unit content (`UnitResource.Spells`) |
 
 ---
 
@@ -351,91 +360,54 @@ The mirror of Fire Bolt: the caster throws its body's cold, warming itself and c
 - **Unit panel** (acting unit): three bars with numbers — **Mana** (hidden when the unit has none), **Kinetic**, and
   **Thermal** centered on zero (cold fills blue to the left, heat red to the right) — plus its conditions.
 - **Target tooltip** (hover): thermal and conditions; while targeting, the hit chance of `d20 + Finesse` (or "No roll"),
-  the damage range and the cost that would be paid.
+  the damage range and the cost that would be paid. Spell tooltips state the caster's consequence.
 - **Action bar — click only.** Buttons grouped **Weapon | Kinetic | Thermal**, then End Turn (empty groups hidden).
-  Spell buttons show the cost that would be paid now ("4 kin", "2 heat", "4 mana"). States: normal; selected
+  Spell buttons show the cost that would be paid now ("2 mana", "4 kin + 1 mana"). States: normal; selected
   (targeting — click again, right click or Esc to cancel); disabled when it can't be used now, with the reason on
   hover. Hovering a spell shows its full description. **Space** is the only keyboard shortcut (End Turn).
 
 ```
 Fighter (Longsword) · Move 6/6 · Action 1   WEAPON            KINETIC   THERMAL
-Mana 10 · Kinetic 0 · Thermal 0             [Slash]           [Push]    [Fire Bolt] [Ice Bolt]   [End Turn (Space)]
-                                            1d8+3 · range 1   2 mana    2 heat      2 cold
+Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]           [Fire Bolt] [Ice Grasp]   [End Turn (Space)]
+                                            1d8+3 · range 1   4 kin + 1 mana   2 mana      2 mana
 ```
 
 - **Rejection texts:** "Out of range", "No line of sight", "Not a valid target", "No action left",
-  "Not enough resources", "Too cold to give heat", "Too hot to give cold".
-- **Floating text:** spell costs and transfers ("−2 heat", "+2 heat", "−4 kin", "−2 mana"), "Pushed N", gained and
-  expired conditions ("Overheated!", "Overheated ends").
+  "Not enough resources".
+- **Floating text:** spell costs, transfers and consequences ("−2 mana", "−4 kin", "+2 heat", "−2 heat"), "Pushed N",
+  gained and expired conditions ("Overheated!", "Overheated ends").
 - **Tints:** negative thermal tints a unit blue, positive red, stronger as |value| grows; updated from
   `ResourceChanged` events.
-- **Animation:** the caster plays its attack animation; bolts fly as projectiles; pushed units slide cell by cell
+- **Animation:** the caster plays its attack animation; Fire Bolt flies as a projectile, Ice Grasp bursts on the
+  target; pushed units slide cell by cell
   (~0.08 s per cell) without the walk cycle and shake when they hit something.
-- **Combat log:** casts, costs, rolls, pushes, overloads and conditions (walking gains and decay are not logged; the bars
-  show them).
+- **Combat log:** casts, costs, rolls, pushes, consequences ("Mage cools by 2 (thermal −2)"), overloads and conditions
+  (walking gains and decay are not logged; the bars show them).
 
 ---
 
 ## 10. AI
 
-- Enemies know no spells and have 0 mana; the brains ignore spell abilities.
-- With `PlayersAreAi` on, heroes don't cast either.
+- Units with no weapon and no innate attack but with offensive spells use the **caster brain** (spec §3.11): the
+  Goblin Thermal Mage (Fire Bolt, Ice Grasp) and, with `PlayersAreAi` on, the Mage. Weapon users never cast.
+- The caster brain uses spells that target an enemy and deal damage or shift thermal; Push is not used yet.
+- Choice among valid casts, by score: **+10** if it would overload the target, **+2** if it pushes the target's thermal
+  further the way it already leans, **+0.5** per point of average damage, **−8** if its consequence would overload the
+  caster, otherwise **−0.5** per point of the caster's own thermal away from 0 afterwards; ties → lowest-HP target,
+  nearest, spell order. Fire Bolt reaches 2–6 and Ice Grasp 1, so in practice it bolts at range and grasps up close.
+- No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain. Out of mana → melee brain.
 
 ---
 
-## 11. Rules verified by tests
+## 11. Ideas not built yet
 
-Core tests (`ResourceTests`, `SpellTests`, `ConditionTests`, with fixed dice) verify:
-
-**Resources and costs**
-1. Walking 4 cells gives 4 kinetic; at the end of that unit's turn it becomes 2. Kinetic counts steps, not path cost,
-   and is capped at 8.
-2. A weapon hit gives the attacker +2 kinetic; a miss gives nothing; forced movement gives nothing.
-3. End of a unit's turn: kinetic halves, thermal moves 1 toward 0, mana does not regenerate — other units are
-   unaffected.
-4. `ResourceOrManaCost` pays the resource when it can, otherwise mana, otherwise it is refused with
-   "Not enough resources"; nothing is paid on refusal.
-5. `ResourceAndManaCost` is refused if either part is short, and pays nothing.
-6. Paying `Heat` lowers the caster's thermal and is refused past −6; paying `Cold` raises it and is refused past +6.
-7. Every spell uses the Action; a unit with no Action left can't cast.
-8. Refused casts change nothing and roll no dice; previews agree with validation and show the cost to be paid.
-
-**Spells**
-9. **Push, caster heavier:** the target slides 4 cells away, no damage.
-10. **Push into a wall:** the target stops early and takes one `2d6` + caster's Might roll — the same whether the wall was 1 or 3 cells
-    away.
-11. **Push into a unit:** one `2d6` + Might roll; the target and that unit take half each (rounded up); no chain push.
-12. **Push, equal mass:** the target slides 2, then the caster slides back 2.
-13. **Push, caster lighter:** only the caster moves, up to 4 cells back, and never takes collision damage.
-14. Pushes respect walls, chasms, map edges and the corner rule; diagonal pushes work like straight ones.
-15. **Fire Bolt:** caster thermal −2; hit → damage and target thermal +2; miss → target unchanged, cost still paid.
-16. **Ice Bolt:** caster thermal +2; hit → damage and target thermal −2.
-17. A caster that can't give the heat pays 4 mana instead; with no mana either it is refused ("Too cold to give heat").
-18. Every spell against an enemy rolls `d20 + Finesse` vs AC first; a miss spends the cost and applies no effect. Against
-    an ally there is no roll.
-19. **The spell roll:** with Finesse 0, 12 vs AC 12 hits and 11 misses; natural 20 hits AC 25; natural 1 misses AC 2;
-    Finesse is added like on weapons, and spell damage adds Might.
-20. **Critical:** dice rolled twice, Might once — Fire Bolt `2d6` + Might, Push into a wall `4d6` + Might, Slash `2d8` + Might.
-
-**Thermal overload and conditions**
-21. **Overheated:** a Fire Bolt taking a target past the maximum resets its thermal to 0, applies Overheated (2 turns)
-    and deals `1d4`; reaching the limit exactly does nothing.
-22. **Frostbite:** the mirror with Ice Bolt below the minimum.
-23. Overheated halves melee damage dealt (rounded up, previews too) and leaves ranged damage unchanged.
-24. A condition lasts 2 of the unit's own future turns and is removed at the end of the 2nd; re-applying refreshes it.
-25. Overload damage can defeat the unit and end the battle.
-
----
-
-## 12. Ideas not built yet
-
-- **More effect types:** take or give a resource (`TransferResource`, `ChangeResource`), effects on the caster, areas.
-- **Preconditions:** extra checks before paying (e.g. "target thermal above a threshold"), enabling combos with hot or
-  cold targets.
+- **Higher thermal spells with thermal requirements:** spells that can only be cast at a given body temperature
+  (e.g. "thermal ≤ −3" for a strong frost spell, "≥ +3" for a fire one), checked before paying.
+- **More effect types:** take or give a resource (`TransferResource`, `ChangeResource`), more effects on the caster,
+  areas.
+- **Preconditions on targets:** e.g. "target thermal above a threshold", enabling combos with hot or cold targets.
 - **Thermal states on targets:** effects from being hot or cold short of overload (e.g. cold slows).
-- **Choosing the payment:** let the player pick resource or mana when both are affordable.
 - **Mana recovery:** rest, items or spells that restore mana.
-- **Caster overload as a risk:** allow a caster to push its own body past the limit instead of refusing the cost.
 - **Spell damage types** (fire, cold, force) and resistances.
-- **AI casting** for enemies with mana and spells.
-- **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectiles.
+- **AI:** casting Push; avoiding its own overload by moving to use the other spell; spells by weapon users.
+- **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectile and the grasp burst.

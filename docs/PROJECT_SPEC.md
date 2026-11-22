@@ -4,7 +4,7 @@
 > (architecture, conventions, documentation, testing). It describes the game **as it is now**; ideas not yet in the
 > game are listed in §12.
 >
-> **Companion documents:** [`ATTRIBUTES_SPEC.md`](ATTRIBUTES_SPEC.md) (the four attributes in full),
+> **Companion documents:**
 > [`MAGIC_SPEC.md`](MAGIC_SPEC.md) (the magic system in full),
 > [`CODEMAP.md`](CODEMAP.md) (index of code folders), the `README.md` of each code folder, and
 > `checklists/` (manual test lists).
@@ -21,7 +21,8 @@
    **Open a `.cs` file only if you are going to change it or the README is insufficient.**
 3. The rules in §3 (and in MAGIC_SPEC) are **exact**. If the code disagrees with them, the code is wrong — or the
    document is updated first, then the code.
-4. A rule change is a document change: update this file (or MAGIC_SPEC) in the same task as the code.
+4. A rule change is a document change: update this file (or MAGIC_SPEC) in the same task as the code — only the
+   affected lines.
 
 ---
 
@@ -51,7 +52,7 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | Hand-made encounters on tile maps | Campaign, world map, story, dialogue |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
 | Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Bonus actions, reactions, opportunity attacks |
-| Magic: mana / kinetic / thermal resources; Push, Fire Bolt, Ice Bolt | Areas of effect, more spells, AI casting |
+| Magic: mana / kinetic / thermal resources; Push, Fire Bolt, Ice Grasp; AI casting of thermal spells | Areas of effect, more spells, AI Push |
 | Conditions (Overheated, Frostbite) | Fog of war, cover |
 | Initiative, Move + Action per turn, win / lose / restart | |
 | Reachable-area, range, LOS and target highlighting with previews | |
@@ -67,11 +68,11 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | **Unit** | Anything that takes turns in combat (hero or enemy). |
 | **Faction** | `Player` or `Enemy`. |
 | **Ability** | Something a unit can do with its Action: a weapon attack or a spell. |
-| **Item** | Anything a unit carries: weapons and ammunition (INVENTORY_SPEC). Equippable items list the slots they fit. |
+| **Item** | Anything a unit carries: weapons and ammunition (§3.12). Equippable items list the slots they fit. |
 | **Weapon** | An item that grants abilities while in the right hand. A unit carries several and holds one. |
 | **Spell** | An ability with an energy cost and effects (MAGIC_SPEC). |
 | **Dice expression** | `NdS+B`, e.g. `1d8+3`: roll N dice with S sides, add B. |
-| **Attributes** | Might, Finesse, Intellect, Resilience — every unit has all four (§3.2, ATTRIBUTES_SPEC). |
+| **Attributes** | Might, Finesse, Intellect, Resilience — every unit has all four (§3.2). |
 | **AC** | Armor Class. An attack hits if `d20 + Finesse ≥` the target's AC for that attack (§3.7). |
 | **Delivery** | Whether an ability is **melee** or **ranged** — weapons and spells alike (§3.5). |
 | **Move** | Per-turn pool of movement points (`Speed`). |
@@ -97,17 +98,18 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 
 | Stat | Meaning |
 |---|---|
-| `Attributes` | **Might, Finesse, Intellect, Resilience**, 0–4 each, 8 points in total (ATTRIBUTES_SPEC). |
+| `Attributes` | **Might, Finesse, Intellect, Resilience**, 0–4 each, 8 points in total (§3.2). |
 | `MaxHp` | Base hit points; max HP = base + 3 × Resilience. At 0 HP the unit is defeated (§3.8). |
 | `ArmorClass` | Base armor (natural armor); attacks compare against it + Might / 2 (melee) or + Finesse / 2 (ranged). |
 | `Speed` | Movement points per turn (cells; 6 for most units). |
-| `Items` | Starting items with quantities and the starting equipment (§3.12, INVENTORY_SPEC). |
+| `Items` | Starting items with quantities and the starting equipment (§3.12). |
 | `InnateAbilities` | Abilities that need no weapon (e.g. a wolf's *Bite*). |
 | `Spells` | Known spells (MAGIC_SPEC §5). |
 | `Mass` | Resistance to being pushed (MAGIC_SPEC §3.1). |
 | `MaxMana` | Base mana; max mana = base + 2 × Intellect (MAGIC_SPEC §3.2). |
 
-- **The four attributes** (full rules in [ATTRIBUTES_SPEC](ATTRIBUTES_SPEC.md)):
+- **The four attributes** — each 0–4, **8 points** per unit, the same for heroes and enemies (checked when content
+  is loaded and at battle setup):
 
   | Attribute | Attack | Defense | Energy |
   |---|---|---|---|
@@ -117,6 +119,12 @@ spell). Distances use an **octagonal grid metric** (§3.3).
   | **Resilience** | — | + 3 max HP per point | thermal range −1 / +1 per point |
 
 - Abilities carry **only dice**: every attack and damage bonus comes from attributes.
+- Base values (HP, AC, mana) stay per unit, so units with the same attributes still differ. Per-point numbers live in
+  `RulesConfig.Attributes` (`AttributeRules`).
+- **Derived numbers** (`Unit`): `AttackBonus` = Finesse; `DamageBonus` = Might; `ArmorClassAgainst(Melee)` = AC +
+  Might / 2, `(Ranged)` = AC + Finesse / 2 (shown as "AC 12 (melee 13 · ranged 14)"); `MaxHp` = base + 3 × Resilience;
+  `Mana.Max` = base + 2 × Intellect; `Kinetic.Max` = 8 + Might; thermal limits ±(6 + Resilience);
+  `ConditionTurnBonus` = Intellect / 2 (added to conditions the unit causes).
 - Usable abilities = the weapon in hand's abilities + innate abilities + known spells.
 
 ### 3.3 Grid and octagonal distance
@@ -157,7 +165,8 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | `Cost` | `Action`. |
 | `VisualId` | Presentation key (animation / VFX). No gameplay effect. |
 | `ConsumesWeapon` | Using it removes the granting weapon from the inventory, hit or miss (a thrown lance). |
-| `Spell` | Spell data for `Kind = Spell`: school, energy cost, effects (MAGIC_SPEC §5). |
+| `Spell` | Spell data for `Source = Spell`: school, energy cost, effects, caster consequence (MAGIC_SPEC §5). |
+| `Ammunition` | Ammo type each use spends from the Ammunition slot (Shoot: `Arrow`); none for most abilities (§3.12). |
 
 - Abilities have no uses-per-battle or cooldown limits.
 - **Ranged abilities cannot target adjacent units:** every ability with `Ranged` delivery — weapons and spells — has a
@@ -228,11 +237,13 @@ Battle end: one faction has no living units → Victory / Defeat
 | Unit | Faction | MIG | FIN | INT | RES | HP (base) | AC base → melee / ranged | Speed | Mass | Mana (base) | In hand | Also carried | Other |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Fighter | Player | 3 | 3 | 0 | 2 | 24 (18) | 15 → 16 / 16 | 6 | 3 | 10 (10) | Longsword | Lance | Kinetic spells: Push |
-| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow, Arrow ×20 | Dagger, Fire Arrow ×10 | Thermal spells: Fire Bolt, Ice Bolt |
+| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow, Arrow ×20 | Dagger, Fire Arrow ×10 | Thermal spells: Fire Bolt, Ice Grasp |
 | Mage | Player | 1 | 2 | 4 | 1 | 12 (9) | 10 → 10 / 11 | 6 | 2 | 14 (6) | — | — | All spells; no weapons |
 | Goblin | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 11 → 12 / 13 | 6 | 2 | 0 | Scimitar | Lance | |
 | Goblin Archer | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 11 → 12 / 13 | 6 | 2 | 0 | Shortbow, Arrow ×20 | Dagger | |
 | Wolf | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 12 → 13 / 13 | 8 | 2 | 0 | — | — | Innate *Bite* |
+| Training Dummy | Enemy | 2 | 2 | 4 | 0 | 100 (100) | 10 → 11 / 11 | 0 | 2 | 0 | — | — | No abilities: never acts (idle brain); a punching bag |
+| Goblin Thermal Mage | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 10 → 10 / 11 | 6 | 2 | 8 (2) | — | — | Thermal spells: Fire Bolt, Ice Grasp; no weapons |
 
 To hit = `d20 + FIN`; damage = dice + MIG; initiative = `d20 + FIN`. Numbers are starting values for a later balance
 pass.
@@ -253,48 +264,82 @@ Every damage roll adds the user's Might.
 **Ammunition:** *Arrow* (no extra effect) and *Fire Arrow* (on a hit, target thermal +3; can overload it). Both stack.
 
 **Spell access by character:** the Fighter knows only the **Kinetic** school, the Archer only the **Thermal** school,
-and the Mage — who carries no weapon — knows **every** spell.
+and the Mage — who carries no weapon — knows **every** spell. The enemy Goblin Thermal Mage knows only the thermal
+spells.
 
 **Encounters:** `first_encounter` (Fighter, Archer and Mage vs. Goblin and Goblin Archer) and `goblin_ambush` (the
-same plus two Wolves; the default). The player controls every hero on that hero's turn; parties of up to 4 heroes are supported.
+same plus a Wolf and a Goblin Thermal Mage; the default). `training_ground`: the three heroes against three Training
+Dummies (100 HP, they never act) — a test range for weapons and spells; select it in `battle_settings.tres`
+(`Encounter`). The player controls every hero on that hero's turn; parties of up to 4 heroes are supported.
 
 ### 3.11 Enemy AI
 
 The AI produces the **same commands** a player would (§6.3); it never edits state.
 
-- **Brain choice:** by the unit's starting weapon (ranged → ranged brain, otherwise melee brain).
+- **Brain choice:** a unit with no ability at all (Training Dummy) gets the **idle brain**, which only ends its turn.
+  Otherwise by the unit's starting weapon (ranged → ranged brain, otherwise melee brain); a unit with no
+  weapon and no innate attack but with offensive spells gets the **caster brain** (Goblin Thermal Mage, and the Mage
+  when heroes are AI-controlled).
 - **Melee brain:** if an enemy is in reach → attack. Otherwise move along the cheapest path toward the best cell next
   to the nearest enemy (by path cost), then attack if possible.
 - **Ranged brain:** if a target is in range with LOS → attack. Otherwise move to a reachable cell with range + LOS,
   preferring (1) the least movement, (2) the farthest from enemies; if none, approach. It does not retreat after
   shooting.
-- **Target choice:** lowest HP, then nearest.
+- **Caster brain:** casts the best enemy-targeted spell with a damage or thermal effect (Fire Bolt at 2–6, Ice Grasp
+  when adjacent; Push is not used yet). It prefers, in order of weight: overloading a target, pushing a target's thermal
+  further the way it already leans, more damage, not overloading itself and keeping its own thermal near 0. Otherwise
+  it moves to the cheapest cell with range + LOS like the ranged brain. Out of mana it falls back to the melee brain.
+- **Target choice:** lowest HP, then nearest (the caster weighs its spell scores first).
 - **Weapons:** the melee brain keeps its melee weapon when it can reach and strike this turn; otherwise it equips a
   carried ranged weapon (e.g. the lance) and throws, moving first if needed; when unarmed it re-equips its best melee
   weapon. The ranged brain keeps its reusable ranged weapon and switches to a melee weapon only against an adjacent
   enemy it cannot shoot. A bow with no arrows loaded is not a ranged option: out of arrows, the Goblin Archer equips
   its Dagger and closes to melee. The AI never equips ammunition (it keeps normal arrows).
-- The AI does **not** cast spells (MAGIC_SPEC §10).
+- The AI casts thermal bolts with the caster brain; it does not cast Push, and weapon users never cast (MAGIC_SPEC §10).
 
 ### 3.12 Inventory & equipment
 
-Specified in full in [`INVENTORY_SPEC.md`](INVENTORY_SPEC.md). In short:
+**Items.** Everything a unit carries is an item (`ItemDefinition`: `Id`, `Name`, `Description`, `Category`, `Slots`,
+`Stackable`; the sprite lives in content). An item lists the **slots it fits**; an empty list = carried only.
 
-- Everything a unit carries is an **item** (weapon, ammunition; body items later). Each unit has a **bag** and
-  **equipment slots**: Right hand, Left hand, Ammunition, and body slots Head, Neck, Chest, Hands, Feet, Ring 1, Ring 2
-  (shown, no items yet). An item lists the slots it fits; one item per slot.
-- **One weapon equipped:** abilities come from the right-hand weapon only. Two-handed weapons (Shortbow, Lance) keep the
-  left hand empty. The slot list already allows dual wielding later.
-- **Equipping and unequipping** happen on the unit's own turn and are **free** (`RulesConfig.EquipActionCost` /
-  `EquipMoveCost` = 0, configurable). Equipping into an occupied slot swaps the items.
-- **Ammunition:** *Shoot* needs arrows in the Ammunition slot and spends one per use, hit or miss. When the stack runs
-  out the slot stays empty until the player equips another. Ammunition can have **on-hit effects** (Fire Arrow:
-  target thermal +3, after the damage; the shooter causes any overload).
-- An ability with `ConsumesWeapon` removes its weapon when used, hit or miss; the unit is **unarmed** until it equips
-  another weapon. Thrown weapons are gone (no pickup).
-- **UI:** `I` opens the inventory **only during the player's own turn**: equipment on the left, bag on the right; click
-  a bag item to equip it, a filled slot to put it away.
-- Weapon art belongs to the **weapon** and is drawn in the holder's hand — never baked into the character sprite.
+| Category | Extra data | Items now |
+|---|---|---|
+| **Weapon** | `Abilities`; `TwoHanded` | Longsword, Lance (2H), Shortbow (2H), Dagger, Scimitar |
+| **Ammunition** (stacks) | `AmmoType` (`Arrow`); `OnHit` effects | Arrow; Fire Arrow (on hit: target thermal +3) |
+| **Body** | defined with the first body item | none yet |
+
+**Slots.** `RightHand`, `LeftHand`, `Ammunition`, and body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`,
+`Ring2` (shown in the UI, nothing fits yet).
+- **One item per slot.** Equipping into an occupied slot swaps: the old item returns to the bag.
+- **One weapon equipped:** abilities come only from the right-hand weapon. A weapon that can be dual wielded lists both
+  hands (none yet); left-hand abilities come later.
+- **Two-handed** weapons (Shortbow, Lance) empty the left hand and block it.
+- With no slot named, an item goes to the first **free** slot of its list, else its first slot (swap).
+- **Equip / unequip** on the unit's own turn, **free** (`RulesConfig.EquipActionCost` / `EquipMoveCost` = 0).
+  Rejected: `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`.
+- **Unarmed** = empty right hand. `ConsumesWeapon` (Lance *Throw*) removes the weapon, hit or miss; no pickup.
+
+**Ammunition.**
+- *Shoot* needs `Arrow` ammunition in the Ammunition slot (`NoAmmunition` → "No arrows", checked before any roll).
+- Each use spends **1**, hit or miss. At 0 the slot **stays empty** — nothing reloads; ammunition in the bag is never
+  used until equipped.
+- Ammunition doesn't change the roll or the damage. **On a hit**, its `OnHit` effects apply after the damage if the
+  target still stands — Fire Arrow: target thermal +3, overloading as in MAGIC_SPEC §3.3; the shooter causes it (its
+  Intellect lengthens Overheated) and its own thermal doesn't change. The preview shows "On hit: thermal +3
+  (overload!)".
+- Starting stacks: Archer Arrow ×20 (loaded) + Fire Arrow ×10; Goblin Archer Arrow ×20.
+
+**Model.** Each unit has a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped items are
+not in the bag. No capacity limit. Content: `UnitResource.Items` = `ItemStackResource` (item, quantity, `Equipped` → the
+item's first slot). Setup rejects: unknown or duplicate items, quantity < 1, a non-stackable stack > 1, an item in a
+slot it doesn't fit, anything in the left hand under a two-handed weapon.
+
+**UI.** `I` opens the inventory **only during the player's own turn**: equipment on the left (body slots as a figure,
+then Right hand, Left hand / "blocked", Ammunition), bag on the right. Click a bag item to equip, a filled slot to put
+it away; hovering an item shows its tooltip and tints the slots it fits; the window reopens after each change. The
+action bar and unit panel show the loaded stack ("Shortbow · Arrow ×20").
+
+Weapon art belongs to the **weapon** and is drawn in the holder's hand — never baked into the character sprite.
 
 ### 3.13 Magic
 
@@ -303,11 +348,15 @@ Magic is specified in full in [`MAGIC_SPEC.md`](MAGIC_SPEC.md). In short:
 - Every unit has three **pools**: **Mana** (per character; finite — it does not regenerate), **Kinetic** (earned by
   walking and landing weapon hits) and **Thermal** (body temperature, −6…+6, widened by Resilience).
 - **Spells** are abilities: same command, validation, previews and events as attacks. A spell costs the **Action** plus
-  one **energy cost** (kinetic, heat, cold and/or mana). Against an enemy it rolls `d20 + Finesse` vs AC first; damage adds Might.
-- **Spells today:** *Push* (kinetic; mass decides who slides), *Fire Bolt* and *Ice Bolt* (thermal; damage and heat
-  transfer).
-- Pushing a unit's thermal past ±6 **overloads** it: reset to 0, `1d4` damage and a condition (Overheated /
-  Frostbite, §3.14).
+  **mana**, always; **Kinetic** spells need **kinetic** too. Against an enemy it rolls `d20 + Finesse` vs AC first;
+  damage adds Might.
+- **Thermal is a consequence, not a cost:** lower thermal spells shift the caster's own thermal after the cast, hit or
+  miss (Fire Bolt −2, Ice Grasp +2), never blocking it. Later, higher spells will require a certain thermal.
+- **Spells today:** *Push* (kinetic, 4 kinetic + 1 mana; mass decides who slides), *Fire Bolt* (thermal, ranged 2–6,
+  2 mana, `1d6`, heats the target) and *Ice Grasp* (thermal, melee, 2 mana, `2d6`, chills the target). Ice magic is
+  close-range.
+- Pushing a unit's thermal past ±6 **overloads** it — a target, or a caster through its own consequence: reset to 0,
+  `1d4` damage and a condition (Overheated / Frostbite, §3.14).
 
 ### 3.14 Conditions
 
@@ -428,72 +477,24 @@ never the battle controller's logic (§7).
 | `Grid` | Map, distance, paths, reachability, LOS, directions | `GridMap`, `Octagonal`, `Pathfinder`, `ReachableArea`, `LineOfSight`, `GridDirection` |
 | `Units` | Unit definitions, attributes and runtime state | `UnitDefinition`, `Attributes`, `Unit`, `Faction`, `TurnResources` |
 | `Abilities` | Ability definitions, targeting, attack resolution, rule numbers | `AbilityDefinition`, `AttackResolver`, `RulesConfig` |
-| `Items` | Items, equipment slots, a unit's inventory (INVENTORY_SPEC) | `ItemDefinition`, `WeaponDefinition`, `AmmunitionDefinition`, `Inventory` |
+| `Items` | Items, equipment slots, a unit's inventory (§3.12) | `ItemDefinition`, `WeaponDefinition`, `AmmunitionDefinition`, `Inventory` |
 | `Conditions` | Timed statuses and their effects (§3.14) | `ConditionDefinition`, `ConditionCatalog`, `ConditionRules` |
 | `Magic` | Pools, energy costs, spells and their execution (MAGIC_SPEC) | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
 | `Battle` | Battle state, turn order, commands, validation, events | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
-| `AI` | Commands for AI units | `IAiBrain`, `MeleeBrain`, `RangedBrain`, `BrainSelector` |
+| `AI` | Commands for AI units | `IAiBrain`, `MeleeBrain`, `RangedBrain`, `CasterBrain`, `IdleBrain`, `BrainSelector` |
 
 ### 6.3 The Core public API (the contract)
 
-```csharp
-public sealed class BattleEngine
-{
-    BattleEngine(BattleSetup setup, IDiceRoller dice);   // BattleSetup(Map, Units, RulesConfig? Rules)
+`BattleEngine` (`src/Crpg.Core/Battle/README.md`) is the only entry point: `Start()`; pure **queries** for highlights,
+previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewCost`, `Validate`); and
+`Execute(ICommand)`. Commands and events are listed in `Battle/Commands/README.md` and `Battle/Events/README.md`.
 
-    IReadOnlyBattleState State { get; }                   // read-only view for UI / AI
-
-    // ---- Lifecycle ----
-    IReadOnlyList<IBattleEvent> Start();                  // rolls initiative, starts the first turn
-
-    // ---- Queries (pure; used for highlights, previews, AI) ----
-    ReachableArea GetReachable(UnitId unit);              // cells + cost + path to each
-    IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability);
-    TargetingArea GetTargetingArea(UnitId unit, AbilityId ability);   // visible / blocked / valid cells
-    AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target);
-        // → IsValid, Reason, HasLineOfSight, HitChance, MinDamage, MaxDamage, Cost (spells)
-    CostPlan? PreviewCost(UnitId unit, AbilityId ability); // what a spell would pay now, or why not
-    ValidationResult Validate(ICommand command);
-
-    // ---- Commands (the only way to change state) ----
-    CommandResult Execute(ICommand command);
-        // invalid → Rejected(reason): no state change, nothing spent, no dice rolled
-        // valid   → Accepted + ordered list of IBattleEvent
-}
-
-// Commands
-record MoveCommand(UnitId Unit, GridPos Destination);
-record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target);   // attacks and spells
-record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null);   // null = first free slot it fits
-record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot);
-record EndTurnCommand(UnitId Unit);
-
-// Events (immutable, ordered, enough data to animate without querying state)
-record BattleStarted(IReadOnlyList<UnitId> TurnOrder);
-record RoundStarted(int Round);
-record TurnStarted(UnitId Unit);
-record UnitMoved(UnitId Unit, IReadOnlyList<GridPos> Path, int CostSpent);
-record AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId);
-record AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical,
-                    Delivery Delivery);                    // TargetAc = effective AC for the delivery
-record DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter);
-record UnitDefeated(UnitId Unit);
-record TurnEnded(UnitId Unit);
-record BattleEnded(Faction Winner);
-record ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot);
-record ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot);   // put away or displaced
-record ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining);   // thrown lance, shot arrow
-record ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause);
-record UnitPushed(UnitId Unit, IReadOnlyList<GridPos> Path, bool StoppedEarly, UnitId? BlockedBy);
-record ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns);
-record ConditionRemoved(UnitId Unit, string ConditionId, string Name);
-```
-
-- `Execute` is **synchronous and instant**. Core has no timing, no `async`, no animation knowledge.
-- `ValidationResult.Reason` is an enum (`NotYourTurn`, `NoActionLeft`, `OutOfRange`, `NoLineOfSight`,
-  `NotEnoughResources`, `TooColdToGiveHeat`, …); the UI translates it to text.
-- Identity across layers is `UnitId` / `AbilityId`, never references to nodes.
-- All rule numbers live in `RulesConfig` (with `Magic` and `Conditions` sections) or in content.
+- `Execute` is **synchronous and instant**: invalid → `Rejected(reason)` with no state change, nothing spent, no dice
+  rolled; valid → `Accepted` + an ordered list of immutable events with enough data to animate without querying state.
+- Core has no timing, no `async`, no animation knowledge.
+- `ValidationResult.Reason` is an enum; the UI translates it to text.
+- Identity across layers is `UnitId` / `AbilityId` / item ids, never references to nodes.
+- All rule numbers live in `RulesConfig` (with `Magic`, `Attributes` and `Conditions` sections) or in content.
 
 ### 6.4 Godot side
 
@@ -506,10 +507,11 @@ record ConditionRemoved(UnitId Unit, string ConditionId, string Name);
 | `Presentation/Feedback/` | Floating text, projectiles, VFX | `FeedbackLayer`, `ProjectileView`, `VfxLibrary` |
 | `Input/` | Mouse / keyboard → player intents; targeting modes | `BattleInput`, `InputMode` |
 | `UI/` | HUD: turn order, action bar, unit panel, log, tooltip, inventory, end screen | `Hud`, `ActionBar`, `UnitPanel`, `CombatLog` |
-| `Data/` | Godot Resources for content + mapping to Core | `UnitResource`, `WeaponResource`, `AbilityResource`, `SpellResource`, `EncounterResource`, `ContentMapper` |
+| `Data/` | Godot Resources for content + mapping to Core | `UnitResource`, `ItemResource`, `AbilityResource`, `SpellResource`, `EncounterResource`, `ContentMapper` |
 
 `content/settings/battle_settings.tres` picks the encounter, the seed (0 = random), the AI "thinking" delay and
-`PlayersAreAi` (heroes played by the AI, for watching or testing).
+`PlayersAreAi` (heroes played by the AI, for watching or testing). Command-line overrides after `--`
+(`--encounter=…`, `--players-ai`, `--seed=N`) change them for one run without editing the file.
 
 ### 6.5 Turn flow (controller state machine)
 
@@ -546,23 +548,8 @@ record ConditionRemoved(UnitId Unit, string ConditionId, string Name);
 2. `EventPlayer.PlayAsync(events)` runs each event's presenter **in order** and awaits it.
 3. Presenters drive unit visuals **through an interface**:
 
-```csharp
-public interface IUnitVisual
-{
-    void Initialize(UnitVisualSetup setup);                  // body node, faction, label
-    float TopOffset { get; }                                 // HP bar sits above it
-    Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath);    // walk cell by cell
-    Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath);   // forced move (push), no walk cycle
-    Task PlayAbilityAsync(string visualId, Vector2 targetWorld);   // completes on the impact frame
-    Task PlayHitAsync(bool critical);
-    Task PlayMissAsync();
-    Task PlayDeathAsync();
-    void SetFacing(Vector2 direction);
-    void SetState(UnitVisualState state);                    // Idle, Selected, ActiveTurn, Dimmed
-    void SetWeapon(Texture2D? weaponSprite);                 // weapon in hand
-    void SetTemperature(float heat);                         // thermal tint, −1 … +1
-}
-```
+   `IUnitVisual` (`game/Presentation/Units/README.md`): play move / slide / ability / hit / miss / death (each a `Task`
+   the presenter awaits; abilities complete on the impact frame), and set facing, state, weapon sprite and thermal tint.
 
 4. `ShapeUnitVisual` (circle + tweens) is the fallback; `SpriteUnitVisual` plays sprite animations. Swapping = change
    the visual scene a `UnitResource` points to. No other code changes.
@@ -579,26 +566,15 @@ public interface IUnitVisual
 ## 8. Project & folder structure
 
 ```
-/                                   Godot project root
-├── project.godot
-├── ProjectCRPG.sln
-├── ProjectCRPG.csproj              Godot SDK project (RootNamespace Crpg.Game); excludes src/ and tests/
-├── Directory.Build.props           shared C# settings for all projects (§10)
-├── docs/
-│   ├── PROJECT_SPEC.md             this file
-│   ├── ATTRIBUTES_SPEC.md          the four attributes
-│   ├── MAGIC_SPEC.md               the magic system
-│   ├── CODEMAP.md                  index of every code folder
-│   └── checklists/                 manual Godot checklist per milestone (§11.3)
-├── src/Crpg.Core/                  pure C# rules library (net8.0)
-│   └── Dice/ Grid/ Units/ Abilities/ Conditions/ Magic/ Battle/{Commands,Events,Validation}/ AI/   (README.md each)
-├── tests/Crpg.Core.Tests/          xUnit; mirrors Core folders; includes DocsCoverageTests
-├── game/                           Godot-side code + scenes, by feature (README.md each)
-│   └── Battle/ Input/ Presentation/{Board,Units,Events,Feedback}/ UI/ Data/
-├── content/                        data only (no code)
-│   └── units/ weapons/ abilities/ spells/ encounters/ maps/ visuals/ themes/ settings/
-├── addons/crpg_tools/              editor tools (sprite frames builder)
-└── assets/                         art (placeholder sheets, weapon sprites, tiles)
+/                    Godot project root (project.godot, ProjectCRPG.sln, ProjectCRPG.csproj, Directory.Build.props)
+├── CLAUDE.md        how an agent session starts (reading order, commands, rules)
+├── docs/            PROJECT_SPEC (this file), MAGIC_SPEC, CODEMAP, checklists/
+├── src/Crpg.Core/   pure C# rules library — folders listed in CODEMAP
+├── tests/Crpg.Core.Tests/   xUnit; mirrors Core folders; includes DocsCoverageTests
+├── game/            Godot-side code + scenes, by feature — folders listed in CODEMAP
+├── content/         data only: units/ weapons/ ammunition/ abilities/ spells/ encounters/ maps/ visuals/ themes/ settings/
+├── addons/crpg_tools/   editor tools (sprite frames builder)
+└── assets/          art (placeholder sheets, weapon and item sprites, tiles)
 ```
 
 ---
@@ -607,52 +583,14 @@ public interface IUnitVisual
 
 Goal: anyone (human or agent) can find and use any type **without opening source files**.
 
-### 9.1 `docs/CODEMAP.md`
-
-One table listing **every** code folder: path, one-line purpose, main entry type, link to its README. It is the first
-thing an agent reads after §0.
-
-### 9.2 One `README.md` per code folder
-
-Every folder that contains `.cs` files has a `README.md` in this format:
-
-````markdown
-# <Folder path>
-
-**Purpose:** one or two sentences.
-**Depends on:** folders/namespaces this folder uses.
-**Used by:** folders that use this one.
-**Rules:** invariants specific to this folder (e.g. "no Godot types").
-
-## Files
-
-### `Octagonal.cs` — static class `Octagonal`
-Octagonal distance and step-cost rules (§3.3).
-- `int Distance(GridPos a, GridPos b)` — obstacle-free octagonal distance.
-
-## Notes
-Gotchas, links to spec sections, known limitations.
-````
-
-- List **every public/internal type and every public member**, one line each: signature + what it does.
-- No private members, no implementation details, no code copied from files.
-- Link spec sections instead of re-explaining rules.
-- Keep each README under ~150 lines; if larger, the folder should be split.
-
-### 9.3 Agent reading protocol
-
-1. Read `docs/CODEMAP.md`.
-2. Read the README of the target folder (and of folders it depends on, if needed).
-3. Open a `.cs` file **only** to modify it, or if the README is missing / contradicts the code (then fix the README in
-   the same task).
-4. Never re-read a file already read in the current task unless it changed.
-5. Never read generated folders (`.godot/`, `bin/`, `obj/`), DLLs, NuGet packages or the Godot SDK.
-
-### 9.4 Enforcement
-
-`tests/Crpg.Core.Tests/DocsCoverageTests.cs` (part of the normal test run) fails if a folder under `src/` or `game/`
-with `.cs` files has no `README.md`, if a `.cs` file is not mentioned in its folder's README, or if a folder is missing
-from `docs/CODEMAP.md`.
+- `docs/CODEMAP.md` lists **every** code folder (path, purpose, main type, README link). Read it first.
+- Every folder with `.cs` files has a `README.md`: **Purpose / Depends on / Used by / Rules**, then one entry per file
+  with every public/internal type and member (signature + one line), then **Notes**. No private members, no copied
+  code; link spec sections instead of re-explaining rules; keep it under ~150 lines.
+- **Reading protocol:** CODEMAP → the target folder's README → open a `.cs` file only to change it or when the README is
+  missing or wrong (then fix the README in the same task). Never read `.godot/`, `bin/`, `obj/`.
+- **Enforcement:** `DocsCoverageTests` fails if a folder under `src/` or `game/` with `.cs` files has no README, a `.cs`
+  file isn't mentioned in its README, or a folder is missing from CODEMAP.
 
 ---
 
@@ -729,6 +667,7 @@ from `docs/CODEMAP.md`.
 | M11 | Attributes | Might / Finesse / Intellect / Resilience on every unit; dice-only abilities; melee / ranged delivery for every ability; defense by delivery; conditions affect spells. |
 | — | Ranged minimum range | Ranged abilities (weapons and spells) can't target adjacent units (min range 2). |
 | M12 | Inventory & ammunition | Items with equipment slots (hands, ammunition, body slots in the UI), two-handed weapons, equip / unequip, arrows spent by Shoot, Fire Arrow (thermal +3 on hit), new inventory window, AI out of arrows. |
+| M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet
 
@@ -737,7 +676,7 @@ from `docs/CODEMAP.md`.
 - **Equipment:** body items (armor, rings), shields and dual wielding; dropped / thrown weapons and arrows on the
   ground for pickup; loot; equip costs; carrying limits.
 - **Magic:** see MAGIC_SPEC §12.
-- **AI:** casting spells, retreating, flanking, focus fire.
+- **AI:** casting Push (into walls and other units), weapon users casting, retreating, flanking, focus fire.
 - **World:** campaign, story, save / load, fog of war.
 - **Presentation:** real character art, cast animations, sound, UI art.
 

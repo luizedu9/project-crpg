@@ -1,6 +1,6 @@
 namespace Crpg.Core.Items;
 
-/// <summary>Kind of item (INVENTORY_SPEC §2): groups it in the UI and decides which extra fields apply.</summary>
+/// <summary>Kind of item (spec §3.12): groups it in the UI and decides which extra fields apply.</summary>
 public enum ItemCategory
 {
     /// <summary>Grants abilities while in the right hand.</summary>

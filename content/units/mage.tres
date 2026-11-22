@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="2_spell"]
 [ext_resource type="Resource" path="res://content/spells/push.tres" id="3_push"]
 [ext_resource type="Resource" path="res://content/spells/fire_bolt.tres" id="4_fire"]
-[ext_resource type="Resource" path="res://content/spells/ice_bolt.tres" id="5_ice"]
+[ext_resource type="Resource" path="res://content/spells/ice_grasp.tres" id="5_ice"]
 [ext_resource type="PackedScene" path="res://content/visuals/mage_visual.tscn" id="6_visual"]
 
 [resource]

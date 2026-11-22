@@ -9,7 +9,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Magic resources: pools, kinetic gain, end-of-turn decay and energy costs (MAGIC_SPEC §3, §4, §6, §11 1–8).</summary>
+/// <summary>Magic resources: pools, kinetic gain, end-of-turn decay and energy costs and the caster's thermal consequence (MAGIC_SPEC §3, §4, §6, §11).</summary>
 public sealed class ResourceTests
 {
     private const Faction P = Faction.Player;
@@ -106,8 +106,8 @@ public sealed class ResourceTests
     [Fact]
     public void Mana_DoesNotRegenerate()
     {
-        var battle = MageVsDummy(["Ac"], new FixedDiceRoller(20, 1, 2)); // Push misses, paid with 2 mana
-        battle.Use('A', TestContent.Push, 'c');
+        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // Fire Bolt misses, 2 mana paid
+        battle.Use('A', TestContent.FireBolt, 'c');
 
         var end = battle.EndTurn('A');
         battle.EndTurn('c');
@@ -117,41 +117,71 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void ResourceOrMana_PaysTheResource_WhenAffordable()
+    public void ThermalSpell_CostsOnlyMana()
+    {
+        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2));
+
+        var result = battle.Use('A', TestContent.FireBolt, 'c');
+
+        var cost = Assert.Single(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Cost);
+        Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Mana, 10, 8, ResourceChangeCause.Cost), cost);
+    }
+
+    [Fact]
+    public void KineticSpell_NeedsKineticAndMana_AndPaysBoth()
     {
         var battle = MageVsDummy(["A....c"], new FixedDiceRoller(20, 1, 2));
-        battle.Move('A', new GridPos(4, 0));
+        battle.Move('A', new GridPos(4, 0)); // 4 kinetic
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
         Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Kinetic, 4, 0, ResourceChangeCause.Cost), result.Events);
-        Assert.Equal(10, battle.UnitOf('A').Mana.Value);
+        Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Mana, 10, 9, ResourceChangeCause.Cost), result.Events);
     }
 
     [Fact]
-    public void ResourceOrMana_PaysMana_WhenTheResourceIsShort()
-    {
-        var battle = MageVsDummy(["Ac"], new FixedDiceRoller(20, 1, 2));
-
-        var result = battle.Use('A', TestContent.Push, 'c');
-
-        Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Mana, 10, 8, ResourceChangeCause.Cost), result.Events);
-        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
-    }
-
-    [Fact]
-    public void ResourceOrMana_RejectsWhenBothAreShort_PayingAndRollingNothing()
+    public void KineticSpell_WithoutKinetic_IsRejected_EvenWithMana()
     {
         var dice = new FixedDiceRoller(20, 1, 15);
-        var battle = MageVsDummy(["Ac"], dice, maxMana: 1);
+        var battle = MageVsDummy(["Ac"], dice);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
-        Assert.False(result.IsAccepted);
         Assert.Equal(ValidationReason.NotEnoughResources, result.Reason);
-        Assert.Equal(1, battle.UnitOf('A').Mana.Value);
+        Assert.Equal(10, battle.UnitOf('A').Mana.Value);
         Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
         Assert.Equal(1, dice.Remaining);
+    }
+
+    [Fact]
+    public void NotEnoughMana_IsRejected_PayingAndRollingNothing()
+    {
+        var dice = new FixedDiceRoller(20, 1, 15);
+        var battle = MageVsDummy(["A..c"], dice, maxMana: 1);
+
+        var result = battle.Use('A', TestContent.FireBolt, 'c');
+
+        Assert.Equal(ValidationReason.NotEnoughResources, result.Reason);
+        Assert.Equal(1, battle.UnitOf('A').Mana.Value);
+        Assert.Equal(0, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(1, dice.Remaining);
+    }
+
+    [Fact]
+    public void Setup_RejectsSpellsWhoseCostBreaksTheSchoolRule()
+    {
+        var kineticForMana = TestContent.Push with { Spell = TestContent.Push.Spell! with { Cost = new ManaCost(2) } };
+        var thermalForKinetic = TestContent.FireBolt with
+        {
+            Spell = TestContent.FireBolt.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 2, 2) },
+        };
+
+        foreach (var spell in new[] { kineticForMana, thermalForKinetic })
+        {
+            var mage = TestContent.Mage() with { Spells = [spell] };
+            Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(),
+                ('A', mage, P), ('c', TestContent.Dummy(), E)));
+        }
     }
 
     [Fact]
@@ -170,54 +200,44 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void ManaCost_AndResourceCost_Plan()
+    public void ManaCost_Plan()
     {
         var battle = MageVsDummy(["A.c"], new FixedDiceRoller(20, 1));
         var mage = battle.UnitOf('A');
 
         Assert.Equal([new PoolChange(PoolKind.Mana, -3)], new ManaCost(3).Plan(mage).Changes);
         Assert.Equal(ValidationReason.NotEnoughResources, new ManaCost(11).Plan(mage).Reason);
-        Assert.Equal(ValidationReason.NotEnoughResources, new ResourceCost(EnergyKind.Kinetic, 1).Plan(mage).Reason);
-        Assert.Equal([new PoolChange(PoolKind.Thermal, -6)], new ResourceCost(EnergyKind.Heat, 6).Plan(mage).Changes);
-        Assert.Equal(ValidationReason.TooColdToGiveHeat, new ResourceCost(EnergyKind.Heat, 7).Plan(mage).Reason);
-        Assert.Equal([new PoolChange(PoolKind.Thermal, 6)], new ResourceCost(EnergyKind.Cold, 6).Plan(mage).Changes);
-        Assert.Equal(ValidationReason.TooHotToGiveCold, new ResourceCost(EnergyKind.Cold, 7).Plan(mage).Reason);
     }
 
     [Fact]
-    public void Heat_AtTheColdLimit_PaysManaInstead_ThenIsRejected()
+    public void Consequence_ShiftsTheCastersThermal_AfterTheSpell_HitOrMiss()
     {
-        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2, 2), TightThermal, maxMana: 4);
+        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // miss
 
-        battle.Use('A', TestContent.FireBolt, 'c'); // heat: thermal 0 → −2
-        Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
-        battle.EndTurn('A');
-        battle.EndTurn('c');
+        var result = battle.Use('A', TestContent.FireBolt, 'c');
 
-        var second = battle.Use('A', TestContent.FireBolt, 'c'); // too cold: 4 mana instead
-        Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Mana, 4, 0, ResourceChangeCause.Cost), second.Events);
-        Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
-        battle.EndTurn('A');
-        battle.EndTurn('c');
-
-        Assert.Equal(
-            ValidationReason.TooColdToGiveHeat,
-            battle.Engine.Validate(new Crpg.Core.Battle.Commands.UseAbilityCommand(
-                Id('A'), TestContent.FireBolt.Id, battle.UnitOf('c').Position)).Reason);
+        Assert.IsType<AttackRolled>(result.Events[^2]);
+        Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Thermal, 0, -2, ResourceChangeCause.Consequence), result.Events[^1]);
     }
 
     [Fact]
-    public void Cold_AtTheHotLimit_IsRejected_WithNoMana()
+    public void Consequence_NeverBlocks_AndPastTheLimitOverloadsTheCaster_WithoutIntellectBonus()
     {
-        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2), TightThermal, maxMana: 0);
-
-        battle.Use('A', TestContent.IceBolt, 'c'); // cold: thermal 0 → +2
+        // Limits ±2, no decay: the second Fire Bolt takes the caster from −2 to −4 — it is cast anyway, then the caster
+        // overloads: thermal 0, Frostbite for 2 turns (its own Intellect 2 doesn't lengthen it), 1d4 = 3 damage.
+        var mage = TestContent.Mage(attributes: new Attributes(2, 0, 2, 0));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2, 2, 3), TightThermal,
+            ('A', mage, P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', TestContent.FireBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
 
-        var result = battle.Use('A', TestContent.IceBolt, 'c');
+        var second = battle.Use('A', TestContent.FireBolt, 'c');
 
-        Assert.Equal(ValidationReason.TooHotToGiveCold, result.Reason);
+        Assert.True(second.IsAccepted);
+        Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Thermal, -2, 0, ResourceChangeCause.Overload), second.Events);
+        Assert.Contains(new ConditionApplied(Id('A'), "frostbite", "Frostbite", 2), second.Events);
+        Assert.Equal(20 - 3, battle.UnitOf('A').Hp);
     }
 
     [Fact]
@@ -226,7 +246,7 @@ public sealed class ResourceTests
         var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2));
         battle.Use('A', TestContent.FireBolt, 'c');
 
-        var result = battle.Use('A', TestContent.IceBolt, 'c');
+        var result = battle.Use('A', TestContent.FireBolt, 'c');
 
         Assert.Equal(ValidationReason.NoActionLeft, result.Reason);
         Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
@@ -235,14 +255,14 @@ public sealed class ResourceTests
     [Fact]
     public void Preview_ShowsTheCostToPay_AndAgreesWithValidation()
     {
-        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1), maxMana: 0);
+        var battle = MageVsDummy(["A..c"], new FixedDiceRoller(20, 1));
         var target = battle.UnitOf('c').Position;
 
         var fire = battle.Engine.PreviewAbility(Id('A'), TestContent.FireBolt.Id, target);
         var push = battle.Engine.PreviewAbility(Id('A'), TestContent.Push.Id, new GridPos(1, 0));
 
         Assert.True(fire.IsValid);
-        Assert.Equal([new PoolChange(PoolKind.Thermal, -2)], fire.Cost!.Changes);
+        Assert.Equal([new PoolChange(PoolKind.Mana, -2)], fire.Cost!.Changes);
         Assert.Equal(0.45, fire.HitChance, 3);
         Assert.Equal((3, 8), (fire.MinDamage, fire.MaxDamage));
         Assert.Equal(ValidationReason.NotEnoughResources, battle.Engine.PreviewCost(Id('A'), TestContent.Push.Id)!.Reason);

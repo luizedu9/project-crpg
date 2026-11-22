@@ -4,7 +4,7 @@ using Crpg.Core.Magic;
 
 namespace Crpg.Core.Abilities;
 
-/// <summary>Immutable ability content (spec §3.5, ATTRIBUTES_SPEC §2). Carries dice only: bonuses come from attributes.</summary>
+/// <summary>Immutable ability content (spec §3.5, spec §3.2). Carries dice only: bonuses come from attributes.</summary>
 /// <param name="Id">Identity, unique within a unit.</param>
 /// <param name="Name">UI name.</param>
 /// <param name="Description">UI text.</param>
@@ -20,7 +20,7 @@ namespace Crpg.Core.Abilities;
 /// <param name="VisualId">Presentation key; no gameplay effect.</param>
 /// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown lance), hit or miss.</param>
 /// <param name="Spell">Spell data (school, energy cost, effects) when <paramref name="Source"/> is <see cref="AbilitySource.Spell"/>.</param>
-/// <param name="Ammunition">Ammunition each use spends from the Ammunition slot (Shoot: arrows); null = none (INVENTORY_SPEC §4).</param>
+/// <param name="Ammunition">Ammunition each use spends from the Ammunition slot (Shoot: arrows); null = none (spec §3.12).</param>
 public sealed record AbilityDefinition(
     AbilityId Id,
     string Name,

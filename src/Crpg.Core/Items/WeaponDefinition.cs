@@ -3,7 +3,7 @@ using Crpg.Core.Abilities;
 namespace Crpg.Core.Items;
 
 /// <summary>
-/// Weapon content (spec §3.5, INVENTORY_SPEC §2): grants its abilities while in the right hand. Fits the right hand by
+/// Weapon content (spec §3.5, spec §3.12): grants its abilities while in the right hand. Fits the right hand by
 /// default; a weapon that can be dual wielded also lists the left hand.
 /// </summary>
 /// <param name="Id">Content id.</param>

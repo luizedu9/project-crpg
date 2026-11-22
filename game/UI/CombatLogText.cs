@@ -62,6 +62,12 @@ public static class CombatLogText
             return $"  {Name(state, e.Unit)}'s body overloads (thermal {e.Before:+0;-0;0} → 0)";
         }
 
+        if (e.Cause == ResourceChangeCause.Consequence)
+        {
+            return $"  {Name(state, e.Unit)} {(e.Delta < 0 ? "cools" : "warms")} by {Math.Abs(e.Delta)} " +
+                $"(thermal {e.After:+0;-0;0})";
+        }
+
         if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer))
         {
             return null;

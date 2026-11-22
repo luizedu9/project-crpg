@@ -1,7 +1,7 @@
 # src/Crpg.Core/AI
 
 **Purpose:** Chooses commands for AI-controlled units, including which carried weapon to hold (spec §3.11, §3.12).
-**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`
+**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Items`, `Crpg.Core.Magic`
 **Used by:** `game/Battle`
 **Rules:** No Godot types. Brains only return commands (the same ones a player issues, equips included); they never
 mutate state. Brains are stateless — all they know comes from `AiContext`, so each call re-derives the same plan.
@@ -32,21 +32,37 @@ Read-only window on a battle: state and queries, no `Execute`.
 Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain` when it has none).
 1. Action spent → end turn. 2. A shot is valid now → shoot. 3. Could shoot from here with the ranged weapon → equip it.
 4. Enemy adjacent and a melee weapon is carried → strike, equipping it first. 5. Re-equip the ranged weapon, then move to the
-   reachable firing cell (least movement, then farthest from enemies), else approach the cheapest one; none → end turn.
+   reachable firing cell (least movement, then farthest from enemies), else approach the cheapest one
+   (`AiTactics.MoveToFire`); none → end turn.
+
+### `CasterBrain.cs` — class `CasterBrain : IAiBrain` (MAGIC_SPEC §10)
+For units that fight with spells. Uses known spells that target an enemy and have a damage or thermal effect
+(`internal static OffensiveSpells(Unit)`; Fire Bolt, Ice Grasp — not Push).
+1. Action spent → end turn. 2. No affordable spell → `MeleeBrain`.
+3. A cast is valid now → the best by `Score`: +10 overloads the target, +2 pushes its thermal further the way it leans,
+   +0.5 per point of average damage, −8 if its consequence would overload the caster, else −0.5 per point of the
+   caster's thermal away from 0 afterwards; ties → lowest HP, nearest, spell order. Fire Bolt reaches 2–6 and Ice Grasp
+   1, so it bolts at range and grasps up close.
+4. Otherwise `AiTactics.MoveToFire` with the affordable spells (the cheapest casting cell); none → end turn.
 
 ### `RangedOption.cs` — internal static class `RangedOption`
 - `ICommand? Choose(AiContext context, Unit self)` — best ranged attack using any carried weapon / innate ability:
   cheapest firing cell (current cell first), reusable before consumed, then damage; returns the next step (equip, move
   or attack) or null.
 
+### `IdleBrain.cs` — class `IdleBrain : IAiBrain`
+Ends the turn at once: never moves or attacks. For units with no ability at all (training dummies).
+
 ### `BrainSelector.cs` — static class `BrainSelector`
-- `IAiBrain For(Unit unit)` — the **starting** weapon's first ability (or first innate ability when unarmed) is a ranged
-  attack → `RangedBrain`, else `MeleeBrain`. Fixed per unit: swapping weapons doesn't change the brain.
+- `IAiBrain For(Unit unit)` — no ability at all (no weapon, innate ability or spell) → `IdleBrain`; otherwise the **starting** weapon's first ability (or first innate ability when unarmed) is a ranged
+  attack → `RangedBrain`; neither, but offensive spells → `CasterBrain`; else `MeleeBrain`. Fixed per unit: swapping weapons doesn't change the brain.
 
 ### `AiTactics.cs` — internal static class `AiTactics`
 Shared helpers: `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `CanAttackFrom`, `DistanceToNearestEnemy`,
 `AverageDamage`, `PreferredWeapon(self, kind)` (keep the weapon in hand if it fits, else best carried — reusable first),
-`AbilitiesWith(self, weapon, kind)`, `EquipIfNeeded` (validated), `MoveAlong(self, path)`, `ThenByCell`.
+`AbilitiesWith(self, weapon, kind)`, `IsUsableAttack` (a bow needs loaded arrows), `EquipIfNeeded` (validated),
+`MoveToFire(context, self, abilities)` (cheapest reachable firing cell, farthest from enemies; else approach),
+`MoveAlong(self, path)`, `ThenByCell`.
 
 ## Notes
 - Goblin with Scimitar + Lance: closes in with the scimitar when it can strike this turn; otherwise equips the lance

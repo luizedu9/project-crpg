@@ -54,11 +54,14 @@ public partial class BattleController : Node
 
     private async Task RunAsync()
     {
-        var encounter = Settings.Encounter ?? throw new InvalidOperationException("BattleSettings has no Encounter.");
+        var overrides = RunOverrides.FromCommandLine();
+        var encounter = overrides.Encounter(Settings);
+        var playersAreAi = overrides.PlayersAreAi ?? Settings.PlayersAreAi;
         Board.LoadMap(encounter.Map);
         var map = ContentMapper.ToGridMap(Board.Terrain);
         var content = ContentMapper.ToEncounter(encounter);
-        var seed = Settings.Seed != 0 ? Settings.Seed : (int)(GD.Randi() & int.MaxValue);
+        var chosenSeed = overrides.Seed ?? Settings.Seed;
+        var seed = chosenSeed != 0 ? chosenSeed : (int)(GD.Randi() & int.MaxValue);
         GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
         var engine = new BattleEngine(new BattleSetup(map, content.Placements), new SeededDiceRoller(seed));
         var itemSprites = new ItemSprites(content.ItemSprites);
@@ -80,7 +83,7 @@ public partial class BattleController : Node
             await player.PlayAsync(events);
             Hud.RefreshActiveUnit();
             ICommand command;
-            switch (_flow.Decide(engine.State, Settings.PlayersAreAi))
+            switch (_flow.Decide(engine.State, playersAreAi))
             {
                 case TurnFlowState.Ended:
                     GD.Print($"Battle over in round {engine.State.Round}: {engine.State.Winner} wins.");

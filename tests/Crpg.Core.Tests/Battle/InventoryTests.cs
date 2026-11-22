@@ -13,7 +13,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Items, equipment slots, thrown weapons and ammunition (INVENTORY_SPEC).</summary>
+/// <summary>Items, equipment slots, thrown weapons and ammunition (spec §3.12).</summary>
 public sealed class InventoryTests
 {
     private const Faction P = Faction.Player;

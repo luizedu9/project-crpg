@@ -33,17 +33,14 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, MAGIC_SPEC §5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
-cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int CostMana`),
+cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `int CasterThermal` (consequence on the caster),
 `Array<SpellEffectResource> Effects` (in order), `VisualId`.
-
-### `SpellCostType.cs` — `enum SpellCostType`
-`Mana`, `Resource`, `ResourceOrMana`, `ResourceAndMana` → the Core `EnergyCost` records.
 
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
 
 ### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added).
-### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Fire Bolt +2, Ice Bolt −2).
+### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Fire Bolt +2, Ice Grasp −2).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
@@ -79,7 +76,8 @@ cost (`SpellCostType CostType`, `EnergyKind CostKind`, `int CostAmount`, `int Co
 
 ## Adding a spell (no code, existing effect types)
 `content/spells/` → New `SpellResource`; set school, range, target rule, cost and add effect resources; add it to a
-unit's `Spells`. Current spells: `push.tres`, `fire_bolt.tres`, `ice_bolt.tres` (Fighter: Push; Archer: Fire Bolt, Ice Bolt; Mage: all three).
+unit's `Spells`. Current spells: `push.tres`, `fire_bolt.tres`, `ice_grasp.tres` (Fighter: Push; Archer and Goblin Thermal Mage:
+Fire Bolt, Ice Grasp; Mage: all three). Every spell sets `CostMana`; Kinetic spells also `CostKinetic`.
 
 ## Notes
 Example: the Wolf (`content/units/wolf.tres`, innate Bite, Speed 8) and `content/encounters/goblin_ambush.tres` were

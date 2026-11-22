@@ -20,7 +20,7 @@
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)`
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
 ### `BattleEnded.cs` — `BattleEnded(Faction Winner)`
-### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (INVENTORY_SPEC §3).
+### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (spec §3.12).
 ### `ItemUnequipped.cs` — `ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item left `Slot` for the bag (unequipped or displaced).
 ### `ItemConsumed.cs` — `ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining)` — one was spent from `Slot` (thrown lance, shot arrow); `Remaining` 0 = the slot is empty.
 ### `ResourceChanged.cs` — `ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause)` — a magic pool changed (only emitted when the value changes); `int Delta`.

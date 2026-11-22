@@ -1,0 +1,56 @@
+using Crpg.Game.Data;
+using Godot;
+
+namespace Crpg.Game.Battle;
+
+/// <summary>
+/// Overrides of <see cref="BattleSettings"/> for one run, read from the command line after <c>--</c> (headless test runs
+/// use them so they never edit <c>battle_settings.tres</c>):
+/// <c>--encounter=res://content/encounters/x.tres</c>, <c>--players-ai</c>, <c>--seed=N</c>.
+/// </summary>
+/// <param name="EncounterPath">Encounter resource to load instead of the settings' one; null = keep.</param>
+/// <param name="PlayersAreAi">True forces AI-controlled heroes; null = keep the setting.</param>
+/// <param name="Seed">Dice seed to use instead of the setting; null = keep.</param>
+public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)
+{
+    /// <summary>Parses user arguments (unknown ones are ignored).</summary>
+    public static RunOverrides Parse(IEnumerable<string> args)
+    {
+        string? encounter = null;
+        bool? ai = null;
+        int? seed = null;
+        foreach (var arg in args)
+        {
+            if (arg.StartsWith("--encounter=", StringComparison.Ordinal))
+            {
+                encounter = arg["--encounter=".Length..];
+            }
+            else if (arg == "--players-ai")
+            {
+                ai = true;
+            }
+            else if (arg.StartsWith("--seed=", StringComparison.Ordinal) && int.TryParse(arg["--seed=".Length..], out var n))
+            {
+                seed = n;
+            }
+        }
+
+        return new RunOverrides(encounter, ai, seed);
+    }
+
+    /// <summary>The overrides passed to this run (<c>OS.GetCmdlineUserArgs</c>).</summary>
+    public static RunOverrides FromCommandLine() => Parse(OS.GetCmdlineUserArgs());
+
+    /// <summary>The encounter to play: the override when given (loaded; throws if missing), else the settings' one.</summary>
+    public EncounterResource Encounter(BattleSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (EncounterPath is null)
+        {
+            return settings.Encounter ?? throw new InvalidOperationException("BattleSettings has no Encounter.");
+        }
+
+        return GD.Load<EncounterResource>(EncounterPath)
+            ?? throw new InvalidOperationException($"No encounter at '{EncounterPath}'.");
+    }
+}

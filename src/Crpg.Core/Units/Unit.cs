@@ -49,7 +49,7 @@ public sealed class Unit
     /// <summary>Resources for the current turn; <see cref="TurnResources.None"/> outside its turn.</summary>
     public TurnResources Resources { get; internal set; }
 
-    /// <summary>Bag and equipment (INVENTORY_SPEC §5).</summary>
+    /// <summary>Bag and equipment (spec §3.12).</summary>
     public Inventory Inventory { get; }
 
     /// <summary>The weapon in the right hand; null when unarmed.</summary>
@@ -103,7 +103,7 @@ public sealed class Unit
     /// <summary>Base armor class (shown in the UI); see <see cref="ArmorClassAgainst"/> for an attack.</summary>
     public int ArmorClass => Definition.ArmorClass;
 
-    /// <summary>Max HP: base + Resilience (ATTRIBUTES_SPEC §4).</summary>
+    /// <summary>Max HP: base + Resilience (spec §3.2).</summary>
     public int MaxHp { get; }
 
     /// <summary>The unit's attributes.</summary>
@@ -117,7 +117,7 @@ public sealed class Unit
 
     /// <summary>
     /// AC against an attack of <paramref name="delivery"/>: base + Might / 2 against melee, + Finesse / 2 against ranged
-    /// (ATTRIBUTES_SPEC §3.2).
+    /// (spec §3.2).
     /// </summary>
     public int ArmorClassAgainst(Delivery delivery)
     {

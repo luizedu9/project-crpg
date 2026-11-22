@@ -18,7 +18,7 @@ Use an ability on a cell; spends one Action.
 
 ### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null) : ICommand`
 Equip a bag item in `Slot` (null = the first free slot it fits, else its first slot); what was there goes to the bag.
-Pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; INVENTORY_SPEC §3).
+Pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; spec §3.12).
 
 ### `UnequipItemCommand.cs` — `sealed record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot) : ICommand`
 Put the item in `Slot` back in the bag; same cost.

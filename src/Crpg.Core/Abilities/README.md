@@ -15,7 +15,7 @@ Ability identity, unique within a unit.
 ability is listed (checked at setup).
 
 ### `Delivery.cs` — `enum Delivery`
-`Melee`, `Ranged` (ATTRIBUTES_SPEC §2). Set in content, not derived from distance; decides the defense used against the
+`Melee`, `Ranged` (spec §3.2). Set in content, not derived from distance; decides the defense used against the
 ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply — spells included.
 
 ### `TargetRule.cs` — `enum TargetRule`
@@ -29,9 +29,9 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
 Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null, AmmoType? Ammunition = null`.
-No attack bonus: attack rolls use the user's Finesse and damage adds its Might (ATTRIBUTES_SPEC §3).
+No attack bonus: attack rolls use the user's Finesse and damage adds its Might (spec §3.2).
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the lance's Throw).
-`Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; INVENTORY_SPEC §4).
+`Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; spec §3.12).
 - `bool IsAttack` — a weapon or innate attack (not a spell).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
 

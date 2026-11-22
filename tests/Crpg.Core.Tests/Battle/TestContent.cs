@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Unit and ability content for tests, including the roster (spec §3.10, ATTRIBUTES_SPEC §5).</summary>
+/// <summary>Unit and ability content for tests, including the roster (spec §3.10, spec §3.2).</summary>
 public static class TestContent
 {
     /// <summary>Melee 1, 1d6+2 (test ability; content dice carry no bonus).</summary>
@@ -37,7 +37,7 @@ public static class TestContent
     /// <summary>Arrow: plain ammunition.</summary>
     public static readonly AmmunitionDefinition Arrow = new("arrow", "Arrow", AmmoType.Arrow, []);
 
-    /// <summary>Fire Arrow: on a hit, target thermal +3 (INVENTORY_SPEC §4.2).</summary>
+    /// <summary>Fire Arrow: on a hit, target thermal +3 (spec §3.12).</summary>
     public static readonly AmmunitionDefinition FireArrow =
         new("fire_arrow", "Fire Arrow", AmmoType.Arrow, [new ThermalEffect(3)]);
 
@@ -63,36 +63,66 @@ public static class TestContent
     public static readonly UnitDefinition GoblinArcher =
         MakeUnit("goblin-archer", 2, 11, new Attributes(2, 4, 0, 2), [new(Shortbow), new(Dagger), new(Arrow, 20)]);
 
-    /// <summary>Push (MAGIC_SPEC §7.1): melee touch 1, OtherUnit, 4 kinetic or 2 mana, 4 cells, collision 2d6 + Might.</summary>
+    /// <summary>Push (MAGIC_SPEC §7.1): melee touch 1, OtherUnit, 4 kinetic and 1 mana, 4 cells, collision 2d6 + Might.</summary>
     public static readonly AbilityDefinition Push = Spell(
         "push", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "2d6",
-        new ResourceOrManaCost(EnergyKind.Kinetic, 4, 2), new PushEffect(4, DiceExpression.Parse("2d6")));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 1), 0, new PushEffect(4, DiceExpression.Parse("2d6")));
 
-    /// <summary>Fire Bolt (§7.2): ranged 2–6, Enemy, 2 heat or 4 mana, 1d6 + Might damage, target thermal +2.</summary>
+    /// <summary>
+    /// Fire Bolt (§7.2): ranged 2–6, Enemy, 2 mana, 1d6 + Might damage, target thermal +2; caster thermal −2 afterwards.
+    /// </summary>
     public static readonly AbilityDefinition FireBolt = Spell(
         "fire_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ResourceOrManaCost(EnergyKind.Heat, 2, 4), new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2));
+        new ManaCost(2), -2, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2));
 
-    /// <summary>Ice Bolt (§7.3): ranged 2–6, Enemy, 2 cold or 4 mana, 1d6 + Might damage, target thermal −2.</summary>
-    public static readonly AbilityDefinition IceBolt = Spell(
-        "ice_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ResourceOrManaCost(EnergyKind.Cold, 2, 4), new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(-2));
+    /// <summary>
+    /// Ice Grasp (§7.3): melee touch 1, Enemy, 2 mana, 2d6 + Might damage, target thermal −2; caster thermal +2 afterwards.
+    /// </summary>
+    public static readonly AbilityDefinition IceGrasp = Spell(
+        "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "2d6",
+        new ManaCost(2), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2));
 
     /// <summary>
     /// A caster (20 HP, AC 12, Speed 6, 10 base mana, Might 2, other attributes 0 — so spells roll a plain d20 and
-    /// deal dice + 2) knowing Push, Fire Bolt and Ice Bolt, with no weapon.
+    /// deal dice + 2) knowing Push, Fire Bolt and Ice Grasp, with no weapon.
     /// </summary>
     public static UnitDefinition Mage(int mass = 2, int maxMana = 10, Attributes? attributes = null) =>
         new("mage", "Mage", 20, 12, 6, attributes ?? new Attributes(2, 0, 0, 0), [], [],
-            Mass: mass, MaxMana: maxMana, Spells: [Push, FireBolt, IceBolt]);
+            Mass: mass, MaxMana: maxMana, Spells: [Push, FireBolt, IceGrasp]);
 
-    /// <summary>A spell ability; <paramref name="damage"/> is the previewed dice.</summary>
+    /// <summary>
+    /// The <see cref="Mage"/> with lab versions of its spells (same ids and mana costs): no thermal consequence on the
+    /// caster and a Push that needs no kinetic, so a test can isolate one rule (consequence and kinetic costs have their
+    /// own tests in <c>ResourceTests</c>).
+    /// </summary>
+    public static UnitDefinition LabMage(int mass = 2, int maxMana = 10, Attributes? attributes = null) =>
+        Mage(mass, maxMana, attributes) with
+        {
+            Spells =
+            [
+                Push with { Spell = Push.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 0, 1) } },
+                FireBolt with { Spell = FireBolt.Spell! with { CasterThermal = 0 } },
+                IceGrasp with { Spell = IceGrasp.Spell! with { CasterThermal = 0 } },
+            ],
+        };
+
+    /// <summary>
+    /// Goblin Thermal Mage: MIG 1 FIN 3 INT 3 RES 1, base 4 HP / AC 10 / 2 mana; no weapon; Fire Bolt and Ice Grasp.
+    /// </summary>
+    public static readonly UnitDefinition GoblinThermalMage =
+        new("goblin-thermal-mage", "Goblin Thermal Mage", 4, 10, 6, new Attributes(1, 3, 3, 1), [], [],
+            Mass: 2, MaxMana: 2, Spells: [FireBolt, IceGrasp]);
+
+    /// <summary>
+    /// A spell ability; <paramref name="damage"/> is the previewed dice, <paramref name="casterThermal"/> the consequence on
+    /// the caster's thermal.
+    /// </summary>
     public static AbilityDefinition Spell(
         string id, SpellSchool school, Delivery delivery, int min, int max, TargetRule rule, string damage,
-        EnergyCost cost, params SpellEffect[] effects) =>
+        EnergyCost cost, int casterThermal, params SpellEffect[] effects) =>
         new(new AbilityId(id), id, "", AbilitySource.Spell, delivery, min, max, true, rule,
             DiceExpression.Parse(damage), DamageType.Untyped, AbilityCost.Action, id,
-            Spell: new SpellDefinition(school, cost, effects));
+            Spell: new SpellDefinition(school, cost, effects, casterThermal));
 
     /// <summary>A unit carrying <paramref name="weapons"/> (first in hand) with no innate abilities and no attributes.</summary>
     public static UnitDefinition Armed(int hp = 10, int ac = 12, params WeaponDefinition[] weapons) =>

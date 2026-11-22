@@ -49,7 +49,7 @@ public sealed record RulesConfig
     /// <summary>Magic resources and decay (MAGIC_SPEC).</summary>
     public MagicRules Magic { get; init; } = MagicRules.Default;
 
-    /// <summary>Attribute numbers (ATTRIBUTES_SPEC).</summary>
+    /// <summary>Attribute numbers (spec §3.2).</summary>
     public AttributeRules Attributes { get; init; } = AttributeRules.Default;
 
     /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>

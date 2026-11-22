@@ -5,7 +5,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Inventory of the acting hero (INVENTORY_SPEC §6.1): equipment on the left (body slots, hands, ammunition), the bag
+/// Inventory of the acting hero (spec §3.12): equipment on the left (body slots, hands, ammunition), the bag
 /// on the right. Clicking a bag item asks to equip it; clicking a filled slot asks to put it away. Hovering a bag item
 /// highlights the slots it fits. Opened with I, only during the player's own turn.
 /// </summary>

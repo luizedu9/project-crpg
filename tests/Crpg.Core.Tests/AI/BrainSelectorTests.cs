@@ -1,4 +1,5 @@
 using Crpg.Core.AI;
+using Crpg.Core.Battle.Commands;
 using Crpg.Core.Dice;
 using Crpg.Core.Tests.Battle;
 using Crpg.Core.Units;
@@ -19,5 +20,30 @@ public sealed class BrainSelectorTests
         Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('A')));
         Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('G')));
         Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('g')));
+    }
+
+    [Fact]
+    public void UnitsWithoutWeaponsButWithOffensiveSpells_GetTheCasterBrain()
+    {
+        var battle = TestBattle.Create(["MTw"], new FixedDiceRoller(),
+            ('M', TestContent.Mage(), Faction.Player), ('T', TestContent.GoblinThermalMage, Faction.Enemy),
+            ('w', TestContent.Dummy(abilities: TestContent.Strike), Faction.Enemy));
+
+        Assert.IsType<CasterBrain>(BrainSelector.For(battle.UnitOf('M')));
+        Assert.IsType<CasterBrain>(BrainSelector.For(battle.UnitOf('T')));
+        Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('w')));
+    }
+
+    [Fact]
+    public void UnitsWithNoAbilityAtAll_GetTheIdleBrain_WhichOnlyEndsTheTurn()
+    {
+        var bag = new UnitDefinition("dummy", "Training Dummy", 100, 10, 0, new Attributes(2, 2, 4, 0), [], []);
+        var battle = TestBattle.Started(["d.F"], new FixedDiceRoller(20, 1),
+            ('d', bag, Faction.Enemy), ('F', TestContent.Fighter, Faction.Player));
+
+        var brain = BrainSelector.For(battle.UnitOf('d'));
+
+        Assert.IsType<IdleBrain>(brain);
+        Assert.Equal(new EndTurnCommand(TestBattle.Id('d')), brain.ChooseNext(new AiContext(battle.Engine)));
     }
 }

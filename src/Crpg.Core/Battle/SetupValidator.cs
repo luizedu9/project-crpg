@@ -60,10 +60,18 @@ internal static class SetupValidator
             Require(
                 ability.IsSpell == ability.Spell is not null,
                 $"Ability '{ability.Id}' of '{placement.Id}' must have spell data exactly when its kind is Spell.");
+            if (ability.Spell is { } spell)
+            {
+                Require(
+                    spell.School == Magic.SpellSchool.Kinetic
+                        ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
+                        : spell.Cost is Magic.ManaCost,
+                    $"Spell '{ability.Id}' of '{placement.Id}' must cost mana (and kinetic for the Kinetic school).");
+            }
         }
     }
 
-    /// <summary>INVENTORY_SPEC §5: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
+    /// <summary>spec §3.12: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
     private static void ValidateItems(UnitPlacement placement)
     {
         var definition = placement.Definition;

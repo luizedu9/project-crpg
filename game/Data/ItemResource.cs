@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Base of item content (INVENTORY_SPEC §2): weapons and ammunition derive from it.</summary>
+/// <summary>Base of item content (spec §3.12): weapons and ammunition derive from it.</summary>
 [GlobalClass]
 public abstract partial class ItemResource : Resource
 {

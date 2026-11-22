@@ -51,7 +51,7 @@ Follows the mouse; ignores mouse input.
 
 ### `CombatLogText.cs` — static class `CombatLogText`
 - `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs AC 13 (11 + 2 ranged): hit`;
-  spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer −2 heat (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
+  spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer spends 2 mana`, `Goblin +2 heat (thermal +2)`, `Archer cools by 2 (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
   items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
   `  Fighter's Lance is gone`;
@@ -63,7 +63,7 @@ Follows the mouse; ignores mouse input.
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
-The acting hero's inventory (INVENTORY_SPEC §6.1), opened with I during the player's own turn only.
+The acting hero's inventory (spec §3.12), opened with I during the player's own turn only.
 - Signals: `ItemSelected(string itemId)` (equip a bag item), `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
   `CloseRequested()`
 - `[Export] Label TitleLabel`, `HBoxContainer Content`, `Button CloseButton`; `bool IsOpen`
@@ -80,9 +80,10 @@ The acting hero's inventory (INVENTORY_SPEC §6.1), opened with I during the pla
   ammunition on-hit line), `ForResources(Unit)`, `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
   `ForSlot(EquipmentSlot)`,
-  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "Too cold to give heat", "Too hot to give cold").
-- Spells: `ForSpell(AbilityDefinition)` (full description; `ForAbility` delegates to it), `ForCost(CostPlan)` ("2 heat",
-  "4 mana", or the refusal), `ForCostOptions(EnergyCost)` ("4 kinetic, otherwise 2 mana"), `ForPoolChange(PoolChange)`.
+  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No arrows", …).
+- Spells: `ForSpell(AbilityDefinition)` (full description with school, delivery and consequence; `ForAbility` delegates
+  to it), `ForCost(CostPlan)` ("2 mana", "4 kin + 1 mana", or the refusal), `ForCostOptions(EnergyCost)` ("2 mana",
+  "4 kinetic and 1 mana"), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`.
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.

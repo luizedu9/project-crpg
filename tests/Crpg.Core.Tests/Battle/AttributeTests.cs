@@ -9,7 +9,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>The four attributes and melee / ranged delivery (ATTRIBUTES_SPEC).</summary>
+/// <summary>The four attributes and melee / ranged delivery (spec §3.2).</summary>
 public sealed class AttributeTests
 {
     private const Faction P = Faction.Player;
@@ -118,17 +118,18 @@ public sealed class AttributeTests
     [Fact]
     public void Frostbite_HalvesRangedSpellDamage()
     {
-        // A chills enemy mage B twice (limit −3): Frostbite. Then B's Fire Bolt (ranged) deals half.
-        var battle = Started(["A...B"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4, 1), Tight,
-            ('A', TestContent.Mage(), P), ('B', TestContent.Mage(), E));
-        battle.Use('A', TestContent.IceBolt, 'B');
+        // A grasps enemy mage B twice (limit −3): Frostbite. Then B steps back and its Fire Bolt (ranged) deals half.
+        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 3, 15, 3, 3, 1, 15, 4), Tight,
+            ('A', TestContent.LabMage(), P), ('B', TestContent.LabMage(), E));
+        battle.Use('A', TestContent.IceGrasp, 'B');
         battle.EndTurn('A');
         battle.EndTurn('B');
-        battle.Use('A', TestContent.IceBolt, 'B');
+        battle.Use('A', TestContent.IceGrasp, 'B');
         battle.EndTurn('A');
         Assert.True(battle.UnitOf('B').HasCondition("frostbite"));
+        battle.Move('B', new GridPos(2, 0));
 
-        var bolt = battle.Use('B', TestContent.FireBolt, 'A'); // also overloads A (+2 → +4 > 3): last die
+        var bolt = battle.Use('B', TestContent.FireBolt, 'A');
 
         Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 3 }); // 1d6 = 4 + Might 2 = 6 → 3
     }
@@ -138,7 +139,7 @@ public sealed class AttributeTests
     {
         // A heats enemy mage B twice (limit +3): Overheated. Then B pushes A into the wall: the collision is halved.
         var battle = Started(["#A.B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 3, 4), Tight,
-            ('A', TestContent.Mage(), P), ('B', TestContent.Mage(), E));
+            ('A', TestContent.LabMage(), P), ('B', TestContent.LabMage(), E));
         battle.Use('A', TestContent.FireBolt, 'B');
         battle.EndTurn('A');
         battle.EndTurn('B');

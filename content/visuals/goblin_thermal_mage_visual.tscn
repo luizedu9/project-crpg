@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
+[ext_resource type="SpriteFrames" path="res://assets/placeholder/goblin_thermal_mage_frames.tres" id="2_frames"]
+
+[node name="GoblinThermalMageVisual" type="Node2D" node_paths=PackedStringArray("Sprite", "Weapon")]
+script = ExtResource("1_visual")
+Sprite = NodePath("Sprite")
+Weapon = NodePath("Weapon")
+ImpactFrame = 1
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -2)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+
+[node name="Weapon" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(12, -2)

@@ -73,6 +73,6 @@ Shared state changes that record their events: `ChangePool` / `SetPool` (`Resour
 - Attack events: `AbilityUsed` → (`ItemConsumed` for a thrown weapon or a spent arrow) → `AttackRolled` →
   (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
   stands → `UnitDefeated` → `BattleEnded`) as applicable.
-- Equip (INVENTORY_SPEC §3): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
+- Equip (spec §3.12): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
   `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipActionCost` / `EquipMoveCost` (0 by default).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).

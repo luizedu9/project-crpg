@@ -74,10 +74,4 @@ public enum ValidationReason
 
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,
-
-    /// <summary>A heat cost would take the caster below the thermal minimum.</summary>
-    TooColdToGiveHeat,
-
-    /// <summary>A cold cost would take the caster above the thermal maximum.</summary>
-    TooHotToGiveCold,
 }

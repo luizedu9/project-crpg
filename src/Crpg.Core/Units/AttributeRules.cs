@@ -1,6 +1,6 @@
 namespace Crpg.Core.Units;
 
-/// <summary>Attribute numbers (ATTRIBUTES_SPEC §1, §4); part of <c>RulesConfig.Attributes</c>.</summary>
+/// <summary>Attribute numbers (spec §3.2, §4); part of <c>RulesConfig.Attributes</c>.</summary>
 public sealed record AttributeRules
 {
     /// <summary>The spec's numbers.</summary>

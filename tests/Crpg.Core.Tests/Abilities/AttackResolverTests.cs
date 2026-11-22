@@ -4,7 +4,7 @@ using Crpg.Core.Tests.Battle;
 
 namespace Crpg.Core.Tests.Abilities;
 
-/// <summary>Attack resolution and preview numbers (spec §3.7, ATTRIBUTES_SPEC §3.1): d20 + Finesse, dice + Might.</summary>
+/// <summary>Attack resolution and preview numbers (spec §3.7, spec §3.2): d20 + Finesse, dice + Might.</summary>
 public sealed class AttackResolverTests
 {
     private static readonly RulesConfig Rules = RulesConfig.Default;

@@ -3,7 +3,7 @@ using Crpg.Core.Dice;
 namespace Crpg.Core.Abilities;
 
 /// <summary>
-/// D&amp;D-style attack resolution and preview numbers (spec §3.7, ATTRIBUTES_SPEC §3.1). The attack bonus is the user's
+/// D&amp;D-style attack resolution and preview numbers (spec §3.7, spec §3.2). The attack bonus is the user's
 /// Finesse and the damage bonus its Might; critical hits roll the damage dice twice and add the bonus once.
 /// </summary>
 public static class AttackResolver

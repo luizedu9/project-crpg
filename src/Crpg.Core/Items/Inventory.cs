@@ -1,7 +1,7 @@
 namespace Crpg.Core.Items;
 
 /// <summary>
-/// What one unit carries in a battle (INVENTORY_SPEC §3, §5): a bag of item stacks and the equipment (slot → stack).
+/// What one unit carries in a battle (spec §3.12, §5): a bag of item stacks and the equipment (slot → stack).
 /// Equipped items are not in the bag. Read-only outside Core; only the battle engine changes it.
 /// </summary>
 public sealed class Inventory
@@ -64,7 +64,7 @@ public sealed class Inventory
         Ammunition is { Item: AmmunitionDefinition ammo, Quantity: > 0 } && ammo.AmmoType == type;
 
     /// <summary>
-    /// Where <paramref name="item"/> would be equipped (INVENTORY_SPEC §3): <paramref name="requested"/> if given (even if
+    /// Where <paramref name="item"/> would be equipped (spec §3.12): <paramref name="requested"/> if given (even if
     /// the item doesn't fit; the validator rejects it), else the first free slot of its list, else its first slot.
     /// Null for items with no slots.
     /// </summary>

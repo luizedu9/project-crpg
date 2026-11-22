@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Ammunition content edited as <c>content/ammunition/*.tres</c> (INVENTORY_SPEC §4): stacks, fits the Ammunition slot.</summary>
+/// <summary>Ammunition content edited as <c>content/ammunition/*.tres</c> (spec §3.12): stacks, fits the Ammunition slot.</summary>
 [GlobalClass]
 public partial class AmmunitionResource : ItemResource
 {

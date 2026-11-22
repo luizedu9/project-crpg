@@ -188,20 +188,20 @@ public static class ContentMapper
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
             spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, AbilityCost.Action,
-            spell.VisualId, Spell: new SpellDefinition(spell.School, ToCost(spell), effects));
+            spell.VisualId, Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal));
     }
 
+    /// <summary>Every spell costs mana; Kinetic spells cost kinetic too, Thermal spells none (MAGIC_SPEC §4).</summary>
     private static EnergyCost ToCost(SpellResource spell)
     {
-        Require(spell.CostAmount >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
-        return spell.CostType switch
+        Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
+        if (spell.School == SpellSchool.Kinetic)
         {
-            SpellCostType.Mana => new ManaCost(spell.CostMana),
-            SpellCostType.Resource => new ResourceCost(spell.CostKind, spell.CostAmount),
-            SpellCostType.ResourceOrMana => new ResourceOrManaCost(spell.CostKind, spell.CostAmount, spell.CostMana),
-            SpellCostType.ResourceAndMana => new ResourceAndManaCost(spell.CostKind, spell.CostAmount, spell.CostMana),
-            _ => throw new InvalidOperationException($"Content error: {spell.ResourcePath} has an unknown cost type."),
-        };
+            return new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
+        }
+
+        Require(spell.CostKinetic == 0, spell, "is not a Kinetic spell but costs kinetic");
+        return new ManaCost(spell.CostMana);
     }
 
     private static CellFlags ReadFlags(TileData? tile)

@@ -44,6 +44,15 @@ Routes player intents during a player unit's turn (spec §4).
 ### `BattleSettings.cs` — `[GlobalClass] partial class BattleSettings : Resource`
 - `[Export] EncounterResource Encounter`, `[Export] int Seed` (0 = random; printed at start),
   `[Export] double AiThinkSeconds`, `[Export] bool PlayersAreAi`.
+- Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`goblin_ambush`, `first_encounter`,
+  `training_ground`).
+
+### `RunOverrides.cs` — `sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)`
+Per-run overrides of `BattleSettings` from the command line after `--`: `--encounter=res://…tres`, `--players-ai`,
+`--seed=N`. Headless checks use them instead of editing `battle_settings.tres`, e.g.
+`godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/goblin_ambush.tres --players-ai`.
+- `static RunOverrides Parse(IEnumerable<string> args)` (unknown arguments ignored), `static FromCommandLine()`.
+- `EncounterResource Encounter(BattleSettings settings)` — the override (loaded; throws if missing) or the setting's.
 
 ## Notes
 - `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
