@@ -309,7 +309,7 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 |---|---|---|
 | **Weapon** | `Abilities`; `TwoHanded` | Longsword, Lance (2H), Shortbow (2H), Dagger, Scimitar |
 | **Ammunition** (stacks) | `AmmoType` (`Arrow`, `Shot`); `BonusDamage` dice; `OnHit` effects | Arrow; Fire Arrow (on hit: target thermal +3); Scraps; Iron Ball (+`1d4` damage) — Shot is spent by the Fling spell |
-| **Consumable** (stacks, bag only) | `Effects` on the user; use `Cost` (Actions, move points; free by default) | Mana Crystal Small / Medium / Large: +2 / +4 / +6 mana (never above max), free |
+| **Consumable** (stacks, bag only) | `Effects` on the user (dice only, no attribute bonus); use `Cost` (Actions, move points; free by default) | Mana Crystal Small / Medium / Large: +`1d4` / `2d4` / `3d4` mana; Healing Potion Small / Medium / Large: heals `1d4` / `2d4` / `3d4` HP — never above max, free |
 | **Body** | defined with the first body item | none yet |
 
 **Slots.** `RightHand`, `LeftHand`, `Ammunition`, and body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`,
@@ -337,9 +337,9 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
   Iron Ball ×3.
 
 **Consumables.** Used from the bag on the user's own turn (`UseItemCommand`): pay the item's cost, spend **1**, apply
-its effects (`ItemUsed` → `ResourceChanged(Mana, Item)`). Rejected: `ItemNotCarried`, `NotUsable` (not a consumable),
-the cost (`NoActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana). Starting: Mage one of each crystal;
-Fighter and Archer one Small.
+its effects (`ItemUsed` → `ResourceChanged(Mana, Item)` / `UnitHealed`). Rejected: `ItemNotCarried`, `NotUsable` (not a
+consumable), the cost (`NoActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana, a potion at full HP).
+Starting: Mage one of each crystal, Fighter and Archer one Small crystal; every hero one potion of each size.
 
 **Model.** Each unit has a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped items are
 not in the bag. No capacity limit. Content: `UnitResource.Items` = `ItemStackResource` (item, quantity, `Equipped` → the

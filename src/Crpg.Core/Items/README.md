@@ -2,7 +2,7 @@
 
 **Purpose:** Items (weapons, ammunition, consumables), equipment slots and a unit's runtime inventory (spec §3.12).
 **Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects), `Crpg.Core.Dice`
-(ammunition bonus dice)
+(ammunition bonus dice, consumable dice)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
 **Rules:** No Godot types. Definitions are immutable records; only the battle engine changes an `Inventory`.
 
@@ -33,13 +33,15 @@ doubled on a critical with the rest (Iron Ball `1d4`); used by weapon attacks an
 
 ### `ConsumableDefinition.cs` — `sealed record ConsumableDefinition(string Id, string Name, IReadOnlyList<ConsumableEffect> Effects) : ItemDefinition`
 No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default),
-then `Effects` on the user in order (at least one; checked at setup). Mana Crystals: Small / Medium / Large = 2 / 4 / 6 mana.
+then `Effects` on the user in order (at least one; checked at setup). Mana Crystals and Healing Potions: Small / Medium /
+Large = `1d4` / `2d4` / `3d4`.
 
 ### `ItemUseCost.cs` — `sealed record ItemUseCost(int Actions = 0, int MovePoints = 0)`
 What a consumable's use takes from the turn; `static Free`. Negative values are rejected at setup.
 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
-### `RestoreManaEffect.cs` — `RestoreManaEffect(int Mana)` — the user gains `Mana` mana, up to its max (cause `Item`).
+### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
+### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice; the user heals that much HP, up to its max (`UnitHealed`).
 
 ### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
 An item with a quantity; `string Id`.

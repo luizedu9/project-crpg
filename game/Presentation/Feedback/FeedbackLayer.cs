@@ -12,6 +12,9 @@ public partial class FeedbackLayer : Node2D
     /// <summary>Color of damage numbers.</summary>
     [Export] public Color DamageColor { get; set; } = new("ff6b5e");
 
+    /// <summary>Color of healing numbers ("+5").</summary>
+    [Export] public Color HealColor { get; set; } = new("6be07a");
+
     /// <summary>Color of "Miss".</summary>
     [Export] public Color MissColor { get; set; } = new("c8c8c8");
 
@@ -53,6 +56,9 @@ public partial class FeedbackLayer : Node2D
 
     /// <summary>Floats <c>-amount</c> above <paramref name="world"/>; does not block.</summary>
     public void ShowDamage(Vector2 world, int amount) => Float(world, $"-{amount}", DamageColor);
+
+    /// <summary>Floats a healed amount ("+5") at <paramref name="world"/>.</summary>
+    public void ShowHeal(Vector2 world, int amount) => Float(world, $"+{amount}", HealColor);
 
     /// <summary>Floats "Miss" above <paramref name="world"/>; does not block.</summary>
     public void ShowMiss(Vector2 world) => Float(world, "Miss", MissColor);

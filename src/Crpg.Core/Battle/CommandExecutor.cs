@@ -129,8 +129,11 @@ internal sealed class CommandExecutor
         events.Add(new ItemEquipped(unit.Id, stack.Id, slot));
     }
 
-    /// <summary>A consumable (spec §3.12): pays its cost, spends one from the bag, then applies its effects to the user.</summary>
-    private static void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
+    /// <summary>
+    /// A consumable (spec §3.12): pays its cost, spends one from the bag, then applies its effects to the user (dice
+    /// rolled, capped at max mana / max HP).
+    /// </summary>
+    private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
     {
         var item = (ConsumableDefinition)(unit.Inventory.FindInBag(use.ItemId)?.Item
             ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
@@ -146,7 +149,13 @@ internal sealed class CommandExecutor
             switch (effect)
             {
                 case RestoreManaEffect restore:
-                    StateOps.ChangePool(unit, PoolKind.Mana, restore.Mana, ResourceChangeCause.Item, events);
+                    StateOps.ChangePool(
+                        unit, PoolKind.Mana, restore.Mana.Roll(_dice), ResourceChangeCause.Item, events);
+                    break;
+                case HealEffect heal:
+                    var hpAfter = Math.Min(unit.MaxHp, unit.Hp + heal.Amount.Roll(_dice));
+                    events.Add(new UnitHealed(unit.Id, hpAfter - unit.Hp, hpAfter));
+                    unit.Hp = hpAfter;
                     break;
                 default:
                     throw new InvalidOperationException($"Unknown consumable effect {effect.GetType().Name}.");

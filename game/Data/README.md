@@ -24,8 +24,8 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 `Array<SpellEffectResource> OnHit` (Fire Arrow: thermal +3).
 
 ### `ConsumableResource.cs` — `[GlobalClass] partial class ConsumableResource : ItemResource` (`content/consumables/*.tres`)
-`int RestoreMana` (≥ 1; Mana Crystal Small / Medium / Large = 2 / 4 / 6), use cost `int CostActions`, `int CostMovePoints`
-(0 = free).
+`string RestoreMana` (mana dice; Mana Crystal Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
+Healing Potion, same sizes) — empty = none, at least one set; use cost `int CostActions`, `int CostMovePoints` (0 = free).
 
 ### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
@@ -66,8 +66,8 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
 - `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8; `Equipped` stacks go to the item's first
   slot, two in one slot throw), `ItemDefinition ToItem(ItemResource)`, `WeaponDefinition ToWeapon(WeaponResource)` (right
-  hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (throws
-  with `RestoreMana` < 1 or a negative cost),
+  hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (mana effect,
+  then heal; throws with no effect, unparsable dice or a negative cost),
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
   — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage` / `BonusDamage`.
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =

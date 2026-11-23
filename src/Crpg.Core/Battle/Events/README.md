@@ -25,7 +25,8 @@
 ### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (spec §3.12).
 ### `ItemUnequipped.cs` — `ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item left `Slot` for the bag (unequipped or displaced).
 ### `ItemConsumed.cs` — `ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining)` — one was spent from `Slot` (thrown lance, shot arrow); `Remaining` 0 = the slot is empty.
-### `ItemUsed.cs` — `ItemUsed(UnitId Unit, string ItemId, int Remaining)` — one consumable was used from the bag; `Remaining` 0 = gone. Its effects follow (`ResourceChanged(Item)`).
+### `ItemUsed.cs` — `ItemUsed(UnitId Unit, string ItemId, int Remaining)` — one consumable was used from the bag; `Remaining` 0 = gone. Its effects follow (`ResourceChanged(Item)`, `UnitHealed`).
+### `UnitHealed.cs` — `UnitHealed(UnitId Unit, int Amount, int HpAfter)` — HP regained; `Amount` is after the cap at max HP.
 ### `ResourceChanged.cs` — `ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause)` — a magic pool changed (only emitted when the value changes); `int Delta`.
 ### `ConditionApplied.cs` — `ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns)` — gained or refreshed.
 ### `ConditionRemoved.cs` — `ConditionRemoved(UnitId Unit, string ConditionId, string Name)` — ran out at the end of the unit's own turn.

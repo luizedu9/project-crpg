@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1_consumable")
-RestoreMana = 4
+RestoreMana = "2d4"
 Id = "mana_crystal_medium"
 Name = "Medium Mana Crystal"
-Description = "A shard of condensed mana. Use it to restore 4 mana (never above your maximum)."
+Description = "A shard of condensed mana. Use it to restore 2d4 mana (never above your maximum)."
 Sprite = ExtResource("2_icon")

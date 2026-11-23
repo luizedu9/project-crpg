@@ -36,7 +36,7 @@ Throwaway repo tree for tests.
 ### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
-`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12), `ConsumableTests.cs` (Mana Crystals: restore up to max, use cost, rejections — §3.12),
+`TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12), `ConsumableTests.cs` (Mana Crystals and Healing Potions: dice up to max, use cost, rejections — §3.12),
 `ResourceTests.cs` (magic pools, gains, decay, costs, caster consequence — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Grasp —
 MAGIC_SPEC §11 9–20), `FlingTests.cs` (Fling: shot ammunition, Iron Ball bonus dice, preview, caster brain —
 MAGIC_SPEC §7.4), `IceWallTests.cs` (Ice Wall: placement, wall-like map, requirement, no-roll hits, round warming,

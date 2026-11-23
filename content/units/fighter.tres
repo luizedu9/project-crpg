@@ -12,6 +12,9 @@
 [ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_item"]
 [ext_resource type="Resource" path="res://content/ammunition/iron_ball.tres" id="83_item"]
 [ext_resource type="Resource" path="res://content/consumables/mana_crystal_small.tres" id="90_crystal"]
+[ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
+[ext_resource type="Resource" path="res://content/consumables/healing_potion_medium.tres" id="96_potion"]
+[ext_resource type="Resource" path="res://content/consumables/healing_potion_large.tres" id="97_potion"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -40,11 +43,26 @@ script = ExtResource("90_stack")
 Item = ExtResource("90_crystal")
 Quantity = 1
 
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_potion1"]
+script = ExtResource("90_stack")
+Item = ExtResource("96_potion")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_potion2"]
+script = ExtResource("90_stack")
+Item = ExtResource("97_potion")
+Quantity = 1
+
 [resource]
 script = ExtResource("5_6hnic")
 Id = "fighter"
 Name = "Fighter"
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
 MaxHp = 18
 ArmorClass = 15
 Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling")])

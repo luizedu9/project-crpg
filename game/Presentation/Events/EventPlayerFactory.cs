@@ -31,6 +31,7 @@ public static class EventPlayerFactory
         player.Register(new AbilityUsedPresenter(units, layout, feedback));
         player.Register(new AttackRolledPresenter(units, feedback));
         player.Register(new DamageDealtPresenter(units, feedback));
+        player.Register(new UnitHealedPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
         var roundEnd = new RoundEndSummary();

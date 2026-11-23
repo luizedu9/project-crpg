@@ -172,19 +172,39 @@ public static class ContentMapper
         };
     }
 
-    /// <summary>Maps consumable content; throws without an effect or with a negative cost.</summary>
+    /// <summary>
+    /// Maps consumable content (mana dice, then healing dice); throws without an effect, with unparsable dice or with a
+    /// negative cost.
+    /// </summary>
     public static ConsumableDefinition ToConsumable(ConsumableResource consumable)
     {
         ArgumentNullException.ThrowIfNull(consumable);
         RequireIdentity(consumable, consumable.Id, consumable.Name);
-        Require(consumable.RestoreMana > 0, consumable, "has no effect (RestoreMana must be at least 1)");
+        var effects = new List<ConsumableEffect>();
+        if (consumable.RestoreMana.Length > 0)
+        {
+            effects.Add(new RestoreManaEffect(ParseDice(consumable, consumable.RestoreMana, "mana")));
+        }
+
+        if (consumable.Heal.Length > 0)
+        {
+            effects.Add(new HealEffect(ParseDice(consumable, consumable.Heal, "healing")));
+        }
+
+        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana or Heal)");
         Require(
             consumable.CostActions >= 0 && consumable.CostMovePoints >= 0, consumable, "has a negative cost");
-        return new ConsumableDefinition(consumable.Id, consumable.Name, [new RestoreManaEffect(consumable.RestoreMana)])
+        return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {
             Description = consumable.Description,
             Cost = new ItemUseCost(consumable.CostActions, consumable.CostMovePoints),
         };
+    }
+
+    private static DiceExpression ParseDice(Resource resource, string text, string what)
+    {
+        Require(DiceExpression.TryParse(text, out var dice), resource, $"has invalid {what} dice '{text}'");
+        return dice;
     }
 
     /// <summary>

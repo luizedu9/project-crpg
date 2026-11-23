@@ -83,5 +83,5 @@ ambient objects don't count for victory).
 - Equip (spec §3.12): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
   `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipActionCost` / `EquipMoveCost` (0 by default).
 - Use item (spec §3.12): `UseItemCommand` → pays the item's `ItemUseCost` → `ItemUsed` → its effects
-  (`ResourceChanged(Mana, Item)` for a Mana Crystal).
+  (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Crystal, `UnitHealed` for a Healing Potion).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).

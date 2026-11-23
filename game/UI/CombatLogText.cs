@@ -39,6 +39,7 @@ public static class CombatLogText
         ItemConsumed e => e.Slot == EquipmentSlot.Ammunition
             ? $"  {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)"
             : $"  {Name(state, e.Unit)}'s {ItemName(state, e.Unit, e.ItemId)} is gone",
+        UnitHealed e => $"  {Name(state, e.Unit)} heals {e.Amount} ({e.HpAfter} HP)",
         ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
         TurnEnded => null,
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",

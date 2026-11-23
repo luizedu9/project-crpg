@@ -271,6 +271,7 @@ public static class TooltipText
     private static string ConsumableEffectText(ConsumableEffect effect) => effect switch
     {
         RestoreManaEffect m => $"+{m.Mana} mana (up to your max)",
+        HealEffect h => $"heals {h.Amount} HP (up to your max)",
         _ => effect.GetType().Name,
     };
 

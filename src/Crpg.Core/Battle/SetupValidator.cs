@@ -97,8 +97,8 @@ internal static class SetupValidator
             {
                 Require(consumable.Effects.Count > 0, $"Consumable '{consumable.Id}' of '{id}' has no effect.");
                 Require(
-                    consumable.Effects.All(e => e is RestoreManaEffect { Mana: > 0 }),
-                    $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (only mana > 0 for now).");
+                    consumable.Effects.All(e => e is RestoreManaEffect { Mana.Min: > 0 } or HealEffect { Amount.Min: > 0 }),
+                    $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (mana or healing dice, at least 1).");
                 Require(
                     consumable.Cost is { Actions: >= 0, MovePoints: >= 0 },
                     $"Consumable '{consumable.Id}' of '{id}' has a negative cost.");

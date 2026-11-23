@@ -166,10 +166,11 @@ internal sealed class CommandValidator
         return new ValidationResult(reason);
     }
 
-    /// <summary>Whether the effect would change anything on the user now (a crystal at full mana does nothing).</summary>
+    /// <summary>Whether the effect would change anything on the user now (a crystal at full mana, a potion at full HP).</summary>
     private static bool WouldChange(Unit unit, ConsumableEffect effect) => effect switch
     {
         RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
+        HealEffect => unit.Hp < unit.MaxHp,
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
 
