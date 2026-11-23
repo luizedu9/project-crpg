@@ -1,6 +1,6 @@
 # game/UI
 
-**Purpose:** Battle HUD: action bar, hover tooltip, turn order bar, unit panel, combat log, end screen.
+**Purpose:** Battle HUD: action bar, hover tooltip, portrait turn order bar, unit info popup, combat log, end screen.
 **Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, `Crpg.Core.Dice`, `game/Presentation/Events` (`IEventPresenter`), Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Layout with containers/anchors (no absolute positions). UI → controller via signals.
@@ -11,9 +11,10 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
 - `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
   `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`
-- `void Initialize(IReadOnlyBattleState state)` — name/stat lookups.
+- `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)` — name/stat lookups; portraits go to the turn order bar.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, dice tray and log.
-- `void RefreshActiveUnit()` — unit panel shows the active unit (call after presenting).
+- `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
+- Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
@@ -40,12 +41,20 @@ Follows the mouse; ignores mouse input.
 - `void ShowText(string text)` (empty hides), `void HideText()`
 
 ### `TurnOrderBar.cs` — `partial class TurnOrderBar : PanelContainer` (scene `TurnOrderBar.tscn`)
-- `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `float InactiveAlpha`
-- `void Initialize(IReadOnlyBattleState state)`
-- `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, removes on `UnitDefeated`.
-  Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's frame gold and `ActiveScale` larger.
+- `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
+- `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
+- `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
+- `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
+  (`HpAfter`), removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+
+### `TurnPortrait.cs` — `partial class TurnPortrait : PanelContainer` (code-only)
+- `static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)` — picture in a
+  faction-colored frame, `hp/max` below; no picture → the name's initials on a dark faction-tinted square.
+- `UnitId Id`, `void SetHealth(int hp)`, `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
+The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
 - `void ShowUnit(Unit? unit)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move/action left, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
@@ -127,5 +136,5 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
-- Layout: unit panel top-left, turn order top-center, log right, action bar bottom-center, dice tray center, end screen on top.
+- Layout: turn order portraits top-center (unit popup under the hovered one), log right, action bar bottom-center, dice tray center, end screen on top.
 - `CombatLogText` returns null for `DiceRolled` (the outcome lines already carry the numbers).

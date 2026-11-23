@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="PackedScene" path="res://content/visuals/training_dummy_visual.tscn" id="2_visual"]
+[ext_resource type="Texture2D" uid="uid://bovuyresksv5k" path="res://assets/placeholder/portraits/training_dummy.png" id="20_portrait"]
 
 [resource]
 script = ExtResource("1_unit")
@@ -17,3 +18,4 @@ Resilience = 0
 MaxMana = 0
 Mass = 2
 VisualScene = ExtResource("2_visual")
+Portrait = ExtResource("20_portrait")

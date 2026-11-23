@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_medium.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_large.tres" id="97_potion"]
+[ext_resource type="Texture2D" uid="uid://bv1b7ejexvau6" path="res://assets/placeholder/portraits/mage.png" id="20_portrait"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
@@ -54,3 +55,4 @@ Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubRe
 Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("7_fling"), ExtResource("4_fire"), ExtResource("5_ice"), ExtResource("8_wall")])
 MaxMana = 6
 VisualScene = ExtResource("6_visual")
+Portrait = ExtResource("20_portrait")

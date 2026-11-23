@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_medium.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_large.tres" id="97_potion"]
+[ext_resource type="Texture2D" uid="uid://cu0goyrufwk6u" path="res://assets/placeholder/portraits/archer.png" id="20_portrait"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -66,3 +67,4 @@ Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource(
 Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice")])
 MaxMana = 8
 VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

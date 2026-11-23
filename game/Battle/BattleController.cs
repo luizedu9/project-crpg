@@ -68,7 +68,7 @@ public partial class BattleController : Node
         Board.Initialize(map);
         Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
-        Hud.Initialize(engine.State);
+        Hud.Initialize(engine.State, content.Portraits);
         Hud.EndScreen.RestartRequested += Restart;
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
@@ -82,7 +82,7 @@ public partial class BattleController : Node
         {
             _flow.BeginPresenting();
             await player.PlayAsync(events);
-            Hud.RefreshActiveUnit();
+            Hud.RefreshUnitInfo();
             ICommand command;
             switch (_flow.Decide(engine.State, playersAreAi))
             {

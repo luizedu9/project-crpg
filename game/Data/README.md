@@ -35,7 +35,7 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, base `MaxHp`, base `ArmorClass`, `Speed`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Mass` (default 2), base `int MaxMana`
-(default 0), `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap).
+(default 0), `PackedScene? VisualScene` (null = default shape visual; spec §7.4 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, MAGIC_SPEC §5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
@@ -58,7 +58,7 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<UnitSpawnResource> Spawns`
 (placement order = final initiative tie-break).
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits)`
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ContentMapper.cs` — static class `ContentMapper`

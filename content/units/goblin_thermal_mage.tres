@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://content/consumables/mana_crystal_medium.tres" id="92_crystal"]
 [ext_resource type="Resource" path="res://content/consumables/mana_crystal_large.tres" id="93_crystal"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
+[ext_resource type="Texture2D" uid="uid://baki2sbw2jegt" path="res://assets/placeholder/portraits/goblin_thermal_mage.png" id="20_portrait"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
@@ -41,3 +42,4 @@ Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubRe
 Spells = Array[ExtResource("2_spell")]([ExtResource("3_fire"), ExtResource("4_ice")])
 MaxMana = 2
 VisualScene = ExtResource("5_visual")
+Portrait = ExtResource("20_portrait")

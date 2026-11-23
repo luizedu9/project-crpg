@@ -6,33 +6,53 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Initiative order across the top (spec §6.4), driven by battle events; the active unit is highlighted. Hidden until
-/// <see cref="BattleStarted"/> gives the order (while initiative is rolled) and when no entries are left.
+/// Initiative order across the top (spec §6.4) as portraits with HP, driven by battle events; ally and enemy frames
+/// differ and the acting unit's frame is gold and larger. Hidden until <see cref="BattleStarted"/> gives the order
+/// (while initiative is rolled) and when no entries are left. Hovering a portrait raises <see cref="PortraitHovered"/>.
 /// </summary>
 public partial class TurnOrderBar : PanelContainer
 {
-    private readonly Dictionary<UnitId, Label> _entries = new();
+    private readonly Dictionary<UnitId, TurnPortrait> _entries = new();
     private IReadOnlyBattleState _state = null!;
+    private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
+    private UnitId? _active;
+    private UnitId? _hovered;
 
-    /// <summary>Container the entries are created in.</summary>
+    /// <summary>Raised with the hovered portrait (its unit and control), and with null when the mouse leaves it.</summary>
+    public event Action<UnitId?, Control?>? PortraitHovered;
+
+    /// <summary>Container the portraits are created in.</summary>
     [Export] public HBoxContainer Row { get; set; } = null!;
 
-    /// <summary>Text color of player entries.</summary>
-    [Export] public Color PlayerColor { get; set; } = new("8ec5ff");
+    /// <summary>Frame color of player portraits.</summary>
+    [Export] public Color PlayerColor { get; set; } = new("5aa2ff");
 
-    /// <summary>Text color of enemy entries.</summary>
-    [Export] public Color EnemyColor { get; set; } = new("ff9a94");
+    /// <summary>Frame color of enemy portraits.</summary>
+    [Export] public Color EnemyColor { get; set; } = new("e0584f");
 
-    /// <summary>Opacity of entries that are not acting.</summary>
-    [Export] public float InactiveAlpha { get; set; } = 0.45f;
+    /// <summary>Frame color of the acting unit's portrait.</summary>
+    [Export] public Color ActiveColor { get; set; } = new("ffcf40");
 
-    /// <summary>Uses <paramref name="state"/> to look up names and factions.</summary>
-    public void Initialize(IReadOnlyBattleState state) => _state = state;
+    /// <summary>Side of a portrait picture, in pixels.</summary>
+    [Export] public float PortraitSize { get; set; } = 48f;
+
+    /// <summary>How much larger the acting unit's portrait is.</summary>
+    [Export] public float ActiveScale { get; set; } = 1.25f;
+
+    /// <summary>Uses <paramref name="state"/> for names, factions and HP; <paramref name="portraits"/> by unit (null = initials).</summary>
+    public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
+    {
+        _state = state;
+        _portraits = portraits;
+    }
 
     /// <inheritdoc />
     public override void _Ready() => Visible = false;
 
-    /// <summary>Rebuilds on <see cref="BattleStarted"/>, highlights on <see cref="TurnStarted"/>, removes on <see cref="UnitDefeated"/>.</summary>
+    /// <summary>
+    /// Rebuilds on <see cref="BattleStarted"/>, highlights on <see cref="TurnStarted"/>, updates HP on
+    /// <see cref="DamageDealt"/> / <see cref="UnitHealed"/>, removes on <see cref="UnitDefeated"/>.
+    /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
         switch (battleEvent)
@@ -41,13 +61,25 @@ public partial class TurnOrderBar : PanelContainer
                 Build(started.TurnOrder);
                 break;
             case TurnStarted turn:
-                foreach (var (id, label) in _entries)
+                _active = turn.Unit;
+                foreach (var (id, portrait) in _entries)
                 {
-                    label.Modulate = new Color(1, 1, 1, id == turn.Unit ? 1f : InactiveAlpha);
+                    Highlight(id, portrait);
                 }
 
                 break;
+            case DamageDealt damage when _entries.TryGetValue(damage.Target, out var hurt):
+                hurt.SetHealth(damage.HpAfter);
+                break;
+            case UnitHealed healed when _entries.TryGetValue(healed.Unit, out var mended):
+                mended.SetHealth(healed.HpAfter);
+                break;
             case UnitDefeated defeated when _entries.Remove(defeated.Unit, out var gone):
+                if (_hovered == defeated.Unit)
+                {
+                    Unhover(defeated.Unit);
+                }
+
                 gone.QueueFree();
                 Visible = _entries.Count > 0;
                 break;
@@ -56,21 +88,49 @@ public partial class TurnOrderBar : PanelContainer
 
     private void Build(IReadOnlyList<UnitId> order)
     {
-        foreach (var label in _entries.Values)
+        foreach (var portrait in _entries.Values)
         {
-            label.QueueFree();
+            portrait.QueueFree();
         }
 
         _entries.Clear();
+        _active = null;
         foreach (var id in order)
         {
             var unit = _state.GetUnit(id);
-            var label = new Label { Text = unit.Definition.Name, Modulate = new Color(1, 1, 1, InactiveAlpha) };
-            label.AddThemeColorOverride("font_color", unit.Faction == Faction.Player ? PlayerColor : EnemyColor);
-            Row.AddChild(label);
-            _entries[id] = label;
+            var color = unit.Faction == Faction.Player ? PlayerColor : EnemyColor;
+            var portrait = TurnPortrait.Create(
+                id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
+            portrait.MouseEntered += () => Hover(id, portrait);
+            portrait.MouseExited += () => Unhover(id);
+            Highlight(id, portrait);
+            Row.AddChild(portrait);
+            _entries[id] = portrait;
         }
 
         Visible = _entries.Count > 0;
+    }
+
+    private void Highlight(UnitId id, TurnPortrait portrait)
+    {
+        var active = id == _active;
+        portrait.SetActive(active, active ? PortraitSize * ActiveScale : PortraitSize, ActiveColor);
+    }
+
+    private void Hover(UnitId id, Control portrait)
+    {
+        _hovered = id;
+        PortraitHovered?.Invoke(id, portrait);
+    }
+
+    private void Unhover(UnitId id)
+    {
+        if (_hovered != id)
+        {
+            return;
+        }
+
+        _hovered = null;
+        PortraitHovered?.Invoke(null, null);
     }
 }

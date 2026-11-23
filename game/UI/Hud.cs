@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Units;
 using Godot;
 
 namespace Crpg.Game.UI;
@@ -7,7 +8,10 @@ namespace Crpg.Game.UI;
 /// <summary>Root of the battle HUD (screen space): action bar, tooltip, turn order, unit panel, combat log, end screen.</summary>
 public partial class Hud : CanvasLayer
 {
+    private const float PopupGap = 8f;
     private IReadOnlyBattleState _state = null!;
+    private UnitId? _hovered;
+    private Control? _hoveredPortrait;
 
     /// <summary>The bottom action bar.</summary>
     [Export] public ActionBar ActionBar { get; set; } = null!;
@@ -15,10 +19,10 @@ public partial class Hud : CanvasLayer
     /// <summary>The hover tooltip.</summary>
     [Export] public TargetTooltip Tooltip { get; set; } = null!;
 
-    /// <summary>Initiative order across the top.</summary>
+    /// <summary>Initiative order across the top, as portraits.</summary>
     [Export] public TurnOrderBar TurnOrderBar { get; set; } = null!;
 
-    /// <summary>Acting unit's stats.</summary>
+    /// <summary>Full stats of the unit whose turn-order portrait is hovered (a popup under the portrait).</summary>
     [Export] public UnitPanel UnitPanel { get; set; } = null!;
 
     /// <summary>Battle log.</summary>
@@ -33,11 +37,12 @@ public partial class Hud : CanvasLayer
     /// <summary>The dice HUD in the screen center (also the <see cref="DiceRolled"/> presenter).</summary>
     [Export] public DiceTray DiceTray { get; set; } = null!;
 
-    /// <summary>Gives the HUD read access for names and stats.</summary>
-    public void Initialize(IReadOnlyBattleState state)
+    /// <summary>Gives the HUD read access for names and stats, and each unit's turn-order portrait (null = initials).</summary>
+    public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
     {
         _state = state;
-        TurnOrderBar.Initialize(state);
+        TurnOrderBar.Initialize(state, portraits);
+        TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
     }
 
@@ -52,9 +57,14 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>Shows the acting unit after a presentation finishes (hidden when the battle is over).</summary>
-    public void RefreshActiveUnit() =>
-        UnitPanel.ShowUnit(_state.ActiveUnit is { } id ? _state.GetUnit(id) : null);
+    /// <summary>Refreshes the hovered unit's popup after a presentation finishes.</summary>
+    public void RefreshUnitInfo()
+    {
+        if (_hovered is { } id && _hoveredPortrait is not null)
+        {
+            ShowPopup(id, _hoveredPortrait);
+        }
+    }
 
     /// <summary>Disables play controls and shows the end screen.</summary>
     public void ShowResult(bool victory, int round)
@@ -62,7 +72,34 @@ public partial class Hud : CanvasLayer
         ActionBar.SetInteractive(false);
         Tooltip.HideText();
         Inventory.Close();
+        _hovered = null;
+        _hoveredPortrait = null;
         UnitPanel.ShowUnit(null);
         EndScreen.ShowResult(victory, round);
+    }
+
+    private void OnPortraitHovered(UnitId? id, Control? portrait)
+    {
+        _hovered = id;
+        _hoveredPortrait = portrait;
+        if (id is { } unit && portrait is not null && !EndScreen.Visible)
+        {
+            ShowPopup(unit, portrait);
+        }
+        else
+        {
+            UnitPanel.ShowUnit(null);
+        }
+    }
+
+    /// <summary>Shows <paramref name="id"/>'s stats just below <paramref name="portrait"/>, kept inside the screen.</summary>
+    private void ShowPopup(UnitId id, Control portrait)
+    {
+        UnitPanel.ShowUnit(_state.GetUnit(id));
+        UnitPanel.ResetSize();
+        var below = portrait.GetGlobalRect();
+        var screen = UnitPanel.GetViewportRect().Size;
+        var x = Mathf.Clamp(below.Position.X, PopupGap, Mathf.Max(PopupGap, screen.X - UnitPanel.Size.X - PopupGap));
+        UnitPanel.GlobalPosition = new Vector2(x, below.End.Y + PopupGap);
     }
 }

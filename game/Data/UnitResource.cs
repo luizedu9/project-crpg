@@ -50,4 +50,7 @@ public partial class UnitResource : Resource
 
     /// <summary>Visual scene (root implements <c>IUnitVisual</c>); null uses the unit view's default shape visual.</summary>
     [Export] public PackedScene? VisualScene { get; set; }
+
+    /// <summary>Turn-order portrait (square works best); null shows the name's initials.</summary>
+    [Export] public Texture2D? Portrait { get; set; }
 }

@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://cto5axy6lja81" path="res://content/ammunition/arrow.tres" id="82_item"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
+[ext_resource type="Texture2D" uid="uid://b4afqekv76qnh" path="res://assets/placeholder/portraits/goblin_archer.png" id="20_portrait"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -40,3 +41,4 @@ Finesse = 4
 Resilience = 2
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_potion0")])
 VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

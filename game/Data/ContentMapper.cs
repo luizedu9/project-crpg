@@ -49,8 +49,8 @@ public static class ContentMapper
     }
 
     /// <summary>
-    /// Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>), unit visuals and the
-    /// sprites of every item carried by any unit.
+    /// Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>), unit visuals and
+    /// portraits, and the sprites of every item carried by any unit.
     /// </summary>
     /// <summary>Key of a weapon ability's icon in <see cref="EncounterContent.AbilityIcons"/> (<c>longsword/slash</c>): ability ids repeat across weapons.</summary>
     public static string WeaponAbilityKey(string weaponId, string abilityId) => $"{weaponId}/{abilityId}";
@@ -61,6 +61,7 @@ public static class ContentMapper
         Require(encounter.Spawns.Count > 0, encounter, "has no spawns");
         var placements = new List<UnitPlacement>();
         var visuals = new Dictionary<UnitId, PackedScene?>();
+        var portraits = new Dictionary<UnitId, Texture2D?>();
         var itemSprites = new Dictionary<string, Texture2D?>();
         var abilityIcons = new Dictionary<string, Texture2D?>();
         var counters = new Dictionary<string, int>();
@@ -72,6 +73,7 @@ public static class ContentMapper
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
             placements.Add(new UnitPlacement(id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y)));
             visuals[id] = unit.VisualScene;
+            portraits[id] = unit.Portrait;
             foreach (var stack in unit.Items)
             {
                 if (stack?.Item is { } item)
@@ -99,7 +101,7 @@ public static class ContentMapper
             }
         }
 
-        return new EncounterContent(placements, visuals, itemSprites, abilityIcons);
+        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>

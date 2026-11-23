@@ -94,4 +94,6 @@ its melt point; flashes when hit, fades on defeat; ignores walking, attacks, fac
 - New sprite unit: export frames (facing right) into `assets/art/<unit>/` with a `sprite.json`, run
   **Project → Tools → CRPG: Build unit sprite frames** (see `addons/crpg_tools/README.md`), make a scene with a
   `SpriteUnitVisual` root + `AnimatedSprite2D` + `Weapon` children using the built frames, point the unit's `VisualScene` at it.
+- Turn-order portraits (`UnitResource.Portrait`): placeholders in `assets/placeholder/portraits/<unit>.png`, a square cut
+  from the top of the idle frame 0 of each sheet (wide figures like the wolf keep the head side), 1 px transparent border.
 - Textures render with the **Nearest** filter project-wide (`project.godot`), so pixel art stays crisp.

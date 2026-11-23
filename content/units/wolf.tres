@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://content/abilities/wolf_bite.tres" id="2_fqpq6"]
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="4_q05aj"]
 [ext_resource type="PackedScene" uid="uid://bstqwmx6gokod" path="res://content/visuals/wolf_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" uid="uid://c30xtit3m7ema" path="res://assets/placeholder/portraits/wolf.png" id="20_portrait"]
 
 [resource]
 script = ExtResource("4_q05aj")
@@ -19,3 +20,4 @@ Intellect = 0
 Resilience = 3
 Mass = 2
 VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")
