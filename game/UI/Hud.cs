@@ -95,7 +95,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Shows <paramref name="id"/>'s stats just below <paramref name="portrait"/>, kept inside the screen.</summary>
     private void ShowPopup(UnitId id, Control portrait)
     {
-        UnitPanel.ShowUnit(_state.GetUnit(id));
+        UnitPanel.ShowUnit(_state.GetUnit(id), isActive: _state.ActiveUnit == id);
         UnitPanel.ResetSize();
         var below = portrait.GetGlobalRect();
         var screen = UnitPanel.GetViewportRect().Size;

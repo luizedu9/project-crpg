@@ -57,7 +57,7 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move / action / bonus action left, reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move / action / bonus action left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)

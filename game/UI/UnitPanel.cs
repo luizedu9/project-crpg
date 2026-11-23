@@ -30,8 +30,11 @@ public partial class UnitPanel : PanelContainer
         _thermal = AddBar();
     }
 
-    /// <summary>Shows <paramref name="unit"/>, or hides the panel for null.</summary>
-    public void ShowUnit(Unit? unit)
+    /// <summary>
+    /// Shows <paramref name="unit"/>, or hides the panel for null. Move / Action / bonus action left appear only when
+    /// <paramref name="isActive"/> (they are per turn); the reaction always shows (it lasts the round).
+    /// </summary>
+    public void ShowUnit(Unit? unit, bool isActive = false)
     {
         Visible = unit is not null;
         if (unit is null)
@@ -45,7 +48,9 @@ public partial class UnitPanel : PanelContainer
             $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForArmor(unit)}\n" +
             $"Speed {definition.Speed}   Mass {unit.Mass}\n" +
             $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
-            $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}   Bonus {unit.Resources.BonusActions}   " +
+            (isActive
+                ? $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}   Bonus {unit.Resources.BonusActions}   "
+                : "") +
             $"Reaction {(unit.HasReaction ? "ready" : "spent")}\n" +
             $"Weapon: {Crpg.Game.UI.TooltipText.ForWeapon(unit)}" +
             (unit.Conditions.Count > 0 ? $"\n{Crpg.Game.UI.TooltipText.ForConditions(unit)}" : "");
