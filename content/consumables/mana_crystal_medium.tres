@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+[gd_resource type="Resource" script_class="ConsumableResource" format=3 uid="uid://dp731w3igpquh"]
 
-[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/items/mana_crystal_medium.png" id="2_icon"]
+[ext_resource type="Script" uid="uid://dm6mnb25fbt7s" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" uid="uid://kvuqog4x6oi5" path="res://assets/placeholder/items/mana_crystal_medium.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_consumable")

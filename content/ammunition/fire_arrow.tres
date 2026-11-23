@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="AmmunitionResource" format=3]
+[gd_resource type="Resource" script_class="AmmunitionResource" format=3 uid="uid://ch6diopfp21pc"]
 
-[ext_resource type="Script" path="res://game/Data/AmmunitionResource.cs" id="1_ammo"]
-[ext_resource type="Script" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/ThermalEffectResource.cs" id="3_thermal"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/items/fire_arrow.png" id="4_icon"]
+[ext_resource type="Script" uid="uid://b7wb0mgfa5tcc" path="res://game/Data/AmmunitionResource.cs" id="1_ammo"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="3_thermal"]
+[ext_resource type="Texture2D" uid="uid://dj27col5xett7" path="res://assets/placeholder/items/fire_arrow.png" id="4_icon"]
 
 [sub_resource type="Resource" id="Resource_heat"]
 script = ExtResource("3_thermal")
@@ -11,7 +11,6 @@ TargetDelta = 3
 
 [resource]
 script = ExtResource("1_ammo")
-AmmoType = 0
 OnHit = Array[ExtResource("2_effect")]([SubResource("Resource_heat")])
 Id = "fire_arrow"
 Name = "Fire Arrow"

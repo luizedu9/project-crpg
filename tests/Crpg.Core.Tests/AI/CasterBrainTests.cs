@@ -25,6 +25,27 @@ public sealed class CasterBrainTests
             ('A', TestContent.Mage(maxMana: maxMana), E), ('c', TestContent.Dummy(hp: 30), P));
 
     [Fact]
+    public void OutOfMana_NextToAnEnemy_StaysAndEndsItsTurn()
+    {
+        // No mana and no weapon: the melee fallback can't attack, but it is already beside c, so it must not step from
+        // one enemy-adjacent cell to the next (it used to pace until its movement ran out).
+        var battle = MageVsDummy([".....", ".Ac..", "....."], maxMana: 0);
+
+        Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
+    }
+
+    [Fact]
+    public void OutOfMana_AwayFromEnemies_StillWalksUpToThem_OnceThenStops()
+    {
+        var battle = MageVsDummy(["A.......c"], maxMana: 0);
+
+        var events = AiDriver.PlayTurn(battle.Engine, _ => Brain, () => { });
+
+        Assert.Single(events.OfType<Crpg.Core.Battle.Events.UnitMoved>());
+        Assert.Equal(new GridPos(6, 0), battle.UnitOf('A').Position);
+    }
+
+    [Fact]
     public void EnemyAtRange_CastsFireBolt()
     {
         var battle = MageVsDummy(["A...c"]);

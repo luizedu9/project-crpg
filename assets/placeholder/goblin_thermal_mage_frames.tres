@@ -1,6 +1,6 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bdlk1atxs2kqe"]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/goblin_thermal_mage_sheet.png" id="1_kge6n"]
+[ext_resource type="Texture2D" uid="uid://bf10rvpng51bb" path="res://assets/placeholder/goblin_thermal_mage_sheet.png" id="1_kge6n"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_x2pmb"]
 atlas = ExtResource("1_kge6n")

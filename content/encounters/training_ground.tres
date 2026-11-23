@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="EncounterResource" format=3]
+[gd_resource type="Resource" script_class="EncounterResource" format=3 uid="uid://d2v34ykqltii5"]
 
 [ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_map"]
-[ext_resource type="Script" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
-[ext_resource type="Resource" path="res://content/units/fighter.tres" id="3_fighter"]
-[ext_resource type="Resource" path="res://content/units/archer.tres" id="4_archer"]
-[ext_resource type="Resource" path="res://content/units/mage.tres" id="5_mage"]
+[ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Resource" uid="uid://blhwy7ph3dsdq" path="res://content/units/fighter.tres" id="3_fighter"]
+[ext_resource type="Resource" uid="uid://bcndug0fmft4f" path="res://content/units/archer.tres" id="4_archer"]
+[ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/mage.tres" id="5_mage"]
 [ext_resource type="Resource" path="res://content/units/training_dummy.tres" id="6_dummy"]
-[ext_resource type="Script" path="res://game/Data/EncounterResource.cs" id="7_encounter"]
+[ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="7_encounter"]
 
 [sub_resource type="Resource" id="Spawn_fighter"]
 script = ExtResource("2_spawn")

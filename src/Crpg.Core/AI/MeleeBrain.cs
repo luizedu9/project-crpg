@@ -54,22 +54,31 @@ public sealed class MeleeBrain : IAiBrain
     /// Cheapest path to a cell adjacent to an enemy that it could strike from (line of sight: not across a corner where
     /// both side cells block sight, e.g. a wall and an Ice Wall), ignoring the budget (ties: enemy HP, enemy distance,
     /// cell). Without the sight check it would walk to such a cell, find no attack, head elsewhere, and come back.
+    /// The unit's own cell counts (cost 0): a unit already next to an enemy but unable to attack (a caster out of mana)
+    /// stays put instead of stepping from one enemy-adjacent cell to the next.
     /// </summary>
     private static GridPath? MeleeGoal(AiContext context, Unit self)
     {
         var area = context.ReachableIgnoringBudget();
         var map = context.State.Map;
+        var here = self.Position;
         var goal = AiTactics.Enemies(context, self)
             .SelectMany(enemy => Neighbours(map, enemy.Position)
-                .Where(cell => area.CanReach(cell) && LineOfSight.HasLineOfSight(map, cell, enemy.Position))
-                .Select(cell => (Enemy: enemy, Cell: cell, Cost: area.CostTo(cell))))
+                .Where(cell => (cell == here || area.CanReach(cell))
+                    && LineOfSight.HasLineOfSight(map, cell, enemy.Position))
+                .Select(cell => (Enemy: enemy, Cell: cell, Cost: cell == here ? 0 : area.CostTo(cell))))
             .OrderBy(g => g.Cost)
             .ThenBy(g => g.Enemy.Hp)
             .ThenBy(g => Octagonal.Distance(self.Position, g.Enemy.Position))
             .ThenByCell(g => g.Cell)
             .Select(g => (GridPos?)g.Cell)
             .FirstOrDefault();
-        return goal is { } cell ? area.PathTo(cell) : null;
+        return goal switch
+        {
+            null => null,
+            { } cell when cell == here => new GridPath([here], 0, self.Resources.DiagonalParity), // already there
+            { } cell => area.PathTo(cell),
+        };
     }
 
     private static IEnumerable<GridPos> Neighbours(GridMap map, GridPos center)

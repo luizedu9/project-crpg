@@ -1,33 +1,35 @@
-[gd_resource type="Resource" script_class="UnitResource" format=3]
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://bog7tb0dbjw2g"]
 
-[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_d81ym"]
-[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="4_ecrkv"]
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_d81ym"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="4_ecrkv"]
 [ext_resource type="PackedScene" path="res://content/visuals/goblin_visual.tscn" id="5_visual"]
-[ext_resource type="Script" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="6_1s52g"]
 [ext_resource type="Resource" path="res://content/weapons/scimitar.tres" id="80_item"]
 [ext_resource type="Resource" path="res://content/weapons/lance.tres" id="81_item"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
 Item = ExtResource("80_item")
-Quantity = 1
 Equipped = true
 
 [sub_resource type="Resource" id="ItemStack_1"]
 script = ExtResource("90_stack")
 Item = ExtResource("81_item")
-Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
 
 [resource]
 script = ExtResource("4_ecrkv")
 Id = "goblin"
 Name = "Goblin"
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1")])
 MaxHp = 6
 ArmorClass = 11
 Might = 2
 Finesse = 4
-Intellect = 0
 Resilience = 2
-Mass = 2
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_potion0")])
 VisualScene = ExtResource("5_visual")

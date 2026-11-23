@@ -20,6 +20,13 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block).
 - `ValidationResult Validate(ICommand command)`
 
+### `ConsumableBrain.cs` — class `ConsumableBrain(IAiBrain inner) : IAiBrain`
+Wraps the melee, ranged and caster brains (`BrainSelector`): first uses a consumable from the bag when nothing would be
+wasted — what the unit is missing (HP for a potion, mana for a crystal) is at least the item's highest roll (Small
+`1d4` → 4+ missing; the biggest such item). Emergency — the pool is at or below `EmergencyPercent` (20) % of its max: the
+smallest item that covers what is missing, else the biggest (some may be wasted). Heals first, then mana. Asked again
+after every use, so several may be used in one turn. Otherwise `Inner` decides. `IAiBrain Inner`; internal `Choose(context, self)`.
+
 ### `MeleeBrain.cs` — class `MeleeBrain : IAiBrain`
 1. Action spent → end turn.
 2. A melee attack is valid now → attack (target: lowest HP, then nearest, then id).
@@ -28,6 +35,8 @@ Read-only window on a battle: state and queries, no `Execute`.
    (or equip the best carried one) and walk there.
 4. Otherwise a carried ranged option (e.g. the lance's Throw) → `RangedOption` (equip, move if needed, attack).
 5. Otherwise keep/equip the melee weapon and walk toward that cell as far as movement allows; nothing reachable → end turn.
+   The unit's own cell counts as a goal (cost 0): already beside an enemy but unable to attack (e.g. a caster out of mana
+   falling back here) → it stays and ends its turn.
 
 ### `RangedBrain.cs` — class `RangedBrain : IAiBrain`
 Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain` when it has none).
@@ -56,7 +65,8 @@ Ends the turn at once: never moves or attacks. For units with no ability at all 
 
 ### `BrainSelector.cs` — static class `BrainSelector`
 - `IAiBrain For(Unit unit)` — no ability at all (no weapon, innate ability or spell) → `IdleBrain`; otherwise the **starting** weapon's first ability (or first innate ability when unarmed) is a ranged
-  attack → `RangedBrain`; neither, but offensive spells → `CasterBrain`; else `MeleeBrain`. Fixed per unit: swapping weapons doesn't change the brain.
+  attack → `RangedBrain`; neither, but offensive spells → `CasterBrain`; else `MeleeBrain`. Melee, ranged and caster brains come wrapped in `ConsumableBrain`. Fixed per unit: swapping weapons
+  doesn't change the brain.
 
 ### `AiTactics.cs` — internal static class `AiTactics`
 Shared helpers: `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `CanAttackFrom`, `DistanceToNearestEnemy`,

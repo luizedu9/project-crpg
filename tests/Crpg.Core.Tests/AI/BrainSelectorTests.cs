@@ -9,6 +9,9 @@ namespace Crpg.Core.Tests.AI;
 /// <summary>Brain choice by primary ability.</summary>
 public sealed class BrainSelectorTests
 {
+    /// <summary>The brain inside the consumable wrapper every acting brain gets (spec §3.11).</summary>
+    private static IAiBrain Inner(IAiBrain brain) => Assert.IsType<ConsumableBrain>(brain).Inner;
+
     [Fact]
     public void Roster_GetsBrainFromFirstAbility()
     {
@@ -16,10 +19,10 @@ public sealed class BrainSelectorTests
             ('F', TestContent.Fighter, Faction.Player), ('A', TestContent.Archer, Faction.Player),
             ('G', TestContent.Goblin, Faction.Enemy), ('g', TestContent.GoblinArcher, Faction.Enemy));
 
-        Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('F')));
-        Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('A')));
-        Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('G')));
-        Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('g')));
+        Assert.IsType<MeleeBrain>(Inner(BrainSelector.For(battle.UnitOf('F'))));
+        Assert.IsType<RangedBrain>(Inner(BrainSelector.For(battle.UnitOf('A'))));
+        Assert.IsType<MeleeBrain>(Inner(BrainSelector.For(battle.UnitOf('G'))));
+        Assert.IsType<RangedBrain>(Inner(BrainSelector.For(battle.UnitOf('g'))));
     }
 
     [Fact]
@@ -29,9 +32,9 @@ public sealed class BrainSelectorTests
             ('M', TestContent.Mage(), Faction.Player), ('T', TestContent.GoblinThermalMage, Faction.Enemy),
             ('w', TestContent.Dummy(abilities: TestContent.Strike), Faction.Enemy));
 
-        Assert.IsType<CasterBrain>(BrainSelector.For(battle.UnitOf('M')));
-        Assert.IsType<CasterBrain>(BrainSelector.For(battle.UnitOf('T')));
-        Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('w')));
+        Assert.IsType<CasterBrain>(Inner(BrainSelector.For(battle.UnitOf('M'))));
+        Assert.IsType<CasterBrain>(Inner(BrainSelector.For(battle.UnitOf('T'))));
+        Assert.IsType<MeleeBrain>(Inner(BrainSelector.For(battle.UnitOf('w'))));
     }
 
     [Fact]

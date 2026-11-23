@@ -129,8 +129,8 @@ public sealed class WeaponChoiceTests
         var battle = Create(["AFc"], new FixedDiceRoller(),
             ('A', TestContent.Archer, P), ('F', TestContent.Fighter, P), ('c', TestContent.Dummy(abilities: TestContent.Bow), E));
 
-        Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('A')));
-        Assert.IsType<MeleeBrain>(BrainSelector.For(battle.UnitOf('F')));
-        Assert.IsType<RangedBrain>(BrainSelector.For(battle.UnitOf('c')));
+        Assert.IsType<RangedBrain>(Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('A'))).Inner);
+        Assert.IsType<MeleeBrain>(Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('F'))).Inner);
+        Assert.IsType<RangedBrain>(Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('c'))).Inner);
     }
 }

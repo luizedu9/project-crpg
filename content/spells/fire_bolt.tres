@@ -1,13 +1,12 @@
-[gd_resource type="Resource" script_class="SpellResource" format=3]
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://dm3isx82b3e5t"]
 
-[ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
-[ext_resource type="Script" path="res://game/Data/ThermalEffectResource.cs" id="4_thermal"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
+[ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_thermal"]
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("3_damage")
-Damage = "1d6"
 
 [sub_resource type="Resource" id="Resource_thermal"]
 script = ExtResource("4_thermal")
@@ -21,10 +20,7 @@ Description = "Hurl a bolt of your own body heat (2 mana): it burns for 1d6 and 
 School = 1
 MinRange = 2
 MaxRange = 6
-RequiresLineOfSight = true
 Delivery = 1
-TargetRule = 0
 CostMana = 2
-CasterThermal = -2
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_damage"), SubResource("Resource_thermal")])
 VisualId = "fire_bolt"

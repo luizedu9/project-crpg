@@ -292,6 +292,11 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
   when adjacent; Push is not used yet). It prefers, in order of weight: overloading a target, pushing a target's thermal
   further the way it already leans, more damage, not overloading itself and keeping its own thermal near 0. Otherwise
   it moves to the cheapest cell with range + LOS like the ranged brain. Out of mana it falls back to the melee brain.
+- **Consumables:** before deciding, every acting brain uses a potion or crystal from its bag when nothing would be
+  wasted: the HP (potion) or mana (crystal) it is missing is at least the item's highest roll (Small `1d4` → 4+
+  missing, Medium 8+, Large 12+; the biggest that fits). **Emergency:** at or below 20% of its max HP (or mana) it uses
+  one anyway — the smallest that covers what is missing, else the biggest. Heals first, then mana; asked again after each
+  use, so it may use several in one turn. Items are free, so it still acts afterwards.
 - **Target choice:** lowest HP, then nearest (the caster weighs its spell scores first).
 - **Weapons:** the melee brain keeps its melee weapon when it can reach and strike this turn; otherwise it equips a
   carried ranged weapon (e.g. the lance) and throws, moving first if needed; when unarmed it re-equips its best melee
@@ -339,7 +344,8 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 **Consumables.** Used from the bag on the user's own turn (`UseItemCommand`): pay the item's cost, spend **1**, apply
 its effects (`ItemUsed` → `ResourceChanged(Mana, Item)` / `UnitHealed`). Rejected: `ItemNotCarried`, `NotUsable` (not a
 consumable), the cost (`NoActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana, a potion at full HP).
-Starting: Mage one of each crystal, Fighter and Archer one Small crystal; every hero one potion of each size.
+Starting: Mage one of each crystal, Fighter and Archer one Small crystal; every hero one potion of each size; Goblin
+Thermal Mage one of each crystal; Goblin, Goblin Archer and Goblin Thermal Mage one Small Healing Potion (not the Wolf).
 
 **Model.** Each unit has a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped items are
 not in the bag. No capacity limit. Content: `UnitResource.Items` = `ItemStackResource` (item, quantity, `Equipped` → the
