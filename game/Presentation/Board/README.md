@@ -36,11 +36,12 @@ Draws highlights from Core query results (spec §4); computes no rules.
 - `void Initialize(GridLayout layout)`
 - `void ShowReachable(IReadOnlyList<GridPos> cells)` — clears targeting.
 - `void ShowTargeting(TargetingArea area)` — visible / no-LOS tints and valid-target outlines; clears reachable and path.
-- `void ShowPath(IReadOnlyList<GridPos> path)` — empty hides; `void ShowHover(GridPos? cell)`; `void Clear()`
+- `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`
+  cells (leaving them provokes an opportunity attack) get a red ring; `void ShowHover(GridPos? cell)`; `void Clear()`
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
 Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `RangeFill`, `RangeBlockedFill`,
-`TargetOutline`, `HoverOutline`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+`TargetOutline`, `HoverOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.

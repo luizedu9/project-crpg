@@ -12,6 +12,9 @@
 - `IReadOnlyBattleState State`
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
 - `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
+- `IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)` — opportunity attacks the move would
+  provoke now (empty if unreachable); `GetOpportunityThreats(UnitId unit, IReadOnlyList<GridPos> path)` — the same for
+  any path (AI).
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
@@ -67,12 +70,23 @@ effect's dice (or Push's collision dice) and their `Cost`.
 Targeting highlight data (§4): in range with LOS, in range without LOS, valid targets now (same validator as execution).
 
 ### `CommandExecutor.cs` — internal class `CommandExecutor`
-Applies validated commands and records events: `Start()`, `Execute(ICommand)`. Moves gain kinetic per step, weapon hits
+Applies validated commands and records events: `Start()`, `Execute(ICommand)`. Moves gain kinetic per step and are
+split by opportunity attacks (spec §3.9: walk so far → attack → rest; a defeated mover stops); a unit defeated on its own
+turn ends it (`TurnEnded` → next turn). Turn start refreshes the Action, bonus action and reaction. Abilities pay the
+Action or bonus action (`AbilityCost`), weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
 and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
 `Magic/SpellExecutor`. Weapon attacks on an ambient object never roll (no crit, no kinetic) but deal damage and ammunition
 effects. When the order wraps — the end of the round (MAGIC_SPEC §6) — `Magic/WallRaiser.EndOfRound` runs;
 if that ends the battle no new round starts, otherwise `RoundStarted`.
+
+### `OpportunityThreat.cs` — `sealed record OpportunityThreat(UnitId Reactor, AbilityId Ability, GridPos From, int Step)`
+An opportunity attack a walk provokes: the reactor, its attack, the cell being left and its index in the path.
+
+### `OpportunityAttacks.cs` — internal static class `OpportunityAttacks`
+Spec §3.9. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
+ammunition), null = can't react; `Along(state, mover, path)` — the threats of a walk in path order: hostile, living, with
+the reaction, reach (range + LOS) holds the cell left but not the next; each reactor once.
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
@@ -82,12 +96,16 @@ ambient objects don't count for victory).
 
 ## Notes
 - Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
-  living unit (resources refreshed, parity 0). Turns never end automatically.
+  living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
+  is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.
+- Opportunity attack during a move: `UnitMoved` → `OpportunityAttackMade` → `AbilityUsed` → `AttackRolled` → (`DamageDealt`
+  → `UnitDefeated`) → `UnitMoved` (rest of the path, unless defeated).
 - Attack events: `AbilityUsed` → (`ItemConsumed` for a thrown weapon or a spent arrow) → `AttackRolled` →
   (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
   stands → `UnitDefeated` → `BattleEnded`) as applicable.
 - Equip (spec §3.12): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
-  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipActionCost` / `EquipMoveCost` (0 by default).
+  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipBonusActionCost` (1) / `EquipActionCost` /
+  `EquipMoveCost` (0).
 - Use item (spec §3.12): `UseItemCommand` → pays the item's `ItemUseCost` → `ItemUsed` → its effects
   (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Crystal, `UnitHealed` for a Healing Potion).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).

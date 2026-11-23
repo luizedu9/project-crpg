@@ -54,6 +54,15 @@ public static class TooltipText
     /// <summary>Path cost against remaining movement, e.g. <c>4 / 6</c>.</summary>
     public static string ForMove(int cost, int remaining) => $"Move {cost} / {remaining}";
 
+    /// <summary>Path warning (spec §3.9): <c>Provokes an opportunity attack from Goblin</c> (plural for several).</summary>
+    public static string ForOpportunityAttacks(IEnumerable<Unit> reactors)
+    {
+        var names = reactors.Select(r => r.Definition.Name).ToList();
+        return names.Count == 1
+            ? $"Provokes an opportunity attack from {names[0]}"
+            : $"Provokes opportunity attacks from {string.Join(", ", names)}";
+    }
+
     /// <summary>
     /// Attack or spell preview on <paramref name="target"/>: hit chance (or "No roll" for allies), damage, the spell cost
     /// that would be paid and the target's thermal; or why it is not allowed.
@@ -231,6 +240,7 @@ public static class TooltipText
         ValidationReason.Unreachable => "Out of reach",
         ValidationReason.UnknownAbility => "Unknown ability",
         ValidationReason.NoActionLeft => "No action left",
+        ValidationReason.NoBonusActionLeft => "No bonus action left",
         ValidationReason.OutOfRange => "Out of range",
         ValidationReason.InvalidTarget => "Not a valid target",
         ValidationReason.NoLineOfSight => "No line of sight",
@@ -276,6 +286,11 @@ public static class TooltipText
         if (cost.Actions > 0)
         {
             parts.Add(cost.Actions == 1 ? "the Action" : $"{cost.Actions} actions");
+        }
+
+        if (cost.BonusActions > 0)
+        {
+            parts.Add(cost.BonusActions == 1 ? "the bonus action" : $"{cost.BonusActions} bonus actions");
         }
 
         if (cost.MovePoints > 0)

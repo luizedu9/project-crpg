@@ -4,6 +4,7 @@ using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
 using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
+using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
@@ -73,22 +74,80 @@ internal sealed class CommandExecutor
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
         }
 
+        if (command is not EndTurnCommand && _state.Phase == BattlePhase.InProgress && !unit.IsAlive
+            && _state.ActiveUnit == unit.Id)
+        {
+            events.Add(new TurnEnded(unit.Id)); // defeated on its own turn (an opportunity attack): the turn ends
+            AdvanceTurn(events);
+        }
+
         return events;
     }
 
+    /// <summary>
+    /// Walks the cheapest path. Each opportunity attack it provokes (spec §3.9) interrupts it as the unit leaves the
+    /// cell: the walk so far is one <see cref="UnitMoved"/>, then the attack; a defeated unit stops there, otherwise the
+    /// rest of the path follows.
+    /// </summary>
     private void Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
     {
-        var path = _validator.Reachable(unit).PathTo(move.Destination);
-        unit.Position = path.Destination;
+        var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
+        var start = 0;
+        foreach (var threat in OpportunityAttacks.Along(_state, unit, cells))
+        {
+            Walk(unit, cells, start, threat.Step, events);
+            start = threat.Step;
+            var reactor = _state.GetUnit(threat.Reactor);
+            var ability = reactor.FindAbility(threat.Ability)
+                ?? throw new InvalidOperationException($"Reaction ability '{threat.Ability}' is missing.");
+            OpportunityAttack(reactor, unit, ability, events);
+            if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
+            {
+                return;
+            }
+        }
+
+        Walk(unit, cells, start, cells.Count - 1, events);
+    }
+
+    /// <summary>Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step.</summary>
+    private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
+    {
+        if (to <= from)
+        {
+            return;
+        }
+
+        var parity = unit.Resources.DiagonalParity;
+        var cost = 0;
+        for (var i = from + 1; i <= to; i++)
+        {
+            var diagonal = Octagonal.IsDiagonal(cells[i - 1], cells[i]);
+            cost += diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
+            parity = diagonal ? 1 - parity : parity;
+        }
+
+        unit.Position = cells[to];
         unit.Resources = unit.Resources with
         {
-            MovePoints = unit.Resources.MovePoints - path.Cost,
-            DiagonalParity = path.EndParity,
+            MovePoints = unit.Resources.MovePoints - cost,
+            DiagonalParity = parity,
         };
-        events.Add(new UnitMoved(unit.Id, path.Cells, path.Cost));
-        var magic = _state.Rules.Magic;
+        events.Add(new UnitMoved(unit.Id, cells.Skip(from).Take(to - from + 1).ToList(), cost));
         StateOps.ChangePool(
-            unit, PoolKind.Kinetic, (path.Cells.Count - 1) * magic.KineticPerStep, ResourceChangeCause.Gain, events);
+            unit, PoolKind.Kinetic, (to - from) * _state.Rules.Magic.KineticPerStep, ResourceChangeCause.Gain, events);
+    }
+
+    /// <summary>
+    /// <paramref name="reactor"/> spends its reaction to strike <paramref name="mover"/> with a melee attack, rolled
+    /// like any weapon attack (spec §3.9).
+    /// </summary>
+    private void OpportunityAttack(Unit reactor, Unit mover, AbilityDefinition ability, List<IBattleEvent> events)
+    {
+        reactor.HasReaction = false;
+        events.Add(new OpportunityAttackMade(reactor.Id, mover.Id, ability.Id));
+        events.Add(new AbilityUsed(reactor.Id, ability.Id, mover.Position, ability.VisualId));
+        WeaponAttack(reactor, mover, ability, ammunition: null, events);
     }
 
     /// <summary>
@@ -143,6 +202,7 @@ internal sealed class CommandExecutor
         {
             Actions = unit.Resources.Actions - item.Cost.Actions,
             MovePoints = unit.Resources.MovePoints - item.Cost.MovePoints,
+            BonusActions = unit.Resources.BonusActions - item.Cost.BonusActions,
         };
         var remaining = unit.Inventory.ConsumeFromBag(item.Id);
         events.Add(new ItemUsed(unit.Id, item.Id, remaining));
@@ -170,6 +230,7 @@ internal sealed class CommandExecutor
     {
         Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
         MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
+        BonusActions = unit.Resources.BonusActions - _state.Rules.EquipBonusActionCost,
     };
 
     /// <summary>
@@ -199,7 +260,9 @@ internal sealed class CommandExecutor
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        user.Resources = user.Resources with { Actions = user.Resources.Actions - 1 };
+        user.Resources = ability.Cost == AbilityCost.BonusAction
+            ? user.Resources with { BonusActions = user.Resources.BonusActions - 1 }
+            : user.Resources with { Actions = user.Resources.Actions - 1 };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId));
         var ammunition = SpendItems(user, ability, events);
 
@@ -221,6 +284,13 @@ internal sealed class CommandExecutor
             return;
         }
 
+        WeaponAttack(user, target, ability, ammunition, events);
+    }
+
+    /// <summary>A weapon or innate attack on a unit: to-hit roll, kinetic and damage on a hit, ammunition effects, defeats.</summary>
+    private void WeaponAttack(
+        Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
+    {
         var armor = target.ArmorClassAgainst(ability.Delivery);
         var roll = RollEvents.Attack(user, target, armor, _dice, _state.Rules, events);
         events.Add(new AttackRolled(
@@ -319,7 +389,9 @@ internal sealed class CommandExecutor
     private void StartTurn(List<IBattleEvent> events)
     {
         var unit = _state.GetUnit(_state.Initiative[_state.ActiveIndex]);
-        unit.Resources = TurnResources.ForTurnStart(unit.Definition.Speed, _state.Rules.ActionsPerTurn);
+        unit.Resources = TurnResources.ForTurnStart(
+            unit.Definition.Speed, _state.Rules.ActionsPerTurn, _state.Rules.BonusActionsPerTurn);
+        unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
     }
 }

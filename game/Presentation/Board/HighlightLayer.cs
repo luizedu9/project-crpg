@@ -5,8 +5,8 @@ using Godot;
 namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
-/// Draws cell highlights (spec §4) from data computed by Core queries: reachable cells, hovered path, ability range
-/// with/without LOS, valid targets and the hovered cell. Never computes rules itself.
+/// Draws cell highlights (spec §4) from data computed by Core queries: reachable cells, hovered path (with the cells
+/// where leaving provokes an opportunity attack), ability range with/without LOS, valid targets and the hovered cell. Never computes rules itself.
 /// </summary>
 public partial class HighlightLayer : Node2D
 {
@@ -14,6 +14,7 @@ public partial class HighlightLayer : Node2D
     private GridLayout? _layout;
     private IReadOnlyList<GridPos> _reachable = None;
     private IReadOnlyList<GridPos> _path = None;
+    private IReadOnlyList<GridPos> _provoking = None;
     private TargetingArea? _targeting;
     private GridPos? _hover;
 
@@ -37,13 +38,18 @@ public partial class HighlightLayer : Node2D
         _targeting = area;
         _reachable = None;
         _path = None;
+        _provoking = None;
         QueueRedraw();
     }
 
-    /// <summary>Shows the hovered path (start cell first) or hides it with an empty list.</summary>
-    public void ShowPath(IReadOnlyList<GridPos> path)
+    /// <summary>
+    /// Shows the hovered path (start cell first) or hides it with an empty list. <paramref name="provoking"/>: path
+    /// cells whose leaving provokes an opportunity attack (spec §3.9), marked with a warning ring.
+    /// </summary>
+    public void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)
     {
         _path = path;
+        _provoking = provoking ?? None;
         QueueRedraw();
     }
 
@@ -59,6 +65,7 @@ public partial class HighlightLayer : Node2D
     {
         _reachable = None;
         _path = None;
+        _provoking = None;
         _targeting = null;
         _hover = null;
         QueueRedraw();
@@ -115,6 +122,13 @@ public partial class HighlightLayer : Node2D
         foreach (var point in points.Skip(1))
         {
             DrawCircle(point, Styles.PathDotRadius, Styles.PathColor);
+        }
+
+        foreach (var cell in _provoking)
+        {
+            var center = ToLocal(_layout!.CellCenter(cell));
+            DrawCircle(center, Styles.ProvokeRadius, Styles.ProvokeColor, filled: false, width: Styles.PathWidth, antialiased: true);
+            DrawCircle(center, Styles.PathDotRadius, Styles.ProvokeColor);
         }
     }
 

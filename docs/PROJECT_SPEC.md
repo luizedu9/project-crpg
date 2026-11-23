@@ -40,8 +40,8 @@ small party fighting enemies in hand-made encounters.
   ([MAGIC_SPEC](MAGIC_SPEC.md)).
 - **Art can change, rules don't.** Visuals are swappable without touching game logic (§7).
 
-**Core loop of a turn:** each unit has **one Move** (a pool of movement points) and **one Action** (an attack or a
-spell). Distances use an **octagonal grid metric** (§3.3).
+**Core loop of a turn:** each unit has **one Move** (a pool of movement points), **one Action** (an attack or a
+spell), **one bonus action** (equip, unequip, use a consumable) and **one reaction** per round (an opportunity attack). Distances use an **octagonal grid metric** (§3.3).
 
 **Project name:** ProjectCRPG — Godot 4.7 .NET (C# 12, .NET 8) with a separate pure-C# rules library.
 
@@ -51,10 +51,10 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 |---|---|
 | Hand-made encounters on tile maps | Campaign, world map, story, dialogue |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
-| Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Bonus actions, reactions, opportunity attacks |
+| Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Readied actions, other reactions |
 | Magic: mana / kinetic / thermal resources; Push, Fire Bolt, Ice Grasp; AI casting of thermal spells | Areas of effect, more spells, AI Push |
 | Conditions (Overheated, Frostbite) | Fog of war, cover |
-| Initiative, Move + Action per turn, win / lose / restart | |
+| Initiative, Move + Action + bonus action per turn, a reaction per round (opportunity attacks), win / lose / restart | |
 | Reachable-area, range, LOS and target highlighting with previews | |
 | Melee and ranged enemy AI with weapon switching | Advanced AI (flanking, focus fire) |
 
@@ -162,7 +162,7 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 | `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit` (any unit but the user), `Cell`. |
 | `Damage` | Dice only, e.g. `1d8`; the user's Might is added. |
 | `DamageType` | `Slashing`, `Piercing`, `Bludgeoning`, `Untyped`. Carried on events; no resistances yet. |
-| `Cost` | `Action`. |
+| `Cost` | `Action` or `BonusAction` (every current ability costs the Action). |
 | `VisualId` | Presentation key (animation / VFX). No gameplay effect. |
 | `ConsumesWeapon` | Using it removes the granting weapon from the inventory, hit or miss (a thrown lance). |
 | `Spell` | Spell data for `Source = Spell`: school, energy cost, effects, caster consequence (MAGIC_SPEC §5). |
@@ -219,8 +219,8 @@ downed states or death saves.
 Battle start → roll initiative for every unit (d20 + Finesse), sort descending — once per battle
 Round loop:
   for each living unit in order:
-    TurnStart: Move points = Speed, Action = 1, diagonal parity = 0
-    the unit acts: moves and its Action in any order, moving as long as points remain
+    TurnStart: Move points = Speed, Action = 1, bonus action = 1, reaction refreshed, diagonal parity = 0
+    the unit acts: moves, its Action and its bonus action in any order, moving as long as points remain
     TurnEnd (End Turn pressed / AI done): magic decay and condition countdown (MAGIC_SPEC §6)
   RoundEnd: ambient objects warm (+1), chill the units touching them (−1) and may melt (Ice Wall, MAGIC_SPEC §7.5)
   next round
@@ -228,7 +228,22 @@ Battle end: one faction has no living units → Victory / Defeat
 ```
 
 - **Initiative ties:** higher Finesse, then the Player faction, then placement order.
-- Turns **never end automatically**; the player presses End Turn.
+- Turns **never end automatically**; the player presses End Turn. Exception: a unit defeated during its own turn (by
+  an opportunity attack) ends it at once.
+- **Bonus action** (`RulesConfig.BonusActionsPerTurn` = 1): equip, unequip and using a consumable cost it (§3.12); an
+  ability with `Cost = BonusAction` too. The Action can't stand in for it. Spent → `NoBonusActionLeft`.
+- **Reaction** (`Unit.HasReaction`): one per round — available at battle start, refreshed at the start of the unit's
+  own turn, kept through other units' turns. Its only use is the **opportunity attack**:
+  - A unit **walking** (a Move command; a Push never provokes) from a cell inside a hostile unit's melee reach to one
+    outside it provokes that unit, if its reaction is available and it has a melee attack: its first melee weapon or
+    innate attack against enemies (not a thrown weapon, nor one using ammunition). Unarmed units without an innate
+    attack and ranged-only units never react. Reach = the attack's range with line of sight; steps that stay inside
+    it don't provoke.
+  - The attack happens as the mover leaves the cell, rolled like any weapon attack (§3.7). Events:
+    `UnitMoved` (the walk so far) → `OpportunityAttackMade` → `AbilityUsed` → the attack's events → `UnitMoved` (the
+    rest). A mover defeated by it stops on that cell; otherwise it walks on and pays only the cells it walked.
+  - Each reactor strikes once; several reactors along one path strike in path order.
+  - `BattleEngine.PreviewMove(unit, cell)` lists the attacks a move would provoke (path warning, AI).
 - A command is legal only if it's the unit's turn, the unit is alive, it has the resources, and the command-specific
   checks pass. **One validator** decides, for previews and execution alike (§6.3).
 
@@ -324,7 +339,8 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
   hands (none yet); left-hand abilities come later.
 - **Two-handed** weapons (Shortbow, Lance) empty the left hand and block it.
 - With no slot named, an item goes to the first **free** slot of its list, else its first slot (swap).
-- **Equip / unequip** on the unit's own turn, **free** (`RulesConfig.EquipActionCost` / `EquipMoveCost` = 0).
+- **Equip / unequip** on the unit's own turn, for the **bonus action** (`RulesConfig.EquipBonusActionCost` = 1; a swap
+  is one equip; `EquipActionCost` / `EquipMoveCost` = 0).
   Rejected: `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`.
 - **Unarmed** = empty right hand. `ConsumesWeapon` (Lance *Throw*) removes the weapon, hit or miss; no pickup.
 
@@ -343,7 +359,8 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 
 **Consumables.** Used from the bag on the user's own turn (`UseItemCommand`): pay the item's cost, spend **1**, apply
 its effects (`ItemUsed` → `ResourceChanged(Mana, Item)` / `UnitHealed`). Rejected: `ItemNotCarried`, `NotUsable` (not a
-consumable), the cost (`NoActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana, a potion at full HP).
+consumable), the cost (`NoActionLeft` / `NoBonusActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana, a
+potion at full HP). Every crystal and potion costs the **bonus action** (one per turn).
 Starting: Mage one of each crystal, Fighter and Archer one Small crystal; every hero one potion of each size; Goblin
 Thermal Mage one of each crystal; Goblin, Goblin Archer and Goblin Thermal Mage one Small Healing Potion (not the Wolf).
 
@@ -687,11 +704,12 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | M11 | Attributes | Might / Finesse / Intellect / Resilience on every unit; dice-only abilities; melee / ranged delivery for every ability; defense by delivery; conditions affect spells. |
 | — | Ranged minimum range | Ranged abilities (weapons and spells) can't target adjacent units (min range 2). |
 | M12 | Inventory & ammunition | Items with equipment slots (hands, ammunition, body slots in the UI), two-handed weapons, equip / unequip, arrows spent by Shoot, Fire Arrow (thermal +3 on hit), new inventory window, AI out of arrows. |
+| M17 | Action economy | Bonus action (equip, unequip, consumables), reaction per round with opportunity attacks on leaving melee reach, path warning, AI avoids provoking. |
 | M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet
 
-- **Combat:** bonus actions, reactions, opportunity attacks, cover, damage resistances, ability cooldowns, death saves.
+- **Combat:** readied actions and other reactions, Disengage, cover, damage resistances, ability cooldowns, death saves.
 - **Units:** choosing attributes at character creation; leveling and XP.
 - **Equipment:** body items (armor, rings), shields and dual wielding; dropped / thrown weapons and arrows on the
   ground for pickup; loot; equip costs; carrying limits.

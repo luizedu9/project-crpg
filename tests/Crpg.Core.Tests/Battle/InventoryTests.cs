@@ -146,22 +146,22 @@ public sealed class InventoryTests
     }
 
     [Fact]
-    public void Equip_IsFreeByDefault()
+    public void Equip_CostsTheBonusAction_ByDefault()
     {
         var battle = FighterVsDummy(["F...c"]);
 
-        Equip(battle, "lance");
-        Unequip(battle, EquipmentSlot.RightHand);
-        Equip(battle, "longsword");
+        Assert.True(Equip(battle, "lance").IsAccepted); // a swap is one equip
 
-        Assert.Equal(new TurnResources(6, 1, 0), battle.UnitOf('F').Resources);
+        Assert.Equal(new TurnResources(6, 1, 0, 0), battle.UnitOf('F').Resources);
+        Assert.Equal(ValidationReason.NoBonusActionLeft, Unequip(battle, EquipmentSlot.RightHand).Reason);
+        Assert.Equal(ValidationReason.NoBonusActionLeft, Equip(battle, "longsword").Reason);
     }
 
     [Fact]
     public void Equip_CostComesFromRulesConfig()
     {
         var parsed = TestMap.Parse("F...c");
-        var rules = RulesConfig.Default with { EquipActionCost = 1, EquipMoveCost = 2 };
+        var rules = RulesConfig.Default with { EquipActionCost = 1, EquipMoveCost = 2, EquipBonusActionCost = 0 };
         var setup = new BattleSetup(parsed.Map,
         [
             new UnitPlacement(Id('F'), TestContent.Fighter, P, parsed.At('F')),
@@ -173,7 +173,7 @@ public sealed class InventoryTests
         engine.Execute(new EquipItemCommand(Id('F'), "lance"));
         var second = engine.Execute(new EquipItemCommand(Id('F'), "longsword"));
 
-        Assert.Equal(new TurnResources(4, 0, 0), engine.State.GetUnit(Id('F')).Resources);
+        Assert.Equal(new TurnResources(4, 0, 0, 1), engine.State.GetUnit(Id('F')).Resources);
         Assert.Equal(ValidationReason.NoActionLeft, second.Reason);
     }
 
@@ -218,6 +218,8 @@ public sealed class InventoryTests
         var battle = FighterVsDummy(["F...c"], 15, 3);
         Equip(battle, "lance");
         Use(battle, Throw, new GridPos(4, 0));
+        battle.EndTurn('F');
+        battle.EndTurn('c');
 
         Assert.True(Equip(battle, "longsword").IsAccepted);
         Assert.Equal(ValidationReason.ItemNotCarried, Equip(battle, "lance").Reason);

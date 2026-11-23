@@ -18,9 +18,10 @@ order is the initiative tie-break (Player first).
 Marks a definition as an ambient object (an Ice Wall, MAGIC_SPEC §7.5): starting thermal, melt point, warming per
 round.
 
-### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity)`
+### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity, int BonusActions)`
 - `static TurnResources None` — all zero (outside the unit's turn).
-- `static TurnResources ForTurnStart(int speed, int actions)` — full points, parity 0.
+- `static TurnResources ForTurnStart(int speed, int actions, int bonusActions)` — full points, parity 0.
+- The reaction is not here (it outlasts the turn): `Unit.HasReaction`.
 
 ### `Attributes.cs` — `readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)`
 spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
@@ -49,6 +50,8 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `int ArmorClass` (base, shown in the UI); `int ArmorClassAgainst(Delivery)` — + Might / 2 against melee, + Finesse / 2
   against ranged
 - `TurnResources Resources` — `None` outside its turn.
+- `bool HasReaction` — the reaction (spec §3.9): true at battle start, spent by an opportunity attack, refreshed at
+  the start of the unit's own turn.
 - `Inventory Inventory` — bag and equipment (`Items/`).
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.

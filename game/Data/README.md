@@ -26,7 +26,7 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 
 ### `ConsumableResource.cs` — `[GlobalClass] partial class ConsumableResource : ItemResource` (`content/consumables/*.tres`)
 `string RestoreMana` (mana dice; Mana Crystal Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
-Healing Potion, same sizes) — empty = none, at least one set; use cost `int CostActions`, `int CostMovePoints` (0 = free).
+Healing Potion, same sizes) — empty = none, at least one set; use cost `int CostActions`, `int CostMovePoints`, `int CostBonusActions` (0 = free; every potion and crystal costs 1 bonus action).
 
 ### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).

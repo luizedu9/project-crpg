@@ -80,8 +80,8 @@ public sealed class WeaponChoiceTests
     [Fact]
     public void Ranged_AdjacentEnemy_EquipsDaggerStabs_ThenReequipsBowLater()
     {
-        var battle = Started(["Ac.....", "......."], new FixedDiceRoller(20, 1, 15, 3),
-            ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P));
+        var battle = Started(["Ac.....", "......."], new FixedDiceRoller(20, 1, 15, 3, 1),
+            ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P)); // last roll: A's opportunity attack misses
         var brain = new RangedBrain();
 
         Assert.Equal(new EquipItemCommand(Id('A'), "dagger", EquipmentSlot.RightHand), Decide(brain, battle));

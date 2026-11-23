@@ -72,6 +72,12 @@ public sealed class Unit
     /// <summary>Resources for the current turn; <see cref="TurnResources.None"/> outside its turn.</summary>
     public TurnResources Resources { get; internal set; }
 
+    /// <summary>
+    /// The reaction (spec §3.9): one opportunity attack per round. Available at the start of the battle, spent by an
+    /// opportunity attack, refreshed at the start of the unit's own turn; it lasts past that turn.
+    /// </summary>
+    public bool HasReaction { get; internal set; } = true;
+
     /// <summary>Bag and equipment (spec §3.12).</summary>
     public Inventory Inventory { get; }
 

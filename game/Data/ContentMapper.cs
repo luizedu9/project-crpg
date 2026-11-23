@@ -217,11 +217,11 @@ public static class ContentMapper
 
         Require(effects.Count > 0, consumable, "has no effect (set RestoreMana or Heal)");
         Require(
-            consumable.CostActions >= 0 && consumable.CostMovePoints >= 0, consumable, "has a negative cost");
+            consumable.CostActions >= 0 && consumable.CostMovePoints >= 0 && consumable.CostBonusActions >= 0, consumable, "has a negative cost");
         return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {
             Description = consumable.Description,
-            Cost = new ItemUseCost(consumable.CostActions, consumable.CostMovePoints),
+            Cost = new ItemUseCost(consumable.CostActions, consumable.CostMovePoints, consumable.CostBonusActions),
         };
     }
 

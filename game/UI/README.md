@@ -21,14 +21,15 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 **Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
 - Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
 - `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
-  status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
+  status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball),
+  `BonusReadyIcon` / `BonusSpentIcon` (orange / black triangle), `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
   (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire) — `assets/placeholder/ui/`
 - `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups)` — status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
-  stacked rows: action ball · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
+  stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
   (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
-- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
+- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int BonusActions, bool HasReaction, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions)`
 - `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null)` — `Detail` is
   the damage/range line or the cost that would be paid now ("4 kin", "2 mana"); a disabled button's `Tooltip` says why.
@@ -46,17 +47,17 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 - `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
-  (`HpAfter`), removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+  (`HpAfter`), reaction dot off on `OpportunityAttackMade` (attacker) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
 
 ### `TurnPortrait.cs` — `partial class TurnPortrait : PanelContainer` (code-only)
 - `static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)` — picture in a
   faction-colored frame, `hp/max` below; no picture → the name's initials on a dark faction-tinted square.
-- `UnitId Id`, `void SetHealth(int hp)`, `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
+- `UnitId Id`, `void SetHealth(int hp)`, `void SetReaction(bool ready)` (dot beside the HP: violet ready, dark spent), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move/action left, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move / action / bonus action left, reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
@@ -72,7 +73,7 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
   spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer spends 2 mana`, `Goblin +2 heat (thermal +2)`, `Archer cools by 2 (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
   items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
-  `  Fighter's Lance is gone`;
+  `  Fighter's Lance is gone`; `Goblin makes an opportunity attack on Archer`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
@@ -127,7 +128,7 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
   ammunition on-hit line), `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
-  `ForSlot(EquipmentSlot)`,
+  `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Goblin`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", …).
 - Spells: `ForSpell(AbilityDefinition)` (full description with school, delivery and consequence; `ForAbility` delegates
   to it), `ForCost(CostPlan)` ("2 mana", "4 kin + 1 mana", or the refusal), `ForCostOptions(EnergyCost)` ("2 mana",

@@ -93,10 +93,15 @@ internal sealed class CommandValidator
             return actor;
         }
 
-        var ability = unit.FindAbility(use.Ability);
+        if (unit.FindAbility(use.Ability) is not { } ability)
+        {
+            return ValidationResult.Fail(ValidationReason.UnknownAbility);
+        }
+
         var target = use.Target;
-        var reason = ability is null ? ValidationReason.UnknownAbility
-            : unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
+        var bonus = ability.Cost == AbilityCost.BonusAction;
+        var reason = bonus && unit.Resources.BonusActions < 1 ? ValidationReason.NoBonusActionLeft
+            : !bonus && unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
@@ -160,6 +165,7 @@ internal sealed class CommandValidator
             ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
             : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
             : unit.Resources.Actions < item.Cost.Actions ? ValidationReason.NoActionLeft
+            : unit.Resources.BonusActions < item.Cost.BonusActions ? ValidationReason.NoBonusActionLeft
             : unit.Resources.MovePoints < item.Cost.MovePoints ? ValidationReason.NoMovementLeft
             : !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
             : ValidationReason.None;
@@ -174,11 +180,14 @@ internal sealed class CommandValidator
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
 
-    /// <summary>Whether the unit can pay <c>RulesConfig.EquipActionCost</c> / <c>EquipMoveCost</c> now.</summary>
+    /// <summary>
+    /// Whether the unit can pay <c>RulesConfig.EquipBonusActionCost</c> / <c>EquipActionCost</c> / <c>EquipMoveCost</c> now.
+    /// </summary>
     private ValidationReason EquipCostReason(Unit unit)
     {
         var rules = _state.Rules;
-        return unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
+        return unit.Resources.BonusActions < rules.EquipBonusActionCost ? ValidationReason.NoBonusActionLeft
+            : unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
             : unit.Resources.MovePoints < rules.EquipMoveCost ? ValidationReason.NoMovementLeft
             : ValidationReason.None;
     }

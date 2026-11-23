@@ -40,6 +40,9 @@ public sealed class AiContext
             self.Resources.DiagonalParity);
     }
 
+    /// <summary>How many opportunity attacks the active unit would provoke walking <paramref name="path"/> (spec §3.9).</summary>
+    public int Provocations(IReadOnlyList<GridPos> path) => _engine.GetOpportunityThreats(Self.Id, path).Count;
+
     /// <summary>Validates a command without executing it.</summary>
     public ValidationResult Validate(ICommand command) => _engine.Validate(command);
 }

@@ -18,7 +18,7 @@ internal static class RangedOption
         var area = context.Reachable();
         var best = Candidates(self)
             .SelectMany(c => FiringCells(context, self, area, c.Ability).Select(cell => (c.Weapon, c.Ability, Cell: cell)))
-            .OrderBy(o => o.Cell == self.Position ? 0 : area.CostTo(o.Cell))
+            .OrderBy(o => o.Cell == self.Position ? 0 : AiTactics.PenalizedCost(context, area, o.Cell))
             .ThenBy(o => o.Ability.ConsumesWeapon)
             .ThenByDescending(o => AiTactics.AverageDamage(o.Ability))
             .ThenByCell(o => o.Cell)

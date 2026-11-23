@@ -17,6 +17,7 @@ public static class CombatLogText
         RoundStarted e => $"— Round {e.Round} —",
         TurnStarted e => $"{Name(state, e.Unit)}'s turn",
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
+        OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
             ? $"  d20 {e.NaturalRoll} vs {Armor(state, e)}: {Outcome(e)}"

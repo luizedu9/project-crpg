@@ -156,7 +156,7 @@ public sealed class ConsumableTests
 
         Assert.Equal(ValidationReason.NoActionLeft, UseItem(battle, "needs_action").Reason);
         Assert.True(UseItem(battle, "needs_move").IsAccepted);
-        Assert.Equal(new TurnResources(6 - 2, 0, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(6 - 2, 0, 0, 1), battle.UnitOf('A').Resources);
         Assert.Equal(10, battle.UnitOf('A').Mana.Value);
     }
 

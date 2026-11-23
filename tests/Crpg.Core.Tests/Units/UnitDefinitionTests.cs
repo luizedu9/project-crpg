@@ -52,6 +52,6 @@ public sealed class UnitDefinitionTests
     [Fact]
     public void TurnResources_AtTurnStart_AreFullWithParityZero()
     {
-        Assert.Equal(new TurnResources(6, 1, 0), TurnResources.ForTurnStart(speed: 6, actions: 1));
+        Assert.Equal(new TurnResources(6, 1, 0, 1), TurnResources.ForTurnStart(speed: 6, actions: 1, bonusActions: 1));
     }
 }

@@ -60,7 +60,15 @@ public partial class TurnOrderBar : PanelContainer
             case BattleStarted started:
                 Build(started.TurnOrder);
                 break;
+            case OpportunityAttackMade made when _entries.TryGetValue(made.Attacker, out var reacted):
+                reacted.SetReaction(false);
+                break;
             case TurnStarted turn:
+                if (_entries.TryGetValue(turn.Unit, out var refreshed))
+                {
+                    refreshed.SetReaction(true); // the reaction comes back at the unit's own turn start
+                }
+
                 _active = turn.Unit;
                 foreach (var (id, portrait) in _entries)
                 {

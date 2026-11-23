@@ -36,8 +36,8 @@ No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUs
 then `Effects` on the user in order (at least one; checked at setup). Mana Crystals and Healing Potions: Small / Medium /
 Large = `1d4` / `2d4` / `3d4`.
 
-### `ItemUseCost.cs` — `sealed record ItemUseCost(int Actions = 0, int MovePoints = 0)`
-What a consumable's use takes from the turn; `static Free`. Negative values are rejected at setup.
+### `ItemUseCost.cs` — `sealed record ItemUseCost(int Actions = 0, int MovePoints = 0, int BonusActions = 0)`
+What a consumable's use takes from the turn; `static Free`. Content: every crystal and potion costs 1 bonus action. Negative values are rejected at setup.
 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).

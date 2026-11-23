@@ -45,6 +45,7 @@ public static class EventPlayerFactory
         player.Register<RoundStarted>(summary);
         player.Register<BattleEnded>(summary);
         player.Register(new ConditionAppliedPresenter(units, feedback));
+        player.Register(new OpportunityAttackMadePresenter(units, feedback));
         player.Register(new ConditionRemovedPresenter(units, feedback));
         player.Register(new ObjectCreatedPresenter(board, state, magic));
         player.Register(new ObjectMeltedPresenter(units, feedback));

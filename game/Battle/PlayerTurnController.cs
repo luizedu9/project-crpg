@@ -90,7 +90,7 @@ public sealed class PlayerTurnController
 
     private Unit Self => _engine.State.GetUnit(_unit);
 
-    /// <summary>Status icons: the right-hand weapon, then action, move, mana, kinetic and thermal.</summary>
+    /// <summary>Status icons: the right-hand weapon, then action, bonus action, reaction, move, mana, kinetic and thermal.</summary>
     private TurnStatus BuildStatus()
     {
         var self = Self;
@@ -98,6 +98,8 @@ public sealed class PlayerTurnController
             _itemSprites.For(self.EquippedWeapon?.Id),
             $"{self.Definition.Name}: {TooltipText.ForWeapon(self)}",
             self.Resources.Actions,
+            self.Resources.BonusActions,
+            self.HasReaction,
             self.Resources.MovePoints,
             self.Definition.Speed,
             self.Mana,
@@ -140,9 +142,9 @@ public sealed class PlayerTurnController
     private ActionButton ToButton(Unit self, AbilityDefinition ability, int index)
     {
         var description = TooltipText.ForAbility(ability);
-        if (self.Resources.Actions < 1)
+        if (SpentReason(self, ability) is { } spent)
         {
-            var reason = TooltipText.ForReason(ValidationReason.NoActionLeft);
+            var reason = TooltipText.ForReason(spent);
             return new ActionButton(index, ability.Name, "", false, $"{reason}\n{description}");
         }
 
@@ -194,6 +196,14 @@ public sealed class PlayerTurnController
             : new ActionButton(index, ability.Name, costText, false, $"{costText}\n{description}");
     }
 
+    /// <summary>Why the turn resource the ability costs (Action or bonus action) is gone; null when it is available.</summary>
+    private static ValidationReason? SpentReason(Unit self, AbilityDefinition ability) => ability.Cost switch
+    {
+        AbilityCost.BonusAction when self.Resources.BonusActions < 1 => ValidationReason.NoBonusActionLeft,
+        AbilityCost.Action when self.Resources.Actions < 1 => ValidationReason.NoActionLeft,
+        _ => null,
+    };
+
     private bool IsActive => _pending is not null;
 
     private AbilityDefinition? SelectedAbility => _abilityIndex is { } i ? Self.Abilities[i] : null;
@@ -210,7 +220,7 @@ public sealed class PlayerTurnController
 
     private void OnAbilitySelected(int index)
     {
-        if (!IsActive || index < 0 || index >= Self.Abilities.Count || Self.Resources.Actions < 1)
+        if (!IsActive || index < 0 || index >= Self.Abilities.Count || SpentReason(Self, Self.Abilities[index]) is not null)
         {
             return;
         }
@@ -305,8 +315,12 @@ public sealed class PlayerTurnController
         }
         else if (Mode == InputMode.Move && _reachable?.TryGetPath(hovered) is { } path)
         {
-            _highlights.ShowPath(path.Cells);
-            _tooltip.ShowText(TooltipText.ForMove(path.Cost, Self.Resources.MovePoints));
+            var threats = _engine.PreviewMove(_unit, hovered);
+            _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
+            var move = TooltipText.ForMove(path.Cost, Self.Resources.MovePoints);
+            _tooltip.ShowText(threats.Count == 0
+                ? move
+                : $"{move}\n{TooltipText.ForOpportunityAttacks(threats.Select(t => _engine.State.GetUnit(t.Reactor)))}");
         }
         else if (unitThere is not null)
         {

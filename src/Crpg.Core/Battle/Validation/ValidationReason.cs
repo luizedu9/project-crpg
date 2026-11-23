@@ -45,6 +45,9 @@ public enum ValidationReason
     /// <summary>The ability's resource is spent.</summary>
     NoActionLeft,
 
+    /// <summary>The bonus action is spent (equip, unequip, consumables, bonus-action abilities).</summary>
+    NoBonusActionLeft,
+
     /// <summary>Target is outside the ability's range.</summary>
     OutOfRange,
 

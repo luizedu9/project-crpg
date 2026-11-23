@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_consumable")
+CostBonusActions = 1
 RestoreMana = "1d4"
 Id = "mana_crystal_small"
 Name = "Small Mana Crystal"

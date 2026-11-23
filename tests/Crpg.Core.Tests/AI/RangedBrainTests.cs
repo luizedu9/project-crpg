@@ -1,5 +1,6 @@
 using Crpg.Core.AI;
 using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Tests.Battle;
@@ -41,12 +42,14 @@ public sealed class RangedBrainTests
     }
 
     [Fact]
-    public void Ranged_AdjacentWithBowOnly_StepsAwayThenShoots()
+    public void Ranged_AdjacentWithBowOnly_StepsAwayProvoking_ThenShoots()
     {
-        var battle = Archer(["Ac....", "......"]);
+        var battle = Archer(["Ac....", "......"], 1); // the opportunity attack misses
 
         var move = Assert.IsType<MoveCommand>(Decide(battle));
-        battle.Engine.Execute(move);
+        var events = battle.Engine.Execute(move).Events;
+
+        Assert.Single(events.OfType<OpportunityAttackMade>());
 
         Assert.InRange(Octagonal.Distance(move.Destination, battle.UnitOf('c').Position), 2, 6);
         Assert.IsType<UseAbilityCommand>(Decide(battle));

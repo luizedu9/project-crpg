@@ -9,7 +9,7 @@
 
 ### `ValidationReason.cs` — `enum ValidationReason`
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
-`NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
+`NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `NoBonusActionLeft`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
 `NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4), `TooWarm`
 (the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4), `NotUsable` (not a consumable),
@@ -27,14 +27,15 @@
 Check order (first failure wins):
 - **All commands:** `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`.
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
-- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `NoAmmunition` (the ability
+- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft` / `NoBonusActionLeft` (by
+  `AbilityCost`), `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
   `TooWarm` (thermal requirement), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
-  slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoActionLeft` / `NoMovementLeft` (only when
-  the equip cost is set).
+  slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoBonusActionLeft` / `NoActionLeft` /
+  `NoMovementLeft` (the equip cost).
 - **UnequipItem:** `SlotEmpty`, then the equip cost.
-- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoActionLeft` / `NoMovementLeft` (the item's
-  cost), `NoEffect` (no effect would change anything).
+- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoActionLeft` / `NoBonusActionLeft` /
+  `NoMovementLeft` (the item's cost), `NoEffect` (no effect would change anything).

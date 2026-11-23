@@ -18,6 +18,7 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `IReadOnlyBattleState State`, `Unit Self` (the active unit; throws when no turn is in progress)
 - `ReachableArea Reachable()` — cells reachable with this turn's remaining movement.
 - `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block).
+- `int Provocations(IReadOnlyList<GridPos> path)` — opportunity attacks walking the path would provoke (spec §3.9).
 - `ValidationResult Validate(ICommand command)`
 
 ### `ConsumableBrain.cs` — class `ConsumableBrain(IAiBrain inner) : IAiBrain`
@@ -25,7 +26,7 @@ Wraps the melee, ranged and caster brains (`BrainSelector`): first uses a consum
 wasted — what the unit is missing (HP for a potion, mana for a crystal) is at least the item's highest roll (Small
 `1d4` → 4+ missing; the biggest such item). Emergency — the pool is at or below `EmergencyPercent` (20) % of its max: the
 smallest item that covers what is missing, else the biggest (some may be wasted). Heals first, then mana. Asked again
-after every use, so several may be used in one turn. Otherwise `Inner` decides. `IAiBrain Inner`; internal `Choose(context, self)`.
+after every use; each costs the bonus action, so one per turn. Otherwise `Inner` decides. `IAiBrain Inner`; internal `Choose(context, self)`.
 
 ### `MeleeBrain.cs` — class `MeleeBrain : IAiBrain`
 1. Action spent → end turn.
@@ -69,7 +70,9 @@ Ends the turn at once: never moves or attacks. For units with no ability at all 
   doesn't change the brain.
 
 ### `AiTactics.cs` — internal static class `AiTactics`
-Shared helpers: `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `CanAttackFrom`, `DistanceToNearestEnemy`,
+Shared helpers: `ProvocationPenalty` (6) and `PenalizedCost(context, area, cell)` — path cost + 6 per opportunity
+attack on the way, used to pick destinations (`MeleeGoal`, `MoveToFire`, `RangedOption`), so the AI avoids walking out of
+melee reach unless nothing else works; `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `CanAttackFrom`, `DistanceToNearestEnemy`,
 `AverageDamage`, `PreferredWeapon(self, kind)` (keep the weapon in hand if it fits, else best carried — reusable first),
 `AbilitiesWith(self, weapon, kind)`, `IsUsableAttack` (a bow needs loaded arrows), `EquipIfNeeded` (validated),
 `MoveToFire(context, self, abilities)` (cheapest reachable firing cell, farthest from enemies; else approach),
@@ -78,5 +81,6 @@ Shared helpers: `Enemies`, `BestAttack(context, self, filter)`, `CanHitFrom`, `C
 ## Notes
 - Goblin with Scimitar + Lance: closes in with the scimitar when it can strike this turn; otherwise equips the lance
   and throws it; once unarmed it re-equips the scimitar next turn.
-- Every move costs ≥ 1 point, equips never repeat (the plan doesn't depend on what's in hand), and there is one Action,
-  so a turn always terminates.
+- Every move costs ≥ 1 point, equips never repeat (the plan doesn't depend on what's in hand; one bonus action per
+  turn), and there is one Action, so a turn always terminates. A brain asking for an equip with the bonus action spent
+  (a potion drunk first) gets null from `EquipIfNeeded` and moves / attacks with what is in hand.

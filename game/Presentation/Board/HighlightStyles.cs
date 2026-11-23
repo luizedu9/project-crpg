@@ -12,6 +12,12 @@ public partial class HighlightStyles : Resource
     /// <summary>Hovered path line and dots.</summary>
     [Export] public Color PathColor { get; set; } = new(1f, 1f, 1f, 0.85f);
 
+    /// <summary>Warning ring on path cells where leaving provokes an opportunity attack.</summary>
+    [Export] public Color ProvokeColor { get; set; } = new(1f, 0.25f, 0.2f, 0.95f);
+
+    /// <summary>Radius of that warning ring.</summary>
+    [Export] public float ProvokeRadius { get; set; } = 14f;
+
     /// <summary>Tint of in-range cells with line of sight.</summary>
     [Export] public Color RangeFill { get; set; } = new(1f, 0.55f, 0.2f, 0.22f);
 

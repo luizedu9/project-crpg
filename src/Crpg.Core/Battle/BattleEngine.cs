@@ -46,6 +46,25 @@ public sealed class BattleEngine
     /// <summary>Cells <paramref name="unit"/> can walk to with its remaining movement, with costs and paths.</summary>
     public ReachableArea GetReachable(UnitId unit) => _validator.Reachable(_state.GetUnit(unit));
 
+    /// <summary>
+    /// Opportunity attacks moving <paramref name="unit"/> to <paramref name="destination"/> would provoke now, along the
+    /// path the move takes (spec §3.9); empty when the cell is not reachable.
+    /// </summary>
+    public IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)
+    {
+        var mover = _state.GetUnit(unit);
+        return _validator.Reachable(mover).TryGetPath(destination) is { } path
+            ? OpportunityAttacks.Along(_state, mover, path.Cells)
+            : [];
+    }
+
+    /// <summary>Opportunity attacks <paramref name="unit"/> would provoke walking <paramref name="path"/> (origin first) now.</summary>
+    public IReadOnlyList<OpportunityThreat> GetOpportunityThreats(UnitId unit, IReadOnlyList<GridPos> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return OpportunityAttacks.Along(_state, _state.GetUnit(unit), path);
+    }
+
     /// <summary>Every cell within the ability's range from the unit (LOS not applied; see <see cref="PreviewAbility"/>).</summary>
     public IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)
     {

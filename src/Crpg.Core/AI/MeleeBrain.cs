@@ -51,7 +51,8 @@ public sealed class MeleeBrain : IAiBrain
     }
 
     /// <summary>
-    /// Cheapest path to a cell adjacent to an enemy that it could strike from (line of sight: not across a corner where
+    /// Cheapest path (opportunity attacks on the way count as <see cref="AiTactics.ProvocationPenalty"/> each) to a cell
+    /// adjacent to an enemy that it could strike from (line of sight: not across a corner where
     /// both side cells block sight, e.g. a wall and an Ice Wall), ignoring the budget (ties: enemy HP, enemy distance,
     /// cell). Without the sight check it would walk to such a cell, find no attack, head elsewhere, and come back.
     /// The unit's own cell counts (cost 0): a unit already next to an enemy but unable to attack (a caster out of mana)
@@ -66,7 +67,7 @@ public sealed class MeleeBrain : IAiBrain
             .SelectMany(enemy => Neighbours(map, enemy.Position)
                 .Where(cell => (cell == here || area.CanReach(cell))
                     && LineOfSight.HasLineOfSight(map, cell, enemy.Position))
-                .Select(cell => (Enemy: enemy, Cell: cell, Cost: cell == here ? 0 : area.CostTo(cell))))
+                .Select(cell => (Enemy: enemy, Cell: cell, Cost: cell == here ? 0 : AiTactics.PenalizedCost(context, area, cell))))
             .OrderBy(g => g.Cost)
             .ThenBy(g => g.Enemy.Hp)
             .ThenBy(g => Octagonal.Distance(self.Position, g.Enemy.Position))

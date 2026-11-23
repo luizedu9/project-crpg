@@ -11,20 +11,22 @@
 - `UnitId Unit` — the acting unit.
 
 ### `MoveCommand.cs` — `sealed record MoveCommand(UnitId Unit, GridPos Destination) : ICommand`
-Walk the cheapest path; spends its cost from the movement pool.
+Walk the cheapest path; spends its cost from the movement pool. Leaving a hostile unit's melee reach may provoke an
+opportunity attack on the way (spec §3.9).
 
 ### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target) : ICommand`
-Use an ability on a cell; spends one Action.
+Use an ability on a cell; spends one Action (or one bonus action for `AbilityCost.BonusAction`).
 
 ### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null) : ICommand`
 Equip a bag item in `Slot` (null = the first free slot it fits, else its first slot); what was there goes to the bag.
-Pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; spec §3.12).
+Pays `RulesConfig.EquipBonusActionCost` (the bonus action) / `EquipActionCost` / `EquipMoveCost` (spec §3.12).
 
 ### `UnequipItemCommand.cs` — `sealed record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot) : ICommand`
 Put the item in `Slot` back in the bag; same cost.
 
 ### `UseItemCommand.cs` — `sealed record UseItemCommand(UnitId Unit, string ItemId) : ICommand`
-Use one consumable from the bag on the user (spec §3.12); pays the item's `ItemUseCost` (free for Mana Crystals).
+Use one consumable from the bag on the user (spec §3.12); pays the item's `ItemUseCost` (the bonus action for every
+crystal and potion).
 
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 

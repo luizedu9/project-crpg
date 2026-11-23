@@ -45,7 +45,8 @@ public partial class UnitPanel : PanelContainer
             $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForArmor(unit)}\n" +
             $"Speed {definition.Speed}   Mass {unit.Mass}\n" +
             $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
-            $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}\n" +
+            $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}   Bonus {unit.Resources.BonusActions}   " +
+            $"Reaction {(unit.HasReaction ? "ready" : "spent")}\n" +
             $"Weapon: {Crpg.Game.UI.TooltipText.ForWeapon(unit)}" +
             (unit.Conditions.Count > 0 ? $"\n{Crpg.Game.UI.TooltipText.ForConditions(unit)}" : "");
         _mana.SetPool("Mana", unit.Mana, ManaColor);

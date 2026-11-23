@@ -5,16 +5,21 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// One entry of the <see cref="TurnOrderBar"/>: the unit's portrait (initials on a tinted square when it has none) in a
-/// faction-colored frame, with its HP below. The acting unit's frame is gold and larger.
+/// faction-colored frame, with its HP below and a dot for its reaction (violet = ready, dark = spent). The acting unit's
+/// frame is gold and larger.
 /// </summary>
 public partial class TurnPortrait : PanelContainer
 {
     private const int BorderWidth = 2;
     private const int ActiveBorderWidth = 3;
+    private const int ReactionDotSize = 7;
+    private static readonly Color ReactionReady = new(0.7f, 0.35f, 0.95f);
+    private static readonly Color ReactionSpent = new(0.2f, 0.2f, 0.22f);
     private StyleBoxFlat _frame = null!;
     private Control _art = null!;
     private Label? _initials;
     private Label _hp = null!;
+    private ColorRect _reaction = null!;
     private Color _factionColor;
     private int _maxHp;
 
@@ -29,6 +34,9 @@ public partial class TurnPortrait : PanelContainer
         portrait.SetHealth(hp);
         return portrait;
     }
+
+    /// <summary>Shows whether the unit's reaction is available (violet dot) or spent (dark dot).</summary>
+    public void SetReaction(bool ready) => _reaction.Color = ready ? ReactionReady : ReactionSpent;
 
     /// <summary>Shows <paramref name="hp"/> against the max HP.</summary>
     public void SetHealth(int hp) => _hp.Text = $"{hp}/{_maxHp}";
@@ -68,9 +76,20 @@ public partial class TurnPortrait : PanelContainer
         };
         column.AddChild(_art);
 
+        var footer = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
+        footer.AddThemeConstantOverride("separation", 4);
+        column.AddChild(footer);
         _hp = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         _hp.AddThemeFontSizeOverride("font_size", 13);
-        column.AddChild(_hp);
+        footer.AddChild(_hp);
+        _reaction = new ColorRect
+        {
+            CustomMinimumSize = new Vector2(ReactionDotSize, ReactionDotSize),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        footer.AddChild(_reaction);
+        SetReaction(true);
     }
 
     private Control InitialsArt(string name)

@@ -25,7 +25,7 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 `Slashing`, `Piercing`, `Bludgeoning`, `Untyped` (spells and collisions for now). No resistances in v1.
 
 ### `AbilityCost.cs` — `enum AbilityCost`
-`Action`.
+`Action`, `BonusAction` (no content uses it yet).
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
 Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null, AmmoType? Ammunition = null`.
@@ -39,7 +39,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 - `static RulesConfig Default` — the spec's rules.
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1),
-  `RangedMinRange` (2), `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
+  `BonusActionsPerTurn` (1), `RangedMinRange` (2), `EquipBonusActionCost` (1), `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
 - Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
 - `Attributes` (`AttributeRules.Default`, `Units/`).
 

@@ -1,0 +1,57 @@
+using Crpg.Core.Abilities;
+using Crpg.Core.Grid;
+using Crpg.Core.Units;
+
+namespace Crpg.Core.Battle;
+
+/// <summary>
+/// Opportunity attacks (spec §3.9): a hostile unit with its reaction and a melee attack strikes a unit that walks out of
+/// that attack's reach (range + line of sight). Pushes never provoke; moving inside the reach doesn't either.
+/// </summary>
+internal static class OpportunityAttacks
+{
+    /// <summary>
+    /// The attack <paramref name="reactor"/> reacts with: its first melee weapon or innate attack against enemies (never a
+    /// spell, a thrown weapon or one needing ammunition). Null = it can't make opportunity attacks (unarmed without an
+    /// innate attack, ranged only).
+    /// </summary>
+    internal static AbilityDefinition? ReactionAttack(Unit reactor) =>
+        reactor.Abilities.FirstOrDefault(a => a.IsAttack
+            && a.Delivery == Delivery.Melee
+            && a.TargetRule == TargetRule.Enemy
+            && !a.ConsumesWeapon
+            && a.Ammunition is null);
+
+    /// <summary>
+    /// Opportunity attacks walking <paramref name="path"/> (origin first) would provoke, in path order: for each step,
+    /// every hostile unit with its reaction whose reach holds the cell left but not the next one. A reactor strikes once.
+    /// </summary>
+    internal static IReadOnlyList<OpportunityThreat> Along(IReadOnlyBattleState state, Unit mover, IReadOnlyList<GridPos> path)
+    {
+        var reactors = state.Units
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction && u.HasReaction)
+            .Select(u => (Unit: u, Ability: ReactionAttack(u)))
+            .Where(r => r.Ability is not null)
+            .Select(r => (r.Unit, Ability: r.Ability!))
+            .ToList();
+        var threats = new List<OpportunityThreat>();
+        for (var step = 0; step + 1 < path.Count; step++)
+        {
+            foreach (var (reactor, ability) in reactors)
+            {
+                if (threats.All(t => t.Reactor != reactor.Id)
+                    && Threatens(state.Map, reactor, ability, path[step])
+                    && !Threatens(state.Map, reactor, ability, path[step + 1]))
+                {
+                    threats.Add(new OpportunityThreat(reactor.Id, ability.Id, path[step], step));
+                }
+            }
+        }
+
+        return threats;
+    }
+
+    private static bool Threatens(GridMap map, Unit reactor, AbilityDefinition ability, GridPos cell) =>
+        AbilityTargeting.IsInRange(ability, reactor.Position, cell)
+        && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(map, reactor.Position, cell));
+}

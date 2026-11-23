@@ -54,7 +54,7 @@ public sealed class TurnTests
                 "TurnStarted { Unit = A }",
             },
             events.Select(EventText.Describe));
-        Assert.Equal(new TurnResources(5, 1, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(5, 1, 0, 1), battle.UnitOf('A').Resources);
         Assert.Equal(TurnResources.None, battle.UnitOf('c').Resources);
         Assert.Equal(1, battle.State.Round);
     }
@@ -103,7 +103,7 @@ public sealed class TurnTests
         battle.EndTurn('A');
 
         Assert.Equal(TurnResources.None, battle.UnitOf('A').Resources);
-        Assert.Equal(new TurnResources(6, 1, 0), battle.UnitOf('c').Resources);
+        Assert.Equal(new TurnResources(6, 1, 0, 1), battle.UnitOf('c').Resources);
     }
 
     [Fact]

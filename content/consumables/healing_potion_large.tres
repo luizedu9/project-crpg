@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_consumable")
+CostBonusActions = 1
 Heal = "3d4"
 Id = "healing_potion_large"
 Name = "Large Healing Potion"

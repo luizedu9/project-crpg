@@ -9,6 +9,13 @@ namespace Crpg.Core.AI;
 /// <summary>Building blocks shared by the brains (spec §3.11, §3.12).</summary>
 internal static class AiTactics
 {
+    /// <summary>Movement points a provoked opportunity attack counts as when the AI compares destinations (spec §3.9).</summary>
+    internal const int ProvocationPenalty = 6;
+
+    /// <summary>Path cost to <paramref name="cell"/> plus <see cref="ProvocationPenalty"/> per opportunity attack on the way.</summary>
+    internal static int PenalizedCost(AiContext context, ReachableArea area, GridPos cell) =>
+        area.CostTo(cell) + (ProvocationPenalty * context.Provocations(area.PathTo(cell).Cells));
+
     /// <summary>Living units hostile to <paramref name="self"/>.</summary>
     internal static IEnumerable<Unit> Enemies(AiContext context, Unit self) =>
         context.State.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction != self.Faction);
@@ -132,12 +139,15 @@ internal static class AiTactics
             : null;
     }
 
-    /// <summary>Cells of <paramref name="area"/> to fire from, best first: cheapest, then farthest from enemies, then by cell.</summary>
+    /// <summary>
+    /// Cells of <paramref name="area"/> to fire from, best first: cheapest (opportunity attacks on the way count as
+    /// <see cref="ProvocationPenalty"/> each), then farthest from enemies, then by cell.
+    /// </summary>
     private static IEnumerable<GridPos?> FiringCells(
         AiContext context, Unit self, ReachableArea area, IReadOnlyList<AbilityDefinition> abilities) =>
         area.Cells
             .Where(cell => CanAttackFrom(context, self, abilities, cell))
-            .OrderBy(area.CostTo)
+            .OrderBy(cell => PenalizedCost(context, area, cell))
             .ThenByDescending(cell => DistanceToNearestEnemy(context, self, cell))
             .ThenByCell(cell => cell)
             .Select(cell => (GridPos?)cell);

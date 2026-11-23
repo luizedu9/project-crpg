@@ -20,4 +20,7 @@ public partial class ConsumableResource : ItemResource
 
     /// <summary>Movement points a use spends (0 = free).</summary>
     [Export] public int CostMovePoints { get; set; }
+
+    /// <summary>Bonus actions a use spends (potions and crystals: 1).</summary>
+    [Export] public int CostBonusActions { get; set; }
 }

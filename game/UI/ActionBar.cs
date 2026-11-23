@@ -42,6 +42,18 @@ public partial class ActionBar : PanelContainer
     /// <summary>No action left (black ball).</summary>
     [Export] public Texture2D? ActionSpentIcon { get; set; }
 
+    /// <summary>Bonus action available (orange triangle).</summary>
+    [Export] public Texture2D? BonusReadyIcon { get; set; }
+
+    /// <summary>No bonus action left (black triangle).</summary>
+    [Export] public Texture2D? BonusSpentIcon { get; set; }
+
+    /// <summary>Reaction available (violet diamond).</summary>
+    [Export] public Texture2D? ReactionReadyIcon { get; set; }
+
+    /// <summary>Reaction spent this round (black diamond).</summary>
+    [Export] public Texture2D? ReactionSpentIcon { get; set; }
+
     /// <summary>Movement (feet).</summary>
     [Export] public Texture2D? MoveIcon { get; set; }
 
@@ -123,7 +135,10 @@ public partial class ActionBar : PanelContainer
         Visible = interactive;
     }
 
-    /// <summary>Weapon icon (a fist when unarmed), then two stacked rows: action · move, and mana · kinetic · thermal.</summary>
+    /// <summary>
+    /// Weapon icon (a fist when unarmed), then two stacked rows: action · bonus action · reaction · move, and mana ·
+    /// kinetic · thermal.
+    /// </summary>
     private void ShowStatus(TurnStatus status)
     {
         foreach (var child in Status.GetChildren())
@@ -137,11 +152,24 @@ public partial class ActionBar : PanelContainer
         Status.AddChild(weapon);
 
         var hasAction = status.Actions > 0;
+        var hasBonus = status.BonusActions > 0;
         var thermal = status.Thermal.Value;
         var rows = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         rows.AddThemeConstantOverride("separation", 2);
         rows.AddChild(StatRow(
             Stat(hasAction ? ActionReadyIcon : ActionSpentIcon, "", hasAction ? "Action available" : "No action left"),
+            Stat(
+                hasBonus ? BonusReadyIcon : BonusSpentIcon,
+                "",
+                hasBonus
+                    ? "Bonus action available (equip, unequip, use an item)"
+                    : "No bonus action left"),
+            Stat(
+                status.HasReaction ? ReactionReadyIcon : ReactionSpentIcon,
+                "",
+                status.HasReaction
+                    ? "Reaction available: an opportunity attack on an enemy leaving your melee reach"
+                    : "Reaction spent (back at the start of your next turn)"),
             Stat(MoveIcon, $"{status.MovePoints}/{status.Speed}", $"Move {status.MovePoints}/{status.Speed}")));
         rows.AddChild(StatRow(
             Stat(ManaIcon, $"{status.Mana.Value}/{status.Mana.Max}", $"Mana {status.Mana.Value}/{status.Mana.Max}"),
@@ -238,12 +266,15 @@ public partial class ActionBar : PanelContainer
 
 /// <summary>
 /// The active unit's status for the action bar: the right-hand weapon's icon (null = unarmed) and its tooltip, actions
-/// left, move points left of <paramref name="Speed"/>, and the mana, kinetic and thermal pools (from Core).
+/// and bonus actions left, whether its reaction is available, move points left of <paramref name="Speed"/>, and the
+/// mana, kinetic and thermal pools (from Core).
 /// </summary>
 public sealed record TurnStatus(
     Texture2D? WeaponIcon,
     string WeaponTooltip,
     int Actions,
+    int BonusActions,
+    bool HasReaction,
     int MovePoints,
     int Speed,
     ResourcePool Mana,

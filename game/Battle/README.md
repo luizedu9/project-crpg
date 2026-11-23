@@ -31,7 +31,10 @@ Routes player intents during a player unit's turn (spec §4).
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.
-- Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`, click moves.
+- Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
+  opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Goblin`;
+  click moves.
+- Ability buttons are disabled when the resource their `AbilityCost` needs (Action or bonus action) is spent.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
   and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
