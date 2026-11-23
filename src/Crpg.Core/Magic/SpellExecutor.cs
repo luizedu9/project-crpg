@@ -77,7 +77,7 @@ internal static class SpellExecutor
         if (target.Faction != caster.Faction && !target.IsObject)
         {
             var armor = target.ArmorClassAgainst(ability.Delivery);
-            var roll = AttackResolver.RollToHit(caster.AttackBonus, armor, dice, state.Rules);
+            var roll = RollEvents.Attack(caster, target, armor, dice, state.Rules, events);
             events.Add(new AttackRolled(
                 caster.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
             if (!roll.Hit)
@@ -117,8 +117,9 @@ internal static class SpellExecutor
             case DamageEffect damage:
                 StateOps.Damage(
                     target,
-                    Dealt(state, caster, ability, AttackResolver.RollDamage(
-                        damage.Damage, caster.DamageBonus, critical, dice, state.Rules, extraDice)),
+                    Dealt(state, caster, ability, RollEvents.Damage(
+                        caster, target, RollPurpose.Damage, damage.Damage, critical, extraDice, ability.DamageType,
+                        dice, state.Rules, events)),
                     ability.DamageType,
                     events);
                 break;

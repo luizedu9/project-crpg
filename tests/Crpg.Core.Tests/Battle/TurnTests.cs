@@ -45,7 +45,14 @@ public sealed class TurnTests
         var events = battle.Engine.Start();
 
         Assert.Equal(
-            new[] { "BattleStarted [A, c]", "RoundStarted { Round = 1 }", "TurnStarted { Unit = A }" },
+            new[]
+            {
+                "DiceRolled A Initiative [d20 20] +0 = 20",
+                "DiceRolled c Initiative [d20 1] +0 = 1",
+                "BattleStarted [A, c]",
+                "RoundStarted { Round = 1 }",
+                "TurnStarted { Unit = A }",
+            },
             events.Select(EventText.Describe));
         Assert.Equal(new TurnResources(5, 1, 0), battle.UnitOf('A').Resources);
         Assert.Equal(TurnResources.None, battle.UnitOf('c').Resources);

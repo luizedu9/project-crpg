@@ -71,7 +71,7 @@ public partial class BattleController : Node
         Hud.Initialize(engine.State);
         Hud.EndScreen.RestartRequested += Restart;
         var player = EventPlayerFactory.CreateDefault(
-            this, Board, engine.State, itemSprites);
+            this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
         var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud, itemSprites);
         var context = new AiContext(engine);

@@ -16,6 +16,11 @@
 ### `AbilityUsed.cs` — `AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId)`
 ### `AttackRolled.cs` — `AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical, Delivery Delivery)`
 `Total` = d20 + attacker's Finesse; `TargetAc` = the target's AC for `Delivery` (base + Might or Finesse bonus).
+### `DiceRolled.cs` — `DiceRolled(UnitId Roller, UnitId? Target, RollPurpose Purpose, IReadOnlyList<DieResult> Dice, int Modifier, int Total, RollCheck? Check = null, DamageType? DamageType = null)`
+Every roll, just before the event it decides. `Dice` in roll order; `Modifier` = expression bonus + attribute; `Total` = the
+value used (raised by the minimum damage on hit; before condition changes and the HP/mana cap). `Check` only for rolls vs AC.
+### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`.
+### `RollCheck.cs` — `RollCheck(int TargetNumber, bool Success, bool Critical)` — the AC a roll had to reach and the verdict.
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an ambient object (Ice Wall) appeared on `Cells` (its position first).
@@ -36,6 +41,11 @@ All are `sealed record … : IBattleEvent`.
 
 ## Notes
 Records holding lists compare those lists by reference; compare contents explicitly in tests.
+
+Every roll is a `DiceRolled` right before its result: start is `DiceRolled(Initiative)`… → `BattleStarted`; an attack is
+`DiceRolled(Attack)` → `AttackRolled`; damage `DiceRolled(Damage)` → `DamageDealt`; a consumable `ItemUsed` →
+`DiceRolled(Healing | ManaRestore)` → `UnitHealed` / `ResourceChanged(Item)`; an overload's damage `DiceRolled(OverloadDamage)` →
+`DamageDealt`; a push collision `DiceRolled(CollisionDamage)` → `DamageDealt`. The orders below leave them out.
 
 Event orders added by magic (MAGIC_SPEC): a move is `UnitMoved` → `ResourceChanged(Kinetic, Gain)`; a weapon hit is
 `AttackRolled` → `ResourceChanged(Kinetic +2, Gain)` → `DamageDealt`; End Turn is `ResourceChanged(Decay)`… → `ConditionRemoved`… → `TurnEnded`, and when the round wraps →

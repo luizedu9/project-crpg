@@ -45,6 +45,8 @@ internal static class ThermalShock
         StateOps.SetPool(unit, PoolKind.Thermal, thermal.WithValue(0), ResourceChangeCause.Overload, events);
         var condition = delta > 0 ? rules.Conditions.Overheated : rules.Conditions.Frostbite;
         StateOps.ApplyCondition(state, unit, condition, causer?.ConditionTurnBonus ?? 0, events);
-        StateOps.Damage(unit, rules.Magic.ThermalOverloadDamage.Roll(dice), DamageType.Untyped, events);
+        var damage = RollEvents.Roll(
+            unit.Id, RollPurpose.OverloadDamage, rules.Magic.ThermalOverloadDamage, dice, events, DamageType.Untyped);
+        StateOps.Damage(unit, damage, DamageType.Untyped, events);
     }
 }

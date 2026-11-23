@@ -39,6 +39,7 @@ public sealed class SpellTests
             [
                 "AbilityUsed { User = A, Ability = push, Target = (1, 0), VisualId = push }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 9, Cause = Cost, Delta = -1 }",
+                "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Melee }",
                 "UnitPushed c [(1, 0) (2, 0) (3, 0) (4, 0) (5, 0)] early False by -",
             ],
@@ -224,7 +225,9 @@ public sealed class SpellTests
             [
                 "AbilityUsed { User = A, Ability = fire_bolt, Target = (4, 0), VisualId = fire_bolt }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
+                "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Ranged }",
+                "DiceRolled A → c Damage [d6 3] +2 = 5 Untyped",
                 "DamageDealt { Target = c, Amount = 5, Type = Untyped, HpAfter = 7 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 2, Cause = Transfer, Delta = 2 }",
                 "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -2, Cause = Consequence, Delta = -2 }",
@@ -276,8 +279,8 @@ public sealed class SpellTests
         var result = battle.Use('A', TestContent.FireBolt, 'c');
 
         Assert.Equal(
-            [typeof(AbilityUsed), typeof(ResourceChanged), typeof(AttackRolled), typeof(DamageDealt),
-                typeof(ResourceChanged), typeof(UnitDefeated), typeof(BattleEnded)],
+            [typeof(AbilityUsed), typeof(ResourceChanged), typeof(DiceRolled), typeof(AttackRolled), typeof(DiceRolled),
+                typeof(DamageDealt), typeof(ResourceChanged), typeof(UnitDefeated), typeof(BattleEnded)],
             result.Events.Select(e => e.GetType()));
     }
 

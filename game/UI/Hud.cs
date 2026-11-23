@@ -30,17 +30,22 @@ public partial class Hud : CanvasLayer
     /// <summary>The acting hero's inventory (opened with I on the player's turn).</summary>
     [Export] public InventoryPanel Inventory { get; set; } = null!;
 
+    /// <summary>The dice HUD in the screen center (also the <see cref="DiceRolled"/> presenter).</summary>
+    [Export] public DiceTray DiceTray { get; set; } = null!;
+
     /// <summary>Gives the HUD read access for names and stats.</summary>
     public void Initialize(IReadOnlyBattleState state)
     {
         _state = state;
         TurnOrderBar.Initialize(state);
+        DiceTray.Initialize(state);
     }
 
     /// <summary>Feeds an event as it starts presenting (subscribe to <c>EventPlayer.EventStarting</c>).</summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
         TurnOrderBar.OnBattleEvent(battleEvent);
+        DiceTray.OnBattleEvent(battleEvent);
         if (CombatLogText.Describe(battleEvent, _state) is { } line)
         {
             CombatLog.Append(line);

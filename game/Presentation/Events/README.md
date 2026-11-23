@@ -18,8 +18,8 @@
 - `Task PauseAsync(double seconds)` — readability pause (game time).
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
-- `EventPlayer CreateDefault(Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites)` — registers every
-  presenter below; `BattleStarted` and `TurnEnded` have no board animation (ignored here, shown by the HUD); `RoundStarted` and
+- `EventPlayer CreateDefault(Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites, IEventPresenter<DiceRolled>? dice = null)`
+  — registers every presenter below, and `dice` (the HUD's `DiceTray`) for `DiceRolled` (ignored when null); `BattleStarted` and `TurnEnded` have no board animation (ignored here, shown by the HUD); `RoundStarted` and
   `BattleEnded` flush the round-end summary.
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)

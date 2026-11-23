@@ -47,8 +47,14 @@ Null rules ⇒ `RulesConfig.Default`.
 `NotStarted`, `InProgress`, `Ended`.
 
 ### `TurnOrder.cs` — static class `TurnOrder`
-- `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)` — d20 + Finesse, descending;
-  ties: higher Finesse, then Player, then list order (§3.9).
+- `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules, ICollection<IBattleEvent>? events = null)`
+  — d20 + Finesse, descending; ties: higher Finesse, then Player, then list order (§3.9). Records one
+  `DiceRolled(Initiative)` per unit in `events` when given.
+
+### `RollEvents.cs` — internal static class `RollEvents`
+Rolls that also record `DiceRolled` (same dice order as the plain rolls): `Attack` (d20 vs AC, `RollCheck`), `Damage`
+(`AttackResolver.RollDamage` + the roller's Might; `Damage` / `CollisionDamage`), `Roll` (an expression: healing, mana,
+overload damage). Every rule roll goes through it (or `TurnOrder`), so the dice HUD sees all of them.
 
 ### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events)`
 - `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>)`

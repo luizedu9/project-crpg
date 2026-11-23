@@ -1,4 +1,5 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Units;
 
@@ -9,20 +10,26 @@ public static class TurnOrder
 {
     /// <summary>
     /// Rolls <c>d20 + Finesse</c> for each unit (in list order) and sorts descending.
-    /// Ties: higher Finesse first, then Player faction, then list order.
+    /// Ties: higher Finesse first, then Player faction, then list order. Each roll is recorded in
+    /// <paramref name="events"/> (<see cref="DiceRolled"/>, <see cref="RollPurpose.Initiative"/>) when given.
     /// </summary>
-    public static IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules)
+    public static IReadOnlyList<UnitId> Roll(
+        IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules, ICollection<IBattleEvent>? events = null)
     {
         ArgumentNullException.ThrowIfNull(units);
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
 
-        var rolled = units
-            .Select((unit, index) => (
-                Unit: unit,
-                Index: index,
-                Total: dice.Roll(rules.InitiativeDieSides) + unit.Attributes.Finesse))
-            .ToList();
+        var rolled = new List<(Unit Unit, int Index, int Total)>();
+        foreach (var unit in units)
+        {
+            var natural = dice.Roll(rules.InitiativeDieSides);
+            var finesse = unit.Attributes.Finesse;
+            events?.Add(new DiceRolled(
+                unit.Id, null, RollPurpose.Initiative, [new DieResult(rules.InitiativeDieSides, natural)], finesse,
+                natural + finesse));
+            rolled.Add((unit, rolled.Count, natural + finesse));
+        }
 
         return rolled
             .OrderByDescending(r => r.Total)

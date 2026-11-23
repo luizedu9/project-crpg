@@ -12,9 +12,14 @@ public static class EventPlayerFactory
     /// <summary>
     /// An <see cref="EventPlayer"/> covering all events on <paramref name="board"/>. Events with nothing to animate on the
     /// board are ignored here; the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
+    /// <paramref name="dice"/> presents <see cref="DiceRolled"/> (the HUD's dice tray); null ignores rolls.
     /// </summary>
     public static EventPlayer CreateDefault(
-        Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites)
+        Node host,
+        BoardView board,
+        IReadOnlyBattleState state,
+        ItemSprites itemSprites,
+        IEventPresenter<DiceRolled>? dice = null)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(state);
@@ -46,6 +51,15 @@ public static class EventPlayerFactory
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();
         player.Ignore<ItemUsed>();
+        if (dice is null)
+        {
+            player.Ignore<DiceRolled>();
+        }
+        else
+        {
+            player.Register(dice);
+        }
+
         return player;
     }
 }

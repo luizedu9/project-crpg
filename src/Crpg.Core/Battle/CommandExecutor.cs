@@ -27,12 +27,14 @@ internal sealed class CommandExecutor
     /// <summary>Rolls initiative and starts round 1 and the first turn.</summary>
     internal IReadOnlyList<IBattleEvent> Start()
     {
-        var order = TurnOrder.Roll(_state.Units, _dice, _state.Rules);
+        var events = new List<IBattleEvent>();
+        var order = TurnOrder.Roll(_state.Units, _dice, _state.Rules, events);
         _state.SetInitiative(order);
         _state.Phase = BattlePhase.InProgress;
         _state.Round = 1;
         _state.ActiveIndex = 0;
-        var events = new List<IBattleEvent> { new BattleStarted(order), new RoundStarted(1) };
+        events.Add(new BattleStarted(order));
+        events.Add(new RoundStarted(1));
         StartTurn(events);
         return events;
     }
@@ -149,11 +151,12 @@ internal sealed class CommandExecutor
             switch (effect)
             {
                 case RestoreManaEffect restore:
-                    StateOps.ChangePool(
-                        unit, PoolKind.Mana, restore.Mana.Roll(_dice), ResourceChangeCause.Item, events);
+                    var mana = RollEvents.Roll(unit.Id, RollPurpose.ManaRestore, restore.Mana, _dice, events);
+                    StateOps.ChangePool(unit, PoolKind.Mana, mana, ResourceChangeCause.Item, events);
                     break;
                 case HealEffect heal:
-                    var hpAfter = Math.Min(unit.MaxHp, unit.Hp + heal.Amount.Roll(_dice));
+                    var healed = RollEvents.Roll(unit.Id, RollPurpose.Healing, heal.Amount, _dice, events);
+                    var hpAfter = Math.Min(unit.MaxHp, unit.Hp + healed);
                     events.Add(new UnitHealed(unit.Id, hpAfter - unit.Hp, hpAfter));
                     unit.Hp = hpAfter;
                     break;
@@ -219,19 +222,21 @@ internal sealed class CommandExecutor
         }
 
         var armor = target.ArmorClassAgainst(ability.Delivery);
-        var outcome = AttackResolver.Resolve(
-            ability, user.AttackBonus, user.DamageBonus, armor, _dice, _state.Rules, ammunition?.BonusDamage);
+        var roll = RollEvents.Attack(user, target, armor, _dice, _state.Rules, events);
         events.Add(new AttackRolled(
-            user.Id, target.Id, outcome.NaturalRoll, outcome.Total, armor, outcome.Hit, outcome.Critical, ability.Delivery));
-        if (!outcome.Hit)
+            user.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
+        if (!roll.Hit)
         {
             return;
         }
 
         StateOps.ChangePool(
             user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
+        var rolled = RollEvents.Damage(
+            user, target, RollPurpose.Damage, ability.Damage, roll.Critical, ammunition?.BonusDamage, ability.DamageType,
+            _dice, _state.Rules, events);
         var damage = ConditionRules.ModifyDamageDealt(
-            user.Conditions, ability.Delivery, outcome.Damage, _state.Rules.MinimumDamageOnHit);
+            user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);
         if (ammunition is not null && target.IsAlive)
         {
@@ -248,8 +253,9 @@ internal sealed class CommandExecutor
     private void HitObject(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
-        var rolled = AttackResolver.RollDamage(
-            ability.Damage, user.DamageBonus, critical: false, _dice, _state.Rules, ammunition?.BonusDamage);
+        var rolled = RollEvents.Damage(
+            user, target, RollPurpose.Damage, ability.Damage, critical: false, ammunition?.BonusDamage,
+            ability.DamageType, _dice, _state.Rules, events);
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);

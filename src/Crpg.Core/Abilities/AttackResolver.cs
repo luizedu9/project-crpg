@@ -45,7 +45,8 @@ public static class AttackResolver
     /// <summary>
     /// Damage of a hit: a roll of <paramref name="damage"/> (then <paramref name="extraDice"/>, e.g. an Iron Ball's
     /// <c>1d4</c>) plus <paramref name="damageBonus"/>; on a critical the dice are rolled <c>CriticalDiceMultiplier</c>
-    /// times as often and the bonuses are added once. At least the minimum damage on hit.
+    /// times as often and the bonuses are added once. At least the minimum damage on hit. Each die is appended to
+    /// <paramref name="faces"/> when given.
     /// </summary>
     public static int RollDamage(
         DiceExpression damage,
@@ -53,12 +54,13 @@ public static class AttackResolver
         bool critical,
         IDiceRoller dice,
         RulesConfig rules,
-        DiceExpression? extraDice = null)
+        DiceExpression? extraDice = null,
+        ICollection<DieResult>? faces = null)
     {
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
         var multiplier = critical ? rules.CriticalDiceMultiplier : 1;
-        var rolled = damage.Roll(dice, multiplier) + (extraDice?.Roll(dice, multiplier) ?? 0);
+        var rolled = damage.Roll(dice, multiplier, faces) + (extraDice?.Roll(dice, multiplier, faces) ?? 0);
         return Math.Max(rules.MinimumDamageOnHit, rolled + damageBonus);
     }
 

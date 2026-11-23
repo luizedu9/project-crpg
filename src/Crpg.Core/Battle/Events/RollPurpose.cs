@@ -1,0 +1,26 @@
+namespace Crpg.Core.Battle.Events;
+
+/// <summary>What a <see cref="DiceRolled"/> was for (the presentation labels and may hide rolls by purpose).</summary>
+public enum RollPurpose
+{
+    /// <summary>Initiative at battle start: d20 + Finesse.</summary>
+    Initiative,
+
+    /// <summary>An attack against the target's AC: d20 + Finesse.</summary>
+    Attack,
+
+    /// <summary>Damage of a weapon or spell hit.</summary>
+    Damage,
+
+    /// <summary>Damage of a pushed unit hitting an obstacle or another unit.</summary>
+    CollisionDamage,
+
+    /// <summary>Damage of a thermal overload.</summary>
+    OverloadDamage,
+
+    /// <summary>HP regained from a consumable.</summary>
+    Healing,
+
+    /// <summary>Mana regained from a consumable.</summary>
+    ManaRestore,
+}

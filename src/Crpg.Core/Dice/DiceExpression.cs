@@ -64,16 +64,19 @@ public readonly record struct DiceExpression
 
     /// <summary>
     /// Rolls <see cref="Count"/> × <paramref name="diceMultiplier"/> dice and adds <see cref="Bonus"/> once
-    /// (a critical uses multiplier 2: <c>1d8+3</c> → <c>2d8+3</c>).
+    /// (a critical uses multiplier 2: <c>1d8+3</c> → <c>2d8+3</c>). Each die is appended to <paramref name="faces"/>
+    /// when given.
     /// </summary>
-    public int Roll(IDiceRoller roller, int diceMultiplier = 1)
+    public int Roll(IDiceRoller roller, int diceMultiplier = 1, ICollection<DieResult>? faces = null)
     {
         ArgumentNullException.ThrowIfNull(roller);
         ArgumentOutOfRangeException.ThrowIfLessThan(diceMultiplier, 1);
         var total = Bonus;
         for (var i = 0; i < Count * diceMultiplier; i++)
         {
-            total += roller.Roll(Sides);
+            var face = roller.Roll(Sides);
+            faces?.Add(new DieResult(Sides, face));
+            total += face;
         }
 
         return total;

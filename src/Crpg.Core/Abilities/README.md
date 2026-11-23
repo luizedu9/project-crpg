@@ -53,7 +53,7 @@ The to-hit part of an attack; shared by weapon attacks and the spell attack roll
 - `AttackOutcome Resolve(AbilityDefinition ability, int attackBonus, int damageBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null)`
   — roll then damage (`extraDice`: the ammunition's bonus dice); bonuses are the user's Finesse and Might, the AC is the target's AC for the ability's delivery.
 - `AttackRoll RollToHit(int attackBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)` — natural 1 misses, natural 20 hits and is critical.
-- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null)`
+- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null, ICollection<DieResult>? faces = null)` — `faces` collects every die rolled
   — dice (then `extraDice`) + Might; critical: all dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `double HitChance(int attackBonus, int targetArmorClass, RulesConfig rules)` — `clamp((21 - (AC - bonus)) / 20, 0.05, 0.95)`.
 - `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.

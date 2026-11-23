@@ -13,8 +13,11 @@
 - `int Min` / `int Max` — all dice 1 / all dice max, plus bonus.
 - `static DiceExpression Parse(string text)` — `"2d6+1"`, `"1d8"`, `"1d4-1"` (spaces, `D` allowed); `FormatException` otherwise.
 - `static bool TryParse(string? text, out DiceExpression result)`
-- `int Roll(IDiceRoller roller, int diceMultiplier = 1)` — rolls `Count × multiplier` dice, adds `Bonus` once.
+- `int Roll(IDiceRoller roller, int diceMultiplier = 1, ICollection<DieResult>? faces = null)` — rolls `Count × multiplier`
+  dice, adds `Bonus` once; each die is appended to `faces` when given.
 - `string ToString()` — canonical `1d8+3`.
+
+### `DieResult.cs` — `readonly record struct DieResult(int Sides, int Value)` — one rolled die.
 
 ### `IDiceRoller.cs` — interface `IDiceRoller`
 - `int Roll(int sides)` — one die, `1..sides`.

@@ -51,12 +51,14 @@ public sealed class ConditionTests
         Assert.Equal(30 - 5 - 5 - 3, target.Hp);
         Assert.Equal(
             [
+                "DiceRolled A → c Damage [d6 3] +2 = 5 Untyped",
                 "DamageDealt { Target = c, Amount = 5, Type = Untyped, HpAfter = 20 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 2, After = 0, Cause = Overload, Delta = -2 }",
                 "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2 }",
+                "DiceRolled c OverloadDamage [d4 3] +0 = 3 Untyped",
                 "DamageDealt { Target = c, Amount = 3, Type = Untyped, HpAfter = 17 }",
             ],
-            result.Events.Skip(3).Select(EventText.Describe));
+            result.Events.Skip(4).Select(EventText.Describe));
     }
 
     [Fact]

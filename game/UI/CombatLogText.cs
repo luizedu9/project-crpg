@@ -42,6 +42,7 @@ public static class CombatLogText
         UnitHealed e => $"  {Name(state, e.Unit)} heals {e.Amount} ({e.HpAfter} HP)",
         ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
         TurnEnded => null,
+        DiceRolled => null, // shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
     };

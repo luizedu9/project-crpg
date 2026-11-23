@@ -1,7 +1,7 @@
 # game/UI
 
 **Purpose:** Battle HUD: action bar, hover tooltip, turn order bar, unit panel, combat log, end screen.
-**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, Godot
+**Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, `Crpg.Core.Dice`, `game/Presentation/Events` (`IEventPresenter`), Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Layout with containers/anchors (no absolute positions). UI → controller via signals.
 Shows values computed by Core; never computes rules. Event-driven widgets update from events, not Core state.
@@ -10,9 +10,9 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
 - `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
-  `EndScreen EndScreen`, `InventoryPanel Inventory`
+  `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`
 - `void Initialize(IReadOnlyBattleState state)` — name/stat lookups.
-- `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar and log.
+- `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, dice tray and log.
 - `void RefreshActiveUnit()` — unit panel shows the active unit (call after presenting).
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 
@@ -57,6 +57,35 @@ Follows the mouse; ignores mouse input.
   `  Fighter's Lance is gone`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
+### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
+The dice HUD, screen center. Presents each `DiceRolled` as a `DiceCard` — tumble `RollSeconds`, land, hold `HoldSeconds` —
+and the event player waits (the board pauses). Cards of one action line up left to right (to hit → damage); the row clears
+when an action starts (`AbilityUsed`, `ItemUsed`, `UnitMoved`, `TurnStarted`, equip/unequip, battle start/end) or fades
+`LingerSeconds` after the last card. Space during the tumble skips to the result (input consumed). `Advance`:
+`Automatic` (default) — moves on after `HoldSeconds`; `WaitForKey` — each landed card shows "Space ▸" and waits for Space.
+Headless runs never wait for a key.
+- `[Export] DiceAdvance Advance`, `[Export] double RollSeconds` (0.6), `HoldSeconds` (0.8), `LingerSeconds` (1.2); `[Export] int HiddenPurposes` (flags, bit =
+  `RollPurpose`); `[Export] Dictionary<int, Texture2D> DieTextures` (die art by sides; missing → placeholder shape)
+- `void Initialize(IReadOnlyBattleState state)`, `bool Shows(RollPurpose)`, `void OnBattleEvent(IBattleEvent)`, `Task PresentAsync(DiceRolled)`
+
+### `DiceCard.cs` — `partial class DiceCard : PanelContainer` (code-only)
+- `static DiceCard Create(DiceRolled roll, string subtitle, Func<int, Texture2D?> textureFor)` — title, subtitle, one `DieView`
+  per die, then modifier + total and the verdict (hidden until landed).
+- `void StartRolling()`, `void Land()` — natural 20 gold, natural 1 red; HIT green, MISS red, CRITICAL! gold.
+- `void ShowHint(string)` / `void HideHint()` — small line under the card ("Space ▸").
+
+### `DiceAdvance.cs` — `enum DiceAdvance` — `Automatic`, `WaitForKey`.
+
+### `DieView.cs` — `partial class DieView : Control` (code-only)
+- `static DieView Create(DieResult die, Texture2D? texture)`, `void StartRolling()` (random faces + wobble), `void Land()` (bounce),
+  `void SetHighlight(Color)`. Placeholder shapes: d4 triangle, d6 square, d8 diamond (with a middle facet line), d10 kite, d12 pentagon, d20 hexagon (inner triangle),
+  others octagon; a texture replaces the shape (the number is drawn on top).
+
+### `DiceRollText.cs` — static class `DiceRollText`
+- `Title(DiceRolled)` (`Initiative`, `Against AC 14`, `Damage (fire)`, `Collision damage`, `Overload damage`, `Healing`, `Mana`),
+  `Subtitle(DiceRolled, Func<UnitId, string> name)` (`Archer → Goblin`), `Modifier(int)` (`+3`, `−1`, empty), `Total(int)` (`= 14`),
+  `Outcome(RollCheck?)` (`CRITICAL!`, `HIT`, `MISS`, empty).
+
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
 - Signal: `RestartRequested()`
 - `[Export] Label TitleLabel`, `Label DetailLabel`, `Button RestartButton`
@@ -89,4 +118,5 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
-- Layout: unit panel top-left, turn order top-center, log right, action bar bottom-center, end screen on top.
+- Layout: unit panel top-left, turn order top-center, log right, action bar bottom-center, dice tray center, end screen on top.
+- `CombatLogText` returns null for `DiceRolled` (the outcome lines already carry the numbers).

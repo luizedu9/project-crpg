@@ -42,8 +42,9 @@ internal static class PushResolver
             var slide = Slide(state, target, dx, dy, targetCells, events);
             if (slide.StoppedEarly)
             {
-                var damage = SpellExecutor.Dealt(state, caster, ability, AttackResolver.RollDamage(
-                    push.CollisionDamage, caster.DamageBonus, critical, dice, state.Rules));
+                var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
+                    caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, critical, extraDice: null,
+                    ability.DamageType, dice, state.Rules, events));
                 Collide(state, target, slide.BlockedBy, damage, events);
             }
         }

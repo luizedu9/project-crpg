@@ -205,7 +205,7 @@ public sealed class InventoryTests
 
         Assert.IsType<AbilityUsed>(result.Events[0]);
         Assert.Equal(new ItemConsumed(Id('F'), "lance", EquipmentSlot.RightHand, 0), result.Events[1]);
-        Assert.False(Assert.IsType<AttackRolled>(result.Events[2]).Hit);
+        Assert.False(Assert.IsType<AttackRolled>(result.Events[3]).Hit);
         var fighter = battle.UnitOf('F');
         Assert.Null(fighter.EquippedWeapon);
         Assert.Equal(new[] { "longsword" }, fighter.Inventory.Bag.Select(s => s.Id));
@@ -268,7 +268,7 @@ public sealed class InventoryTests
         var result = Use(battle, Shoot, new GridPos(4, 0));
 
         Assert.Equal(new ItemConsumed(Id('F'), "arrow", EquipmentSlot.Ammunition, 19), result.Events[1]);
-        Assert.False(Assert.IsType<AttackRolled>(result.Events[2]).Hit);
+        Assert.False(Assert.IsType<AttackRolled>(result.Events[3]).Hit);
         Assert.Equal(19, battle.UnitOf('F').EquippedAmmunition?.Quantity);
     }
 

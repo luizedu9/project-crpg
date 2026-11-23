@@ -75,7 +75,8 @@ public sealed class ConsumableTests
                 new ItemUsed(Id('A'), "mana_crystal_small", 1),
                 new ResourceChanged(Id('A'), PoolKind.Mana, 8, 9, ResourceChangeCause.Item),
             },
-            result.Events);
+            result.Events.Where(e => e is not DiceRolled));
+        Assert.Equal("DiceRolled A ManaRestore [d4 1] +0 = 1", EventText.Describe(result.Events[1]));
         Assert.Equal(new ItemStack(SmallCrystal, 1), Assert.Single(battle.UnitOf('A').Inventory.Bag));
         Assert.Equal(before, battle.UnitOf('A').Resources);
     }
@@ -118,7 +119,8 @@ public sealed class ConsumableTests
                 new ItemUsed(Id('A'), "healing_potion_medium", 0),
                 new UnitHealed(Id('A'), 3, 17),
             },
-            result.Events);
+            result.Events.Where(e => e is not DiceRolled));
+        Assert.Equal("DiceRolled A Healing [d4 1, d4 2] +0 = 3", EventText.Describe(result.Events[1]));
         Assert.Equal(17, battle.UnitOf('A').Hp);
     }
 

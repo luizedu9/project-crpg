@@ -34,7 +34,17 @@ public sealed class AbilityTests
                 new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 2, Crpg.Core.Magic.ResourceChangeCause.Gain),
                 new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Slashing, 4),
             },
-            result.Events);
+            result.Events.Where(e => e is not DiceRolled));
+        Assert.Equal(
+            [
+                "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike }",
+                "DiceRolled A → c Attack [d20 10] +4 = 14 vs 12 hit",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetAc = 12, Hit = True, Critical = False, Delivery = Melee }",
+                "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 2, Cause = Gain, Delta = 2 }",
+                "DiceRolled A → c Damage [d6 4] +2 = 6 Slashing",
+                "DamageDealt { Target = c, Amount = 6, Type = Slashing, HpAfter = 4 }",
+            ],
+            result.Events.Select(EventText.Describe));
         Assert.Equal(4, battle.UnitOf('c').Hp);
         Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
     }
@@ -46,9 +56,9 @@ public sealed class AbilityTests
 
         var result = battle.Use('A', TestContent.Strike, 'c');
 
-        var rolled = Assert.IsType<AttackRolled>(result.Events[1]);
+        var rolled = Assert.IsType<AttackRolled>(result.Events[2]);
         Assert.False(rolled.Hit);
-        Assert.Equal(2, result.Events.Count);
+        Assert.Equal(3, result.Events.Count); // AbilityUsed, DiceRolled, AttackRolled
         Assert.Equal(10, battle.UnitOf('c').Hp);
         Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
     }
@@ -148,9 +158,13 @@ public sealed class AbilityTests
     {
         var battle = Duel(["Ac"], 20, 3, 4);
 
-        var rolled = Assert.IsType<AttackRolled>(battle.Use('A', TestContent.Strike, 'c').Events[1]);
+        var events = battle.Use('A', TestContent.Strike, 'c').Events;
+        var rolled = Assert.Single(events.OfType<AttackRolled>());
 
         Assert.True(rolled.Critical);
+        Assert.Equal(
+            "DiceRolled A → c Damage [d6 3, d6 4] +2 = 9 Slashing",
+            EventText.Describe(events.OfType<DiceRolled>().Last()));
         Assert.Equal(1, battle.UnitOf('c').Hp); // 10 − (3 + 4 + 2): 2d6+2
     }
 
