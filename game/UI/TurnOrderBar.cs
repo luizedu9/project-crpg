@@ -5,7 +5,10 @@ using Godot;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Initiative order across the top (spec §6.4), driven by battle events; the active unit is highlighted.</summary>
+/// <summary>
+/// Initiative order across the top (spec §6.4), driven by battle events; the active unit is highlighted. Hidden until
+/// <see cref="BattleStarted"/> gives the order (while initiative is rolled) and when no entries are left.
+/// </summary>
 public partial class TurnOrderBar : PanelContainer
 {
     private readonly Dictionary<UnitId, Label> _entries = new();
@@ -26,6 +29,9 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>Uses <paramref name="state"/> to look up names and factions.</summary>
     public void Initialize(IReadOnlyBattleState state) => _state = state;
 
+    /// <inheritdoc />
+    public override void _Ready() => Visible = false;
+
     /// <summary>Rebuilds on <see cref="BattleStarted"/>, highlights on <see cref="TurnStarted"/>, removes on <see cref="UnitDefeated"/>.</summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
@@ -43,6 +49,7 @@ public partial class TurnOrderBar : PanelContainer
                 break;
             case UnitDefeated defeated when _entries.Remove(defeated.Unit, out var gone):
                 gone.QueueFree();
+                Visible = _entries.Count > 0;
                 break;
         }
     }
@@ -63,5 +70,7 @@ public partial class TurnOrderBar : PanelContainer
             Row.AddChild(label);
             _entries[id] = label;
         }
+
+        Visible = _entries.Count > 0;
     }
 }

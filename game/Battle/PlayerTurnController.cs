@@ -27,15 +27,24 @@ public sealed class PlayerTurnController
     private readonly TargetTooltip _tooltip;
     private readonly InventoryPanel _inventory;
     private readonly ItemSprites _itemSprites;
+    private readonly IReadOnlyDictionary<string, Texture2D?> _abilityIcons;
     private TaskCompletionSource<ICommand>? _pending;
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
     private ReachableArea? _reachable;
 
-    /// <summary>Subscribes to input and action bar intents; they are ignored while no command is requested.</summary>
+    /// <summary>
+    /// Subscribes to input and action bar intents; they are ignored while no command is requested.
+    /// <paramref name="abilityIcons"/>: ability icons from <see cref="Crpg.Game.Data.EncounterContent.AbilityIcons"/>.
+    /// </summary>
     public PlayerTurnController(
-        BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites)
+        BattleEngine engine,
+        BattleInput input,
+        HighlightLayer highlights,
+        Hud hud,
+        ItemSprites itemSprites,
+        IReadOnlyDictionary<string, Texture2D?> abilityIcons)
     {
         _engine = engine;
         _input = input;
@@ -44,7 +53,9 @@ public sealed class PlayerTurnController
         _tooltip = hud.Tooltip;
         _inventory = hud.Inventory;
         _itemSprites = itemSprites;
+        _abilityIcons = abilityIcons;
         input.InventoryToggled += ToggleInventory;
+        _actionBar.InventoryPressed += ToggleInventory;
         _inventory.CloseRequested += _inventory.Close;
         _inventory.ItemSelected += id => CompleteFromInventory(new EquipItemCommand(_unit, id));
         _inventory.ItemUsed += id => CompleteFromInventory(new UseItemCommand(_unit, id));
@@ -67,7 +78,7 @@ public sealed class PlayerTurnController
         _reopenInventory = false;
         _unit = unit;
         _pending = new TaskCompletionSource<ICommand>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _actionBar.ShowTurn(TooltipText.ForResources(Self), BuildActionGroups());
+        _actionBar.ShowTurn(BuildStatus(), BuildActionGroups());
         EnterDefaultMode();
         if (reopen)
         {
@@ -79,11 +90,28 @@ public sealed class PlayerTurnController
 
     private Unit Self => _engine.State.GetUnit(_unit);
 
+    /// <summary>Status icons: the right-hand weapon, then action, move, mana, kinetic and thermal.</summary>
+    private TurnStatus BuildStatus()
+    {
+        var self = Self;
+        return new TurnStatus(
+            _itemSprites.For(self.EquippedWeapon?.Id),
+            $"{self.Definition.Name}: {TooltipText.ForWeapon(self)}",
+            self.Resources.Actions,
+            self.Resources.MovePoints,
+            self.Definition.Speed,
+            self.Mana,
+            self.Kinetic,
+            self.Thermal);
+    }
+
     /// <summary>Weapon | Kinetic | Thermal groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
     private List<ActionGroup> BuildActionGroups()
     {
         var self = Self;
-        var buttons = self.Abilities.Select((ability, index) => (ability, button: ToButton(self, ability, index))).ToList();
+        var buttons = self.Abilities
+            .Select((ability, index) => (ability, button: ToButton(self, ability, index) with { Icon = IconFor(self, ability) }))
+            .ToList();
         List<ActionButton> Group(Func<AbilityDefinition, bool> filter) =>
             buttons.Where(b => filter(b.ability)).Select(b => b.button).ToList();
         return
@@ -92,6 +120,21 @@ public sealed class PlayerTurnController
             new ActionGroup("Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic)),
             new ActionGroup("Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal)),
         ];
+    }
+
+    /// <summary>The ability's own icon (weapon abilities by weapon + ability id); a weapon ability without one shows the weapon.</summary>
+    private Texture2D? IconFor(Unit self, AbilityDefinition ability)
+    {
+        if (ability.Source != AbilitySource.Weapon)
+        {
+            return _abilityIcons.GetValueOrDefault(ability.Id.Value);
+        }
+
+        var weaponId = self.EquippedWeapon?.Id;
+        return weaponId is null
+            ? null
+            : _abilityIcons.GetValueOrDefault(Crpg.Game.Data.ContentMapper.WeaponAbilityKey(weaponId, ability.Id.Value))
+              ?? _itemSprites.For(weaponId);
     }
 
     private ActionButton ToButton(Unit self, AbilityDefinition ability, int index)
@@ -202,7 +245,7 @@ public sealed class PlayerTurnController
         }
     }
 
-    /// <summary>I key: the inventory opens only while the player is being asked for a command (spec §3.12).</summary>
+    /// <summary>I key or the bag button: the inventory opens only while the player is being asked for a command (spec §3.12).</summary>
     private void ToggleInventory()
     {
         if (!IsActive)

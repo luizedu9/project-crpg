@@ -186,12 +186,6 @@ public static class TooltipText
             $"Cost: Action + {ForCostOptions(spell.Cost)}{ammo}{requirement}{consequence}{description}";
     }
 
-    /// <summary>Resource summary for the action bar, including the weapon in hand.</summary>
-    public static string ForResources(Unit unit) =>
-        $"{unit.Definition.Name} ({ForWeapon(unit)}) · " +
-        $"Move {unit.Resources.MovePoints}/{unit.Definition.Speed} · Action {unit.Resources.Actions}\n" +
-        $"Mana {unit.Mana.Value} · Kinetic {unit.Kinetic.Value} · {ForThermal(unit.Thermal.Value)}";
-
     /// <summary>The weapon in hand, with the ammunition when it shoots, e.g. <c>Shortbow · Arrow ×20</c>.</summary>
     public static string ForWeapon(Unit unit)
     {

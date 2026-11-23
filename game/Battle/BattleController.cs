@@ -73,7 +73,8 @@ public partial class BattleController : Node
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
-        var playerTurn = new PlayerTurnController(engine, PlayerInput, Board.Highlights, Hud, itemSprites);
+        var playerTurn = new PlayerTurnController(
+            engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons);
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();

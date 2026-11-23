@@ -61,4 +61,7 @@ public partial class SpellResource : Resource
 
     /// <summary>Presentation key (animation / VFX lookup); no gameplay effect.</summary>
     [Export] public string VisualId { get; set; } = "";
+
+    /// <summary>Action bar icon; null shows the name.</summary>
+    [Export] public Texture2D? Icon { get; set; }
 }

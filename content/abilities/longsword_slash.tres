@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="AbilityResource" format=3 uid="uid://vul0kewwnrop"]
 
 [ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_blhim"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/longsword_slash.png" id="icon_longsword_slash"]
 
 [resource]
 script = ExtResource("1_blhim")
@@ -9,3 +10,4 @@ Name = "Slash"
 Description = "A heavy longsword cut."
 Damage = "1d8"
 VisualId = "slash"
+Icon = ExtResource("icon_longsword_slash")

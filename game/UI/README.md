@@ -18,13 +18,21 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
 **Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
-- Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `EndTurnPressed()`
-- `[Export] HBoxContainer AbilityButtons`, `[Export] Label StatusLabel`, `[Export] Button EndTurnButton`
-- `void ShowTurn(string status, IReadOnlyList<ActionGroup> groups)` — one titled column per non-empty group
-  (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)`
+- Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
+- `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
+  status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
+  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire) — `assets/placeholder/ui/`
+- `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups)` — status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
+  stacked rows: action ball · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
+  (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
+  whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
+  icon button (`assets/placeholder/ui/end_turn.png`).
+- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions)`
-- `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip)` — `Detail` is
+- `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null)` — `Detail` is
   the damage/range line or the cost that would be paid now ("4 kin", "2 mana"); a disabled button's `Tooltip` says why.
+  Buttons are square icons (pixel-art scaled with nearest filtering; the name as text when `Icon` is null); the tooltip
+  starts with `Label · Detail`.
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
 Follows the mouse; ignores mouse input.
@@ -35,6 +43,7 @@ Follows the mouse; ignores mouse input.
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `float InactiveAlpha`
 - `void Initialize(IReadOnlyBattleState state)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, removes on `UnitDefeated`.
+  Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
@@ -107,7 +116,7 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
 - `ForUnit(Unit)` (with AC breakdown, attributes, thermal and conditions), `ForArmor(Unit)` (`AC 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
-  ammunition on-hit line), `ForResources(Unit)`, `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
+  ammunition on-hit line), `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
   `ForSlot(EquipmentSlot)`,
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", …).

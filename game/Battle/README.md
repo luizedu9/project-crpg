@@ -18,7 +18,9 @@
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (spec §4).
-- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites)`
+- `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites,
+  IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — action bar icons: each ability's `Icon` (weapon abilities by
+  weapon + ability id; without one, the weapon's sprite); the status shows the right-hand weapon's sprite.
   — subscribes once; intents are ignored while no command is requested (i.e. while presenting and on AI turns).
 - I toggles the inventory (only while a command is requested; leaves targeting); clicking a bag item issues
   `EquipItemCommand`, double-clicking a consumable `UseItemCommand`, a filled slot `UnequipItemCommand`, and the window reopens for the same unit afterwards; Esc

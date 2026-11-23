@@ -10,7 +10,8 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 
 ### `AbilityResource.cs` — `[GlobalClass] partial class AbilityResource : Resource` (`content/abilities/*.tres`)
 Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `MaxRange`, `RequiresLineOfSight`,
-`TargetRule`, `Damage` (dice only, e.g. `1d8`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw). The source
+`TargetRule`, `Damage` (dice only, e.g. `1d8`), `DamageType`, `Cost`, `VisualId`, `ConsumesWeapon` (e.g. Throw),
+`Texture2D? Icon` (action bar; a weapon ability without one shows the weapon's sprite). The source
 (weapon / innate) comes from where it is listed.
 
 ### `ItemResource.cs` — `[GlobalClass] abstract partial class ItemResource : Resource`
@@ -40,7 +41,7 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
 cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `int CasterThermal` (consequence on the caster),
 `bool HasThermalRequirement` + `int ThermalAtMost` (Ice Wall: thermal ≤ −4), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
-(in order), `VisualId`.
+(in order), `VisualId`, `Texture2D? Icon` (action bar).
 
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
@@ -57,7 +58,8 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<UnitSpawnResource> Spawns`
 (placement order = final initiative tie-break).
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons)`
+`AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`)
@@ -70,6 +72,7 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
   then heal; throws with no effect, unparsable dice or a negative cost),
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
   — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage` / `BonusDamage`.
+- `string WeaponAbilityKey(string weaponId, string abilityId)` — `longsword/slash` (ability ids repeat across weapons).
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
   the first damage effect's dice, else Push's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws
   without effects or with a negative cost.

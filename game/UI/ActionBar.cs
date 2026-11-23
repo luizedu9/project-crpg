@@ -1,17 +1,28 @@
+using Crpg.Core.Magic;
 using Godot;
 
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Bottom bar (spec §4, MAGIC_SPEC §9): the active unit's status, ability buttons grouped Weapon | Kinetic | Thermal
-/// (click only), and End Turn (Space is its only shortcut). Empty groups are hidden.
+/// Bottom bar (spec §4, MAGIC_SPEC §9): the active unit's status as icons (weapon in hand, then action, move, mana,
+/// kinetic and thermal stacked in two rows), ability buttons grouped Weapon | Kinetic | Thermal
+/// (click only), the inventory (a bag; I) and End Turn (an hourglass; Space is its only shortcut). Empty groups are hidden; the whole bar is hidden
+/// outside the player's turn.
 /// </summary>
 public partial class ActionBar : PanelContainer
 {
+    private const int ButtonSize = 52;
+    private const int IconSize = 40;
+    private const int WeaponIconSize = 64;
+    private const int StatIconSize = 28;
+
     private readonly Dictionary<int, Button> _buttons = [];
 
     /// <summary>An ability button was pressed; <paramref name="index"/> is the ability's position in the unit's abilities.</summary>
     [Signal] public delegate void AbilitySelectedEventHandler(int index);
+
+    /// <summary>The inventory (bag) button was pressed; same as the I key.</summary>
+    [Signal] public delegate void InventoryPressedEventHandler();
 
     /// <summary>The End Turn button was pressed.</summary>
     [Signal] public delegate void EndTurnPressedEventHandler();
@@ -19,8 +30,38 @@ public partial class ActionBar : PanelContainer
     /// <summary>Container the ability groups are created in.</summary>
     [Export] public HBoxContainer AbilityButtons { get; set; } = null!;
 
-    /// <summary>Shows the active unit's resources.</summary>
-    [Export] public Label StatusLabel { get; set; } = null!;
+    /// <summary>Container the status icons (weapon, then the stacked resources) are created in.</summary>
+    [Export] public HBoxContainer Status { get; set; } = null!;
+
+    /// <summary>Shown in the weapon spot when nothing is in the right hand (fist).</summary>
+    [Export] public Texture2D? UnarmedIcon { get; set; }
+
+    /// <summary>Action available (green ball).</summary>
+    [Export] public Texture2D? ActionReadyIcon { get; set; }
+
+    /// <summary>No action left (black ball).</summary>
+    [Export] public Texture2D? ActionSpentIcon { get; set; }
+
+    /// <summary>Movement (feet).</summary>
+    [Export] public Texture2D? MoveIcon { get; set; }
+
+    /// <summary>Mana (drop).</summary>
+    [Export] public Texture2D? ManaIcon { get; set; }
+
+    /// <summary>Kinetic (spark).</summary>
+    [Export] public Texture2D? KineticIcon { get; set; }
+
+    /// <summary>Thermal below 0 (thermometer with ice).</summary>
+    [Export] public Texture2D? ThermalColdIcon { get; set; }
+
+    /// <summary>Thermal at 0 (plain thermometer).</summary>
+    [Export] public Texture2D? ThermalNeutralIcon { get; set; }
+
+    /// <summary>Thermal above 0 (thermometer with fire).</summary>
+    [Export] public Texture2D? ThermalHotIcon { get; set; }
+
+    /// <summary>The inventory (bag) button, before End Turn.</summary>
+    [Export] public Button InventoryButton { get; set; } = null!;
 
     /// <summary>The End Turn button.</summary>
     [Export] public Button EndTurnButton { get; set; } = null!;
@@ -29,15 +70,17 @@ public partial class ActionBar : PanelContainer
     public override void _Ready()
     {
         EndTurnButton.FocusMode = FocusModeEnum.None;
+        InventoryButton.FocusMode = FocusModeEnum.None;
+        InventoryButton.Pressed += () => EmitSignal(SignalName.InventoryPressed);
         AbilityButtons.AddThemeConstantOverride("separation", 20);
         EndTurnButton.Pressed += () => EmitSignal(SignalName.EndTurnPressed);
         SetInteractive(false);
     }
 
-    /// <summary>Rebuilds the bar for a player turn: status text and one titled group of buttons per entry.</summary>
-    public void ShowTurn(string status, IReadOnlyList<ActionGroup> groups)
+    /// <summary>Rebuilds the bar for a player turn: status icons and one titled group of buttons per entry.</summary>
+    public void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups)
     {
-        StatusLabel.Text = status;
+        ShowStatus(status);
         foreach (var child in AbilityButtons.GetChildren())
         {
             child.QueueFree();
@@ -72,27 +115,120 @@ public partial class ActionBar : PanelContainer
         }
     }
 
-    /// <summary>Enables or disables every control (disabled while presenting and on AI turns).</summary>
+    /// <summary>Shows the bar only while the player can act; hidden while presenting, on AI turns and after the battle.</summary>
     public void SetInteractive(bool interactive)
     {
         EndTurnButton.Disabled = !interactive;
-        AbilityButtons.Visible = interactive;
-        if (!interactive)
-        {
-            StatusLabel.Text = "";
-        }
+        InventoryButton.Disabled = !interactive;
+        Visible = interactive;
     }
+
+    /// <summary>Weapon icon (a fist when unarmed), then two stacked rows: action · move, and mana · kinetic · thermal.</summary>
+    private void ShowStatus(TurnStatus status)
+    {
+        foreach (var child in Status.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        var weapon = Picture(status.WeaponIcon ?? UnarmedIcon, WeaponIconSize);
+        weapon.TooltipText = status.WeaponTooltip;
+        weapon.MouseFilter = MouseFilterEnum.Stop;
+        Status.AddChild(weapon);
+
+        var hasAction = status.Actions > 0;
+        var thermal = status.Thermal.Value;
+        var rows = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        rows.AddThemeConstantOverride("separation", 2);
+        rows.AddChild(StatRow(
+            Stat(hasAction ? ActionReadyIcon : ActionSpentIcon, "", hasAction ? "Action available" : "No action left"),
+            Stat(MoveIcon, $"{status.MovePoints}/{status.Speed}", $"Move {status.MovePoints}/{status.Speed}")));
+        rows.AddChild(StatRow(
+            Stat(ManaIcon, $"{status.Mana.Value}/{status.Mana.Max}", $"Mana {status.Mana.Value}/{status.Mana.Max}"),
+            Stat(KineticIcon, $"{status.Kinetic.Value}/{status.Kinetic.Max}", $"Kinetic {status.Kinetic.Value}/{status.Kinetic.Max}"),
+            Stat(
+                thermal < 0 ? ThermalColdIcon : thermal > 0 ? ThermalHotIcon : ThermalNeutralIcon,
+                ThermalText(status.Thermal),
+                Crpg.Game.UI.TooltipText.ForThermal(thermal))));
+        Status.AddChild(rows);
+    }
+
+    /// <summary>Thermal against the limit on its side: <c>0/6</c>, <c>+1/6</c>, <c>-1/6</c>.</summary>
+    private static string ThermalText(ResourcePool thermal) => thermal.Value switch
+    {
+        > 0 => $"+{thermal.Value}/{thermal.Max}",
+        < 0 => $"{thermal.Value}/{-thermal.Min}",
+        _ => $"0/{thermal.Max}",
+    };
+
+    private static HBoxContainer StatRow(params Control[] stats)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        foreach (var stat in stats)
+        {
+            row.AddChild(stat);
+        }
+
+        return row;
+    }
+
+    /// <summary>An icon with an optional value beside it; the whole pair carries the tooltip.</summary>
+    private static HBoxContainer Stat(Texture2D? icon, string value, string tooltip)
+    {
+        var stat = new HBoxContainer { TooltipText = tooltip, MouseFilter = MouseFilterEnum.Stop };
+        stat.AddThemeConstantOverride("separation", 3);
+        var picture = Picture(icon, StatIconSize);
+        picture.MouseFilter = MouseFilterEnum.Ignore;
+        stat.AddChild(picture);
+        if (value.Length > 0)
+        {
+            stat.AddChild(new Label
+            {
+                Text = value,
+                VerticalAlignment = VerticalAlignment.Center,
+                MouseFilter = MouseFilterEnum.Ignore,
+            });
+        }
+
+        return stat;
+    }
+
+    private static TextureRect Picture(Texture2D? texture, int size) => new()
+    {
+        Texture = texture,
+        CustomMinimumSize = new Vector2(size, size),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        TextureFilter = TextureFilterEnum.Nearest,
+        SizeFlagsVertical = SizeFlags.ShrinkCenter,
+    };
 
     private Button CreateButton(ActionButton action)
     {
+        var header = action.Detail.Length > 0 ? $"{action.Label} · {action.Detail}" : action.Label;
         var button = new Button
         {
-            Text = action.Detail.Length > 0 ? $"{action.Label}\n{action.Detail}" : action.Label,
             Disabled = !action.Enabled,
             ToggleMode = true,
             FocusMode = FocusModeEnum.None,
-            TooltipText = action.Tooltip,
+            TooltipText = $"{header}\n{action.Tooltip}",
         };
+        if (action.Icon is { } icon)
+        {
+            button.Icon = icon;
+            button.IconAlignment = HorizontalAlignment.Center;
+            button.ExpandIcon = true;
+            button.TextureFilter = TextureFilterEnum.Nearest;
+            button.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
+            button.AddThemeConstantOverride("icon_max_width", IconSize);
+        }
+        else
+        {
+            button.Text = action.Label;
+            button.CustomMinimumSize = new Vector2(0, ButtonSize);
+        }
+
         var index = action.AbilityIndex;
         button.Pressed += () => EmitSignal(SignalName.AbilitySelected, index);
         _buttons[index] = button;
@@ -100,11 +236,27 @@ public partial class ActionBar : PanelContainer
     }
 }
 
+/// <summary>
+/// The active unit's status for the action bar: the right-hand weapon's icon (null = unarmed) and its tooltip, actions
+/// left, move points left of <paramref name="Speed"/>, and the mana, kinetic and thermal pools (from Core).
+/// </summary>
+public sealed record TurnStatus(
+    Texture2D? WeaponIcon,
+    string WeaponTooltip,
+    int Actions,
+    int MovePoints,
+    int Speed,
+    ResourcePool Mana,
+    ResourcePool Kinetic,
+    ResourcePool Thermal);
+
 /// <summary>A titled group of action bar buttons (Weapon, Kinetic, Thermal).</summary>
 public sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions);
 
 /// <summary>
 /// One ability button: <paramref name="Label"/> (name), <paramref name="Detail"/> (cost or damage/range line),
 /// <paramref name="Tooltip"/> (description, or why it is disabled) and the ability's index in the unit's abilities.
+/// The button shows <paramref name="Icon"/> (the name when null); name and detail head its tooltip.
 /// </summary>
-public sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip);
+public sealed record ActionButton(
+    int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null);

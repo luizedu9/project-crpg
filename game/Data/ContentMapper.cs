@@ -52,6 +52,9 @@ public static class ContentMapper
     /// Maps an encounter's spawns to placements (ids default to <c>&lt;unit id&gt;-&lt;n&gt;</c>), unit visuals and the
     /// sprites of every item carried by any unit.
     /// </summary>
+    /// <summary>Key of a weapon ability's icon in <see cref="EncounterContent.AbilityIcons"/> (<c>longsword/slash</c>): ability ids repeat across weapons.</summary>
+    public static string WeaponAbilityKey(string weaponId, string abilityId) => $"{weaponId}/{abilityId}";
+
     public static EncounterContent ToEncounter(EncounterResource encounter)
     {
         ArgumentNullException.ThrowIfNull(encounter);
@@ -59,6 +62,7 @@ public static class ContentMapper
         var placements = new List<UnitPlacement>();
         var visuals = new Dictionary<UnitId, PackedScene?>();
         var itemSprites = new Dictionary<string, Texture2D?>();
+        var abilityIcons = new Dictionary<string, Texture2D?>();
         var counters = new Dictionary<string, int>();
         foreach (var spawn in encounter.Spawns)
         {
@@ -74,10 +78,28 @@ public static class ContentMapper
                 {
                     itemSprites[item.Id] = item.Sprite;
                 }
+
+                if (stack?.Item is WeaponResource weapon)
+                {
+                    foreach (var ability in weapon.Abilities.Where(a => a is not null))
+                    {
+                        abilityIcons[WeaponAbilityKey(weapon.Id, ability.Id)] = ability.Icon;
+                    }
+                }
+            }
+
+            foreach (var ability in unit.InnateAbilities.Where(a => a is not null))
+            {
+                abilityIcons[ability.Id] = ability.Icon;
+            }
+
+            foreach (var spell in unit.Spells.Where(s => s is not null))
+            {
+                abilityIcons[spell.Id] = spell.Icon;
             }
         }
 
-        return new EncounterContent(placements, visuals, itemSprites);
+        return new EncounterContent(placements, visuals, itemSprites, abilityIcons);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>

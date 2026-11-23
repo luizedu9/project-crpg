@@ -1,11 +1,32 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/UI/ActionBar.cs" id="1_bar"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/end_turn.png" id="2_end_turn"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/inventory.png" id="3_inventory"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/action_ready.png" id="s_action_ready"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/unarmed.png" id="s_unarmed"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/action_spent.png" id="s_action_spent"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/move.png" id="s_move"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/mana.png" id="s_mana"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/kinetic.png" id="s_kinetic"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_cold.png" id="s_thermal_cold"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_neutral.png" id="s_thermal_neutral"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_hot.png" id="s_thermal_hot"]
 
-[node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "StatusLabel", "EndTurnButton")]
+[node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
 AbilityButtons = NodePath("Margin/Row/Abilities")
-StatusLabel = NodePath("Margin/Row/Status")
+Status = NodePath("Margin/Row/Status")
+UnarmedIcon = ExtResource("s_unarmed")
+ActionReadyIcon = ExtResource("s_action_ready")
+ActionSpentIcon = ExtResource("s_action_spent")
+MoveIcon = ExtResource("s_move")
+ManaIcon = ExtResource("s_mana")
+KineticIcon = ExtResource("s_kinetic")
+ThermalColdIcon = ExtResource("s_thermal_cold")
+ThermalNeutralIcon = ExtResource("s_thermal_neutral")
+ThermalHotIcon = ExtResource("s_thermal_hot")
+InventoryButton = NodePath("Margin/Row/Inventory")
 EndTurnButton = NodePath("Margin/Row/EndTurn")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -19,15 +40,32 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Status" type="Label" parent="Margin/Row"]
-custom_minimum_size = Vector2(320, 0)
+[node name="Status" type="HBoxContainer" parent="Margin/Row"]
 layout_mode = 2
-vertical_alignment = 1
+theme_override_constants/separation = 10
 
 [node name="Abilities" type="HBoxContainer" parent="Margin/Row"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="EndTurn" type="Button" parent="Margin/Row"]
+[node name="Inventory" type="Button" parent="Margin/Row"]
+custom_minimum_size = Vector2(52, 52)
+texture_filter = 1
 layout_mode = 2
-text = "End Turn (Space)"
+size_flags_vertical = 8
+tooltip_text = "Inventory (I)"
+theme_override_constants/icon_max_width = 40
+icon = ExtResource("3_inventory")
+icon_alignment = 1
+expand_icon = true
+
+[node name="EndTurn" type="Button" parent="Margin/Row"]
+custom_minimum_size = Vector2(52, 52)
+texture_filter = 1
+layout_mode = 2
+size_flags_vertical = 8
+tooltip_text = "End Turn (Space)"
+theme_override_constants/icon_max_width = 40
+icon = ExtResource("2_end_turn")
+icon_alignment = 1
+expand_icon = true

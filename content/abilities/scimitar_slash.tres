@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="AbilityResource" format=3]
 
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_cc40f"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/scimitar_slash.png" id="icon_scimitar_slash"]
 
 [resource]
 script = ExtResource("1_cc40f")
@@ -9,3 +10,4 @@ Name = "Slash"
 Description = "A curved-blade slash."
 Damage = "1d6"
 VisualId = "slash"
+Icon = ExtResource("icon_scimitar_slash")
