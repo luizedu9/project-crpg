@@ -22,5 +22,6 @@ MinRange = 2
 MaxRange = 6
 Delivery = 1
 CostMana = 2
+CasterThermal = -2
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_damage"), SubResource("Resource_thermal")])
 VisualId = "fire_bolt"

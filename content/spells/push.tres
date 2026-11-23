@@ -14,5 +14,6 @@ Name = "Push"
 Description = "Spend 4 kinetic and 1 mana to shove an adjacent unit 4 cells with a burst of force. Mass decides who moves. A target that hits something takes 2d6 (split with a unit it hits)."
 TargetRule = 5
 CostMana = 1
+CostKinetic = 4
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_push")])
 VisualId = "push"
