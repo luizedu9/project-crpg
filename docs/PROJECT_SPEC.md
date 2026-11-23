@@ -283,7 +283,8 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
   weapon and no innate attack but with offensive spells gets the **caster brain** (Goblin Thermal Mage, and the Mage
   when heroes are AI-controlled).
 - **Melee brain:** if an enemy is in reach → attack. Otherwise move along the cheapest path toward the best cell next
-  to the nearest enemy (by path cost), then attack if possible.
+  to the nearest enemy (by path cost) that it can attack from (line of sight — not across a corner blocked on both
+  sides), then attack if possible.
 - **Ranged brain:** if a target is in range with LOS → attack. Otherwise move to a reachable cell with range + LOS,
   preferring (1) the least movement, (2) the farthest from enemies; if none, approach. It does not retreat after
   shooting.

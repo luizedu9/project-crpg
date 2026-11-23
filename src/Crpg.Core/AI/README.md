@@ -23,7 +23,8 @@ Read-only window on a battle: state and queries, no `Execute`.
 ### `MeleeBrain.cs` — class `MeleeBrain : IAiBrain`
 1. Action spent → end turn.
 2. A melee attack is valid now → attack (target: lowest HP, then nearest, then id).
-3. The cheapest enemy-adjacent cell (by **path cost**) is reachable **this turn** → keep the melee weapon in hand
+3. The cheapest enemy-adjacent cell (by **path cost**) it could strike from — line of sight to the enemy, so not across a
+   corner where both side cells block sight (wall, Ice Wall) — is reachable **this turn** → keep the melee weapon in hand
    (or equip the best carried one) and walk there.
 4. Otherwise a carried ranged option (e.g. the lance's Throw) → `RangedOption` (equip, move if needed, attack).
 5. Otherwise keep/equip the melee weapon and walk toward that cell as far as movement allows; nothing reachable → end turn.

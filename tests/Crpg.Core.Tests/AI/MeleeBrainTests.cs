@@ -38,6 +38,24 @@ public sealed class MeleeBrainTests
     }
 
     [Fact]
+    public void Melee_SkipsAdjacentCellsWithoutSight_AndNeverWalksBack()
+    {
+        // (1, 1) touches b diagonally, but both cells beside that corner are walls: no line of sight, no attack from
+        // there. The goblin must head for a cell it can strike from and never revisit a cell during its turn.
+        var battle = Started(["g.....", "..#...", ".#b...", "......"], new FixedDiceRoller(20, 1, 15, 3),
+            ('g', TestContent.Goblin, E), ('b', TestContent.Dummy(hp: 30), P));
+
+        Assert.NotEqual(new MoveCommand(Id('g'), new GridPos(1, 1)), Decide(battle));
+        var visited = new List<GridPos> { battle.UnitOf('g').Position };
+        var events = AiDriver.PlayTurn(battle.Engine, _ => Brain, () => visited.Add(battle.UnitOf('g').Position));
+
+        var moves = events.OfType<Crpg.Core.Battle.Events.UnitMoved>().Select(m => m.Path[^1]).ToList();
+        Assert.Equal(moves.Count, moves.Distinct().Count());
+        Assert.DoesNotContain(visited[0], moves);
+        Assert.Contains(events, e => e is Crpg.Core.Battle.Events.AttackRolled);
+    }
+
+    [Fact]
     public void Melee_NearestEnemyIsByPathCost_NotDistance()
     {
         // b is 2 cells away but behind a wall (path cost 7); c is 5 away in a straight line (path cost 4).

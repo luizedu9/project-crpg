@@ -50,13 +50,18 @@ public sealed class MeleeBrain : IAiBrain
         return equip ?? (goal is { } far ? AiTactics.MoveAlong(self, far) : null) ?? end;
     }
 
-    /// <summary>Cheapest path to a cell adjacent to an enemy (ties: enemy HP, enemy distance, cell), ignoring the budget.</summary>
+    /// <summary>
+    /// Cheapest path to a cell adjacent to an enemy that it could strike from (line of sight: not across a corner where
+    /// both side cells block sight, e.g. a wall and an Ice Wall), ignoring the budget (ties: enemy HP, enemy distance,
+    /// cell). Without the sight check it would walk to such a cell, find no attack, head elsewhere, and come back.
+    /// </summary>
     private static GridPath? MeleeGoal(AiContext context, Unit self)
     {
         var area = context.ReachableIgnoringBudget();
+        var map = context.State.Map;
         var goal = AiTactics.Enemies(context, self)
-            .SelectMany(enemy => Neighbours(context.State.Map, enemy.Position)
-                .Where(area.CanReach)
+            .SelectMany(enemy => Neighbours(map, enemy.Position)
+                .Where(cell => area.CanReach(cell) && LineOfSight.HasLineOfSight(map, cell, enemy.Position))
                 .Select(cell => (Enemy: enemy, Cell: cell, Cost: area.CostTo(cell))))
             .OrderBy(g => g.Cost)
             .ThenBy(g => g.Enemy.Hp)
