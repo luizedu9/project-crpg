@@ -92,6 +92,17 @@ internal static class SetupValidator
                     ammo.OnHit.All(e => e is Magic.ThermalEffect),
                     $"Ammunition '{ammo.Id}' of '{id}' has an unsupported on-hit effect (only thermal for now).");
             }
+
+            if (stack.Item is ConsumableDefinition consumable)
+            {
+                Require(consumable.Effects.Count > 0, $"Consumable '{consumable.Id}' of '{id}' has no effect.");
+                Require(
+                    consumable.Effects.All(e => e is RestoreManaEffect { Mana: > 0 }),
+                    $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (only mana > 0 for now).");
+                Require(
+                    consumable.Cost is { Actions: >= 0, MovePoints: >= 0 },
+                    $"Consumable '{consumable.Id}' of '{id}' has a negative cost.");
+            }
         }
 
         var equipment = definition.StartingEquipment;

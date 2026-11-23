@@ -23,4 +23,7 @@ public enum ResourceChangeCause
 
     /// <summary>An ambient object warming at the end of a round (an Ice Wall's +1, MAGIC_SPEC §7.5).</summary>
     Ambient,
+
+    /// <summary>A consumable's effect on its user (a Mana Crystal's mana, spec §3.12).</summary>
+    Item,
 }

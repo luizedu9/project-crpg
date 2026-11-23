@@ -52,7 +52,7 @@ Every unit has three pools, clamped to `[Min, Max]`.
 
 | Pool | Range | Start | Changed by | End of the unit's own turn (§6) |
 |---|---|---|---|---|
-| **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by **every** spell | — (**no regeneration**) |
+| **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by **every** spell; restored only by Mana Crystals (PROJECT_SPEC §3.12) | — (**no regeneration**) |
 | **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack | `value / 2` (integer division) |
 | **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: their effects on targets, and their consequence on the caster (Fire Bolt cools it, Ice Grasp warms it, §4.1); passing a limit overloads (§3.3) | 1 toward 0 |
 

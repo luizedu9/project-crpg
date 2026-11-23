@@ -308,6 +308,7 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 |---|---|---|
 | **Weapon** | `Abilities`; `TwoHanded` | Longsword, Lance (2H), Shortbow (2H), Dagger, Scimitar |
 | **Ammunition** (stacks) | `AmmoType` (`Arrow`, `Shot`); `BonusDamage` dice; `OnHit` effects | Arrow; Fire Arrow (on hit: target thermal +3); Scraps; Iron Ball (+`1d4` damage) — Shot is spent by the Fling spell |
+| **Consumable** (stacks, bag only) | `Effects` on the user; use `Cost` (Actions, move points; free by default) | Mana Crystal Small / Medium / Large: +2 / +4 / +6 mana (never above max), free |
 | **Body** | defined with the first body item | none yet |
 
 **Slots.** `RightHand`, `LeftHand`, `Ammunition`, and body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`,
@@ -334,14 +335,19 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 - Starting stacks: Archer Arrow ×20 (loaded) + Fire Arrow ×10; Goblin Archer Arrow ×20; Fighter Scraps ×10 (loaded) +
   Iron Ball ×3.
 
+**Consumables.** Used from the bag on the user's own turn (`UseItemCommand`): pay the item's cost, spend **1**, apply
+its effects (`ItemUsed` → `ResourceChanged(Mana, Item)`). Rejected: `ItemNotCarried`, `NotUsable` (not a consumable),
+the cost (`NoActionLeft` / `NoMovementLeft`), `NoEffect` (a crystal at full mana). Starting: Mage one of each crystal;
+Fighter and Archer one Small.
+
 **Model.** Each unit has a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped items are
 not in the bag. No capacity limit. Content: `UnitResource.Items` = `ItemStackResource` (item, quantity, `Equipped` → the
 item's first slot). Setup rejects: unknown or duplicate items, quantity < 1, a non-stackable stack > 1, an item in a
 slot it doesn't fit, anything in the left hand under a two-handed weapon.
 
 **UI.** `I` opens the inventory **only during the player's own turn**: equipment on the left (body slots as a figure,
-then Right hand, Left hand / "blocked", Ammunition), bag on the right. Click a bag item to equip, a filled slot to put
-it away; hovering an item shows its tooltip and tints the slots it fits; the window reopens after each change. The
+then Right hand, Left hand / "blocked", Ammunition), bag on the right. Click a bag item to equip, double-click a consumable to use it, a filled
+slot to put it away; hovering an item shows its tooltip and tints the slots it fits; the window reopens after each change. The
 action bar and unit panel show the loaded stack ("Shortbow · Arrow ×20").
 
 Weapon art belongs to the **weapon** and is drawn in the holder's hand — never baked into the character sprite.

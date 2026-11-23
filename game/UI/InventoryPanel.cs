@@ -6,7 +6,8 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// Inventory of the acting hero (spec §3.12): equipment on the left (body slots, hands, ammunition), the bag
-/// on the right. Clicking a bag item asks to equip it; clicking a filled slot asks to put it away. Hovering a bag item
+/// on the right. Clicking a bag item asks to equip it; double-clicking a consumable asks to use it; clicking a filled
+/// slot asks to put it away. Hovering a bag item
 /// highlights the slots it fits. Opened with I, only during the player's own turn.
 /// </summary>
 public partial class InventoryPanel : PanelContainer
@@ -32,6 +33,9 @@ public partial class InventoryPanel : PanelContainer
 
     /// <summary>The player chose to equip the bag item <paramref name="itemId"/>.</summary>
     [Signal] public delegate void ItemSelectedEventHandler(string itemId);
+
+    /// <summary>The player double-clicked the consumable <paramref name="itemId"/> in the bag to use it.</summary>
+    [Signal] public delegate void ItemUsedEventHandler(string itemId);
 
     /// <summary>The player chose to put away the item in <paramref name="slot"/> (an <see cref="EquipmentSlot"/>).</summary>
     [Signal] public delegate void SlotSelectedEventHandler(int slot);
@@ -147,20 +151,35 @@ public partial class InventoryPanel : PanelContainer
         foreach (var stack in inventory.Bag)
         {
             var count = stack.Quantity > 1 ? $" ×{stack.Quantity}" : "";
+            var usable = stack.Item is ConsumableDefinition;
+            var hint = stack.Item.IsEquippable ? "\nClick to equip." : usable ? "\nDouble-click to use." : "";
             var button = WithIconSize(new Button
             {
                 Text = $"{stack.Item.Name}{count}",
                 Icon = spriteFor(stack.Id),
-                Disabled = !stack.Item.IsEquippable,
+                Disabled = !stack.Item.IsEquippable && !usable,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                TooltipText = $"{Crpg.Game.UI.TooltipText.ForItem(stack.Item, stack.Quantity)}" +
-                    (stack.Item.IsEquippable ? "\nClick to equip." : ""),
+                TooltipText = $"{Crpg.Game.UI.TooltipText.ForItem(stack.Item, stack.Quantity)}{hint}",
             });
             var id = stack.Id;
             var slots = stack.Item.Slots;
-            button.Pressed += () => EmitSignal(SignalName.ItemSelected, id);
+            if (usable)
+            {
+                button.GuiInput += input =>
+                {
+                    if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, DoubleClick: true, Pressed: true })
+                    {
+                        EmitSignal(SignalName.ItemUsed, id);
+                    }
+                };
+            }
+            else
+            {
+                button.Pressed += () => EmitSignal(SignalName.ItemSelected, id);
+            }
+
             button.MouseEntered += () => HighlightSlots(slots);
             button.MouseExited += () => HighlightSlots([]);
             column.AddChild(button);

@@ -105,6 +105,7 @@ public static class TooltipText
             AmmunitionDefinition a => $"{a.AmmoType}" + (a.BonusDamage is { } bonus ? $" · +{bonus} damage" : "")
                 + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
                     : a.BonusDamage is null ? " · no extra effect" : ""),
+            ConsumableDefinition c => string.Join(", ", c.Effects.Select(ConsumableEffectText)) + UseCostText(c.Cost),
             _ => "",
         };
         var description = item.Description.Length > 0 ? $"\n{item.Description}" : "";
@@ -247,6 +248,8 @@ public static class TooltipText
         ValidationReason.NoAmmunition => "No ammunition",
         ValidationReason.NotEnoughResources => "Not enough resources",
         ValidationReason.TooWarm => "Too warm",
+        ValidationReason.NotUsable => "Can't be used",
+        ValidationReason.NoEffect => "It would do nothing now",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 
@@ -264,6 +267,29 @@ public static class TooltipText
         EnergyKind.Kinetic => "kinetic",
         _ => kind.ToString(),
     };
+
+    private static string ConsumableEffectText(ConsumableEffect effect) => effect switch
+    {
+        RestoreManaEffect m => $"+{m.Mana} mana (up to your max)",
+        _ => effect.GetType().Name,
+    };
+
+    /// <summary>The use cost of a consumable, e.g. <c> · costs the Action</c>; <c> · free</c> when it costs nothing.</summary>
+    private static string UseCostText(ItemUseCost cost)
+    {
+        var parts = new List<string>();
+        if (cost.Actions > 0)
+        {
+            parts.Add(cost.Actions == 1 ? "the Action" : $"{cost.Actions} actions");
+        }
+
+        if (cost.MovePoints > 0)
+        {
+            parts.Add($"{cost.MovePoints} movement");
+        }
+
+        return parts.Count == 0 ? " · free" : $" · costs {string.Join(" and ", parts)}";
+    }
 
     private static string Signed(int value) => value < 0 ? $"{value}" : $"+{value}";
 }

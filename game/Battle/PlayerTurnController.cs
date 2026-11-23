@@ -47,6 +47,7 @@ public sealed class PlayerTurnController
         input.InventoryToggled += ToggleInventory;
         _inventory.CloseRequested += _inventory.Close;
         _inventory.ItemSelected += id => CompleteFromInventory(new EquipItemCommand(_unit, id));
+        _inventory.ItemUsed += id => CompleteFromInventory(new UseItemCommand(_unit, id));
         _inventory.SlotSelected += slot => CompleteFromInventory(new UnequipItemCommand(_unit, (EquipmentSlot)slot));
         input.CellHovered += _ => UpdateHover();
         input.CellClicked += cell => OnCellClicked(BattleInput.ToGridPos(cell));
@@ -270,7 +271,7 @@ public sealed class PlayerTurnController
         }
     }
 
-    /// <summary>An equip / unequip from the inventory window: it reopens on the next request of the same unit.</summary>
+    /// <summary>An equip / unequip / item use from the inventory window: it reopens on the next request of the same unit.</summary>
     private void CompleteFromInventory(ICommand command)
     {
         if (_pending is not null && _engine.Validate(command).IsValid)

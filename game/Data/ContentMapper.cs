@@ -116,7 +116,7 @@ public static class ContentMapper
             unit.Spells.Select(ToSpell).ToList());
     }
 
-    /// <summary>Maps item content (weapon or ammunition).</summary>
+    /// <summary>Maps item content (weapon, ammunition or consumable).</summary>
     public static ItemDefinition ToItem(ItemResource item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -124,6 +124,7 @@ public static class ContentMapper
         {
             WeaponResource weapon => ToWeapon(weapon),
             AmmunitionResource ammunition => ToAmmunition(ammunition),
+            ConsumableResource consumable => ToConsumable(consumable),
             _ => throw new InvalidOperationException($"Content error: {item.ResourcePath} is an unknown item kind."),
         };
     }
@@ -168,6 +169,21 @@ public static class ContentMapper
         {
             Description = ammunition.Description,
             BonusDamage = bonus,
+        };
+    }
+
+    /// <summary>Maps consumable content; throws without an effect or with a negative cost.</summary>
+    public static ConsumableDefinition ToConsumable(ConsumableResource consumable)
+    {
+        ArgumentNullException.ThrowIfNull(consumable);
+        RequireIdentity(consumable, consumable.Id, consumable.Name);
+        Require(consumable.RestoreMana > 0, consumable, "has no effect (RestoreMana must be at least 1)");
+        Require(
+            consumable.CostActions >= 0 && consumable.CostMovePoints >= 0, consumable, "has a negative cost");
+        return new ConsumableDefinition(consumable.Id, consumable.Name, [new RestoreManaEffect(consumable.RestoreMana)])
+        {
+            Description = consumable.Description,
+            Cost = new ItemUseCost(consumable.CostActions, consumable.CostMovePoints),
         };
     }
 

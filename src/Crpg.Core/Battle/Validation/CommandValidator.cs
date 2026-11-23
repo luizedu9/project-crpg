@@ -23,6 +23,7 @@ internal sealed class CommandValidator
         UseAbilityCommand use => ValidateAbility(use),
         EquipItemCommand equip => ValidateEquip(equip),
         UnequipItemCommand unequip => ValidateUnequip(unequip),
+        UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         null => throw new ArgumentNullException(nameof(command)),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
@@ -145,6 +146,32 @@ internal sealed class CommandValidator
             ? ValidationReason.SlotEmpty
             : EquipCostReason(unit));
     }
+
+    private ValidationResult ValidateUseItem(UseItemCommand use)
+    {
+        var actor = ValidateActor(use.Unit, out var unit);
+        if (!actor.IsValid)
+        {
+            return actor;
+        }
+
+        var stack = unit.Inventory.FindInBag(use.ItemId);
+        var reason = stack is null
+            ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
+            : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
+            : unit.Resources.Actions < item.Cost.Actions ? ValidationReason.NoActionLeft
+            : unit.Resources.MovePoints < item.Cost.MovePoints ? ValidationReason.NoMovementLeft
+            : !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
+    /// <summary>Whether the effect would change anything on the user now (a crystal at full mana does nothing).</summary>
+    private static bool WouldChange(Unit unit, ConsumableEffect effect) => effect switch
+    {
+        RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
+        _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
+    };
 
     /// <summary>Whether the unit can pay <c>RulesConfig.EquipActionCost</c> / <c>EquipMoveCost</c> now.</summary>
     private ValidationReason EquipCostReason(Unit unit)

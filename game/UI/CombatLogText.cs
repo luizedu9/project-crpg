@@ -39,6 +39,7 @@ public static class CombatLogText
         ItemConsumed e => e.Slot == EquipmentSlot.Ammunition
             ? $"  {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)"
             : $"  {Name(state, e.Unit)}'s {ItemName(state, e.Unit, e.ItemId)} is gone",
+        ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
         TurnEnded => null,
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
@@ -73,7 +74,7 @@ public static class CombatLogText
                 $"(thermal {e.After:+0;-0;0})";
         }
 
-        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer))
+        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer or ResourceChangeCause.Item))
         {
             return null;
         }

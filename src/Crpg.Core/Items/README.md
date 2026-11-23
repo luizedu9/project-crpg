@@ -1,6 +1,6 @@
 # src/Crpg.Core/Items
 
-**Purpose:** Items (weapons, ammunition), equipment slots and a unit's runtime inventory (spec §3.12).
+**Purpose:** Items (weapons, ammunition, consumables), equipment slots and a unit's runtime inventory (spec §3.12).
 **Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects), `Crpg.Core.Dice`
 (ammunition bonus dice)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
@@ -13,7 +13,7 @@
 `Ammunition`, body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`, `Ring2` (no items yet).
 
 ### `ItemCategory.cs` — `enum ItemCategory`
-`Weapon`, `Ammunition`, `Body`.
+`Weapon`, `Ammunition`, `Body`, `Consumable`.
 
 ### `AmmoType.cs` — `enum AmmoType`
 `Arrow` (bows), `Shot` (Fling: Scraps, Iron Ball).
@@ -31,6 +31,16 @@ Slots `[Ammunition]`, stackable. `OnHit` applies to the target after a hit's dam
 (Fire Arrow +3; checked at setup). `DiceExpression? BonusDamage` (init) — extra dice added to a hit's damage roll,
 doubled on a critical with the rest (Iron Ball `1d4`); used by weapon attacks and spell damage effects alike.
 
+### `ConsumableDefinition.cs` — `sealed record ConsumableDefinition(string Id, string Name, IReadOnlyList<ConsumableEffect> Effects) : ItemDefinition`
+No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default),
+then `Effects` on the user in order (at least one; checked at setup). Mana Crystals: Small / Medium / Large = 2 / 4 / 6 mana.
+
+### `ItemUseCost.cs` — `sealed record ItemUseCost(int Actions = 0, int MovePoints = 0)`
+What a consumable's use takes from the turn; `static Free`. Negative values are rejected at setup.
+
+### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
+### `RestoreManaEffect.cs` — `RestoreManaEffect(int Mana)` — the user gains `Mana` mana, up to its max (cause `Item`).
+
 ### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
 An item with a quantity; `string Id`.
 
@@ -46,7 +56,7 @@ What left a slot for the bag when something else was equipped.
   spend, or null).
 - `EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)` — the requested slot, else the first free
   (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
-- Internal: `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
+- Internal: `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
   two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left).
 
 ## Notes

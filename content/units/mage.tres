@@ -8,9 +8,29 @@
 [ext_resource type="Resource" path="res://content/spells/fling.tres" id="7_fling"]
 [ext_resource type="Resource" path="res://content/spells/ice_wall.tres" id="8_wall"]
 [ext_resource type="PackedScene" path="res://content/visuals/mage_visual.tscn" id="6_visual"]
+[ext_resource type="Script" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/mana_crystal_small.tres" id="90_crystal"]
+[ext_resource type="Resource" path="res://content/consumables/mana_crystal_medium.tres" id="91_crystal"]
+[ext_resource type="Resource" path="res://content/consumables/mana_crystal_large.tres" id="92_crystal"]
+
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("90_crystal")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_crystal1"]
+script = ExtResource("90_stack")
+Item = ExtResource("91_crystal")
+Quantity = 1
+
+[sub_resource type="Resource" id="ItemStack_crystal2"]
+script = ExtResource("90_stack")
+Item = ExtResource("92_crystal")
+Quantity = 1
 
 [resource]
 script = ExtResource("1_unit")
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2")])
 Id = "mage"
 Name = "Mage"
 MaxHp = 9

@@ -77,4 +77,10 @@ public enum ValidationReason
 
     /// <summary>The caster is warmer than the spell's thermal requirement allows (Ice Wall needs thermal ≤ −4).</summary>
     TooWarm,
+
+    /// <summary>The item can't be used (it is not a consumable).</summary>
+    NotUsable,
+
+    /// <summary>Using the item would change nothing (a Mana Crystal at full mana).</summary>
+    NoEffect,
 }

@@ -12,7 +12,8 @@
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
 `NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4), `TooWarm`
-(the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4).
+(the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4), `NotUsable` (not a consumable),
+`NoEffect` (using the item would change nothing — a Mana Crystal at full mana).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
@@ -35,3 +36,5 @@ Check order (first failure wins):
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoActionLeft` / `NoMovementLeft` (only when
   the equip cost is set).
 - **UnequipItem:** `SlotEmpty`, then the equip cost.
+- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoActionLeft` / `NoMovementLeft` (the item's
+  cost), `NoEffect` (no effect would change anything).

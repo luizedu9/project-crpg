@@ -21,7 +21,7 @@ Routes player intents during a player unit's turn (spec §4).
 - `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites)`
   — subscribes once; intents are ignored while no command is requested (i.e. while presenting and on AI turns).
 - I toggles the inventory (only while a command is requested; leaves targeting); clicking a bag item issues
-  `EquipItemCommand`, a filled slot `UnequipItemCommand`, and the window reopens for the same unit afterwards; Esc
+  `EquipItemCommand`, double-clicking a consumable `UseItemCommand`, a filled slot `UnequipItemCommand`, and the window reopens for the same unit afterwards; Esc
   closes the inventory before cancelling targeting.
 - Abilities that need ammunition show the loaded stack on their button (`1d6+2 · range 2–8 · Arrow ×20`; spells:
   `2 kin + 1 mana · Scraps ×10`) and are disabled with "No ammunition" when no stack of their type is loaded; their

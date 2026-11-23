@@ -64,7 +64,8 @@ Follows the mouse; ignores mouse input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
 The acting hero's inventory (spec §3.12), opened with I during the player's own turn only.
-- Signals: `ItemSelected(string itemId)` (equip a bag item), `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
+- Signals: `ItemSelected(string itemId)` (equip a bag item), `ItemUsed(string itemId)` (double-click on a consumable),
+  `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
   `CloseRequested()`
 - `[Export] Label TitleLabel`, `HBoxContainer Content`, `Button CloseButton`; `bool IsOpen`
 - `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — left: body slots as a figure (Head, Neck,

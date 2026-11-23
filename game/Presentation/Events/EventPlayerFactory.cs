@@ -44,6 +44,7 @@ public static class EventPlayerFactory
         player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();
+        player.Ignore<ItemUsed>();
         return player;
     }
 }

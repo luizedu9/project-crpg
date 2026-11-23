@@ -58,6 +58,9 @@ internal sealed class CommandExecutor
                 var removed = unit.Inventory.Unequip(unequip.Slot);
                 events.Add(new ItemUnequipped(unit.Id, removed.Id, unequip.Slot));
                 break;
+            case UseItemCommand useItem:
+                UseItem(unit, useItem, events);
+                break;
             case EndTurnCommand:
                 Decay(unit, events);
                 StateOps.TickConditions(unit, events);
@@ -124,6 +127,31 @@ internal sealed class CommandExecutor
         }
 
         events.Add(new ItemEquipped(unit.Id, stack.Id, slot));
+    }
+
+    /// <summary>A consumable (spec §3.12): pays its cost, spends one from the bag, then applies its effects to the user.</summary>
+    private static void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
+    {
+        var item = (ConsumableDefinition)(unit.Inventory.FindInBag(use.ItemId)?.Item
+            ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
+        unit.Resources = unit.Resources with
+        {
+            Actions = unit.Resources.Actions - item.Cost.Actions,
+            MovePoints = unit.Resources.MovePoints - item.Cost.MovePoints,
+        };
+        var remaining = unit.Inventory.ConsumeFromBag(item.Id);
+        events.Add(new ItemUsed(unit.Id, item.Id, remaining));
+        foreach (var effect in item.Effects)
+        {
+            switch (effect)
+            {
+                case RestoreManaEffect restore:
+                    StateOps.ChangePool(unit, PoolKind.Mana, restore.Mana, ResourceChangeCause.Item, events);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unknown consumable effect {effect.GetType().Name}.");
+            }
+        }
     }
 
     private void PayEquipCost(Unit unit) => unit.Resources = unit.Resources with

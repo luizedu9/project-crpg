@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
 [ext_resource type="Resource" path="res://content/ammunition/arrow.tres" id="82_item"]
 [ext_resource type="Resource" path="res://content/ammunition/fire_arrow.tres" id="83_item"]
+[ext_resource type="Resource" path="res://content/consumables/mana_crystal_small.tres" id="90_crystal"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -34,11 +35,16 @@ script = ExtResource("90_stack")
 Item = ExtResource("83_item")
 Quantity = 10
 
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("90_crystal")
+Quantity = 1
+
 [resource]
 script = ExtResource("5_ysdmo")
 Id = "archer"
 Name = "Archer"
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0")])
 MaxHp = 13
 ArmorClass = 11
 Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice")])

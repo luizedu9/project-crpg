@@ -37,7 +37,7 @@
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
 - `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic, RoundEndSummary roundEnd)`:
-  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence` changes float text ("−2 heat", "−4 kin", "−2 mana");
+  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence`/`Item` changes float text ("−2 heat", "−4 kin", "−2 mana");
   round-end changes (`Ambient`) go to `roundEnd`.
 - `RoundEndSummary.cs` — class `RoundEndSummary`: `static bool IsRoundEnd(ResourceChanged)`, `Add(ResourceChanged)` (net thermal and
   kinetic per unit), `Flush(UnitViewRegistry, FeedbackLayer)` — floats each non-zero net ("−1 heat"; "−2 kin" one line higher),

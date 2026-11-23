@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://content/weapons/lance.tres" id="81_item"]
 [ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_item"]
 [ext_resource type="Resource" path="res://content/ammunition/iron_ball.tres" id="83_item"]
+[ext_resource type="Resource" path="res://content/consumables/mana_crystal_small.tres" id="90_crystal"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -34,11 +35,16 @@ script = ExtResource("90_stack")
 Item = ExtResource("83_item")
 Quantity = 3
 
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("90_crystal")
+Quantity = 1
+
 [resource]
 script = ExtResource("5_6hnic")
 Id = "fighter"
 Name = "Fighter"
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0")])
 MaxHp = 18
 ArmorClass = 15
 Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling")])

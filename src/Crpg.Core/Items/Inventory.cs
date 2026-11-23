@@ -120,6 +120,24 @@ public sealed class Inventory
         return stack;
     }
 
+    /// <summary>Spends one of the bag stack <paramref name="itemId"/>; the entry goes at 0. Returns the quantity left.</summary>
+    internal int ConsumeFromBag(string itemId)
+    {
+        var stack = FindInBag(itemId) ?? throw new InvalidOperationException($"Item '{itemId}' is not in the bag.");
+        var index = _bag.IndexOf(stack);
+        var left = stack.Quantity - 1;
+        if (left > 0)
+        {
+            _bag[index] = stack with { Quantity = left };
+        }
+        else
+        {
+            _bag.RemoveAt(index);
+        }
+
+        return left;
+    }
+
     /// <summary>Spends one item from <paramref name="slot"/>; the slot empties at 0. Returns the quantity left.</summary>
     internal int Consume(EquipmentSlot slot)
     {

@@ -23,12 +23,12 @@ stream — there is no separate spell system. Numbers live in `MagicRules` or in
 ### `ResourceChangeCause.cs` — `enum ResourceChangeCause`
 `Cost` (spell payment), `Gain` (steps walked, weapon hits), `Decay` (end of the unit's own turn), `Transfer` (a spell
 effect on a target), `Overload` (thermal passed a limit and reset to 0), `Consequence` (a spell's thermal shift on its
-own caster), `Ambient` (an ambient object warming at a round's end).
+own caster), `Ambient` (an ambient object warming at a round's end), `Item` (a consumable's effect: a Mana Crystal's mana).
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8, `KineticPerStep` 1, `KineticPerHit` 2, `KineticDecayDivisor` 2,
 `ThermalMin` −6, `ThermalMax` 6, `ThermalDecayPerTurn` 1; `static Default`. No mana maximum: that is per character
-(`UnitDefinition.MaxMana`, MAGIC_SPEC §3.2); mana does not regenerate. Thermal overload: `ThermalOverloadDamage`
+(`UnitDefinition.MaxMana`, MAGIC_SPEC §3.2); mana does not regenerate (Mana Crystals restore it). Thermal overload: `ThermalOverloadDamage`
 (`1d4`); the conditions it gives are defined in `Conditions/ConditionCatalog` (`RulesConfig.Conditions`).
 
 ### Costs
@@ -110,5 +110,5 @@ hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zer
 - Validation (in `Battle/Validation/CommandValidator`): the cost is checked **last**, after range, target and LOS, so a
   rejected cast pays nothing and rolls nothing.
 - Kinetic gain and the end-of-turn decay are applied by `Battle/CommandExecutor` (forced moves give no kinetic).
-  Mana is never regained.
+  Mana never regenerates; only consumables (Mana Crystals, `Items/`) give it back.
 - Weapon brains ignore spells; `AI/CasterBrain` casts the offensive ones.

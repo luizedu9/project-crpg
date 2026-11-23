@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="BattleSettings" format=3 uid="uid://8w82qi8s4gx"]
 
-[ext_resource type="Resource" path="res://content/encounters/training_ground.tres" id="1_oeqpm"]
+[ext_resource type="Resource" uid="uid://vd78nxhtffvk" path="res://content/encounters/goblin_ambush.tres" id="1_oeqpm"]
 [ext_resource type="Script" uid="uid://cogypyagf7h28" path="res://game/Battle/BattleSettings.cs" id="1_settings"]
 
 [resource]

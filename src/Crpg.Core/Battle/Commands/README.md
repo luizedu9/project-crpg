@@ -23,6 +23,9 @@ Pays `RulesConfig.EquipActionCost` / `EquipMoveCost` (free by default; spec §3.
 ### `UnequipItemCommand.cs` — `sealed record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot) : ICommand`
 Put the item in `Slot` back in the bag; same cost.
 
+### `UseItemCommand.cs` — `sealed record UseItemCommand(UnitId Unit, string ItemId) : ICommand`
+Use one consumable from the bag on the user (spec §3.12); pays the item's `ItemUseCost` (free for Mana Crystals).
+
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 
 ## Notes

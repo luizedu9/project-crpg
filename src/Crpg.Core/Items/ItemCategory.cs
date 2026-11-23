@@ -11,4 +11,7 @@ public enum ItemCategory
 
     /// <summary>Worn in a body slot (none yet).</summary>
     Body,
+
+    /// <summary>Used up from the bag for an effect on its user (Mana Crystal); stacks.</summary>
+    Consumable,
 }
