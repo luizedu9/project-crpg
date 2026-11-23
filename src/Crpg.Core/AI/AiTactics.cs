@@ -11,7 +11,7 @@ internal static class AiTactics
 {
     /// <summary>Living units hostile to <paramref name="self"/>.</summary>
     internal static IEnumerable<Unit> Enemies(AiContext context, Unit self) =>
-        context.State.Units.Where(u => u.IsAlive && u.Faction != self.Faction);
+        context.State.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction != self.Faction);
 
     /// <summary>
     /// A valid attack now with a usable ability matching <paramref name="filter"/>: target with the lowest HP, then the

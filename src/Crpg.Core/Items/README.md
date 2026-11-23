@@ -1,7 +1,8 @@
 # src/Crpg.Core/Items
 
 **Purpose:** Items (weapons, ammunition), equipment slots and a unit's runtime inventory (spec §3.12).
-**Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects)
+**Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects), `Crpg.Core.Dice`
+(ammunition bonus dice)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
 **Rules:** No Godot types. Definitions are immutable records; only the battle engine changes an `Inventory`.
 
@@ -15,7 +16,7 @@
 `Weapon`, `Ammunition`, `Body`.
 
 ### `AmmoType.cs` — `enum AmmoType`
-`Arrow`.
+`Arrow` (bows), `Shot` (Fling: Scraps, Iron Ball).
 
 ### `ItemDefinition.cs` — `abstract record ItemDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots)`
 - `string Description` (init), `abstract ItemCategory Category`, `virtual bool Stackable` (false).
@@ -27,7 +28,8 @@ the left hand empty (Shortbow, Lance).
 
 ### `AmmunitionDefinition.cs` — `sealed record AmmunitionDefinition(string Id, string Name, AmmoType AmmoType, IReadOnlyList<SpellEffect> OnHit) : ItemDefinition`
 Slots `[Ammunition]`, stackable. `OnHit` applies to the target after a hit's damage; only `ThermalEffect` for now
-(Fire Arrow +3; checked at setup).
+(Fire Arrow +3; checked at setup). `DiceExpression? BonusDamage` (init) — extra dice added to a hit's damage roll,
+doubled on a critical with the rest (Iron Ball `1d4`); used by weapon attacks and spell damage effects alike.
 
 ### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
 An item with a quantity; `string Id`.
@@ -40,7 +42,8 @@ What left a slot for the bag when something else was equipped.
 - `ItemStack? InSlot(EquipmentSlot)`, `WeaponDefinition? Weapon` (right hand), `ItemStack? Ammunition`,
   `IEnumerable<WeaponDefinition> Weapons` (every carried weapon, the one in hand first).
 - `bool IsLeftHandBlocked`, `bool IsBlocked(EquipmentSlot)`, `ItemStack? FindInBag(string)`, `EquipmentSlot? SlotOf(string)`,
-  `bool HasAmmunition(AmmoType)`.
+  `bool HasAmmunition(AmmoType)`, `AmmunitionDefinition? AmmunitionFor(AmmoType?)` (the loaded ammunition a use would
+  spend, or null).
 - `EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)` — the requested slot, else the first free
   (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
 - Internal: `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a

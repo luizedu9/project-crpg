@@ -177,7 +177,8 @@ spell). Distances use an **octagonal grid metric** (§3.3).
 ### 3.6 Line of sight (LOS)
 
 - Checked from the center of the user's cell to the center of the target's cell.
-- Cells with `BlocksSight` block LOS. **Units do not block LOS.**
+- Cells with `BlocksSight` block LOS. **Units do not block LOS** — except an Ice Wall, whose cells count as walls
+  (MAGIC_SPEC §7.5).
 - Supercover line (all cells the segment touches) — symmetric: A sees B ⇔ B sees A.
 - **Permissive corners:** where the line passes exactly through a cell corner, it is blocked only if **both** cells
   beside that corner block sight. A single wall corner never blocks sight or attacks; moving diagonally past it is
@@ -221,6 +222,7 @@ Round loop:
     TurnStart: Move points = Speed, Action = 1, diagonal parity = 0
     the unit acts: moves and its Action in any order, moving as long as points remain
     TurnEnd (End Turn pressed / AI done): magic decay and condition countdown (MAGIC_SPEC §6)
+  RoundEnd: ambient objects warm (+1), chill the units touching them (−1) and may melt (Ice Wall, MAGIC_SPEC §7.5)
   next round
 Battle end: one faction has no living units → Victory / Defeat
 ```
@@ -305,7 +307,7 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 | Category | Extra data | Items now |
 |---|---|---|
 | **Weapon** | `Abilities`; `TwoHanded` | Longsword, Lance (2H), Shortbow (2H), Dagger, Scimitar |
-| **Ammunition** (stacks) | `AmmoType` (`Arrow`); `OnHit` effects | Arrow; Fire Arrow (on hit: target thermal +3) |
+| **Ammunition** (stacks) | `AmmoType` (`Arrow`, `Shot`); `BonusDamage` dice; `OnHit` effects | Arrow; Fire Arrow (on hit: target thermal +3); Scraps; Iron Ball (+`1d4` damage) — Shot is spent by the Fling spell |
 | **Body** | defined with the first body item | none yet |
 
 **Slots.** `RightHand`, `LeftHand`, `Ammunition`, and body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`,
@@ -320,14 +322,17 @@ The AI produces the **same commands** a player would (§6.3); it never edits sta
 - **Unarmed** = empty right hand. `ConsumesWeapon` (Lance *Throw*) removes the weapon, hit or miss; no pickup.
 
 **Ammunition.**
-- *Shoot* needs `Arrow` ammunition in the Ammunition slot (`NoAmmunition` → "No arrows", checked before any roll).
+- *Shoot* needs `Arrow` ammunition in the Ammunition slot, *Fling* (a spell) needs `Shot` (`NoAmmunition` →
+  "No ammunition", checked before any cost or roll).
 - Each use spends **1**, hit or miss. At 0 the slot **stays empty** — nothing reloads; ammunition in the bag is never
   used until equipped.
-- Ammunition doesn't change the roll or the damage. **On a hit**, its `OnHit` effects apply after the damage if the
+- Ammunition doesn't change the roll. Its `BonusDamage` dice (Iron Ball `1d4`) join the hit's damage roll, doubled on a
+  critical with the rest. **On a hit**, its `OnHit` effects apply after the damage if the
   target still stands — Fire Arrow: target thermal +3, overloading as in MAGIC_SPEC §3.3; the shooter causes it (its
   Intellect lengthens Overheated) and its own thermal doesn't change. The preview shows "On hit: thermal +3
   (overload!)".
-- Starting stacks: Archer Arrow ×20 (loaded) + Fire Arrow ×10; Goblin Archer Arrow ×20.
+- Starting stacks: Archer Arrow ×20 (loaded) + Fire Arrow ×10; Goblin Archer Arrow ×20; Fighter Scraps ×10 (loaded) +
+  Iron Ball ×3.
 
 **Model.** Each unit has a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped items are
 not in the bag. No capacity limit. Content: `UnitResource.Items` = `ItemStackResource` (item, quantity, `Equipped` → the
@@ -351,10 +356,12 @@ Magic is specified in full in [`MAGIC_SPEC.md`](MAGIC_SPEC.md). In short:
   **mana**, always; **Kinetic** spells need **kinetic** too. Against an enemy it rolls `d20 + Finesse` vs AC first;
   damage adds Might.
 - **Thermal is a consequence, not a cost:** lower thermal spells shift the caster's own thermal after the cast, hit or
-  miss (Fire Bolt −2, Ice Grasp +2), never blocking it. Later, higher spells will require a certain thermal.
-- **Spells today:** *Push* (kinetic, 4 kinetic + 1 mana; mass decides who slides), *Fire Bolt* (thermal, ranged 2–6,
-  2 mana, `1d6`, heats the target) and *Ice Grasp* (thermal, melee, 2 mana, `2d6`, chills the target). Ice magic is
-  close-range.
+  miss (Fire Bolt −2, Ice Grasp +2), never blocking it. Some spells **require** a thermal (Ice Wall: ≤ −4).
+- **Spells today:** *Push* (kinetic, 4 kinetic + 1 mana; mass decides who slides), *Fling* (kinetic, ranged 2–6,
+  2 kinetic + 1 mana + one shot of ammunition, `1d6`; an Iron Ball adds `1d4`), *Fire Bolt* (thermal, ranged 2–6,
+  2 mana, `1d6`, heats the target), *Ice Grasp* (thermal, melee, 2 mana, `2d6`, chills the target) and *Ice Wall*
+  (thermal, needs thermal ≤ −4, 4 mana, caster +4: a 3-cell neutral wall object with 20 HP and its own temperature that
+  warms each round and melts at 0). Ice magic is close-range.
 - Pushing a unit's thermal past ±6 **overloads** it — a target, or a caster through its own consequence: reset to 0,
   `1d4` damage and a condition (Overheated / Frostbite, §3.14).
 

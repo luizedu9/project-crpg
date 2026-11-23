@@ -20,7 +20,8 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 `Array<AbilityResource> Abilities`, `bool TwoHanded` (Shortbow, Lance), `bool OffHand` (also fits the left hand).
 
 ### `AmmunitionResource.cs` — `[GlobalClass] partial class AmmunitionResource : ItemResource` (`content/ammunition/*.tres`)
-`AmmoType AmmoType`, `Array<SpellEffectResource> OnHit` (Fire Arrow: thermal +3).
+`AmmoType AmmoType`, `string BonusDamage` (extra damage dice, empty = none; Iron Ball `1d4`),
+`Array<SpellEffectResource> OnHit` (Fire Arrow: thermal +3).
 
 ### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
@@ -34,7 +35,8 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, MAGIC_SPEC §5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
 cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `int CasterThermal` (consequence on the caster),
-`Array<SpellEffectResource> Effects` (in order), `VisualId`.
+`bool HasThermalRequirement` + `int ThermalAtMost` (Ice Wall: thermal ≤ −4), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
+(in order), `VisualId`.
 
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
@@ -42,6 +44,7 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 ### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added).
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Fire Bolt +2, Ice Grasp −2).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
+### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`ice_wall`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1); throws on an empty id/name, MaxHp < 1 or StartThermal ≥ MeltThermal.
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
 `UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `string Id` (empty → generated `<unit id>-<n>`).
@@ -61,9 +64,10 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
   slot, two in one slot throw), `ItemDefinition ToItem(ItemResource)`, `WeaponDefinition ToWeapon(WeaponResource)` (right
   hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`,
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
-  — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage`.
+  — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage` / `BonusDamage`.
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
-  the first damage effect's dice, else Push's collision dice; throws without effects or with a negative cost.
+  the first damage effect's dice, else Push's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws
+  without effects or with a negative cost.
 
 ## Adding a new enemy (no code)
 1. `content/abilities/` → New Resource → `AbilityResource`; fill the fields (e.g. `wolf_bite.tres`).
@@ -76,8 +80,8 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 
 ## Adding a spell (no code, existing effect types)
 `content/spells/` → New `SpellResource`; set school, range, target rule, cost and add effect resources; add it to a
-unit's `Spells`. Current spells: `push.tres`, `fire_bolt.tres`, `ice_grasp.tres` (Fighter: Push; Archer and Goblin Thermal Mage:
-Fire Bolt, Ice Grasp; Mage: all three). Every spell sets `CostMana`; Kinetic spells also `CostKinetic`.
+unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `fire_bolt.tres`, `ice_grasp.tres`, `ice_wall.tres` (Fighter: Push, Fling;
+Archer and Goblin Thermal Mage: Fire Bolt, Ice Grasp; Mage: all five). Every spell sets `CostMana`; Kinetic spells also `CostKinetic`.
 
 ## Notes
 Example: the Wolf (`content/units/wolf.tres`, innate Bite, Speed 8) and `content/encounters/goblin_ambush.tres` were

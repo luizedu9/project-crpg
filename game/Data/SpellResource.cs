@@ -44,6 +44,18 @@ public partial class SpellResource : Resource
     /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2).</summary>
     [Export] public int CasterThermal { get; set; }
 
+    /// <summary>Whether casting requires the caster's thermal to be at most <see cref="ThermalAtMost"/> (MAGIC_SPEC §4.2).</summary>
+    [Export] public bool HasThermalRequirement { get; set; }
+
+    /// <summary>The warmest thermal the caster may have to cast (Ice Wall −4); used with <see cref="HasThermalRequirement"/>.</summary>
+    [Export] public int ThermalAtMost { get; set; }
+
+    /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>
+    [Export] public bool UsesAmmunition { get; set; }
+
+    /// <summary>The ammunition spent when <see cref="UsesAmmunition"/> is set.</summary>
+    [Export] public Crpg.Core.Items.AmmoType AmmoType { get; set; }
+
     /// <summary>Effects in order.</summary>
     [Export] public Godot.Collections.Array<SpellEffectResource> Effects { get; set; } = [];
 

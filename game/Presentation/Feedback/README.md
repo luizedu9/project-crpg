@@ -11,7 +11,7 @@
 Layer above the units (`Board/Feedback`).
 - `[Export] VfxLibrary Vfx`; colors/sizes: `DamageColor`, `MissColor`, `CriticalColor`, `FontSize`, `RiseDistance`, `FloatSeconds`, `TextOffset`
 - `void ShowDamage(Vector2 world, int amount)`, `void ShowMiss(Vector2 world)`, `void ShowCritical(Vector2 world)` — fire-and-forget.
-- `void ShowInfo(Vector2 world, string text)` ("Pushed 3"), `void ShowCondition(Vector2 world, string text)` ("Overheated!", `ConditionColor`), `void ShowResource(Vector2 world, string text, PoolKind pool, int delta)`
+- `void ShowInfo(Vector2 world, string text)` ("Pushed 3"), `void ShowCondition(Vector2 world, string text)` ("Overheated!", `ConditionColor`), `void ShowResource(Vector2 world, string text, PoolKind pool, int delta, int row = 0)` (row 1 = one line higher)
   — above the damage numbers (`ResourceTextLift`); colors `InfoColor`, `HeatColor`, `ColdColor`, `KineticColor`, `ManaColor`.
 - `Task PlayEffectAsync(string visualId, Vector2 fromWorld, Vector2 toWorld)` — instantiates the `VfxLibrary` scene, awaits impact.
 

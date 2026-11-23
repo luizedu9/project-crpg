@@ -11,14 +11,16 @@
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
-`NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4).
+`NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4), `TooWarm`
+(the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
 
 ### `CommandValidator.cs` — internal class `CommandValidator`
 - `ValidationResult Validate(ICommand command)` — throws for null or unknown command types.
-- `ReachableArea Reachable(Unit unit)` — remaining move points and parity; other living units block.
+- `ReachableArea Reachable(Unit unit)` — remaining move points and parity, on the current map (Ice Walls are walls);
+  other living units block.
 
 ## Notes
 Check order (first failure wins):
@@ -26,7 +28,8 @@ Check order (first failure wins):
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
 - **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft`, `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
-  `InvalidTarget`, `NoLineOfSight`, then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
+  `TooWarm` (thermal requirement), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoActionLeft` / `NoMovementLeft` (only when

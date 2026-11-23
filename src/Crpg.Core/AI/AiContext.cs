@@ -10,13 +10,11 @@ namespace Crpg.Core.AI;
 public sealed class AiContext
 {
     private readonly BattleEngine _engine;
-    private readonly Pathfinder _pathfinder;
 
     /// <summary>Wraps <paramref name="engine"/> for the currently active unit.</summary>
     public AiContext(BattleEngine engine)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
-        _pathfinder = new Pathfinder(engine.State.Map);
     }
 
     /// <summary>The battle state.</summary>
@@ -35,7 +33,7 @@ public sealed class AiContext
     public ReachableArea ReachableIgnoringBudget()
     {
         var self = Self;
-        return _pathfinder.FindReachable(
+        return new Pathfinder(State.Map).FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,

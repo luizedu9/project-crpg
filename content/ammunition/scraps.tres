@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AmmunitionResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AmmunitionResource.cs" id="1_ammo"]
+[ext_resource type="Script" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/scraps.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_ammo")
+AmmoType = 1
+OnHit = Array[ExtResource("2_effect")]([])
+Id = "scraps"
+Name = "Scraps"
+Description = "Bent nails, broken buckles, bits of metal. Flung by kinetic force."
+Sprite = ExtResource("3_icon")

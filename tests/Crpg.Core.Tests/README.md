@@ -38,14 +38,18 @@ Throwaway repo tree for tests.
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (§3.12),
 `ResourceTests.cs` (magic pools, gains, decay, costs, caster consequence — MAGIC_SPEC §11 1–8), `SpellTests.cs` (Push, Fire Bolt, Ice Grasp —
-MAGIC_SPEC §11 9–20), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — §11 21–25),
+MAGIC_SPEC §11 9–20), `FlingTests.cs` (Fling: shot ammunition, Iron Ball bonus dice, preview, caster brain —
+MAGIC_SPEC §7.4), `IceWallTests.cs` (Ice Wall: placement, wall-like map, requirement, no-roll hits, round warming,
+chilling neighbours, melting, victory — MAGIC_SPEC §7.5), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — §11 21–25),
 `AttributeTests.cs` (attributes, derived numbers, melee / ranged defense, spells with Finesse / Might — spec §3.2),
 `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,
   params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
-  spells `Push`, `FireBolt`, `IceGrasp`, `Mage(mass, maxMana, attributes)` (knows all three, no weapon; Might 2 by default),
+  spells `Push`, `FireBolt`, `IceGrasp`, `Fling` (+ shot `Scraps`, `IronBall`), `Mage(mass, maxMana, attributes)` (knows
+  Push, Fire Bolt, Ice Grasp, no weapon; Might 2 by default), `Flinger(params items)` (the Mage knowing only Fling), `IceWall`, `LabIceWall(startThermal)` (no requirement, no
+  consequence), `WallMage(params spells)`, `RequireThermalAtMost(thermal, spell)`,
   `LabMage(...)` (same, but no thermal consequence and a Push that needs no kinetic — isolates one rule),
   `GoblinThermalMage`,
   `Spell(...)`. Roster units carry their spec §3.2 attributes and dice-only weapons; `Dummy(..., finesse, ...)` has

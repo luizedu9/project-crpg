@@ -20,4 +20,7 @@ public enum ResourceChangeCause
 
     /// <summary>A spell's consequence on its caster (Fire Bolt cools the caster, Ice Grasp warms it).</summary>
     Consequence,
+
+    /// <summary>An ambient object warming at the end of a round (an Ice Wall's +1, MAGIC_SPEC §7.5).</summary>
+    Ambient,
 }

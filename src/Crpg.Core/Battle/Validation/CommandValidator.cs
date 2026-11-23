@@ -10,12 +10,10 @@ namespace Crpg.Core.Battle.Validation;
 internal sealed class CommandValidator
 {
     private readonly BattleState _state;
-    private readonly Pathfinder _pathfinder;
 
-    internal CommandValidator(BattleState state, Pathfinder pathfinder)
+    internal CommandValidator(BattleState state)
     {
         _state = state;
-        _pathfinder = pathfinder;
     }
 
     /// <summary>Checks <paramref name="command"/> against the current state without changing it.</summary>
@@ -30,8 +28,11 @@ internal sealed class CommandValidator
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
-    /// <summary>Cells <paramref name="unit"/> can walk to with its remaining movement this turn.</summary>
-    internal ReachableArea Reachable(Unit unit) => _pathfinder.FindReachable(
+    /// <summary>
+    /// Cells <paramref name="unit"/> can walk to with its remaining movement this turn, on the current map (Ice Walls
+    /// count as walls).
+    /// </summary>
+    internal ReachableArea Reachable(Unit unit) => new Pathfinder(_state.Map).FindReachable(
         unit.Position,
         unit.Resources.MovePoints,
         cell => _state.UnitAt(cell) is { } other && other.Id != unit.Id,
@@ -101,6 +102,9 @@ internal sealed class CommandValidator
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, target)
                 ? ValidationReason.NoLineOfSight
+            : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
+                && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
+            : ability.Spell?.ThermalAtMost is { } coldest && unit.Thermal.Value > coldest ? ValidationReason.TooWarm
             : ability.Spell is { } spell ? spell.Cost.Plan(unit).Reason
             : ValidationReason.None;
         return new ValidationResult(reason);

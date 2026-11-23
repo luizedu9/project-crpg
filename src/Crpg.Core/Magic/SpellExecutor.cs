@@ -2,6 +2,8 @@ using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
@@ -13,9 +15,20 @@ namespace Crpg.Core.Magic;
 /// </summary>
 internal static class SpellExecutor
 {
-    /// <summary>Runs <paramref name="ability"/>'s spell from <paramref name="caster"/> at <paramref name="target"/>.</summary>
+    /// <summary>
+    /// Runs <paramref name="ability"/>'s spell from <paramref name="caster"/> at <paramref name="target"/> (the unit on
+    /// <paramref name="cell"/>, if any; a wall spell raises its wall on <paramref name="cell"/>'s side instead);
+    /// <paramref name="ammunition"/> is what the cast spent (Fling), whose bonus dice join each damage effect's roll.
+    /// </summary>
     internal static void Cast(
-        BattleState state, Unit caster, AbilityDefinition ability, Unit? target, IDiceRoller dice, List<IBattleEvent> events)
+        BattleState state,
+        Unit caster,
+        AbilityDefinition ability,
+        GridPos cell,
+        Unit? target,
+        IDiceRoller dice,
+        List<IBattleEvent> events,
+        AmmunitionDefinition? ammunition = null)
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var plan = spell.Cost.Plan(caster);
@@ -29,7 +42,14 @@ internal static class SpellExecutor
             StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
         }
 
-        if (target is not null && Resolve(state, caster, target, ability, spell, dice, events))
+        var walls = spell.Effects.OfType<WallEffect>().ToList();
+        foreach (var wall in walls)
+        {
+            WallRaiser.Raise(state, caster, cell, wall, events);
+        }
+
+        if (walls.Count == 0 && target is not null
+            && Resolve(state, caster, target, ability, spell, ammunition?.BonusDamage, dice, events))
         {
             StateOps.ResolveDefeats(state, [target], events);
         }
@@ -49,11 +69,12 @@ internal static class SpellExecutor
         Unit target,
         AbilityDefinition ability,
         SpellDefinition spell,
+        DiceExpression? extraDice,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
         var critical = false;
-        if (target.Faction != caster.Faction)
+        if (target.Faction != caster.Faction && !target.IsObject)
         {
             var armor = target.ArmorClassAgainst(ability.Delivery);
             var roll = AttackResolver.RollToHit(caster.AttackBonus, armor, dice, state.Rules);
@@ -74,7 +95,7 @@ internal static class SpellExecutor
                 break;
             }
 
-            Apply(state, caster, target, ability, effect, critical, dice, events);
+            Apply(state, caster, target, ability, effect, critical, extraDice, dice, events);
         }
 
         return true;
@@ -87,6 +108,7 @@ internal static class SpellExecutor
         AbilityDefinition ability,
         SpellEffect effect,
         bool critical,
+        DiceExpression? extraDice,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
@@ -96,12 +118,14 @@ internal static class SpellExecutor
                 StateOps.Damage(
                     target,
                     Dealt(state, caster, ability, AttackResolver.RollDamage(
-                        damage.Damage, caster.DamageBonus, critical, dice, state.Rules)),
+                        damage.Damage, caster.DamageBonus, critical, dice, state.Rules, extraDice)),
                     ability.DamageType,
                     events);
                 break;
             case ThermalEffect thermal:
                 ThermalShock.Shift(state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, dice, events);
+                break;
+            case WallEffect:
                 break;
             case PushEffect push:
                 PushResolver.Apply(state, caster, target, ability, push, critical, dice, events);

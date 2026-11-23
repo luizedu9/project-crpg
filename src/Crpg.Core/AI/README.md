@@ -37,8 +37,8 @@ Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain
 
 ### `CasterBrain.cs` — class `CasterBrain : IAiBrain` (MAGIC_SPEC §10)
 For units that fight with spells. Uses known spells that target an enemy and have a damage or thermal effect
-(`internal static OffensiveSpells(Unit)`; Fire Bolt, Ice Grasp — not Push).
-1. Action spent → end turn. 2. No affordable spell → `MeleeBrain`.
+(`internal static OffensiveSpells(Unit)`; Fire Bolt, Ice Grasp, Fling — not Push).
+1. Action spent → end turn. 2. No affordable spell (cost, and loaded ammunition for Fling) → `MeleeBrain`.
 3. A cast is valid now → the best by `Score`: +10 overloads the target, +2 pushes its thermal further the way it leans,
    +0.5 per point of average damage, −8 if its consequence would overload the caster, else −0.5 per point of the
    caster's thermal away from 0 afterwards; ties → lowest HP, nearest, spell order. Fire Bolt reaches 2–6 and Ice Grasp

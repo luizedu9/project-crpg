@@ -23,8 +23,9 @@ Routes player intents during a player unit's turn (spec §4).
 - I toggles the inventory (only while a command is requested; leaves targeting); clicking a bag item issues
   `EquipItemCommand`, a filled slot `UnequipItemCommand`, and the window reopens for the same unit afterwards; Esc
   closes the inventory before cancelling targeting.
-- Abilities that need ammunition show the loaded stack on their button (`1d6+2 · range 2–8 · Arrow ×20`) and are
-  disabled with "No arrows" when the slot is empty; their target preview adds the ammunition's on-hit effect.
+- Abilities that need ammunition show the loaded stack on their button (`1d6+2 · range 2–8 · Arrow ×20`; spells:
+  `2 kin + 1 mana · Scraps ×10`) and are disabled with "No ammunition" when no stack of their type is loaded; their
+  target preview adds the ammunition's bonus dice and on-hit effect.
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.

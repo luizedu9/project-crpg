@@ -1,7 +1,6 @@
+using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
-using Crpg.Core.Magic;
 using Crpg.Game.Presentation.Board;
-using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
 using Godot;
 
@@ -11,17 +10,18 @@ namespace Crpg.Game.Presentation.Events;
 public static class EventPlayerFactory
 {
     /// <summary>
-    /// An <see cref="EventPlayer"/> covering all events. Events with nothing to animate on the board are ignored here;
-    /// the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
+    /// An <see cref="EventPlayer"/> covering all events on <paramref name="board"/>. Events with nothing to animate on the
+    /// board are ignored here; the HUD reacts to them through <see cref="EventPlayer.EventStarting"/>.
     /// </summary>
     public static EventPlayer CreateDefault(
-        Node host,
-        UnitViewRegistry units,
-        GridLayout layout,
-        FeedbackLayer feedback,
-        ItemSprites itemSprites,
-        MagicRules magic)
+        Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites)
     {
+        ArgumentNullException.ThrowIfNull(board);
+        ArgumentNullException.ThrowIfNull(state);
+        var units = board.Units;
+        var layout = board.Layout;
+        var feedback = board.Feedback;
+        var magic = state.Rules.Magic;
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
         player.Register(new ItemEquippedPresenter(units, itemSprites));
@@ -33,13 +33,17 @@ public static class EventPlayerFactory
         player.Register(new DamageDealtPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
-        player.Register(new ResourceChangedPresenter(units, feedback, magic));
+        var roundEnd = new RoundEndSummary();
+        var summary = new RoundEndSummaryPresenter(roundEnd, units, feedback);
+        player.Register(new ResourceChangedPresenter(units, feedback, magic, roundEnd));
+        player.Register<RoundStarted>(summary);
+        player.Register<BattleEnded>(summary);
         player.Register(new ConditionAppliedPresenter(units, feedback));
         player.Register(new ConditionRemovedPresenter(units, feedback));
+        player.Register(new ObjectCreatedPresenter(board, state, magic));
+        player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Ignore<BattleStarted>();
-        player.Ignore<RoundStarted>();
         player.Ignore<TurnEnded>();
-        player.Ignore<BattleEnded>();
         return player;
     }
 }

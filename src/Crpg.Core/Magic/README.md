@@ -23,7 +23,7 @@ stream — there is no separate spell system. Numbers live in `MagicRules` or in
 ### `ResourceChangeCause.cs` — `enum ResourceChangeCause`
 `Cost` (spell payment), `Gain` (steps walked, weapon hits), `Decay` (end of the unit's own turn), `Transfer` (a spell
 effect on a target), `Overload` (thermal passed a limit and reset to 0), `Consequence` (a spell's thermal shift on its
-own caster).
+own caster), `Ambient` (an ambient object warming at a round's end).
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8, `KineticPerStep` 1, `KineticPerHit` 2, `KineticDecayDivisor` 2,
@@ -60,6 +60,8 @@ Both parts or nothing; the first short part's reason.
 `Kinetic`, `Thermal`.
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
+`int? ThermalAtMost` (init) — requirement: the caster's thermal must be at most this (Ice Wall −4), checked before
+paying (`TooWarm`); not a cost.
 Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
 the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads.
 
@@ -67,15 +69,31 @@ the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the li
 ### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), halved by matching conditions, at least 1; type from the ability (`Untyped`).
 ### `ThermalEffect.cs` — `ThermalEffect(int TargetDelta)` — target thermal shift, cause `Transfer`, through `ThermalShock`.
 ### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage)`
+### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound)` — raises a wall object (Ice Wall, MAGIC_SPEC §7.5).
+
+### `WallShape.cs` — static class `WallShape`
+`Cells(caster, clicked)` — the clicked straight neighbour and the two cells beside it (null for any other click);
+internal `FreeCells(state, caster, clicked)` — those inside the map, walkable and without a living unit.
+
+### `WallRaiser.cs` — internal static class `WallRaiser`
+`Raise(state, caster, clicked, wall, events)` — a `Neutral` ambient-object unit (`ice_wall_1`, …; mass `int.MaxValue`, so
+Push bounces the caster off it) on the free cells, `ObjectCreated`. `EndOfRound(state, dice, events)` — at the end of the
+round, every living object changes by its `ThermalPerRound` (`Ambient`) and passes that change, reversed, to every
+living creature touching it (`Neighbours`: 8 cells around any of its cells, each once) through `ThermalShock` (may
+overload; no Intellect bonus); then melts if warm enough; defeats resolved. `MeltIfWarm(unit, events)` —
+at its melt thermal: HP 0, `ObjectMelted`.
 
 ### `SpellExecutor.cs` — internal static class `SpellExecutor`
-`Cast(state, caster, ability, target, dice, events)`, after `AbilityUsed`: pays the cost (`ResourceChanged`, `Cost`);
+`Cast(state, caster, ability, cell, target, dice, events, ammunition = null)` — a spell with a `WallEffect` raises its
+wall on `cell`'s side and touches no unit; otherwise, after `AbilityUsed` (and the shot spent, for a spell
+with `Ammunition` — Fling); the ammunition's `BonusDamage` joins every damage effect's roll: pays the cost (`ResourceChanged`, `Cost`);
 against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`AttackRolled`;
 a miss skips the effects); allies get no roll; then applies the effects in order, stopping if the battle ended, and
 resolves defeats; finally, hit or miss, the caster's `CasterThermal` consequence (`Consequence`, may overload the caster)
 and its defeat. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery.
 
 ### `ThermalShock.cs` — internal static class `ThermalShock`
+Ambient objects never overload: their thermal just changes and `WallRaiser.MeltIfWarm` runs.
 `Shift(state, unit, delta, cause, causer, dice, events)` — a thermal change that stays inside the limits is a plain
 `ResourceChanged`; one that would pass +max/−min resets thermal to 0 (`Overload`), applies `RulesConfig.Conditions.Overheated`/`Frostbite` and deals
 `ThermalOverloadDamage` (MAGIC_SPEC §3.3); the condition lasts longer by the causer's Intellect bonus (`causer` null =
@@ -93,4 +111,4 @@ hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zer
   rejected cast pays nothing and rolls nothing.
 - Kinetic gain and the end-of-turn decay are applied by `Battle/CommandExecutor` (forced moves give no kinetic).
   Mana is never regained.
-- The AI ignores spells for now (brains only use abilities with `IsAttack`).
+- Weapon brains ignore spells; `AI/CasterBrain` casts the offensive ones.

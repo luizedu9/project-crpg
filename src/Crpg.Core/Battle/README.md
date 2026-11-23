@@ -20,13 +20,17 @@
 - `CommandResult Execute(ICommand command)`
 
 ### `IReadOnlyBattleState.cs` — interface `IReadOnlyBattleState`
-- `GridMap Map`, `RulesConfig Rules`, `IReadOnlyList<Unit> Units` (placement order, defeated included)
+- `GridMap Map` — the terrain **as it is now**: cells of living ambient objects (Ice Walls) are walls (not walkable,
+  block sight). `RulesConfig Rules`, `IReadOnlyList<Unit> Units` (placement order, then objects as created; defeated
+  included)
 - `IReadOnlyList<UnitId> TurnOrder` — living units, initiative order.
 - `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
-- `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only).
+- `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
 
 ### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
-Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`.
+Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
+the initiative), `NextObjectId(contentId)` (`ice_wall_1`, …). `Map` is rebuilt from the terrain when the set of
+living object cells changes.
 
 ### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null)`
 Null rules ⇒ `RulesConfig.Default`.
@@ -60,12 +64,15 @@ Targeting highlight data (§4): in range with LOS, in range without LOS, valid t
 Applies validated commands and records events: `Start()`, `Execute(ICommand)`. Moves gain kinetic per step, weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
 and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
-`Magic/SpellExecutor`.
+`Magic/SpellExecutor`. Weapon attacks on an ambient object never roll (no crit, no kinetic) but deal damage and ammunition
+effects. When the order wraps — the end of the round (MAGIC_SPEC §6) — `Magic/WallRaiser.EndOfRound` runs;
+if that ends the battle no new round starts, otherwise `RoundStarted`.
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition` (`ConditionApplied`; refreshes; + the causer's Intellect turns), `TickConditions` (end of own turn; `ConditionRemoved`),
-`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`).
+`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`;
+ambient objects don't count for victory).
 
 ## Notes
 - Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next

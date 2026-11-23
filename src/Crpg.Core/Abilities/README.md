@@ -50,13 +50,13 @@ The to-hit part of an attack; shared by weapon attacks and the spell attack roll
 `Damage` is 0 on a miss.
 
 ### `AttackResolver.cs` — static class `AttackResolver` (§3.7)
-- `AttackOutcome Resolve(AbilityDefinition ability, int attackBonus, int damageBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)`
-  — roll then damage; bonuses are the user's Finesse and Might, the AC is the target's AC for the ability's delivery.
+- `AttackOutcome Resolve(AbilityDefinition ability, int attackBonus, int damageBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null)`
+  — roll then damage (`extraDice`: the ammunition's bonus dice); bonuses are the user's Finesse and Might, the AC is the target's AC for the ability's delivery.
 - `AttackRoll RollToHit(int attackBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)` — natural 1 misses, natural 20 hits and is critical.
-- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules)` — dice + Might;
-  critical: dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
+- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null)`
+  — dice (then `extraDice`) + Might; critical: all dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `double HitChance(int attackBonus, int targetArmorClass, RulesConfig rules)` — `clamp((21 - (AC - bonus)) / 20, 0.05, 0.95)`.
-- `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.
+- `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.
 
 ### `AbilityTargeting.cs` — static class `AbilityTargeting`
 - `bool IsInRange(AbilityDefinition ability, GridPos from, GridPos to)` — octagonal distance in `MinRange..MaxRange`.

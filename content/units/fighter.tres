@@ -5,9 +5,12 @@
 [ext_resource type="PackedScene" path="res://content/visuals/fighter_visual.tscn" id="9_visual"]
 [ext_resource type="Script" path="res://game/Data/SpellResource.cs" id="20_spell"]
 [ext_resource type="Resource" path="res://content/spells/push.tres" id="21_push"]
+[ext_resource type="Resource" path="res://content/spells/fling.tres" id="22_fling"]
 [ext_resource type="Script" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="80_item"]
 [ext_resource type="Resource" path="res://content/weapons/lance.tres" id="81_item"]
+[ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_item"]
+[ext_resource type="Resource" path="res://content/ammunition/iron_ball.tres" id="83_item"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -20,14 +23,25 @@ script = ExtResource("90_stack")
 Item = ExtResource("81_item")
 Quantity = 1
 
+[sub_resource type="Resource" id="ItemStack_2"]
+script = ExtResource("90_stack")
+Item = ExtResource("82_item")
+Quantity = 10
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_3"]
+script = ExtResource("90_stack")
+Item = ExtResource("83_item")
+Quantity = 3
+
 [resource]
 script = ExtResource("5_6hnic")
 Id = "fighter"
 Name = "Fighter"
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3")])
 MaxHp = 18
 ArmorClass = 15
-Spells = Array[ExtResource("20_spell")]([ExtResource("21_push")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling")])
 Might = 3
 Finesse = 3
 Intellect = 0

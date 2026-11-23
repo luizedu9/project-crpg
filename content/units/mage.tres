@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://content/spells/push.tres" id="3_push"]
 [ext_resource type="Resource" path="res://content/spells/fire_bolt.tres" id="4_fire"]
 [ext_resource type="Resource" path="res://content/spells/ice_grasp.tres" id="5_ice"]
+[ext_resource type="Resource" path="res://content/spells/fling.tres" id="7_fling"]
+[ext_resource type="Resource" path="res://content/spells/ice_wall.tres" id="8_wall"]
 [ext_resource type="PackedScene" path="res://content/visuals/mage_visual.tscn" id="6_visual"]
 
 [resource]
@@ -13,7 +15,7 @@ Id = "mage"
 Name = "Mage"
 MaxHp = 9
 ArmorClass = 10
-Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("4_fire"), ExtResource("5_ice")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("7_fling"), ExtResource("4_fire"), ExtResource("5_ice"), ExtResource("8_wall")])
 Might = 1
 Finesse = 2
 Intellect = 4

@@ -25,7 +25,7 @@ public sealed class BattleEngine
     {
         ArgumentNullException.ThrowIfNull(dice);
         _state = new BattleState(setup);
-        _validator = new CommandValidator(_state, new Pathfinder(_state.Map));
+        _validator = new CommandValidator(_state);
         _executor = new CommandExecutor(_state, _validator, dice);
     }
 
@@ -75,19 +75,22 @@ public sealed class BattleEngine
         var validation = Validate(new UseAbilityCommand(unit, ability, target));
         var hasLos = _state.Map.Contains(target) && LineOfSight.HasLineOfSight(_state.Map, user.Position, target);
         var targetUnit = _state.UnitAt(target);
-        var rolls = !definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction);
+        var rolls = targetUnit is not { IsObject: true }
+            && (!definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction));
         var hitChance = targetUnit is null ? 0
             : rolls ? AttackResolver.HitChance(
                 user.AttackBonus, targetUnit.ArmorClassAgainst(definition.Delivery), _state.Rules)
             : 1;
         var damage = DamageDice(definition);
+        var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage;
+        var rules = _state.Rules;
         return new AbilityPreview(
             validation.IsValid,
             validation.Reason,
             hasLos,
             hitChance,
-            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, user.DamageBonus, _state.Rules)) : 0,
-            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, user.DamageBonus, _state.Rules)) : 0,
+            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, user.DamageBonus, rules, extra)) : 0,
+            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, user.DamageBonus, rules, extra)) : 0,
             PreviewCost(unit, ability));
     }
 

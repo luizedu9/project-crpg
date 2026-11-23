@@ -7,9 +7,12 @@ namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
 /// Thermal changes update the unit's tint; spell costs and transfers float text such as "−2 heat" or "−4 kin"
-/// (MAGIC_SPEC §9). Walking gains and end-of-turn decay only update the tint (the HUD bars show the numbers).
+/// (MAGIC_SPEC §9). Walking gains and end-of-turn decay only update the tint (the HUD bars show the numbers); round-end
+/// changes (an Ice Wall's warming and chill) update the tint and go to <paramref name="roundEnd"/>, which floats one net result per
+/// unit when the round is over.
 /// </summary>
-public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic)
+public sealed class ResourceChangedPresenter(
+    UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic, RoundEndSummary roundEnd)
     : IEventPresenter<ResourceChanged>
 {
     /// <inheritdoc />
@@ -22,7 +25,11 @@ public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLay
             view.Visual.SetTemperature(limit == 0 ? 0 : (float)battleEvent.After / limit);
         }
 
-        if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Transfer
+        if (RoundEndSummary.IsRoundEnd(battleEvent))
+        {
+            roundEnd.Add(battleEvent);
+        }
+        else if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Transfer
             or ResourceChangeCause.Consequence)
         {
             feedback.ShowResource(view.GlobalPosition, Text(battleEvent), battleEvent.Pool, battleEvent.Delta);

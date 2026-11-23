@@ -74,4 +74,7 @@ public enum ValidationReason
 
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,
+
+    /// <summary>The caster is warmer than the spell's thermal requirement allows (Ice Wall needs thermal ≤ −4).</summary>
+    TooWarm,
 }

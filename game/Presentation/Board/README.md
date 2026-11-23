@@ -19,12 +19,16 @@
 ### `BoardView.cs` — `partial class BoardView : Node2D`
 - `const string TerrainNodeName` (`"Terrain"`)
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
-  `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`
+  `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
+  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (ambient-object content id → visual; `ice_wall` →
+  `IceWallVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default) and its equipped weapon's sprite.
+- `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
+  view of an object raised mid-battle (Ice Wall) at its first cell, covering `cells`.
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
 Draws highlights from Core query results (spec §4); computes no rules.

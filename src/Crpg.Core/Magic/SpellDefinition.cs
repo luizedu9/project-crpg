@@ -9,4 +9,11 @@ namespace Crpg.Core.Magic;
 /// Ice Grasp +2). Never blocks the cast; passing a limit overloads the caster (MAGIC_SPEC §3.3).
 /// </param>
 public sealed record SpellDefinition(
-    SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0);
+    SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)
+{
+    /// <summary>
+    /// Requirement, not a cost: the caster's thermal must be at most this to cast (Ice Wall −4: the caster must be very
+    /// cold). Checked before paying (<c>TooWarm</c>); null = none (MAGIC_SPEC §4.2).
+    /// </summary>
+    public int? ThermalAtMost { get; init; }
+}

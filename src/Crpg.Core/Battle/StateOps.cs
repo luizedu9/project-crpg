@@ -95,7 +95,7 @@ internal static class StateOps
         }
     }
 
-    /// <summary>Ends the battle when only one faction has living units.</summary>
+    /// <summary>Ends the battle when only one faction has living units (ambient objects don't count).</summary>
     internal static void CheckVictory(BattleState state, List<IBattleEvent> events)
     {
         if (state.Phase == BattlePhase.Ended)
@@ -103,7 +103,7 @@ internal static class StateOps
             return;
         }
 
-        var standing = state.Units.Where(u => u.IsAlive).Select(u => u.Faction).Distinct().ToList();
+        var standing = state.Units.Where(u => u.IsAlive && !u.IsObject).Select(u => u.Faction).Distinct().ToList();
         if (standing.Count != 1)
         {
             return;

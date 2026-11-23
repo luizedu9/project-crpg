@@ -41,6 +41,13 @@ public static class TestContent
     public static readonly AmmunitionDefinition FireArrow =
         new("fire_arrow", "Fire Arrow", AmmoType.Arrow, [new ThermalEffect(3)]);
 
+    /// <summary>Scraps: plain shot for Fling (MAGIC_SPEC §7.4).</summary>
+    public static readonly AmmunitionDefinition Scraps = new("scraps", "Scraps", AmmoType.Shot, []);
+
+    /// <summary>Iron Ball: shot that adds 1d4 to the damage roll (MAGIC_SPEC §7.4).</summary>
+    public static readonly AmmunitionDefinition IronBall =
+        new("iron_ball", "Iron Ball", AmmoType.Shot, []) { BonusDamage = DiceExpression.Parse("1d4") };
+
     /// <summary>Scimitar: Slash (melee 1, 1d6).</summary>
     public static readonly WeaponDefinition Scimitar = Weapon("scimitar", Melee("slash", "1d6"));
 
@@ -81,6 +88,50 @@ public static class TestContent
     public static readonly AbilityDefinition IceGrasp = Spell(
         "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "2d6",
         new ManaCost(2), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2));
+
+    /// <summary>
+    /// Fling (§7.4): ranged 2–6, Enemy, 2 kinetic and 1 mana, spends one shot; 1d6 + Might damage (+ the shot's bonus).
+    /// </summary>
+    public static readonly AbilityDefinition Fling = Spell(
+        "fling", SpellSchool.Kinetic, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new DamageEffect(DiceExpression.Parse("1d6")))
+        with { Ammunition = AmmoType.Shot };
+
+    /// <summary>
+    /// Ice Wall (§7.5): melee touch, Cell, 4 mana, requires thermal ≤ −4, caster thermal +4 afterwards; raises a 20 HP
+    /// wall at thermal −4 that warms 1 per round and melts at 0.
+    /// </summary>
+    public static readonly AbilityDefinition IceWall = RequireThermalAtMost(-4, Spell(
+        "ice_wall", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
+        new ManaCost(4), 4, new WallEffect("ice_wall", "Ice Wall", 20, -4, 0, 1)));
+
+    /// <summary><paramref name="spell"/> with a thermal requirement: castable only at thermal ≤ <paramref name="thermal"/>.</summary>
+    public static AbilityDefinition RequireThermalAtMost(int thermal, AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { ThermalAtMost = thermal } };
+
+    /// <summary>
+    /// Ice Wall for rule tests: no thermal requirement and no consequence; the wall starts at
+    /// <paramref name="startThermal"/>.
+    /// </summary>
+    public static AbilityDefinition LabIceWall(int startThermal = -4) => IceWall with
+    {
+        Spell = IceWall.Spell! with
+        {
+            ThermalAtMost = null,
+            CasterThermal = 0,
+            Effects = [new WallEffect("ice_wall", "Ice Wall", 20, startThermal, 0, 1)],
+        },
+    };
+
+    /// <summary>The test <see cref="Mage"/> knowing <paramref name="spells"/> (default Fire Bolt and a lab Ice Wall).</summary>
+    public static UnitDefinition WallMage(params AbilityDefinition[] spells) =>
+        Mage() with { Spells = spells.Length > 0 ? spells : [FireBolt, LabIceWall()] };
+
+    /// <summary>
+    /// The test <see cref="Mage"/> knowing only Fling, carrying <paramref name="items"/> (the first ammunition is
+    /// loaded).
+    /// </summary>
+    public static UnitDefinition Flinger(params ItemStack[] items) => Mage() with { Items = items, Spells = [Fling] };
 
     /// <summary>
     /// A caster (20 HP, AC 12, Speed 6, 10 base mana, Might 2, other attributes 0 — so spells roll a plain d20 and

@@ -8,7 +8,8 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Thermal changes that may pass the limits (MAGIC_SPEC §3.3): past the maximum the unit is Overheated, past the minimum
-/// it gets Frostbite. Its thermal resets to 0, it gains the condition and takes the overload damage.
+/// it gets Frostbite. Its thermal resets to 0, it gains the condition and takes the overload damage. Ambient objects
+/// (an Ice Wall) never overload: their thermal just changes, and they melt when warm enough (MAGIC_SPEC §7.5).
 /// </summary>
 internal static class ThermalShock
 {
@@ -27,6 +28,13 @@ internal static class ThermalShock
         List<IBattleEvent> events)
     {
         var thermal = unit.Thermal;
+        if (unit.IsObject)
+        {
+            StateOps.ChangePool(unit, PoolKind.Thermal, delta, cause, events);
+            WallRaiser.MeltIfWarm(unit, events);
+            return;
+        }
+
         if (thermal.CanAdd(delta))
         {
             StateOps.ChangePool(unit, PoolKind.Thermal, delta, cause, events);

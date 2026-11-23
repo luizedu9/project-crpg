@@ -153,10 +153,21 @@ public static class ContentMapper
         ArgumentNullException.ThrowIfNull(ammunition);
         RequireIdentity(ammunition, ammunition.Id, ammunition.Name);
         Require(ammunition.OnHit.All(e => e is not null), ammunition, "has an empty on-hit effect slot");
+        DiceExpression? bonus = null;
+        if (ammunition.BonusDamage.Length > 0)
+        {
+            Require(
+                DiceExpression.TryParse(ammunition.BonusDamage, out var dice),
+                ammunition,
+                $"has invalid bonus damage '{ammunition.BonusDamage}'");
+            bonus = dice;
+        }
+
         return new AmmunitionDefinition(
             ammunition.Id, ammunition.Name, ammunition.AmmoType, ammunition.OnHit.Select(e => e.ToEffect()).ToList())
         {
             Description = ammunition.Description,
+            BonusDamage = bonus,
         };
     }
 
@@ -188,7 +199,12 @@ public static class ContentMapper
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
             spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, AbilityCost.Action,
-            spell.VisualId, Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal));
+            spell.VisualId,
+            Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal)
+            {
+                ThermalAtMost = spell.HasThermalRequirement ? spell.ThermalAtMost : null,
+            },
+            Ammunition: spell.UsesAmmunition ? spell.AmmoType : null);
     }
 
     /// <summary>Every spell costs mana; Kinetic spells cost kinetic too, Thermal spells none (MAGIC_SPEC §4).</summary>

@@ -10,6 +10,9 @@ public partial class AmmunitionResource : ItemResource
     /// <summary>Kind of ammunition (which abilities can spend it).</summary>
     [Export] public AmmoType AmmoType { get; set; }
 
+    /// <summary>Extra dice added to a hit's damage roll (Iron Ball <c>1d4</c>); empty = none.</summary>
+    [Export] public string BonusDamage { get; set; } = "";
+
     /// <summary>Effects on the target after a hit's damage (only thermal for now, e.g. Fire Arrow +3).</summary>
     [Export] public Godot.Collections.Array<SpellEffectResource> OnHit { get; set; } = [];
 }

@@ -68,9 +68,10 @@ public partial class FeedbackLayer : Node2D
 
     /// <summary>
     /// Floats a resource change (e.g. "−2 heat") above <paramref name="world"/>, higher than damage numbers so both read;
-    /// thermal is red when heating and blue when cooling. Does not block.
+    /// thermal is red when heating and blue when cooling; <paramref name="row"/> 1 puts it one line higher (two
+    /// changes on one unit at once). Does not block.
     /// </summary>
-    public void ShowResource(Vector2 world, string text, PoolKind pool, int delta)
+    public void ShowResource(Vector2 world, string text, PoolKind pool, int delta, int row = 0)
     {
         var color = pool switch
         {
@@ -78,7 +79,7 @@ public partial class FeedbackLayer : Node2D
             PoolKind.Kinetic => KineticColor,
             _ => ManaColor,
         };
-        Float(world, text, color, ResourceTextLift);
+        Float(world, text, color, ResourceTextLift * (1 + row));
     }
 
     /// <summary>Plays the effect for <paramref name="visualId"/> between two world points and waits for impact.</summary>

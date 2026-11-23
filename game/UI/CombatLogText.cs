@@ -26,7 +26,12 @@ public static class CombatLogText
         UnitPushed e => Pushed(state, e),
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} turns ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionRemoved e => $"{Name(state, e.Unit)} is no longer {e.Name}",
-        UnitDefeated e => $"{Name(state, e.Unit)} is defeated!",
+        UnitDefeated e => state.GetUnit(e.Unit).IsObject
+            ? $"  {Name(state, e.Unit)} is gone"
+            : $"{Name(state, e.Unit)} is defeated!",
+        ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, "
+            + $"{e.Hp} HP, thermal {e.Thermal})",
+        ObjectMelted e => $"  {Name(state, e.Unit)} melts",
         ItemEquipped e => e.Slot == EquipmentSlot.Ammunition
             ? $"{Name(state, e.Unit)} loads {ItemName(state, e.Unit, e.ItemId)}"
             : $"{Name(state, e.Unit)} equips {ItemName(state, e.Unit, e.ItemId)}",

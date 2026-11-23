@@ -64,6 +64,13 @@ public sealed class Inventory
         Ammunition is { Item: AmmunitionDefinition ammo, Quantity: > 0 } && ammo.AmmoType == type;
 
     /// <summary>
+    /// The loaded ammunition a use of something needing <paramref name="type"/> would spend (spec §3.12); null when
+    /// <paramref name="type"/> is null or the slot holds none of that type.
+    /// </summary>
+    public AmmunitionDefinition? AmmunitionFor(AmmoType? type) =>
+        type is { } t && HasAmmunition(t) ? (AmmunitionDefinition)Ammunition!.Item : null;
+
+    /// <summary>
     /// Where <paramref name="item"/> would be equipped (spec §3.12): <paramref name="requested"/> if given (even if
     /// the item doesn't fit; the validator rejects it), else the first free slot of its list, else its first slot.
     /// Null for items with no slots.

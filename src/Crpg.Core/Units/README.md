@@ -11,7 +11,12 @@
 Battle identity; the only way other layers refer to units.
 
 ### `Faction.cs` — `enum Faction`
-`Player`, `Enemy`. Declaration order is the initiative tie-break (Player first).
+`Player`, `Enemy`, `Neutral` (ambient objects: anyone may target them; no turns; ignored for victory). Declaration
+order is the initiative tie-break (Player first).
+
+### `AmbientObject.cs` — `sealed record AmbientObject(int StartThermal, int MeltThermal, int ThermalPerRound)`
+Marks a definition as an ambient object (an Ice Wall, MAGIC_SPEC §7.5): starting thermal, melt point, warming per
+round.
 
 ### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity)`
 - `static TurnResources None` — all zero (outside the unit's turn).
@@ -26,6 +31,7 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
 - `MaxHp`, `ArmorClass`, `MaxMana` are **base** values; the unit's numbers add its attributes.
+- `AmbientObject? Ambient` (init) / `bool IsObject` — set for ambient objects (created by spells, never placed).
 - `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
@@ -35,7 +41,9 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
-- `GridPos Position` — the single source of truth for the unit's cell.
+- `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
+- `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,
+  `bool IsObject`. Internal constructor `(id, definition, faction, position, rules, cells = null)`.
 - `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
 - `Attributes Attributes`; `int AttackBonus` (Finesse), `int DamageBonus` (Might), `int ConditionTurnBonus` (Intellect / 2)
 - `int ArmorClass` (base, shown in the UI); `int ArmorClassAgainst(Delivery)` — + Might / 2 against melee, + Finesse / 2
@@ -44,7 +52,7 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `Inventory Inventory` — bag and equipment (`Items/`).
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.
-- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
+- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `int Mass` — from the definition.
 - `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.

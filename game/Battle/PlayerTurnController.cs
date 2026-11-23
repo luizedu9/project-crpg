@@ -126,6 +126,25 @@ public sealed class PlayerTurnController
         }
 
         var costText = TooltipText.ForCost(cost);
+        if (ability.Spell?.ThermalAtMost is { } coldest && self.Thermal.Value > coldest)
+        {
+            var reason = $"{TooltipText.ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {coldest})";
+            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+        }
+
+        if (ability.Ammunition is { } shot)
+        {
+            var loaded = self.Inventory.AmmunitionFor(shot);
+            var detail = $"{costText} · {TooltipText.ForAmmunition(self)}";
+            return loaded is null
+                ? new ActionButton(index, ability.Name, detail, false,
+                    $"{TooltipText.ForReason(ValidationReason.NoAmmunition)}\n{description}")
+                : new ActionButton(index, ability.Name, detail, cost.IsAffordable,
+                    cost.IsAffordable
+                        ? $"{description}\n{TooltipText.ForItem(loaded)}"
+                        : $"{costText}\n{description}");
+        }
+
         return cost.IsAffordable
             ? new ActionButton(index, ability.Name, costText, true, description)
             : new ActionButton(index, ability.Name, costText, false, $"{costText}\n{description}");

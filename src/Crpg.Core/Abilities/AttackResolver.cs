@@ -8,18 +8,22 @@ namespace Crpg.Core.Abilities;
 /// </summary>
 public static class AttackResolver
 {
-    /// <summary>Rolls to hit against <paramref name="targetArmorClass"/> and, on a hit, the damage.</summary>
+    /// <summary>
+    /// Rolls to hit against <paramref name="targetArmorClass"/> and, on a hit, the damage (with the ammunition's
+    /// <paramref name="extraDice"/>, if any).
+    /// </summary>
     public static AttackOutcome Resolve(
         AbilityDefinition ability,
         int attackBonus,
         int damageBonus,
         int targetArmorClass,
         IDiceRoller dice,
-        RulesConfig rules)
+        RulesConfig rules,
+        DiceExpression? extraDice = null)
     {
         ArgumentNullException.ThrowIfNull(ability);
         var roll = RollToHit(attackBonus, targetArmorClass, dice, rules);
-        var damage = roll.Hit ? RollDamage(ability.Damage, damageBonus, roll.Critical, dice, rules) : 0;
+        var damage = roll.Hit ? RollDamage(ability.Damage, damageBonus, roll.Critical, dice, rules, extraDice) : 0;
         return new AttackOutcome(roll.NaturalRoll, roll.Total, roll.Hit, roll.Critical, damage);
     }
 
@@ -39,16 +43,23 @@ public static class AttackResolver
     }
 
     /// <summary>
-    /// Damage of a hit: a roll of <paramref name="damage"/> plus <paramref name="damageBonus"/>; on a critical the dice
-    /// are rolled <c>CriticalDiceMultiplier</c> times as often and the bonuses are added once. At least the minimum
-    /// damage on hit.
+    /// Damage of a hit: a roll of <paramref name="damage"/> (then <paramref name="extraDice"/>, e.g. an Iron Ball's
+    /// <c>1d4</c>) plus <paramref name="damageBonus"/>; on a critical the dice are rolled <c>CriticalDiceMultiplier</c>
+    /// times as often and the bonuses are added once. At least the minimum damage on hit.
     /// </summary>
-    public static int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules)
+    public static int RollDamage(
+        DiceExpression damage,
+        int damageBonus,
+        bool critical,
+        IDiceRoller dice,
+        RulesConfig rules,
+        DiceExpression? extraDice = null)
     {
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
         var multiplier = critical ? rules.CriticalDiceMultiplier : 1;
-        return Math.Max(rules.MinimumDamageOnHit, damage.Roll(dice, multiplier) + damageBonus);
+        var rolled = damage.Roll(dice, multiplier) + (extraDice?.Roll(dice, multiplier) ?? 0);
+        return Math.Max(rules.MinimumDamageOnHit, rolled + damageBonus);
     }
 
     /// <summary>Previewed hit chance: <c>clamp((sides + 1 - (AC - bonus)) / sides, min, max)</c>.</summary>
@@ -60,17 +71,25 @@ public static class AttackResolver
         return Math.Clamp(raw, rules.MinHitChance, rules.MaxHitChance);
     }
 
-    /// <summary>Lowest damage of a non-critical hit (dice minimum + bonus, raised to the minimum damage on hit).</summary>
-    public static int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules)
+    /// <summary>
+    /// Lowest damage of a non-critical hit (dice minimum, with <paramref name="extraDice"/>, + bonus, raised to the
+    /// minimum damage on hit).
+    /// </summary>
+    public static int MinDamage(
+        DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        return Math.Max(rules.MinimumDamageOnHit, damage.Min + damageBonus);
+        return Math.Max(rules.MinimumDamageOnHit, damage.Min + (extraDice?.Min ?? 0) + damageBonus);
     }
 
-    /// <summary>Highest damage of a non-critical hit (dice maximum + bonus, raised to the minimum damage on hit).</summary>
-    public static int MaxDamage(DiceExpression damage, int damageBonus, RulesConfig rules)
+    /// <summary>
+    /// Highest damage of a non-critical hit (dice maximum, with <paramref name="extraDice"/>, + bonus, raised to the
+    /// minimum damage on hit).
+    /// </summary>
+    public static int MaxDamage(
+        DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        return Math.Max(rules.MinimumDamageOnHit, damage.Max + damageBonus);
+        return Math.Max(rules.MinimumDamageOnHit, damage.Max + (extraDice?.Max ?? 0) + damageBonus);
     }
 }

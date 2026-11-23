@@ -37,7 +37,10 @@ public sealed class CasterBrain : IAiBrain
             return new EndTurnCommand(self.Id);
         }
 
-        var affordable = OffensiveSpells(self).Where(s => s.Spell!.Cost.Plan(self).IsAffordable).ToList();
+        var affordable = OffensiveSpells(self)
+            .Where(s => s.Spell!.Cost.Plan(self).IsAffordable
+                && (s.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo)))
+            .ToList();
         if (affordable.Count == 0)
         {
             return Fallback.ChooseNext(context);
@@ -92,7 +95,10 @@ public sealed class CasterBrain : IAiBrain
             }
         }
 
-        score += data.Effects.OfType<DamageEffect>().Sum(d => (d.Damage.Min + d.Damage.Max) / 2.0) * DamageWeight;
+        var extra = self.Inventory.AmmunitionFor(spell.Ammunition)?.BonusDamage;
+        var extraAverage = extra is { } e ? (e.Min + e.Max) / 2.0 : 0;
+        score += data.Effects.OfType<DamageEffect>()
+            .Sum(d => ((d.Damage.Min + d.Damage.Max) / 2.0) + extraAverage) * DamageWeight;
         if (!self.Thermal.CanAdd(data.CasterThermal))
         {
             return score - SelfOverloadPenalty;

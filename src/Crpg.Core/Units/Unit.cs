@@ -11,8 +11,19 @@ public sealed class Unit
 {
     private readonly List<ActiveCondition> _conditions = [];
     private readonly AttributeRules _attributeRules;
+    private readonly IReadOnlyList<GridPos>? _objectCells;
 
-    internal Unit(UnitId id, UnitDefinition definition, Faction faction, GridPos position, RulesConfig rules)
+    /// <summary>
+    /// Creates a unit at <paramref name="position"/>. An ambient object may span <paramref name="cells"/> (its
+    /// <paramref name="position"/> is the first); it starts at its own thermal.
+    /// </summary>
+    internal Unit(
+        UnitId id,
+        UnitDefinition definition,
+        Faction faction,
+        GridPos position,
+        RulesConfig rules,
+        IReadOnlyList<GridPos>? cells = null)
     {
         var a = definition.Attributes;
         var magic = rules.Magic;
@@ -20,9 +31,12 @@ public sealed class Unit
         MaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
         var maxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
         var thermal = a.Resilience * _attributeRules.ThermalPerResilience;
+        var start = definition.Ambient?.StartThermal ?? 0;
         Mana = ResourcePool.Create(0, maxMana, maxMana);
         Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
-        Thermal = ResourcePool.Create(magic.ThermalMin - thermal, magic.ThermalMax + thermal, 0);
+        Thermal = ResourcePool.Create(
+            Math.Min(magic.ThermalMin - thermal, start), Math.Max(magic.ThermalMax + thermal, start), start);
+        _objectCells = definition.IsObject ? cells ?? [position] : null;
         Id = id;
         Definition = definition;
         Faction = faction;
@@ -42,6 +56,15 @@ public sealed class Unit
 
     /// <summary>Current cell (the single source of truth for the unit's location).</summary>
     public GridPos Position { get; internal set; }
+
+    /// <summary>Every cell the unit occupies: its position, or all the cells of an ambient object (an Ice Wall).</summary>
+    public IReadOnlyList<GridPos> Cells => _objectCells ?? [Position];
+
+    /// <summary>True for ambient objects (no turns, no side; MAGIC_SPEC §7.5).</summary>
+    public bool IsObject => Definition.IsObject;
+
+    /// <summary>True when the unit stands on (or, for an object, covers) <paramref name="cell"/>.</summary>
+    public bool Occupies(GridPos cell) => _objectCells?.Contains(cell) ?? Position == cell;
 
     /// <summary>Current hit points, never below 0.</summary>
     public int Hp { get; internal set; }

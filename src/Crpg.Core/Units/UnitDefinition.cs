@@ -36,6 +36,15 @@ public sealed record UnitDefinition(
     int MaxMana = 0,
     IReadOnlyList<AbilityDefinition>? Spells = null)
 {
+    /// <summary>
+    /// Set for ambient objects (an Ice Wall, MAGIC_SPEC §7.5): no turns, no side, attacks on it always hit, it may span
+    /// several cells and it melts when warm. Null for creatures.
+    /// </summary>
+    public AmbientObject? Ambient { get; init; }
+
+    /// <summary>True for ambient objects (<see cref="Ambient"/> set).</summary>
+    public bool IsObject => Ambient is not null;
+
     /// <summary>Known spells (empty when none).</summary>
     public IReadOnlyList<AbilityDefinition> KnownSpells => Spells ?? [];
 

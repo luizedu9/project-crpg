@@ -102,9 +102,9 @@ public static class TooltipText
         var details = item switch
         {
             WeaponDefinition w => (w.TwoHanded ? "Two-handed\n" : "") + string.Join("\n", w.Abilities.Select(ForAbility)),
-            AmmunitionDefinition a => $"{a.AmmoType}" + (a.OnHit.Count > 0
-                ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
-                : " · no extra effect"),
+            AmmunitionDefinition a => $"{a.AmmoType}" + (a.BonusDamage is { } bonus ? $" · +{bonus} damage" : "")
+                + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
+                    : a.BonusDamage is null ? " · no extra effect" : ""),
             _ => "",
         };
         var description = item.Description.Length > 0 ? $"\n{item.Description}" : "";
@@ -121,11 +121,11 @@ public static class TooltipText
         _ => slot.ToString(),
     };
 
-    /// <summary>The loaded ammunition, e.g. <c>Arrow ×20</c>, or <c>no arrows</c>.</summary>
+    /// <summary>The loaded ammunition, e.g. <c>Arrow ×20</c>, or <c>no ammunition</c>.</summary>
     public static string ForAmmunition(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return unit.EquippedAmmunition is { } stack ? $"{stack.Item.Name} ×{stack.Quantity}" : "no arrows";
+        return unit.EquippedAmmunition is { } stack ? $"{stack.Item.Name} ×{stack.Quantity}" : "no ammunition";
     }
 
     private static string OnHitText(SpellEffect effect) => effect switch
@@ -172,13 +172,17 @@ public static class TooltipText
             DamageEffect d => $"{d.Damage} damage",
             ThermalEffect t => t.TargetDelta > 0 ? $"target +{t.TargetDelta} heat" : $"target {t.TargetDelta} heat",
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage})",
+            WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
+                + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
         var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}" : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
+        var ammo = ability.Ammunition is { } type ? $" + one {type.ToString().ToLowerInvariant()} (hit or miss)" : "";
+        var requirement = spell.ThermalAtMost is { } coldest ? $"\nRequires your thermal ≤ {coldest}" : "";
         return $"{ability.Name} ({spell.School}, {kind})\nRange {range} · d20 vs AC against enemies\n{effects}\n" +
-            $"Cost: Action + {ForCostOptions(spell.Cost)}{consequence}{description}";
+            $"Cost: Action + {ForCostOptions(spell.Cost)}{ammo}{requirement}{consequence}{description}";
     }
 
     /// <summary>Resource summary for the action bar, including the weapon in hand.</summary>
@@ -240,8 +244,9 @@ public static class TooltipText
         ValidationReason.WrongSlot => "Doesn't fit that slot",
         ValidationReason.HandBlocked => "Blocked by a two-handed weapon",
         ValidationReason.SlotEmpty => "Nothing equipped there",
-        ValidationReason.NoAmmunition => "No arrows",
+        ValidationReason.NoAmmunition => "No ammunition",
         ValidationReason.NotEnoughResources => "Not enough resources",
+        ValidationReason.TooWarm => "Too warm",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

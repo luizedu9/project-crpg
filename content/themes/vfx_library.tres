@@ -11,6 +11,7 @@ script = ExtResource("3_a14yf")
 Effects = Dictionary[String, PackedScene]({
 "arrow": ExtResource("2_jj1fc"),
 "lance": ExtResource("2_jj1fc"),
+"fling": ExtResource("2_jj1fc"),
 "fire_bolt": ExtResource("4_fire"),
 "ice_grasp": ExtResource("5_ice")
 })

@@ -59,7 +59,7 @@ internal sealed class CommandExecutor
                 events.Add(new ItemUnequipped(unit.Id, removed.Id, unequip.Slot));
                 break;
             case EndTurnCommand:
-                EndOfTurnDecay(unit, events);
+                Decay(unit, events);
                 StateOps.TickConditions(unit, events);
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
@@ -86,8 +86,17 @@ internal sealed class CommandExecutor
             unit, PoolKind.Kinetic, (path.Cells.Count - 1) * magic.KineticPerStep, ResourceChangeCause.Gain, events);
     }
 
-    /// <summary>MAGIC_SPEC §6: kinetic / divisor, thermal one step toward 0 (mana does not regenerate).</summary>
-    private void EndOfTurnDecay(Unit unit, List<IBattleEvent> events)
+    /// <summary>
+    /// End of the round (MAGIC_SPEC §6), after the last turn and before <see cref="RoundStarted"/>: ambient objects warm
+    /// and chill their neighbours (<see cref="WallRaiser"/>).
+    /// </summary>
+    private void EndOfRound(List<IBattleEvent> events) => WallRaiser.EndOfRound(_state, _dice, events);
+
+    /// <summary>
+    /// End of the unit's own turn (MAGIC_SPEC §6): kinetic / divisor, thermal one step toward 0 (mana does not
+    /// regenerate).
+    /// </summary>
+    private void Decay(Unit unit, List<IBattleEvent> events)
     {
         var magic = _state.Rules.Magic;
         StateOps.SetPool(
@@ -136,7 +145,7 @@ internal sealed class CommandExecutor
             events.Add(new ItemConsumed(user.Id, weapon.Id, EquipmentSlot.RightHand, left));
         }
 
-        if (ability.Ammunition is null || inventory.Ammunition?.Item is not AmmunitionDefinition ammo)
+        if (inventory.AmmunitionFor(ability.Ammunition) is not { } ammo)
         {
             return null;
         }
@@ -156,7 +165,8 @@ internal sealed class CommandExecutor
 
         if (ability.IsSpell)
         {
-            SpellExecutor.Cast(_state, user, ability, _state.UnitAt(use.Target), _dice, events);
+            SpellExecutor.Cast(
+                _state, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition);
             return;
         }
 
@@ -165,8 +175,15 @@ internal sealed class CommandExecutor
             return;
         }
 
+        if (target.IsObject)
+        {
+            HitObject(user, target, ability, ammunition, events);
+            return;
+        }
+
         var armor = target.ArmorClassAgainst(ability.Delivery);
-        var outcome = AttackResolver.Resolve(ability, user.AttackBonus, user.DamageBonus, armor, _dice, _state.Rules);
+        var outcome = AttackResolver.Resolve(
+            ability, user.AttackBonus, user.DamageBonus, armor, _dice, _state.Rules, ammunition?.BonusDamage);
         events.Add(new AttackRolled(
             user.Id, target.Id, outcome.NaturalRoll, outcome.Total, armor, outcome.Hit, outcome.Critical, ability.Delivery));
         if (!outcome.Hit)
@@ -178,6 +195,26 @@ internal sealed class CommandExecutor
             user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, outcome.Damage, _state.Rules.MinimumDamageOnHit);
+        StateOps.Damage(target, damage, ability.DamageType, events);
+        if (ammunition is not null && target.IsAlive)
+        {
+            ApplyOnHit(user, target, ammunition, events);
+        }
+
+        StateOps.ResolveDefeats(_state, [target], events);
+    }
+
+    /// <summary>
+    /// A weapon attack on an ambient object (MAGIC_SPEC §7.5): it can't dodge, so no roll (never critical) and no
+    /// kinetic for the attacker; the damage and the ammunition's on-hit effects (a Fire Arrow's heat) apply.
+    /// </summary>
+    private void HitObject(
+        Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
+    {
+        var rolled = AttackResolver.RollDamage(
+            ability.Damage, user.DamageBonus, critical: false, _dice, _state.Rules, ammunition?.BonusDamage);
+        var damage = ConditionRules.ModifyDamageDealt(
+            user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);
         if (ammunition is not null && target.IsAlive)
         {
@@ -214,6 +251,12 @@ internal sealed class CommandExecutor
         {
             if (_state.ActiveIndex + step == count)
             {
+                EndOfRound(events);
+                if (_state.Phase == BattlePhase.Ended)
+                {
+                    return; // a round-end overload defeated the last unit of a side
+                }
+
                 _state.Round++;
                 events.Add(new RoundStarted(_state.Round));
             }

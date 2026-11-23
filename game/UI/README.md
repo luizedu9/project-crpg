@@ -55,7 +55,7 @@ Follows the mouse; ignores mouse input.
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
   items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
   `  Fighter's Lance is gone`;
-  null for `TurnEnded` and for walking gains / turn-end decay.
+  null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
 - Signal: `RestartRequested()`
@@ -80,7 +80,7 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   ammunition on-hit line), `ForResources(Unit)`, `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
   `ForSlot(EquipmentSlot)`,
-  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No arrows", …).
+  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", …).
 - Spells: `ForSpell(AbilityDefinition)` (full description with school, delivery and consequence; `ForAbility` delegates
   to it), `ForCost(CostPlan)` ("2 mana", "4 kin + 1 mana", or the refusal), `ForCostOptions(EnergyCost)` ("2 mana",
   "4 kinetic and 1 mana"), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`.

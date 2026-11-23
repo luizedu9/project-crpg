@@ -18,8 +18,9 @@
 - `Task PauseAsync(double seconds)` — readability pause (game time).
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
-- `EventPlayer CreateDefault(Node host, UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback, ItemSprites itemSprites, MagicRules magic)` — registers every
-  presenter below; `BattleStarted`, `RoundStarted`, `TurnEnded`, `BattleEnded` have no board animation (ignored here, shown by the HUD).
+- `EventPlayer CreateDefault(Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites)` — registers every
+  presenter below; `BattleStarted` and `TurnEnded` have no board animation (ignored here, shown by the HUD); `RoundStarted` and
+  `BattleEnded` flush the round-end summary.
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
 - `TurnStartedPresenter.cs` — `TurnStartedPresenter(UnitViewRegistry units)`: active unit `ActiveTurn`, others `Idle`.
@@ -35,10 +36,20 @@
 - `ItemConsumedPresenter.cs` — `ItemConsumedPresenter(UnitViewRegistry units)`: empty hand when the weapon is used up (thrown); arrows show nothing.
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
-- `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic)`:
-  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence` changes float text ("−2 heat", "−4 kin", "−2 mana").
+- `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic, RoundEndSummary roundEnd)`:
+  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence` changes float text ("−2 heat", "−4 kin", "−2 mana");
+  round-end changes (`Ambient`) go to `roundEnd`.
+- `RoundEndSummary.cs` — class `RoundEndSummary`: `static bool IsRoundEnd(ResourceChanged)`, `Add(ResourceChanged)` (net thermal and
+  kinetic per unit), `Flush(UnitViewRegistry, FeedbackLayer)` — floats each non-zero net ("−1 heat"; "−2 kin" one line higher),
+  skipping hidden views, then clears. MAGIC_SPEC §9.
+- `RoundEndSummaryPresenter.cs` — `RoundEndSummaryPresenter(RoundEndSummary summary, UnitViewRegistry units, FeedbackLayer feedback)`:
+  presents `RoundStarted` and `BattleEnded` by flushing the summary.
 - `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends".
+- `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
+  spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
+- `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
+  the fade plays on the following `UnitDefeated`.
 
 ## Notes
 New event types fail loudly in `PlayAsync` until they are registered or ignored in the factory.

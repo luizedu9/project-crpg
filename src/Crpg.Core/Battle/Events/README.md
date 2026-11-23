@@ -17,7 +17,9 @@
 ### `AttackRolled.cs` — `AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetAc, bool Hit, bool Critical, Delivery Delivery)`
 `Total` = d20 + attacker's Finesse; `TargetAc` = the target's AC for `Delivery` (base + Might or Finesse bonus).
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
-### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)`
+### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
+### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an ambient object (Ice Wall) appeared on `Cells` (its position first).
+### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` follows.
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
 ### `BattleEnded.cs` — `BattleEnded(Faction Winner)`
 ### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (spec §3.12).
@@ -34,7 +36,8 @@ All are `sealed record … : IBattleEvent`.
 Records holding lists compare those lists by reference; compare contents explicitly in tests.
 
 Event orders added by magic (MAGIC_SPEC): a move is `UnitMoved` → `ResourceChanged(Kinetic, Gain)`; a weapon hit is
-`AttackRolled` → `ResourceChanged(Kinetic +2, Gain)` → `DamageDealt`; End Turn is `ResourceChanged(Decay)`… → `ConditionRemoved`… → `TurnEnded`;
+`AttackRolled` → `ResourceChanged(Kinetic +2, Gain)` → `DamageDealt`; End Turn is `ResourceChanged(Decay)`… → `ConditionRemoved`… → `TurnEnded`, and when the round wraps →
+`ResourceChanged(Ambient)` for each wall and its neighbours → `RoundStarted`;
 a thermal overload is `ResourceChanged(Overload)` → `ConditionApplied` → `DamageDealt`;
 a spell is `AbilityUsed` → `ResourceChanged(Cost)` → `AttackRolled` (enemy only; a miss ends here) → effects
 (`UnitPushed`, `DamageDealt`, `ResourceChanged(Transfer)`) → `UnitDefeated`… → caster `UnitPushed`.
