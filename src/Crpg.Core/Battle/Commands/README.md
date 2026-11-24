@@ -14,7 +14,8 @@
 Walk the cheapest path; spends its cost from the movement pool. Leaving a hostile unit's melee reach may provoke an
 opportunity attack on the way (spec §3.9).
 
-### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target) : ICommand`
+### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target, GridPos? SecondTarget = null) : ICommand`
+`SecondTarget`: the second unit's cell for a two-target spell (Arc, Lodestone; MAGIC_SPEC §7.27); null otherwise.
 Use an ability on a cell; spends one Action (or one bonus action for `AbilityCost.BonusAction`).
 
 ### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null) : ICommand`

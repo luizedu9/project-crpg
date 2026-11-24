@@ -51,6 +51,7 @@ public static class EventPlayerFactory
         player.Register(new DamageAbsorbedPresenter(units, feedback));
         player.Register(new MovePointsGainedPresenter(units, feedback));
         player.Register(new ConditionRemovedPresenter(units, feedback));
+        player.Register(new LightningJumpedPresenter(units, feedback));
         player.Register(new ObjectCreatedPresenter(board, state, magic));
         player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Ignore<BattleStarted>();

@@ -20,6 +20,8 @@
 3. **Bodies have limits.** Pushing a body's temperature past its limit overloads it: it hurts and leaves a condition.
    **Thermal is conserved:** whatever thermal a spell gives, its caster gets the inverse (target +2 → caster −2), hit or
    miss. Ice warms the caster and fire cools it, so ice charges fire and fire charges ice.
+   **Electric marks the field:** its spells make units **Charged** and send lightning through them — no pool of its own,
+   only mana and where the units stand (§7.23).
 4. **One rules pipeline.** A spell is an **ability** with an energy cost and effects. It goes through the same command,
    the same single validator, the same previews and highlights and the same event stream as a sword swing. There is no
    separate spell system that could drift out of sync with combat.
@@ -56,13 +58,15 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Pool | Range | Start | Changed by | End of the unit's own turn (§6) |
 |---|---|---|---|---|
 | **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by **every** spell; restored only by Mana Crystals (PROJECT_SPEC §3.12) | — (**no regeneration**) |
-| **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move with the unit's own movement points (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack; Absorb Impact: the damage it prevents (§7.11) | `value / 2` (integer division) |
+| **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move with the unit's own movement points (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack; Absorb Impact: the damage it prevents (§7.11). **Reaching the max** with a gain makes the unit **Charged** (§7.23) | `value / 2` (integer division) |
 | **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: their effects on targets, and their consequence on the caster (Fire Bolt cools it, Ice Grasp warms it, §4.1); passing a limit overloads (§3.3) | 1 toward 0 |
 
 - **Forced movement** (pushes) gives no kinetic energy.
 - **Kinetic spells don't feed kinetic:** steps paid with Haste's points (§7.7) and the weapon blow of Momentum Strike
   (§7.8) give none. Absorb Impact is the one spell that produces kinetic.
 - Kinetic from a hit goes to the **attacker** only. Spells and misses give nothing.
+- **Friction builds static:** a gain that takes kinetic to its maximum (from below) makes the unit Charged (no Intellect
+  bonus; `MagicRules.ChargeAtFullKinetic`). A fighter that runs and hits becomes a conductor for lightning.
 - Thermal decay toward 0 is heat exchange with the environment — the one place heat leaves the system.
 - Every unit has all three pools; most enemies have 0 mana and know no spells, but they gain kinetic and can be heated
   or chilled by spells. The Goblin Thermal Mage has mana and the thermal spells.
@@ -74,7 +78,7 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Unit | Mass |
 |---|---|
 | Fighter | 3 |
-| Archer, Mage, Goblin, Goblin Archer, Wolf, Goblin Thermal Mage | 2 |
+| Archer, Mage, Goblin, Goblin Archer, Wolf, Goblin Thermal Mage, Goblin Storm Caller | 2 |
 
 ### 3.2 Max mana — per character
 
@@ -87,6 +91,7 @@ Intellect**. A unit with no base mana and no Intellect has no mana. Units start 
 | Archer | 8 | 1 | 10 |
 | Mage | 6 | 4 | 14 |
 | Goblin Thermal Mage | 2 | 3 | 8 |
+| Goblin Storm Caller | 4 | 3 | 10 |
 | Goblin, Goblin Archer, Wolf | 0 | 0 | 0 |
 
 The kinetic and thermal **base** limits are global (`MagicRules`, 8 and ±6); Might raises a unit's kinetic capacity and
@@ -136,6 +141,7 @@ Every spell pays **two parts**:
 | **Kinetic** | `ResourceAndManaCost(Kinetic, amount, mana)` | `amount` kinetic **and** `mana` from Mana | either part is short |
 | Kinetic (Momentum Strike) | `AllKineticAndManaCost(minimum, mana)` | **all** the kinetic **and** `mana` | kinetic below `minimum`, or mana short |
 | Kinetic (Absorb Impact) | `ManaCost(mana)` — it produces kinetic instead | `mana` | Mana < `mana` |
+| **Electric** | `ManaCost(mana)` — only mana; its other "resource" is Charged units on the field (§7.23) | `mana` | Mana < `mana` |
 
 - Both parts are checked first; if either is short **nothing** is paid ("Not enough resources").
 - Costs are checked **during validation, after every other check**, and paid during execution; payment is
@@ -143,7 +149,7 @@ Every spell pays **two parts**:
 - The preview reports what would be paid now ("2 mana", "4 kin + 1 mana"), so the UI can show it.
 - Payment emits `ResourceChanged(…, cause: Cost)` per pool paid.
 - Setup rejects content that breaks the school rule (a Kinetic spell that neither costs nor produces kinetic, a
-  Thermal spell with a kinetic cost).
+  Thermal spell with a kinetic cost, an Electric spell that costs anything but mana).
 
 ### 4.1 Thermal — a consequence, or a cost
 
@@ -189,13 +195,16 @@ A spell is an ability with `Source = Spell` plus spell data:
 
 | Field | Meaning |
 |---|---|
-| `School` | **Kinetic** or **Thermal**. Groups the action bar; a spell belongs to exactly one school. |
+| `School` | **Kinetic**, **Thermal** or **Electric**. Groups the action bar; a spell belongs to exactly one school. |
 | `Cost` | Turn resource: `Action` (most), `BonusAction` (Haste), `Reaction` (reaction spells, §7.13). |
 | Energy cost | Mana, plus kinetic for the Kinetic school (§4); the turn resource is paid in addition. |
 | `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none, and always 0 for a spell that pays thermal (§4.2). |
 | Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
-| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20). |
+| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor, Spark, Magnetic Aura), **Lodestone** (§7.28), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20), **Charged Shot** (§7.25). |
 | `TargetCondition` | The target must have this condition (Detonate: Overheated; Shatter: Frostbite, §4.2). |
+| `Conductor` | Lightning (§7.23): the condition it travels through (`charged`). Every unit it reaches loses it; the caster's side takes no effects. |
+| `JumpRange` | Chain lightning (§7.26): jump reach between Charged units; 0 = no jumps. |
+| `SecondTarget` | The spell takes two unit targets (Arc, Lodestone; §7.27). |
 | `Area` | Area of effect (Fireball: radius 1; Cone of Cold: cone 3, §7.21): the spell targets a cell and hits every unit in the area. |
 | `TargetRule` | Any ability target rule; spells use `Enemy`, `OtherUnit` (any unit but the caster), `Cell` (Ice Wall), `Self` (Haste, Absorb Impact) or `SelfOrAlly` (Accelerate Shot, Deflect). |
 | Range / LOS | Octagonal range; line of sight with the ranged rule (permissive corners). |
@@ -688,6 +697,96 @@ unit on its area's cells (`SpellDefinition.Area`):
 | Range / target | 1–3 to a cell (it sets the direction); area `ConeArea(3)` — 7 cells straight, 6 diagonal; melee delivery (melee AC) |
 | Effect | **2d6 + Might** damage and **−2 thermal** to each unit hit |
 
+### 7.23 The Electric school — Charged and lightning
+
+Electric has **no pool**: it costs only mana, and its other resource is the battlefield. Its spells mark units
+**Charged**, then send lightning through them. Kinetic is about the caster's motion, Thermal about its body, Electric
+about **who stands near whom**.
+
+- **Charged** (PROJECT_SPEC §3.14) is a condition with **no effect of its own**, for **2** of the unit's own turns
+  (+ the causer's Intellect / 2); charging again refreshes it. Ways to get it: Spark (§7.23), Magnetic Aura (§7.24),
+  Charged Shot (§7.25), and **reaching full kinetic** (§3). Ambient objects are never charged by an aura or a jump.
+- **Lightning** (`SpellDefinition.Conductor = charged`: Chain Lightning, Arc):
+  - **Grounding:** every unit the lightning reaches **loses Charged** (`ConditionRemoved`), after its effects.
+  - **Conduction:** units of the **caster's side** (the caster included) take **no effects** — the lightning passes
+    through them unharmed. This is the same for enemy casters: your Charged units carry their lightning too.
+
+**Spark** — Electric, ranged
+
+| | |
+|---|---|
+| Cost | Action + **1 mana** |
+| Range / target | 2–6, `Enemy`, line of sight |
+| Attack roll | `d20 + Finesse` vs ranged AC |
+| Effect on hit | **1d6 + Might** damage, then the target is **Charged** |
+
+### 7.24 Magnetic Aura — Electric, bonus action
+
+| | |
+|---|---|
+| Cost | **Bonus action** + **2 mana** |
+| Range / target | 0, `Self` |
+| Effect | **Magnetic Aura** condition for 2 own turns (+ Intellect / 2): every **other** unit within **1** cell — allies too, never the holder or an object — becomes **Charged** (+ the holder's Intellect / 2): **at once**, when it **starts its turn** there, when it **walks** into reach, and when the holder **walks** past it |
+
+- Walks count once per walk (each unit is charged once however many cells of the path were in reach). Forced moves
+  (pushes, Lodestone) don't trigger it.
+
+### 7.25 Charged Shot — Electric, reaction
+
+| | |
+|---|---|
+| Cost | **Reaction** + **1 mana** |
+| Range / target | 0–6 from you to the **shooter**, line of sight; `SelfOrAlly` |
+| Trigger | You or an ally make a **physical projectile** attack: **before the d20** (after Accelerate Shot and Heat Arrows) |
+| Effect | On a hit, after the damage: the target is **Charged** (+ your Intellect / 2) |
+
+### 7.26 Chain Lightning — Electric, ranged
+
+| | |
+|---|---|
+| Cost | Action + **3 mana** |
+| Range / target | 2–8, `Enemy`, line of sight (the target needn't be Charged) |
+| Attack roll | `d20 + Finesse` vs ranged AC, **once**, against the first target |
+| Effect on hit | **2d6 + Might** to the target, then the lightning **jumps** |
+
+- **Jumps** (`Lightning.ChainPath`): while a living unit with Charged is within **2** cells of a unit the lightning has
+  already reached, it jumps to it — **nearest first** (ties: the unit reached earlier, then row, then column). Each
+  unit is reached **once**; there is **no other limit**. Jumps need no line of sight.
+- A jumped **enemy** takes the **full** effects with the first roll (a critical stays critical; no roll of its own;
+  never a melee hit). A jumped unit of the caster's side **conducts** (no harm). Every unit reached is grounded — the
+  first target too.
+- A **miss** makes no jumps (the mana is spent). Events: `LightningJumped(From, To, Conducted)` per jump, then that
+  unit's damage and `ConditionRemoved`.
+- Preview: hovering a target tints the units it would jump to and lists them ("Then jumps to: Goblin, Fighter (ally,
+  conducts)").
+
+### 7.27 Arc — Electric, two targets
+
+A **two-target spell** (`SpellDefinition.SecondTarget`, `UseAbilityCommand.SecondTarget`): both targets obey the spell's
+target rule and `TargetCondition`, are in range and sight of the caster, are different units and **see each other**
+(`TargetsOutOfSight` otherwise). A command without the second is refused with `SecondTargetMissing`. The player clicks
+the first, then the second (right click / Esc goes back to the first pick).
+
+| | |
+|---|---|
+| Cost | Action + **2 mana** |
+| Range / targets | 2–8, two **Charged** units (`AnyUnit`: allies can be ends), line of sight |
+| Attack roll | `d20 + Finesse` vs ranged AC **per enemy** on the line |
+| Effect | Every living unit on the line between the two (supercover, **both ends included**, row order) is resolved like an area unit: **1d8 + Might** to each enemy hit; the caster's side conducts. Then **every unit on the line is grounded**. |
+
+### 7.28 Lodestone — Electric, two targets (magnetism)
+
+| | |
+|---|---|
+| Cost | Action + **3 mana** |
+| Range / targets | 2–8, two **Charged** units in sight of each other (`AnyUnit`), line of sight |
+| Attack roll | `d20 + Finesse` vs ranged AC per **enemy** target; one that resists isn't pulled |
+| Effect | Each pulled target slides up to **3** cells straight toward the other (the first target first; stops before anything in the way, `UnitPushed`). If they **end side by side** after a move, one roll of **2d6 + Might** hits **each pulled target** (Absorb Impact may reduce it). **Mass doesn't matter.** |
+
+- Magnetism is not lightning: nobody is grounded, so two units pulled together stay Charged — ready for a Chain
+  Lightning.
+- Kinetic **pushes** away by mass; Lodestone **pulls** together by charge.
+
 ---
 
 ## 8. Configuration
@@ -722,10 +821,17 @@ unit on its area's cells (`SpellDefinition.Area`):
 | Cold Snap: cost / attacker / caster | reaction + 1 mana / −3 / +3 | `cold_snap.tres` (`ColdSnapEffectResource`) |
 | Fireball: cost / range / area / damage / target | 4 heat + 4 mana / 3–8 / radius 1 / `2d6` + Might / +2 | `fireball.tres` (`AreaShape = Radius`, `AreaSize = 1`) |
 | Cone of Cold: cost / range / area / damage / target | 4 cold + 4 mana / 1–3 / cone 3 / `2d6` + Might / −2 | `cone_of_cold.tres` (`AreaShape = Cone`, `AreaSize = 3`) |
+| Charged | no effect, 2 own turns (+ Int / 2); full kinetic gives it | `RulesConfig.Conditions.Charged`, `MagicRules.ChargeAtFullKinetic` |
+| Spark: cost / damage / range | 1 mana / `1d6` + Might, Charged / 2–6 | `spark.tres` (`ConditionEffectResource`) |
+| Chain Lightning: cost / damage / range / jump | 3 mana / `2d6` + Might / 2–8 / 2 cells, no limit | `chain_lightning.tres` (`Conductor`, `JumpRange`) |
+| Magnetic Aura: cost / reach / duration | bonus action + 2 mana / 1 / 2 own turns | `magnetic_aura.tres`; `RulesConfig.Conditions.MagneticAura` (`ChargeAura`) |
+| Charged Shot: cost / range | reaction + 1 mana / 0–6 | `charged_shot.tres` (`ChargedShotEffectResource`) |
+| Arc: cost / damage / range | 2 mana / `1d8` + Might per enemy on the line / 2–8 | `arc.tres` (`SecondTarget`, `TargetCondition`, `Conductor`) |
+| Lodestone: cost / pull / collision / range | 3 mana / 3 cells each / `2d6` + Might each / 2–8 | `lodestone.tres` (`LodestoneEffectResource`) |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
-| Spells known | Fighter: every Kinetic spell (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact); Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall (Fire Bolt, Ice Grasp, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold); Mage: all (Momentum Strike needs a melee weapon, which it doesn't carry) | unit content (`UnitResource.Spells`) |
+| Spells known | Fighter: every Kinetic spell (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact); Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall (Fire Bolt, Ice Grasp, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold); Goblin Storm Caller: Spark, Chain Lightning, Charged Shot; Mage: all (Momentum Strike needs a melee weapon, which it doesn't carry) | unit content (`UnitResource.Spells`) |
 
 ---
 
@@ -735,7 +841,7 @@ unit on its area's cells (`SpellDefinition.Area`):
   **Thermal** centered on zero (cold fills blue to the left, heat red to the right) — plus its conditions.
 - **Target tooltip** (hover): thermal and conditions; while targeting, the hit chance of `d20 + Finesse` (or "No roll"),
   the damage range and the cost that would be paid. Spell tooltips state the caster's consequence.
-- **Action bar — click only.** Buttons grouped **Weapon | Kinetic | Thermal**, then End Turn (empty groups hidden).
+- **Action bar — click only.** Buttons grouped **Weapon | Kinetic | Thermal | Electric**, then End Turn (empty groups hidden).
   Spell buttons show the cost that would be paid now ("2 mana", "4 kin + 1 mana"). States: normal; selected
   (targeting — click again, right click or Esc to cancel); disabled when it can't be used now, with the reason on
   hover. Hovering a spell shows its full description. **Space** is the only keyboard shortcut (End Turn).
@@ -758,13 +864,17 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
   (Slash, 65 %)] [Don't react]; spells show their cost and effect ("Deflect: 2 kin + 1 mana → the shot misses"). One
   click resumes; there is no timer. The action bar is hidden meanwhile.
 - **Rejection texts:** "Out of range", "No line of sight", "Not a valid target", "No action left",
-  "Not enough resources", "No ammunition", "Too warm", "Needs a melee weapon".
+  "Not enough resources", "No ammunition", "Too warm", "Needs a melee weapon", "Pick the second target", "The targets
+  can't see each other".
 - **Round-end summary:** when the round's end is over, each unit whose thermal changed then (an Ice Wall's warming,
   the chill it gives its neighbours) floats **one net result** ("−1 heat"); changes that cancel out show nothing.
   Defeated units and melted walls show nothing. Turn-end decay floats no text (the bars and tint show it).
 - **Floating text:** spell costs, transfers and consequences ("−2 mana", "−4 kin", "+2 heat", "−2 heat"), "Pushed N",
   reactions ("Deflect!", "Deflected", "Absorbed 4"), "Haste +2",
   gained and expired conditions ("Overheated!", "Overheated ends"), "Melts!" on a melting Ice Wall.
+- **Electric:** a Charged unit shows a pale blue ring of crackling dashes under it; chain jumps draw a flickering
+  bolt from unit to unit ("Conducts" over an ally); Spark, Chain Lightning and Arc fly as a bolt from the caster. Arc
+  tints its line while picking the second end.
 - **Tints:** negative thermal tints a unit blue, positive red, stronger as |value| grows; updated from
   `ResourceChanged` events.
 - **Animation:** the caster plays its attack animation; Fire Bolt flies as a projectile, Ice Grasp bursts on the
@@ -793,10 +903,13 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **Areas:** Fireball and Cone of Cold are cast at the target cell whose area catches the most value in enemies (each
   scored like a single cast) and **no ally**; the caster's thermal afterwards counts (a flat thermal cost, or a consequence per unit caught). An area cast is
   chosen only when it scores strictly higher than the best single-target cast.
+- **Electric:** Spark and Chain Lightning are scored like any cast, plus **+0.5 per point of average damage for each
+  enemy** the chain would jump to and **+2** when the cast gives the target a condition it lacks (Spark's Charged). So
+  a lone enemy gets a Spark (setting up), a Charged group gets Chain Lightning. The Goblin Storm Caller uses them.
 - No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain. Out of mana → melee brain.
 - **Reactions** (`ReactionBrain`): AI units take every reaction offered (opportunity attacks, Accelerate Shot, Deflect,
-  Absorb Impact, Heat Arrows, Cold Snap), with no prompt; so do player units under `PlayersAreAi`. No brain casts
-  Haste, Momentum Strike, Arrest, Cauterize or Ice Armor yet.
+  Absorb Impact, Heat Arrows, Cold Snap, Charged Shot), with no prompt; so do player units under `PlayersAreAi`. No
+  brain casts Haste, Momentum Strike, Arrest, Cauterize, Ice Armor, Magnetic Aura, Arc or Lodestone yet.
 
 ---
 
@@ -813,4 +926,6 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **AI:** casting Push, Haste, Momentum Strike, Arrest, Cauterize and Ice Armor; avoiding its own overload by moving to use the other spell; spells by weapon users.
 - **Reactions:** an "always take" setting per reaction (today a toggle can only switch one off); the camera centering
   on the unit asked.
+- **Electric:** Magnetic Pull (pull one Charged unit up to 3 cells toward the caster; set aside for now); Overheated units
+  conducting more; Ice Walls grounding charge; the AI casting Magnetic Aura, Arc and Lodestone and setting up chains.
 - **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectile and the grasp burst.

@@ -48,4 +48,11 @@ public static class ConditionRules
         ArgumentNullException.ThrowIfNull(conditions);
         return !conditions.Any(c => c.Definition.Effects.OfType<NoReactions>().Any());
     }
+
+    /// <summary>The auras the conditions give their holder (Magnetic Aura's <see cref="ChargeAura"/>).</summary>
+    public static IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<ChargeAura>());
+    }
 }

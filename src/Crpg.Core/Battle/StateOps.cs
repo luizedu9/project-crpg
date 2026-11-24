@@ -17,6 +17,21 @@ internal static class StateOps
         SetPool(unit, pool, before.Add(delta), cause, events);
     }
 
+    /// <summary>
+    /// Kinetic gained by play (steps, hits, Absorb Impact; cause <c>Gain</c>). A unit whose kinetic reaches its maximum
+    /// with it becomes Charged (<see cref="MagicRules.ChargeAtFullKinetic"/>, MAGIC_SPEC §3), with no Intellect bonus.
+    /// </summary>
+    internal static void GainKinetic(BattleState state, Unit unit, int delta, List<IBattleEvent> events)
+    {
+        var before = unit.Kinetic.Value;
+        ChangePool(unit, PoolKind.Kinetic, delta, ResourceChangeCause.Gain, events);
+        if (state.Rules.Magic.ChargeAtFullKinetic && !unit.IsObject && before < unit.Kinetic.Max
+            && unit.Kinetic.Value == unit.Kinetic.Max)
+        {
+            ApplyCondition(state, unit, state.Rules.Conditions.Charged, 0, events);
+        }
+    }
+
     /// <summary>Sets a pool (clamped); records <see cref="ResourceChanged"/> only if it changed.</summary>
     internal static void SetPool(
         Unit unit, PoolKind pool, ResourcePool after, ResourceChangeCause cause, List<IBattleEvent> events)

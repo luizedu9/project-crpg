@@ -35,6 +35,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ResourceChanged.cs` — `ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause)` — a magic pool changed (only emitted when the value changes); `int Delta`.
 ### `ConditionApplied.cs` — `ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns)` — gained or refreshed.
 ### `ConditionRemoved.cs` — `ConditionRemoved(UnitId Unit, string ConditionId, string Name)` — ran out at the end of the unit's own turn.
+### `LightningJumped.cs` — `LightningJumped(UnitId From, UnitId To, bool Conducted)` — chain lightning jumped to a Charged unit (MAGIC_SPEC §7.26); `Conducted` = on the caster's side (no effects, only grounded). Before the jumped unit's `DamageDealt` and its `ConditionRemoved`.
 ### `OpportunityAttackMade.cs` — `OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability)` — the attacker spends its reaction on the target leaving its reach; `AbilityUsed` and the attack follow (spec §3.9).
 ### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
 ### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int ArmorBonus)` — Deflect raised the target's AC; the `AttackRolled` that follows is a miss.

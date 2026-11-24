@@ -59,7 +59,8 @@ internal static class PushResolver
         }
     }
 
-    private static UnitPushed Slide(BattleState state, Unit unit, int dx, int dy, int cells, List<IBattleEvent> events)
+    /// <summary>Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy), stopping before anything in the way (Push, Lodestone).</summary>
+    internal static UnitPushed Slide(BattleState state, Unit unit, int dx, int dy, int cells, List<IBattleEvent> events)
     {
         var path = new List<GridPos> { unit.Position };
         Unit? blocker = null;

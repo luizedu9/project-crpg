@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://lx47cwesebwec"]
+
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_o48iw"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
+[ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
+[ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/chain_lightning.tres" id="e_chain_lightning"]
+[ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/charged_shot.tres" id="e_charged_shot"]
+[ext_resource type="PackedScene" path="res://content/visuals/goblin_storm_caller_visual.tscn" id="5_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/goblin_storm_caller.png" id="20_portrait"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_crystal_small.tres" id="91_crystal"]
+[ext_resource type="Resource" uid="uid://dp731w3igpquh" path="res://content/consumables/mana_crystal_medium.tres" id="92_crystal"]
+[ext_resource type="Resource" uid="uid://xa6n3vytj30n" path="res://content/consumables/mana_crystal_large.tres" id="93_crystal"]
+[ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
+
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("91_crystal")
+
+[sub_resource type="Resource" id="ItemStack_crystal1"]
+script = ExtResource("90_stack")
+Item = ExtResource("92_crystal")
+
+[sub_resource type="Resource" id="ItemStack_crystal2"]
+script = ExtResource("90_stack")
+Item = ExtResource("93_crystal")
+
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
+
+[resource]
+script = ExtResource("1_unit")
+Id = "goblin_storm_caller"
+Name = "Goblin Storm Caller"
+MaxHp = 4
+Might = 1
+Finesse = 3
+Intellect = 3
+Resilience = 1
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_chain_lightning"), ExtResource("e_charged_shot")])
+MaxMana = 4
+VisualScene = ExtResource("5_visual")
+Portrait = ExtResource("20_portrait")

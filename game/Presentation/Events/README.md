@@ -45,7 +45,7 @@
   skipping hidden views, then clears. MAGIC_SPEC §9.
 - `RoundEndSummaryPresenter.cs` — `RoundEndSummaryPresenter(RoundEndSummary summary, UnitViewRegistry units, FeedbackLayer feedback)`:
   presents `RoundStarted` and `BattleEnded` by flushing the summary.
-- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!".
+- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!"; Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
 - `OpportunityAttackMadePresenter.cs` — `OpportunityAttackMadePresenter(UnitViewRegistry units, FeedbackLayer feedback)`:
   floats "Opportunity attack!" over the reacting unit; its swing plays on the following `AbilityUsed`.
 - `ReactionUsedPresenter.cs` — `ReactionUsedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)`:
@@ -54,7 +54,9 @@
   over the target; the miss plays on the following `AttackRolled`.
 - `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
 - `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Haste +2".
-- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends".
+- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged mark when Charged ends.
+- `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
+  lightning bolt (`VisualId` `lightning`) from the unit the chain left to the unit it reached; "Conducts" over an ally.
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
   spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
 - `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";

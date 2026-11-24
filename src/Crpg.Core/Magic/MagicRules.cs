@@ -37,4 +37,10 @@ public sealed record MagicRules
     /// defined in <c>RulesConfig.Conditions</c>.
     /// </summary>
     public DiceExpression ThermalOverloadDamage { get; init; } = new(1, 4);
+
+    /// <summary>
+    /// A unit whose kinetic reaches its maximum becomes Charged (<c>RulesConfig.Conditions.Charged</c>, MAGIC_SPEC §3):
+    /// friction builds static.
+    /// </summary>
+    public bool ChargeAtFullKinetic { get; init; } = true;
 }

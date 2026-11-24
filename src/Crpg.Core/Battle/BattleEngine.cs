@@ -110,16 +110,45 @@ public sealed class BattleEngine
             .Where(c => !definition.RequiresLineOfSight || LineOfSight.HasLineOfSight(_state.Map, user.Position, c))
             .ToList();
         var blocked = cells.Except(visible).ToList();
-        var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, c)).IsValid).ToList();
+        var affordable = definition.Spell?.Cost.Plan(user).IsAffordable ?? true;
+        var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, c)) is var result
+            && (result.IsValid || (result.Reason == ValidationReason.SecondTargetMissing && affordable))).ToList();
         return new TargetingArea(visible, blocked, valid);
     }
 
+    /// <summary>
+    /// A two-target spell (Arc, Lodestone; MAGIC_SPEC §7.27) after its first target <paramref name="first"/>: the range
+    /// cells again, and the second targets that would be accepted now.
+    /// </summary>
+    public TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)
+    {
+        var area = GetTargetingArea(unit, ability);
+        var cells = area.VisibleCells.Concat(area.BlockedCells);
+        var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
+        return area with { ValidTargets = valid };
+    }
+
+    /// <summary>
+    /// The jumps a chain lightning spell (MAGIC_SPEC §7.26) would make if <paramref name="unit"/>'s cast hit the unit on
+    /// <paramref name="target"/> now (first jump first); empty for other spells or an empty cell.
+    /// </summary>
+    public IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var spell = RequireAbility(_state.GetUnit(unit), ability).Spell;
+        return spell is null || _state.UnitAt(target) is not { } first
+            ? []
+            : Lightning.ChainPath(_state, spell, first).Select(j => (j.From.Id, j.To.Id)).ToList();
+    }
+
+    /// <summary>Arc's cells (MAGIC_SPEC §7.27): the line between two targets' cells, both included.</summary>
+    public static IReadOnlyList<GridPos> GetArcCells(GridPos first, GridPos second) => Lightning.ArcCells(first, second);
+
     /// <summary>Validity, LOS, hit chance, damage range and (spells) cost for using an ability on <paramref name="target"/>.</summary>
-    public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)
+    public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
-        var validation = Validate(new UseAbilityCommand(unit, ability, target));
+        var validation = Validate(new UseAbilityCommand(unit, ability, target, second));
         var hasLos = _state.Map.Contains(target) && LineOfSight.HasLineOfSight(_state.Map, user.Position, target);
         var targetUnit = _state.UnitAt(target);
         var rolls = targetUnit is not { IsObject: true }
@@ -187,7 +216,8 @@ public sealed class BattleEngine
             ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
                 ? OpportunityAttacks.ReactionAttack(user)?.Damage
                 : null)
-            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
+            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? spell.Effects.OfType<LodestoneEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
 
     /// <summary>Momentum Strike's flat bonus if cast now (all kinetic spent); 0 for other abilities.</summary>
     private static int MomentumBonus(Unit user, AbilityDefinition ability) =>

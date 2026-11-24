@@ -71,7 +71,12 @@ its melt point; flashes when hit, fades on defeat; ignores walking, attacks, fac
 - `[Export] Vector2 Size`, `[Export] Color BackColor`, `[Export] Color FillColor`
 - `void SetHealth(int hp, int maxHp)` — throws if `maxHp <= 0`.
 
+### `ChargedMarker.cs` — `partial class ChargedMarker : Node2D`
+The Charged mark (MAGIC_SPEC §7.23): a pale blue ring of turning, pulsing dashes drawn by code (`Color`, `Radius`,
+`Dashes`); `UnitView` adds it under the figure.
+
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
+- `void SetCharged(bool charged)` — shows or hides a `ChargedMarker` under the unit (created on first use).
 - `[Export] PackedScene VisualScene` — root must implement `IUnitVisual`; `[Export] HealthBar HealthBar`
 - `UnitId Id`, `IUnitVisual Visual` (throws before `Setup`)
 - `[Export] float HealthBarGap` — gap between the visual's `TopOffset` and the HP bar.

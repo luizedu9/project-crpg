@@ -187,6 +187,64 @@ public static class TestContent
         "cone_of_cold", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "2d6",
         new ThermalAndManaCost(-4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2)));
 
+    /// <summary>Spark (§7.23): ranged 2–6 at an enemy, 1 mana; 1d6 + Might and the target becomes Charged.</summary>
+    public static readonly AbilityDefinition Spark = Spell(
+        "spark", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+        new ManaCost(1), 0, new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("charged"));
+
+    /// <summary>
+    /// Chain Lightning (§7.26): ranged 2–8 at an enemy, 3 mana; 2d6 + Might, then jumps to every Charged unit within 2
+    /// (enemies take it, the caster's side conducts), grounding each.
+    /// </summary>
+    public static readonly AbilityDefinition ChainLightning = Lightning(Spell(
+        "chain_lightning", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Enemy, "2d6",
+        new ManaCost(3), 0, new DamageEffect(DiceExpression.Parse("2d6"))), jumpRange: 2);
+
+    /// <summary>Magnetic Aura (§7.24): bonus action, self, 2 mana; the Magnetic Aura condition.</summary>
+    public static readonly AbilityDefinition MagneticAura = Spell(
+        "magnetic_aura", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(2), 0, new ApplyConditionEffect("magnetic_aura")) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>Charged Shot (§7.25): reaction, self or ally within 6, 1 mana; the shot's target becomes Charged on a hit.</summary>
+    public static readonly AbilityDefinition ChargedShot = Spell(
+        "charged_shot", SpellSchool.Electric, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), 0, new ChargedShotEffect("charged")) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>
+    /// Arc (§7.27): ranged 2–8 at two Charged units, 2 mana; 1d8 + Might to every enemy on the line between them (a roll
+    /// each), grounding every unit on it.
+    /// </summary>
+    public static readonly AbilityDefinition Arc = Pair(Lightning(Spell(
+        "arc", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "1d8",
+        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("1d8")))));
+
+    /// <summary>
+    /// Lodestone (§7.28): ranged 2–8 at two Charged units, 3 mana; each is pulled up to 3 cells toward the other, and if
+    /// they meet both take 2d6 + Might.
+    /// </summary>
+    public static readonly AbilityDefinition Lodestone = Pair(Spell(
+        "lodestone", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "2d6",
+        new ManaCost(3), 0, new LodestoneEffect(3, DiceExpression.Parse("2d6"))));
+
+    /// <summary>
+    /// Lab spell: bonus action, free, at any cell within 9 (melee, so adjacent cells count): every unit within
+    /// <paramref name="radius"/> of it becomes Charged (a roll per enemy). Sets up Electric tests.
+    /// </summary>
+    public static AbilityDefinition ChargeField(int radius) => WithArea(new RadiusArea(radius), Spell(
+        $"charge_field_{radius}", SpellSchool.Electric, Delivery.Melee, 0, 9, TargetRule.Cell, "1d1",
+        new ManaCost(0), 0, new ApplyConditionEffect("charged"))) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>An electrician: the test <see cref="Mage"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>
+    public static UnitDefinition Electrician(params AbilityDefinition[] spells) => Mage() with { Spells = spells };
+
+    /// <summary><paramref name="spell"/> as lightning through Charged units, jumping <paramref name="jumpRange"/> cells.</summary>
+    public static AbilityDefinition Lightning(AbilityDefinition spell, int jumpRange = 0) =>
+        spell with { Spell = spell.Spell! with { Conductor = "charged", JumpRange = jumpRange } };
+
+    /// <summary><paramref name="spell"/> taking a second Charged unit target (Arc, Lodestone).</summary>
+    public static AbilityDefinition Pair(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { SecondTarget = true, TargetCondition = "charged" } };
+
     /// <summary>Lab spell: bonus action, free, the caster's thermal +<paramref name="amount"/> (sets up requirements).</summary>
     public static AbilityDefinition Warm(int amount) => Spell(
         $"warm_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",

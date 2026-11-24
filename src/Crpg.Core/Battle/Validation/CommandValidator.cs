@@ -125,9 +125,40 @@ internal sealed class CommandValidator
                 && !held.HasCondition(needed) ? ValidationReason.TargetLacksCondition
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
                 && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
-            : ability.Spell is { } spell ? spell.Cost.Plan(unit).Reason
+            : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
+                && second != ValidationReason.None ? second : spell.Cost.Plan(unit).Reason
             : ValidationReason.None;
         return new ValidationResult(reason);
+    }
+
+    /// <summary>
+    /// A spell with a second target (Arc, Lodestone; MAGIC_SPEC §7.27): it must be given, inside the map, another unit
+    /// than the first, in range, matching the target rule, in the caster's sight, with the spell's target condition, and
+    /// in sight of the first. <see cref="ValidationReason.None"/> for other spells.
+    /// </summary>
+    private ValidationReason SecondTargetReason(
+        Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
+    {
+        if (!spell.SecondTarget)
+        {
+            return ValidationReason.None;
+        }
+
+        if (use.SecondTarget is not { } second)
+        {
+            return ValidationReason.SecondTargetMissing;
+        }
+
+        return !_state.Map.Contains(second) ? ValidationReason.OutsideMap
+            : second == use.Target ? ValidationReason.InvalidTarget
+            : !AbilityTargeting.IsInRange(ability, unit.Position, second) ? ValidationReason.OutOfRange
+            : !MatchesTargetRule(unit, ability.TargetRule, second) || _state.UnitAt(second) is not { } other
+                ? ValidationReason.InvalidTarget
+            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, second)
+                ? ValidationReason.NoLineOfSight
+            : spell.TargetCondition is { } needed && !other.HasCondition(needed) ? ValidationReason.TargetLacksCondition
+            : !LineOfSight.HasLineOfSight(_state.Map, use.Target, second) ? ValidationReason.TargetsOutOfSight
+            : ValidationReason.None;
     }
 
     private ValidationResult ValidateEquip(EquipItemCommand equip)

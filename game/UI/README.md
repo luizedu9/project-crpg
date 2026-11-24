@@ -26,7 +26,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   `[Export] Texture2D? OpportunityAttackIcon` (`assets/placeholder/ui/opportunity_attack.png`), `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
   status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball),
   `BonusReadyIcon` / `BonusSpentIcon` (orange / black triangle), `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
-  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire) — `assets/placeholder/ui/`
+  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire), `ElectricIcon`
+  (blue bolt, the Electric school button) — `assets/placeholder/ui/`
 - `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups, IReadOnlyList<ReactionIcon> reactions)` — the
   reactions button left of the bag (the reaction diamond, dark when spent; hidden when the unit has none) opens a
   top-level popup just above it with the reactions stacked vertically, one icon toggle each (pressed = on: asked; red
@@ -41,7 +42,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   icon button (`assets/placeholder/ui/end_turn.png`).
 - `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int BonusActions, bool HasReaction, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null)` — `Icon` set = a
-  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon`); null = buttons inline.
+  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon` / `ElectricIcon`); null = buttons inline.
 - `sealed record ReactionIcon(string Key, string Name, CostLine Cost, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
 - `sealed record ActionButton(int AbilityIndex, string Label, CostLine Cost, bool Enabled, string Tooltip, Texture2D? Icon = null, Texture2D? AmmunitionIcon = null)` —
   a disabled button's `Tooltip` says why first. Buttons are square icons (pixel-art scaled with nearest filtering; the
@@ -171,7 +172,8 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 2)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForChain(caster, jumps, state)` (`Then jumps to: Goblin,
+  Fighter (ally, conducts)`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Fireball hits 2:
   Goblin (55 %), Fighter (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
 

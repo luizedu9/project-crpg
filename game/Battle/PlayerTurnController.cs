@@ -33,6 +33,7 @@ public sealed class PlayerTurnController
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
+    private GridPos? _firstTarget; // a two-target spell's first pick (Arc, Lodestone; MAGIC_SPEC §7.27)
     private ReachableArea? _reachable;
 
     /// <summary>
@@ -165,7 +166,7 @@ public sealed class PlayerTurnController
         _actionBar.SetSelected(_abilityIndex);
     }
 
-    /// <summary>Weapon | Kinetic | Thermal groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
+    /// <summary>Weapon | Kinetic | Thermal | Electric groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
     private List<ActionGroup> BuildActionGroups()
     {
         var self = Self;
@@ -181,6 +182,8 @@ public sealed class PlayerTurnController
                 "Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction), _actionBar.KineticIcon),
             new ActionGroup(
                 "Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction), _actionBar.ThermalNeutralIcon),
+            new ActionGroup(
+                "Electric", Group(a => a.Spell?.School == SpellSchool.Electric && !a.IsReaction), _actionBar.ElectricIcon),
         ];
     }
 
@@ -265,6 +268,7 @@ public sealed class PlayerTurnController
     private void EnterDefaultMode()
     {
         _abilityIndex = null;
+        _firstTarget = null;
         _actionBar.SetSelected(null);
         Mode = Self.Resources.MovePoints > 0 ? InputMode.Move : InputMode.Idle;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
@@ -286,6 +290,7 @@ public sealed class PlayerTurnController
         }
 
         _abilityIndex = index;
+        _firstTarget = null;
         _actionBar.SetSelected(index);
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
@@ -302,6 +307,12 @@ public sealed class PlayerTurnController
         if (_inventory.IsOpen)
         {
             _inventory.Close();
+        }
+        else if (Mode == InputMode.Targeting && _firstTarget is not null && SelectedAbility is { } pair)
+        {
+            _firstTarget = null; // back to picking the first target
+            _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, pair.Id));
+            UpdateHover();
         }
         else if (Mode == InputMode.Targeting)
         {
@@ -342,6 +353,20 @@ public sealed class PlayerTurnController
         {
             Complete(new MoveCommand(_unit, cell));
         }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.SecondTarget: true } pair)
+        {
+            if (_firstTarget is { } first)
+            {
+                Complete(new UseAbilityCommand(_unit, pair.Id, first, cell));
+            }
+            else if (_engine.Validate(new UseAbilityCommand(_unit, pair.Id, cell)).Reason
+                == ValidationReason.SecondTargetMissing)
+            {
+                _firstTarget = cell; // now pick the second target
+                _highlights.ShowTargeting(_engine.GetSecondTargetingArea(_unit, pair.Id, cell));
+                UpdateHover();
+            }
+        }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability)
         {
             Complete(new UseAbilityCommand(_unit, ability.Id, cell));
@@ -371,6 +396,17 @@ public sealed class PlayerTurnController
                 ? TooltipText.ForArea(Self, area, units)
                 : TooltipText.ForReason(valid.Reason));
         }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.SecondTarget: true } pair)
+        {
+            ShowPairHover(pair, hovered, unitThere);
+        }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.JumpRange: > 0 } chain && unitThere is not null)
+        {
+            var jumps = _engine.PreviewChain(_unit, chain.Id, hovered);
+            _highlights.ShowArea(jumps.Select(j => _engine.State.GetUnit(j.To).Position).ToList());
+            var preview = TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, chain.Id, hovered));
+            _tooltip.ShowText(jumps.Count == 0 ? preview : $"{preview}\n{TooltipText.ForChain(Self, jumps, _engine.State)}");
+        }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
         {
             var onHit = ability.Ammunition is null
@@ -390,6 +426,35 @@ public sealed class PlayerTurnController
         else if (unitThere is not null)
         {
             _tooltip.ShowText(TooltipText.ForUnit(unitThere));
+        }
+    }
+
+    /// <summary>
+    /// Hover while targeting a two-target spell (MAGIC_SPEC §7.27): before the first pick, the unit's preview (or "pick
+    /// the first target"); after it, the first target stays marked and Arc shows its line to the hovered unit.
+    /// </summary>
+    private void ShowPairHover(AbilityDefinition pair, GridPos hovered, Unit? unitThere)
+    {
+        if (_firstTarget is not { } first)
+        {
+            if (unitThere is not null)
+            {
+                var preview = _engine.PreviewAbility(_unit, pair.Id, hovered);
+                _tooltip.ShowText(preview.Reason == ValidationReason.SecondTargetMissing
+                    ? $"{unitThere.Definition.Name}: first target — then pick the second"
+                    : TooltipText.ForAttack(unitThere, preview));
+            }
+
+            return;
+        }
+
+        var line = pair.Spell!.Conductor is not null && hovered != first
+            ? BattleEngine.GetArcCells(first, hovered)
+            : [first];
+        _highlights.ShowArea(line);
+        if (unitThere is not null)
+        {
+            _tooltip.ShowText(TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, pair.Id, first, hovered)));
         }
     }
 

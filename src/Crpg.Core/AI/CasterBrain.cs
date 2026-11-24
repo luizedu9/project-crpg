@@ -25,6 +25,7 @@ public sealed class CasterBrain : IAiBrain
     private const double DamageWeight = 0.5;
     private const double SelfOverloadPenalty = 8;
     private const double CasterThermalWeight = 0.5;
+    private const double ConditionBonus = 2;
     private static readonly MeleeBrain Fallback = new();
 
     /// <inheritdoc />
@@ -126,7 +127,8 @@ public sealed class CasterBrain : IAiBrain
             .Select(c => (c.target, c.spell, c.rank, c.order,
                 Command: new UseAbilityCommand(self.Id, c.spell.Id, c.target.Position)))
             .Where(c => context.Validate(c.Command).IsValid)
-            .Select(c => (c.rank, c.order, c.Command, Score: Score(self, c.target, c.spell)))
+            .Select(c => (c.rank, c.order, c.Command,
+                Score: Score(self, c.target, c.spell) + ElectricScore(context, self, c.target, c.spell)))
             .OrderByDescending(c => c.Score)
             .ThenBy(c => c.rank)
             .ThenBy(c => c.order)
@@ -160,6 +162,23 @@ public sealed class CasterBrain : IAiBrain
         }
 
         return score - (Math.Abs(self.Thermal.Value + PaidThermal(data) + consequence) * CasterThermalWeight);
+    }
+
+    /// <summary>
+    /// The Electric part of a cast's score (MAGIC_SPEC §10): +0.5 per point of average damage for each enemy its chain
+    /// lightning would jump to (<see cref="Lightning.ChainPath"/>), and +2 when it gives the target a condition it lacks
+    /// (Spark's Charged: setting up a chain).
+    /// </summary>
+    internal static double ElectricScore(AiContext context, Unit self, Unit target, AbilityDefinition spell)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
+        var damage = data.Effects.OfType<DamageEffect>().Sum(d => (d.Damage.Min + d.Damage.Max) / 2.0) * DamageWeight;
+        var jumped = Lightning.ChainPath(context.State, data, target).Count(j => j.To.Faction != self.Faction);
+        var setup = data.Effects.OfType<ApplyConditionEffect>().Any(c => !target.HasCondition(c.ConditionId))
+            ? ConditionBonus
+            : 0;
+        return (jumped * damage) + setup;
     }
 
     /// <summary>How a thermal cost moves the caster (Fireball 4 heat: −4); 0 for spells that pay none.</summary>

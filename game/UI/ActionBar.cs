@@ -95,6 +95,9 @@ public partial class ActionBar : PanelContainer
     /// <summary>Thermal above 0 (thermometer with fire).</summary>
     [Export] public Texture2D? ThermalHotIcon { get; set; }
 
+    /// <summary>The Electric school's button (lightning bolt).</summary>
+    [Export] public Texture2D? ElectricIcon { get; set; }
+
     /// <summary>The inventory (bag) button, before End Turn.</summary>
     [Export] public Button InventoryButton { get; set; } = null!;
 

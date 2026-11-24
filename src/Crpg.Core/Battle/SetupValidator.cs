@@ -74,9 +74,17 @@ internal static class SetupValidator
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
                             or Magic.AllKineticAndManaCost
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
+                        : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
-                    "unless it produces kinetic.");
+                    "unless it produces kinetic; Electric spells cost only mana.");
+                Require(
+                    !spell.SecondTarget || (spell.Area is null && !ability.IsReaction
+                        && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),
+                    $"Two-target spell '{ability.Id}' of '{placement.Id}' must target units, without an area.");
+                Require(
+                    spell.JumpRange >= 0 && (spell.JumpRange == 0 || spell.Conductor is not null),
+                    $"Spell '{ability.Id}' of '{placement.Id}' jumps, so it needs a conductor condition.");
                 Require(
                     spell.Cost is not Magic.ThermalAndManaCost || spell.CasterThermal == 0,
                     $"Spell '{ability.Id}' of '{placement.Id}' pays thermal, so it can't also change the caster's thermal.");

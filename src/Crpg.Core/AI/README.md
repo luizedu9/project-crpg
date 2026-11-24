@@ -56,6 +56,8 @@ For units that fight with spells. Uses known spells that target an enemy and hav
 Thermal Transfer, and area spells with damage or thermal (Fireball, Cone of Cold) (`internal static OffensiveSpells(Unit)`, `AffordableSpells(Unit)`; Fire Bolt, Ice Grasp, Fling,
 Detonate, Shatter, Thermal Transfer — not Push). Internal helpers shared with `RangedBrain`: `BestScoredCast(context,
 self, spells)` (the best valid cast and its score), `ThermalScore(target, delta)`, `AttackScore(self, target, attack)`
+`ElectricScore(context, self, target, spell)` is added to each single-target cast: +0.5 per point of average damage
+for every enemy its chain lightning would jump to, +2 when it gives the target a condition it lacks (Spark's Charged).
 (a weapon attack scored like a cast: dice damage with the ammunition's bonus, plus its on-hit heat). Thermal Transfer
 scores its shift like a thermal effect, and its consequence is the inverse. Area casts (`AreaScore(self, units, spell)`):
 every valid target cell whose area catches at least one enemy and **no ally** (the caster included), scored as the sum

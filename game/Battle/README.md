@@ -45,6 +45,9 @@ Routes player intents during a player unit's turn (spec §4).
   (`GetOpportunityAttack`) and the reaction spells as toggles; clicking one switches it in `ReactionToggles` and
   redraws the bar.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
+- Two-target spells (Arc, Lodestone): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
+  second targets; Arc tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
+  first pick. Chain Lightning: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
   and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
 

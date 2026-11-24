@@ -27,6 +27,11 @@ Line flying user → target. Exports: `Speed`, `Length`, `Width`, `Color`. `Fire
 slower instance of it.
 
 ### `ImpactEffect.cs` — `partial class ImpactEffect : Node2D, IAbilityEffect` (scene `ImpactEffect.tscn`)
+### `LightningEffect.cs` — `partial class LightningEffect : Node2D, IAbilityEffect` (scene `LightningEffect.tscn`)
+A jagged bolt between the two points, redrawn with new bends `Flickers` times (`FlickerSeconds` each), then fading
+(`FadeSeconds`). Exports `Color`, `Width`, `Segments`, `Jitter`. Used for `spark`, `chain_lightning`, `arc` and chain
+jumps (`lightning`) in `content/themes/vfx_library.tres`.
+
 Default effect: expanding fading ring at the target. Exports: `MaxRadius`, `Seconds`, `Color`. `IceGraspEffect.tscn`
 is a larger, slower light-blue burst.
 

@@ -30,7 +30,8 @@ internal static class SpellExecutor
         Unit? target,
         IDiceRoller dice,
         List<IBattleEvent> events,
-        AmmunitionDefinition? ammunition = null)
+        AmmunitionDefinition? ammunition = null,
+        Unit? second = null)
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var transfer = spell.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(caster.Thermal.Value));
@@ -86,6 +87,16 @@ internal static class SpellExecutor
 
             StateOps.ResolveDefeats(state, targets, events);
         }
+        else if (spell.SecondTarget && target is not null && second is not null)
+        {
+            var pair = spell.Effects.OfType<LodestoneEffect>().FirstOrDefault() is { } lodestone
+                ? Lodestone(state, reactions, caster, target, second, ability, lodestone, dice, events)
+                : Arc(state, reactions, caster, target, second, ability, spell, ammunition, dice, events);
+            foreach (var pending in pair)
+            {
+                yield return pending;
+            }
+        }
         else if (walls.Count == 0 && target is not null)
         {
             var cast = new CastContext(
@@ -98,9 +109,19 @@ internal static class SpellExecutor
                 yield return pending;
             }
 
+            var reached = new List<Unit> { target };
+            if (cast.Hit && spell.Conductor is { } conductor && state.Phase != BattlePhase.Ended)
+            {
+                Ground(target, conductor, events);
+                foreach (var pending in Chain(cast, conductor, reached))
+                {
+                    yield return pending;
+                }
+            }
+
             if (cast.Hit)
             {
-                StateOps.ResolveDefeats(state, [target], events);
+                StateOps.ResolveDefeats(state, reached, events);
             }
         }
 
@@ -119,6 +140,30 @@ internal static class SpellExecutor
     {
         var (caster, target) = (cast.Caster, cast.Target);
         var attack = new AttackResult();
+        if (cast.Spell.Conductor is not null && target.Faction == caster.Faction)
+        {
+            yield break; // lightning conducts through the caster's side (MAGIC_SPEC §7.23): no effects
+        }
+
+        if (cast.Jumped)
+        {
+            cast.Hit = true; // a chain jump takes the first target's roll
+            foreach (var effect in cast.Spell.Effects)
+            {
+                if (cast.State.Phase == BattlePhase.Ended)
+                {
+                    break;
+                }
+
+                foreach (var pending in Apply(cast, effect))
+                {
+                    yield return pending;
+                }
+            }
+
+            yield break;
+        }
+
         if (target.Faction != caster.Faction && !target.IsObject)
         {
             var armor = target.ArmorClassAgainst(cast.Ability.Delivery);
@@ -224,9 +269,15 @@ internal static class SpellExecutor
                 cast.Events.Add(new MovePointsGained(caster.Id, haste.MovePoints, caster.Resources.MovePoints));
                 break;
             case ApplyConditionEffect condition:
-                StateOps.ApplyCondition(
-                    state, target, state.Rules.Conditions.Get(condition.ConditionId), caster.ConditionTurnBonus,
-                    cast.Events);
+                var applied = state.Rules.Conditions.Get(condition.ConditionId);
+                StateOps.ApplyCondition(state, target, applied, caster.ConditionTurnBonus, cast.Events);
+                if (applied.Effects.Any(e => e is Conditions.ChargeAura))
+                {
+                    ChargeField.Pulse(state, target, cast.Events); // Magnetic Aura charges its reach at once
+                }
+
+                break;
+            case LodestoneEffect:
                 break;
             default:
                 throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
@@ -252,6 +303,177 @@ internal static class SpellExecutor
         {
             yield return pending;
         }
+    }
+
+    /// <summary>
+    /// Chain lightning (MAGIC_SPEC §7.26), after the first target was hit: the lightning follows
+    /// <see cref="Lightning.ChainPath"/>. An enemy takes the spell's effects with the first roll (a critical stays
+    /// critical); the caster's side conducts. Every unit reached is grounded and added to <paramref name="reached"/>.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Chain(CastContext first, string conductor, List<Unit> reached)
+    {
+        foreach (var (from, to) in Lightning.ChainPath(first.State, first.Spell, first.Target))
+        {
+            if (first.State.Phase == BattlePhase.Ended)
+            {
+                yield break;
+            }
+
+            reached.Add(to);
+            var conducted = to.Faction == first.Caster.Faction;
+            first.Events.Add(new LightningJumped(from.Id, to.Id, conducted));
+            if (!conducted && to.IsAlive)
+            {
+                var hit = new CastContext(
+                    first.State, first.Reactions, first.Caster, to, first.Ability, first.Spell, first.Ammunition,
+                    first.KineticSpent, first.Dice, first.Events)
+                {
+                    IsArea = true,
+                    Jumped = true,
+                    Critical = first.Critical,
+                };
+                foreach (var pending in Resolve(hit))
+                {
+                    yield return pending;
+                }
+            }
+
+            Ground(to, conductor, first.Events);
+        }
+    }
+
+    /// <summary>
+    /// Arc (MAGIC_SPEC §7.27): lightning between the two targets — every living unit on the line between them (both
+    /// included, row order) is resolved like an area unit (a roll per enemy; the caster's side conducts), then every unit
+    /// on the line is grounded.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Arc(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit first,
+        Unit second,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        AmmunitionDefinition? ammunition,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var units = Lightning.ArcUnits(state, first.Position, second.Position);
+        foreach (var unit in units)
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                break;
+            }
+
+            var each = new CastContext(state, reactions, caster, unit, ability, spell, ammunition, 0, dice, events)
+            {
+                IsArea = true,
+            };
+            foreach (var pending in Resolve(each))
+            {
+                yield return pending;
+            }
+        }
+
+        if (spell.Conductor is { } conductor)
+        {
+            foreach (var unit in units.Where(u => u.IsAlive))
+            {
+                Ground(unit, conductor, events);
+            }
+        }
+
+        StateOps.ResolveDefeats(state, units, events);
+    }
+
+    /// <summary>
+    /// Lodestone (MAGIC_SPEC §7.28): a roll against each enemy target (one that resists isn't pulled); each pulled target
+    /// slides toward the other, the first target first, up to <see cref="LodestoneEffect.Cells"/> (stopping before
+    /// anything in the way). If they end next to each other and one moved, one collision roll + the caster's Might hits
+    /// each pulled target.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Lodestone(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit first,
+        Unit second,
+        AbilityDefinition ability,
+        LodestoneEffect lodestone,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var pulled = new List<Unit>();
+        foreach (var unit in new[] { first, second })
+        {
+            if (unit.Faction == caster.Faction)
+            {
+                pulled.Add(unit);
+                continue;
+            }
+
+            var attack = new AttackResult();
+            foreach (var pending in reactions.RollAttack(
+                caster, unit, ability, unit.ArmorClassAgainst(ability.Delivery), attack, events))
+            {
+                yield return pending;
+            }
+
+            if (attack.Roll.Hit)
+            {
+                pulled.Add(unit);
+            }
+        }
+
+        if (state.Phase == BattlePhase.Ended || !caster.IsAlive)
+        {
+            yield break;
+        }
+
+        var moved = false;
+        foreach (var unit in pulled)
+        {
+            var other = unit == first ? second : first;
+            if (!unit.IsAlive || Octagonal.Distance(unit.Position, other.Position) <= 1)
+            {
+                continue;
+            }
+
+            var (dx, dy) = GridDirection.Snap(unit.Position, other.Position);
+            moved |= PushResolver.Slide(state, unit, dx, dy, lodestone.Cells, events).CellsMoved > 0;
+        }
+
+        if (!moved || Octagonal.Distance(first.Position, second.Position) > 1)
+        {
+            yield break;
+        }
+
+        var damage = Dealt(state, caster, ability, RollEvents.Damage(
+            caster, pulled[0], RollPurpose.CollisionDamage, lodestone.CollisionDamage, critical: false, extraDice: null,
+            ability.DamageType, dice, state.Rules, events));
+        foreach (var unit in pulled.Where(u => u.IsAlive))
+        {
+            foreach (var pending in reactions.TakeDamage(caster, unit, damage, DamageType.Untyped, true, events))
+            {
+                yield return pending;
+            }
+        }
+
+        StateOps.ResolveDefeats(state, pulled, events);
+    }
+
+    /// <summary>Lightning grounds <paramref name="unit"/>: it loses <paramref name="conductor"/> (<c>ConditionRemoved</c>).</summary>
+    private static void Ground(Unit unit, string conductor, List<IBattleEvent> events)
+    {
+        if (unit.Conditions.FirstOrDefault(c => c.Definition.Id == conductor) is not { } charge)
+        {
+            return;
+        }
+
+        unit.RemoveCondition(conductor);
+        events.Add(new ConditionRemoved(unit.Id, charge.Definition.Id, charge.Definition.Name));
     }
 
     /// <summary>Momentum Strike's flat damage for <paramref name="kinetic"/> spent: one per full step (7 kinetic at 2 → +3).</summary>
@@ -306,6 +528,9 @@ internal static class SpellExecutor
 
         /// <summary>Thermal Transfer's shift on the target (the caster gets the inverse); 0 for other spells.</summary>
         public int TransferDelta { get; init; }
+
+        /// <summary>A chain lightning jump (MAGIC_SPEC §7.26): no roll of its own; it takes the first target's result.</summary>
+        public bool Jumped { get; init; }
 
         public bool Critical { get; set; }
 

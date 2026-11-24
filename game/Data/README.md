@@ -44,6 +44,8 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 `CostKinetic` as the minimum: Momentum Strike; `int CostThermal` — Thermal school only: + heat / − cold paid, mapped to
 `ThermalAndManaCost`: Fireball 4, Ice Wall −4), `int CasterThermal` (consequence on the caster; only without a
 `CostThermal`), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
+`string Conductor` (lightning's condition, `charged`; empty = none), `int JumpRange` (chain jumps, 0 = none),
+`bool SecondTarget` (Arc, Lodestone) — MAGIC_SPEC §7.23–§7.28; Electric spells cost only mana,
 `SpellAreaShape AreaShape` + `int AreaSize` (Fireball: Radius 1; Cone of Cold: Cone 3; area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
 (in order), `VisualId`, `Texture2D? Icon` (action bar).
 
@@ -63,6 +65,8 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 ### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone` (`ContentMapper` → `RadiusArea` / `ConeArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
 ### `HeatArrowsEffectResource.cs` — `HeatArrowsEffectResource : SpellEffectResource` — `int TargetHeat` (+2).
+### `ChargedShotEffectResource.cs` — `ChargedShotEffectResource : SpellEffectResource` — `string ConditionId` (`charged`), given on a hit (MAGIC_SPEC §7.25).
+### `LodestoneEffectResource.cs` — `LodestoneEffectResource : SpellEffectResource` — `int Cells` (3), `string CollisionDamage` (`2d6`) (MAGIC_SPEC §7.28).
 ### `ColdSnapEffectResource.cs` — `ColdSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).
 ### `RemoveConditionEffectResource.cs` — `RemoveConditionEffectResource : SpellEffectResource` — `string ConditionId`.
 ### `HealingEffectResource.cs` — `HealingEffectResource : SpellEffectResource` — `string Amount` (`1d4`; + the caster's Might).

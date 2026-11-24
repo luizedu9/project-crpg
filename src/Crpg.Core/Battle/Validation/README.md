@@ -17,7 +17,8 @@
 `ReactionPending` (only the pending reaction's answer is accepted), `NoReactionPending`, `NotYourReaction` (a
 `ReactCommand` from another unit), `ReactionOnly` (a reaction spell used as a command), `NoMeleeAttack` (Momentum Strike
 without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
-`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`
+`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (its two targets
+can't see each other)
 (Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
@@ -39,7 +40,9 @@ Check order (first failure wins):
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
   `NoMeleeAttack` (Momentum Strike), `TargetLacksCondition`, `TooWarm` / `TooCold` (thermal requirements),
-  `NoThermalToMove`, then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  `NoThermalToMove`, then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
+  cell, out of range, wrong rule, out of sight, lacking the condition, or out of the first's sight →
+  `TargetsOutOfSight`), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoBonusActionLeft` / `NoActionLeft` /

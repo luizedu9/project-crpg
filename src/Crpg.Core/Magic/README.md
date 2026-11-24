@@ -27,7 +27,8 @@ own caster), `Ambient` (an ambient object warming at a round's end), `Item` (a c
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8, `KineticPerStep` 1, `KineticPerHit` 2, `KineticDecayDivisor` 2,
-`ThermalMin` −6, `ThermalMax` 6, `ThermalDecayPerTurn` 1; `static Default`. No mana maximum: that is per character
+`ThermalMin` −6, `ThermalMax` 6, `ThermalDecayPerTurn` 1, `ChargeAtFullKinetic` true (reaching max kinetic gives
+`Conditions.Charged`, via `Battle/StateOps.GainKinetic`); `static Default`. No mana maximum: that is per character
 (`UnitDefinition.MaxMana`, MAGIC_SPEC §3.2); mana does not regenerate (Mana Crystals restore it). Thermal overload: `ThermalOverloadDamage`
 (`1d4`); the conditions it gives are defined in `Conditions/ConditionCatalog` (`RulesConfig.Conditions`).
 
@@ -63,12 +64,15 @@ nothing. A spell with it has `CasterThermal` 0 (setup).
 ### Spells
 
 ### `SpellSchool.cs` — `enum SpellSchool`
-`Kinetic`, `Thermal`.
+`Kinetic`, `Thermal`, `Electric` (mana only; checked at setup).
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
 `SpellArea? Area` (init) — an area of effect: the spell targets a cell and hits every unit there (§7.21).
 `string? TargetCondition` (init) — the target must have this condition (Detonate `overheated`, Shatter `frostbite`;
 `TargetLacksCondition`).
+`string? Conductor` (init) — lightning (MAGIC_SPEC §7.23): the condition it travels through (`charged`); every unit it
+reaches loses it, and the caster's side takes no effects. `int JumpRange` (init) — chain lightning's jump reach (0 =
+none; needs a conductor). `bool SecondTarget` (init) — a second unit target (Arc, Lodestone; `UseAbilityCommand.SecondTarget`).
 Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
 the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads; only spells
 that pay no thermal have one.
@@ -97,6 +101,8 @@ the map or out of sight of the area's origin are dropped (protected `Visible`).
 ### `HeatArrowsEffect.cs` — `HeatArrowsEffect(int TargetHeat) : ReactionEffect` — before a physical projectile's d20; on a hit the target gets `TargetHeat` (the reactor pays `CasterThermal` when it reacts).
 ### `ColdSnapEffect.cs` — `ColdSnapEffect(int AttackerDelta) : ReactionEffect` — after an enemy's melee hit on the caster, the attacker's thermal shifts (may overload).
 ### `AbsorbEffect.cs` — `AbsorbEffect(DiceExpression Reduction) : ReactionEffect` — melee or collision damage to the caster drops by the roll; the prevented amount becomes kinetic.
+### `ChargedShotEffect.cs` — `ChargedShotEffect(string ConditionId) : ReactionEffect` — before a physical projectile's d20 (the caster's or an ally's in range and sight); on a hit the target gets the condition (Charged), + the reactor's Intellect turns.
+### `LodestoneEffect.cs` — `LodestoneEffect(int Cells, DiceExpression CollisionDamage)` — Lodestone's pull of its two targets toward each other and the collision roll when they meet (resolved by `SpellExecutor`).
 ### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound)` — raises a wall object (Ice Wall, MAGIC_SPEC §7.5).
 
 ### `WallShape.cs` — static class `WallShape`
@@ -124,8 +130,27 @@ then applies the effects in order (melee damage through `Reactions.TakeDamage`, 
 Strike, conditions, Thermal Transfer, healing, removing a condition), stopping if the battle ended, then the hit's
 reaction heat (Heat Arrows on a Fling), and resolves defeats; finally, hit or miss, the caster's consequence — its
 `CasterThermal` minus Thermal Transfer's shift (conservation) — (`Consequence`, may overload the caster)
-and its defeat. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery;
+and its defeat. **Electric** (MAGIC_SPEC §7.23–§7.28): a spell with a `Conductor` skips every unit of the caster's
+side (it conducts); after a hit, the first target is grounded and, with a `JumpRange`, the lightning follows
+`Lightning.ChainPath` (`LightningJumped`; an enemy takes the effects with the first roll, no roll of its own; every unit
+reached is grounded), then defeats. A `SecondTarget` spell gets `second`: Lodestone (a roll per enemy target — one that
+resists isn't pulled; each pulled target `Slide`s toward the other, first target first; if they end side by side after a
+move, one collision roll + Might hits each pulled target, absorbable) or Arc (every unit on `Lightning.ArcUnits`
+resolved like an area unit, then all grounded). An `ApplyConditionEffect` whose condition holds a `ChargeAura` pulses it
+at once (`ChargeField.Pulse`). `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery;
 `MomentumBonus(kinetic, effect)` — Momentum Strike's flat damage (7 kinetic at 2 per point → +3).
+
+### `Lightning.cs` — static class `Lightning` (pure; execution and previews share it)
+`ChainPath(state, spell, first)` — chain lightning's jumps after a hit on `first`, in order: while a living unit (no
+ambient object) with the conductor is within `JumpRange` of a unit already reached, jump to it — nearest first (ties:
+the earlier unit reached, then row, then column); each unit once, no other limit. `ArcCells(from, to)` — the
+supercover line between two cells, both included, row order; `ArcUnits(state, from, to)` — the living units on it.
+
+### `ChargeField.cs` — internal static class `ChargeField`
+Auras (Magnetic Aura, MAGIC_SPEC §7.24): `Pulse(state, holder, events)` — the aura just started: charges every unit in
+reach; `StartOfTurn(state, unit, events)` — an aura reaching the unit charges it (after `TurnStarted`);
+`AfterWalk(state, mover, cells, events)` — each aura the walker passed within reach of charges it once, and an aura it
+holds charges once every unit within reach of a cell it passed. The condition lasts longer by the holder's Intellect.
 
 ### `ThermalShock.cs` — internal static class `ThermalShock`
 Ambient objects never overload: their thermal just changes and `WallRaiser.MeltIfWarm` runs.
@@ -135,6 +160,8 @@ Ambient objects never overload: their thermal just changes and `WallRaiser.MeltI
 the unit overloads itself: no bonus). Used by `ThermalEffect`, ammunition on-hit effects and spell consequences.
 
 ### `PushResolver.cs` — internal static class `PushResolver`
+`Slide(state, unit, dx, dy, cells, events)` (internal; also Lodestone) — cell by cell, stopping before anything in the
+way; emits `UnitPushed`.
 Push (MAGIC_SPEC §7.1). Direction = `GridDirection.Snap(caster, target)`. Mass: heavier caster → target moves `Cells`;
 equal → target `Cells / 2`, then caster the rest backwards; lighter → only the caster moves `Cells` backwards. Slides
 stop before an unwalkable cell, a cut corner, the map edge or a living unit. A target that stopped early rolls the

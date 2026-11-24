@@ -32,8 +32,21 @@ public sealed record ConditionCatalog
         "ice_armor", "Ice Armor", "+2 AC against melee attacks.", 1,
         [new ArmorModifier(Delivery.Melee, 2)]);
 
+    /// <summary>
+    /// No effect of its own, for 2 own turns: a mark Electric spells read — lightning jumps through it and grounds it
+    /// (MAGIC_SPEC §7.23).
+    /// </summary>
+    public ConditionDefinition Charged { get; init; } = new(
+        "charged", "Charged", "Lightning can jump through this unit (and ends the charge).", 2, []);
+
+    /// <summary>Units within 1 cell become Charged, for 2 own turns (Magnetic Aura, MAGIC_SPEC §7.24).</summary>
+    public ConditionDefinition MagneticAura { get; init; } = new(
+        "magnetic_aura", "Magnetic Aura", "Units that start their turn or move within 1 cell become Charged.", 2,
+        [new ChargeAura(1, "charged")]);
+
     /// <summary>Every condition in the catalog.</summary>
-    public IReadOnlyList<ConditionDefinition> All => [Overheated, Frostbite, Arrested, IceArmor];
+    public IReadOnlyList<ConditionDefinition> All =>
+        [Overheated, Frostbite, Arrested, IceArmor, Charged, MagneticAura];
 
     /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>
     public ConditionDefinition Get(string id) => All.FirstOrDefault(c => c.Id == id)

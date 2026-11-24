@@ -187,7 +187,7 @@ public static class TooltipText
             HasteEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
             MomentumStrikeEffect m => $"melee weapon hit + 1 damage per {m.KineticPerDamage} kinetic spent "
                 + "(no kinetic from the hit)",
-            ApplyConditionEffect c => $"target becomes {c.ConditionId}",
+            ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
             AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
             DeflectEffect d => $"+{d.ArmorBonus} AC against the projectile",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
@@ -196,6 +196,9 @@ public static class TooltipText
             ColdSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
             HealingEffect h => $"heal {h.Amount} + Might",
+            ChargedShotEffect c => $"the shot's target becomes {ConditionName(c.ConditionId)} on a hit",
+            LodestoneEffect l => $"pulls both targets up to {l.Cells} toward each other; if they meet, each takes "
+                + $"{l.CollisionDamage} + Might",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
@@ -208,13 +211,23 @@ public static class TooltipText
             ? $"\nSpends all your kinetic (at least {all.Minimum})"
             : "";
         var requirement = spell.TargetCondition is { } needed
-            ? $"\nOnly against a target that is {ConditionName(needed)}"
+            ? spell.SecondTarget
+                ? $"\nTwo targets, both {ConditionName(needed)}, in sight of each other"
+                : $"\nOnly against a target that is {ConditionName(needed)}"
+            : "";
+        var lightning = spell.Conductor is { } conductor
+            ? $"\nLightning: spares your side, ends {ConditionName(conductor)} on every unit it reaches"
+                + (spell.JumpRange > 0
+                    ? $"; jumps to every {ConditionName(conductor)} unit within {spell.JumpRange} (no limit, full damage)"
+                    : "")
             : "";
         var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
             : spell.Area is { } area ? $"{ForArea(area)} · d20 vs AC per enemy, allies always hit"
+            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs AC per enemy"
+            : spell.SecondTarget ? "d20 vs AC per enemy target"
             : "d20 vs AC against enemies";
         return $"{spell.School} · {kind}\nRange {range} · {roll}\n{effects}" +
-            $"{allKinetic}{ammo}{requirement}{consequence}{description}";
+            $"{allKinetic}{ammo}{requirement}{lightning}{consequence}{description}";
     }
 
     /// <summary>
@@ -244,6 +257,20 @@ public static class TooltipText
         return $"{spell.Name} hits {units.Count}: {string.Join(", ", names)}{damage}\n" +
             $"Your thermal {Signed(caster.Thermal.Value)} → {Signed(after)}" +
             (caster.Thermal.Add(paid).CanAdd(consequence) ? "" : " (overload!)");
+    }
+
+    /// <summary>
+    /// Chain lightning's jumps on a hit (MAGIC_SPEC §7.26), e.g. <c>Then jumps to: Goblin, Fighter (ally, conducts)</c>.
+    /// </summary>
+    public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(jumps);
+        ArgumentNullException.ThrowIfNull(state);
+        var names = jumps.Select(j => state.GetUnit(j.To)).Select(u => u.Faction == caster.Faction
+            ? $"{u.Definition.Name} (ally, conducts)"
+            : u.Definition.Name);
+        return $"Then jumps to: {string.Join(", ", names)}";
     }
 
     /// <summary>Why a thermal cost can't be paid: <c>Too cold (needs thermal ≥ +4)</c> / <c>Too warm (needs thermal ≤ −4)</c>.</summary>
@@ -278,6 +305,7 @@ public static class TooltipText
             AbsorbEffect => "when you take melee or collision damage",
             HeatArrowsEffect => "before you or an ally in range shoots or throws",
             ColdSnapEffect => "after an enemy hits you in melee",
+            ChargedShotEffect => "before you or an ally in range shoots or throws",
             _ => "never",
         };
     }
@@ -354,6 +382,8 @@ public static class TooltipText
         ValidationReason.TooCold => "Too cold",
         ValidationReason.TargetLacksCondition => "The target isn't in the needed state",
         ValidationReason.NoThermalToMove => "No heat or cold to move",
+        ValidationReason.SecondTargetMissing => "Pick the second target",
+        ValidationReason.TargetsOutOfSight => "The targets can't see each other",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

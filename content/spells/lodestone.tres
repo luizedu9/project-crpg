@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://geij0q1nde33"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://gx6ru4cx6ryjr" path="res://game/Data/LodestoneEffectResource.cs" id="3_lodestone"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/lodestone.png" id="icon_lodestone"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("3_lodestone")
+Cells = 3
+CollisionDamage = "2d6"
+
+[resource]
+script = ExtResource("1_spell")
+Id = "lodestone"
+Name = "Lodestone"
+Description = "Magnetism (3 mana): pick two Charged units in sight of each other. Each is pulled up to 3 cells toward the other (an enemy may resist with AC). If they end side by side, each pulled unit takes 2d6. Mass doesn't matter, and they stay Charged."
+School = 2
+MinRange = 2
+MaxRange = 8
+Delivery = 1
+TargetRule = 3
+CostMana = 3
+TargetCondition = "charged"
+SecondTarget = true
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "lodestone"
+Icon = ExtResource("icon_lodestone")

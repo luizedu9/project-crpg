@@ -8,6 +8,7 @@ public partial class UnitView : Node2D
 {
     private IUnitVisual? _visual;
     private int _maxHp;
+    private ChargedMarker? _charged;
 
     /// <summary>Scene whose root implements <see cref="IUnitVisual"/> (v1: <c>ShapeUnitVisual.tscn</c>).</summary>
     [Export] public PackedScene VisualScene { get; set; } = null!;
@@ -46,6 +47,21 @@ public partial class UnitView : Node2D
 
     /// <summary>Updates the health bar.</summary>
     public void SetHealth(int hp) => HealthBar.SetHealth(hp, _maxHp);
+
+    /// <summary>Shows or hides the Charged mark under the unit (MAGIC_SPEC §7.23).</summary>
+    public void SetCharged(bool charged)
+    {
+        if (charged && _charged is null)
+        {
+            _charged = new ChargedMarker { ZIndex = -1 };
+            AddChild(_charged);
+        }
+
+        if (_charged is not null)
+        {
+            _charged.Visible = charged;
+        }
+    }
 
     private static string Initials(string name) =>
         string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0])));

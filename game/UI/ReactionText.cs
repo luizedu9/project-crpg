@@ -64,6 +64,7 @@ public static class ReactionText
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
             HeatArrowsEffect h => $"target {h.TargetHeat:+0;-0} heat on a hit, you {spell.CasterThermal:+0;-0}",
             ColdSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
+            ChargedShotEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
             _ => ability.Name,
         };
         return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor))} → {effect}";

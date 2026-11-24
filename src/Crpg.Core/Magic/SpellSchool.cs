@@ -8,4 +8,7 @@ public enum SpellSchool
 
     /// <summary>Body heat and cold; shifts the caster's thermal.</summary>
     Thermal,
+
+    /// <summary>Electricity and magnetism; marks units Charged and sends lightning through them (MAGIC_SPEC §7.23).</summary>
+    Electric,
 }

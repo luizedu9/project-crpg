@@ -17,6 +17,9 @@ internal sealed class AttackResult
 
     /// <summary>Heat the shot carries to the target on a hit (Heat Arrows), with the unit that caused it.</summary>
     internal List<(Unit Causer, int Delta)> OnHitThermal { get; } = [];
+
+    /// <summary>Conditions the shot gives the target on a hit (Charged Shot), with the unit that caused them.</summary>
+    internal List<(Unit Causer, string ConditionId)> OnHitConditions { get; } = [];
 }
 
 /// <summary>
@@ -117,6 +120,30 @@ internal sealed class Reactions
                     break;
                 }
             }
+
+            foreach (var (reactor, spell, charge) in Offers<ChargedShotEffect>(attacker))
+            {
+                if (!AbilityTargeting.IsInRange(spell, reactor.Position, attacker.Position)
+                    || (spell.RequiresLineOfSight
+                        && !Grid.LineOfSight.HasLineOfSight(_state.Map, reactor.Position, attacker.Position)))
+                {
+                    continue;
+                }
+
+                var offer = new PendingReaction(
+                    reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
+                foreach (var pending in Ask(offer))
+                {
+                    yield return pending;
+                }
+
+                if (Answer)
+                {
+                    Spend(reactor, spell, offer, events);
+                    result.OnHitConditions.Add((reactor, charge.ConditionId));
+                    break;
+                }
+            }
         }
 
         if (!attacker.IsAlive || !target.IsAlive || _state.Phase == BattlePhase.Ended)
@@ -201,7 +228,7 @@ internal sealed class Reactions
         StateOps.Damage(target, amount, type, events);
         if (prevented > 0 && target.IsAlive)
         {
-            StateOps.ChangePool(target, PoolKind.Kinetic, prevented, ResourceChangeCause.Gain, events);
+            StateOps.GainKinetic(_state, target, prevented, events);
         }
 
         if (!meleeHit || !target.IsAlive || !source.IsAlive || source.IsObject || source.Faction == target.Faction)
@@ -232,7 +259,10 @@ internal sealed class Reactions
         }
     }
 
-    /// <summary>A hit's heat from reactions (Heat Arrows), after the damage, if the target still stands.</summary>
+    /// <summary>
+    /// A hit's heat and conditions from reactions (Heat Arrows, Charged Shot), after the damage, if the target still
+    /// stands.
+    /// </summary>
     internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events)
     {
         foreach (var (causer, delta) in result.OnHitThermal)
@@ -243,6 +273,17 @@ internal sealed class Reactions
             }
 
             ThermalShock.Shift(_state, target, delta, ResourceChangeCause.Transfer, causer, _dice, events);
+        }
+
+        foreach (var (causer, conditionId) in result.OnHitConditions)
+        {
+            if (!target.IsAlive || target.IsObject || _state.Phase == BattlePhase.Ended)
+            {
+                return;
+            }
+
+            StateOps.ApplyCondition(
+                _state, target, _state.Rules.Conditions.Get(conditionId), causer.ConditionTurnBonus, events);
         }
     }
 

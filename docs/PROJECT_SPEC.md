@@ -408,6 +408,11 @@ Magic is specified in full in [`MAGIC_SPEC.md`](MAGIC_SPEC.md). In short:
   MAGIC_SPEC §7.14–§7.20. The caster always gets the inverse of the thermal it gives. Areas: *Fireball* (needs ≥ +4,
   radius 1 at 3–8) and *Cone of Cold* (needs ≤ −4, a 3-long cone) hit everyone in the area, allies too — MAGIC_SPEC
   §7.21–§7.22.
+- **Electric** has no pool: it costs mana and marks units **Charged** (a condition, §3.14) — *Spark* (`1d6`, charges),
+  *Magnetic Aura* (bonus action: units within 1 get charged), *Charged Shot* (reaction: a shot's target gets charged)
+  and full kinetic all charge. *Chain Lightning* (`2d6`) jumps to every Charged unit within 2, with no limit; *Arc*
+  (`1d8`) strikes every enemy on the line between two Charged units; *Lodestone* pulls two Charged units together.
+  Lightning spares the caster's side and ends Charged on every unit it reaches — MAGIC_SPEC §7.23–§7.28.
 - Pushing a unit's thermal past ±6 **overloads** it — a target, or a caster through its own consequence: reset to 0,
   `1d4` damage and a condition (Overheated / Frostbite, §3.14).
 
@@ -426,6 +431,7 @@ A new condition is new data; only a new *kind* of effect needs code.
 | `SpeedModifier(Numerator, Denominator)` | Scales the movement points the unit's turn starts with (rounded down). |
 | `NoReactions` | The unit can't react: no opportunity attacks, no reaction spells. |
 | `ArmorModifier(Delivery, Bonus)` | Adds to the unit's AC against attacks of that delivery. |
+| `ChargeAura(Radius, ConditionId)` | Every other unit within `Radius` gets the condition (Magnetic Aura, MAGIC_SPEC §7.24). |
 
 **Conditions** (the catalog, `RulesConfig.Conditions`)
 
@@ -435,6 +441,8 @@ A new condition is new data; only a new *kind* of effect needs code.
 | **Frostbite** | Ranged damage dealt × ½ | 2 own turns | Thermal past −6 (MAGIC_SPEC §3.3) |
 | **Arrested** | Speed × ½, no reactions | 1 own turn | Arrest (MAGIC_SPEC §7.12) |
 | **Ice Armor** | +2 AC against melee | 1 own turn | Ice Armor (MAGIC_SPEC §7.18) |
+| **Charged** | None of its own: lightning jumps through it and ends it | 2 own turns | Spark, Magnetic Aura, Charged Shot, full kinetic (MAGIC_SPEC §7.23) |
+| **Magnetic Aura** | Units within 1 become Charged | 2 own turns | Magnetic Aura (MAGIC_SPEC §7.24) |
 
 - **Duration** counts the unit's **own future turns**: the condition is removed at the end of the last one, before
   `TurnEnded`. If applied during the unit's own turn, that turn doesn't count. The unit that **causes** a condition
@@ -464,7 +472,7 @@ All highlight data comes from **Core queries** (§6.3), so visuals never disagre
 - `I` → open / close the inventory (own turn only); click a bag item to equip, a filled slot to unequip.
 - Camera: `WASD` pan, mouse wheel zoom, middle-drag pan (edge pan available, off by default).
 
-**Action bar:** the unit's status (weapon, Move, Action, pools), then buttons grouped **Weapon | Kinetic | Thermal**
+**Action bar:** the unit's status (weapon, Move, Action, pools), then buttons grouped **Weapon | Kinetic | Thermal | Electric**
 (empty groups hidden), then End Turn. Weapon buttons show damage and range; spell buttons show the cost that would be
 paid now. Disabled buttons explain why on hover.
 
@@ -729,6 +737,7 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | M20 | Areas of effect | Radius and cone areas (walls shelter); Fireball and Cone of Cold (roll per enemy, allies always hit, caster pays per unit); area preview tint; AI area casts that never catch an ally. |
 | M19 | Thermal spells (phase 1) | Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor (condition), Shatter, Cold Snap; thermal conservation; "thermal at least" and target-condition requirements; the Archer casts when it beats its shot. |
 | M18 | Kinetic spells & reaction choice | Reactions are asked (prompt; AI always reacts); Haste, Momentum Strike, Arrest (Arrested condition), Accelerate Shot, Deflect, Absorb Impact; kinetic spells don't feed kinetic. |
+| M21 | Electric school | Charged condition (Spark, Magnetic Aura, Charged Shot, full kinetic); Chain Lightning (unlimited jumps, allies conduct), Arc and Lodestone (two targets); Goblin Storm Caller in `storm_ambush`. |
 | M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet

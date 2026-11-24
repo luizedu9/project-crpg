@@ -32,6 +32,9 @@ public static class CombatLogText
         DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
+        LightningJumped e => e.Conducted
+            ? $"  Lightning jumps to {Name(state, e.To)} (conducts, no harm)"
+            : $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} turns ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionRemoved e => $"{Name(state, e.Unit)} is no longer {e.Name}",
         UnitDefeated e => state.GetUnit(e.Unit).IsObject

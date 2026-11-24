@@ -210,9 +210,10 @@ internal sealed class CommandExecutor
             SpellMovePoints = unit.Resources.SpellMovePoints - Math.Max(0, cost - own),
             DiagonalParity = parity,
         };
-        events.Add(new UnitMoved(unit.Id, cells.Skip(from).Take(to - from + 1).ToList(), cost));
-        StateOps.ChangePool(
-            unit, PoolKind.Kinetic, chargedSteps * _state.Rules.Magic.KineticPerStep, ResourceChangeCause.Gain, events);
+        var walked = cells.Skip(from).Take(to - from + 1).ToList();
+        events.Add(new UnitMoved(unit.Id, walked, cost));
+        StateOps.GainKinetic(_state, unit, chargedSteps * _state.Rules.Magic.KineticPerStep, events);
+        ChargeField.AfterWalk(_state, unit, walked, events);
     }
 
     /// <summary>
@@ -347,7 +348,8 @@ internal sealed class CommandExecutor
         if (ability.IsSpell)
         {
             foreach (var pending in SpellExecutor.Cast(
-                _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition))
+                _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition,
+                use.SecondTarget is { } second ? _state.UnitAt(second) : null))
             {
                 yield return pending;
             }
@@ -392,8 +394,7 @@ internal sealed class CommandExecutor
             yield break;
         }
 
-        StateOps.ChangePool(
-            user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
+        StateOps.GainKinetic(_state, user, _state.Rules.Magic.KineticPerHit, events);
         var extra = new List<DiceExpression>();
         if (ammunition?.BonusDamage is { } shot)
         {
@@ -501,5 +502,6 @@ internal sealed class CommandExecutor
             _state.Rules.BonusActionsPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
+        ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (MAGIC_SPEC §7.24)
     }
 }

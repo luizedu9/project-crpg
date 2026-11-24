@@ -17,7 +17,8 @@ in `ConditionRules`).
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
 `Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Speed × ½ and no reactions, 1 turn — Arrest),
-`IceArmor` (+2 AC against melee, 1 turn — Ice Armor);
+`IceArmor` (+2 AC against melee, 1 turn — Ice Armor), `Charged` (no effect of its own, 2 turns — the mark Electric
+spells read, MAGIC_SPEC §7.23), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura);
 `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal overload (Magic) uses them today; other
 causes can apply them later.
 
@@ -25,6 +26,10 @@ causes can apply them later.
 
 ### `DamageDealtModifier.cs` — `DamageDealtModifier(Delivery Delivery, int Numerator, int Denominator) : ConditionEffect`
 Scales damage the unit deals with abilities **and spells** of that delivery; `int Apply(int damage)` rounds up (half of 5 = 3).
+
+### `ChargeAura.cs` — `ChargeAura(int Radius, string ConditionId) : ConditionEffect`
+The holder gives `ConditionId` to every other unit within `Radius` (never an ambient object): applied by
+`Magic/ChargeField` when the aura starts, at turn starts and after walks.
 
 ### `SpeedModifier.cs` — `SpeedModifier(int Numerator, int Denominator) : ConditionEffect`
 Scales the movement points a turn starts with, rounded down (Arrested: 6 → 3); `int Apply(int speed)`.
@@ -44,6 +49,7 @@ A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn
   and previews.
 - `int ModifySpeed(IEnumerable<ActiveCondition> conditions, int speed)` — every `SpeedModifier` (turn start).
 - `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
+- `IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)` — the auras a unit holds (Magnetic Aura).
 - `int ArmorBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)` — every matching `ArmorModifier` (`Unit.ArmorClassAgainst`).
 
 ## Notes

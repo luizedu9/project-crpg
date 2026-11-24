@@ -23,7 +23,11 @@
 - `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
   hit from the unit's cell (empty for other spells or its own cell).
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
-- `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
+  A two-target spell's first targets count as valid when only the second is missing (and the cost is affordable).
+- `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now.
+- `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
+  lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetArcCells(first, second)` — Arc's line.
+- `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)`
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
 - `ValidationResult Validate(ICommand command)`
 - `CommandResult Execute(ICommand command)` — may stop at a reaction (`CommandResult.Pending`); a `ReactCommand`
@@ -94,7 +98,7 @@ Arrows (same side; heat for the target on a hit, `AttackResult.OnHitThermal`), t
 non-critical hit Deflect (target, then its allies) when the AC bonus would make it miss (`AttackDeflected`, the roll
 becomes a miss); `TakeDamage(source, target, amount, type, absorbable, events)` — Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
-`meleeHit`, Cold Snap (the attacker's thermal shifts; its defeat is resolved); `ApplyOnHit(result, target, events)` —
+`meleeHit`, Cold Snap (the attacker's thermal shifts; its defeat is resolved); Charged Shot (offered like Heat Arrows; on a hit the target gets its condition); `ApplyOnHit(result, target, events)` —
 the hit's reaction heat after the damage. An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
@@ -130,7 +134,8 @@ ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, m
 path order: hostile, living, able to react (`CanReact`), reach (range + LOS) holds the cell left but not the next; each reactor once.
 
 ### `StateOps.cs` — internal static class `StateOps`
-Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
+Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from steps, hits
+and Absorb Impact; reaching the max gives Charged, MAGIC_SPEC §3), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition` (`ConditionApplied`; refreshes; + the causer's Intellect turns), `TickConditions` (end of own turn; `ConditionRemoved`),
 `Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`;
 ambient objects don't count for victory).

@@ -69,6 +69,18 @@ public partial class SpellResource : Resource
     /// <summary>Condition the target must have (Detonate: <c>overheated</c>, Shatter: <c>frostbite</c>); empty = none.</summary>
     [Export] public string TargetCondition { get; set; } = "";
 
+    /// <summary>
+    /// Lightning (Electric, MAGIC_SPEC §7.23): the condition it travels through (<c>charged</c>) — every unit it reaches
+    /// loses it, and the caster's side takes no effects; empty = not lightning.
+    /// </summary>
+    [Export] public string Conductor { get; set; } = "";
+
+    /// <summary>Chain lightning: jumps to units with the <see cref="Conductor"/> within this many cells (Chain Lightning 2); 0 = none.</summary>
+    [Export] public int JumpRange { get; set; }
+
+    /// <summary>The spell takes a second unit target (Arc, Lodestone; MAGIC_SPEC §7.27).</summary>
+    [Export] public bool SecondTarget { get; set; }
+
     /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>
     [Export] public bool UsesAmmunition { get; set; }
 
