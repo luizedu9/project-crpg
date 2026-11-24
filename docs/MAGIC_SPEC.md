@@ -132,6 +132,7 @@ Every spell pays **two parts**:
 | School | Energy cost | Pays | Refused when |
 |---|---|---|---|
 | **Thermal** (lower spells) | `ManaCost(mana)` | `mana` from Mana | Mana < `mana` |
+| Thermal (strong spells, §4.2) | `ThermalAndManaCost(thermal, mana)` | `thermal` heat (+) or cold (−) **and** `mana` | thermal short ("Too cold" / "Too warm"), or mana short |
 | **Kinetic** | `ResourceAndManaCost(Kinetic, amount, mana)` | `amount` kinetic **and** `mana` from Mana | either part is short |
 | Kinetic (Momentum Strike) | `AllKineticAndManaCost(minimum, mana)` | **all** the kinetic **and** `mana` | kinetic below `minimum`, or mana short |
 | Kinetic (Absorb Impact) | `ManaCost(mana)` — it produces kinetic instead | `mana` | Mana < `mana` |
@@ -144,17 +145,18 @@ Every spell pays **two parts**:
 - Setup rejects content that breaks the school rule (a Kinetic spell that neither costs nor produces kinetic, a
   Thermal spell with a kinetic cost).
 
-### 4.1 Thermal — a consequence, not a cost
+### 4.1 Thermal — a consequence, or a cost
 
 Thermal is the caster's **body temperature**. Lower thermal spells don't need any thermal to be cast: the change in the
-caster's body is a **consequence** (`SpellDefinition.CasterThermal`):
+caster's body is a **consequence** (`SpellDefinition.CasterThermal`). A spell **either** pays thermal as a cost (§4.2)
+**or** has a consequence, never both:
 
 | Spell | Consequence on the caster | Fantasy |
 |---|---|---|
 | Fire Bolt | thermal **−2** | the caster pours its body heat into the bolt and gets colder |
 | Ice Grasp | thermal **+2** | the caster draws the cold out of its body and warms up |
-| Heat Arrows / Cauterize | **−2** | the heat given to a shot or a wound |
-| Ice Armor / Cold Snap | **+2** / **+3** | the cold put into armor or into an attacker |
+| Heat Arrows | **−2** | the heat given to a shot |
+| Cold Snap | **+3** | the cold put into an attacker |
 | Thermal Transfer | the inverse of what it moves | the caster moves toward 0 |
 
 - **Conservation:** the consequence is always the inverse of what the spell gives (Detonate and Shatter give nothing,
@@ -166,13 +168,15 @@ caster's body is a **consequence** (`SpellDefinition.CasterThermal`):
 - **The loop this creates:** alternating Fire Bolt and Ice Grasp keeps the body near 0; spamming one direction
   overloads the caster. Thermal decay (1 per turn) also helps.
 
-### 4.2 Thermal requirements
+### 4.2 Thermal costs
 
-Some spells can only be cast at a given body temperature: `SpellDefinition.ThermalAtMost` (**Ice Wall ≤ −4**, **Ice
-Armor ≤ −2**: "Too warm") and `ThermalAtLeast` (**Cauterize ≥ +2**: "Too cold"). A requirement is not a cost — it
-takes nothing. It is checked during validation after range, target and line of sight and before the cost, so a refused
-cast pays nothing. The action bar disables the spell with "Too warm (needs thermal ≤ −4)" / "Too cold (needs thermal
-≥ +2)"; the tooltip says "Requires your thermal ≤ −4".
+Strong thermal spells **spend** the caster's stored heat or cold: `ThermalAndManaCost(thermal, mana)`. A positive
+`thermal` pays that much **heat** — the caster needs thermal ≥ +`thermal` and moves that much toward 0 (**Fireball 4
+heat**: +5 → +1; **Cauterize 2 heat**); a negative one pays **cold** (**Ice Wall** and **Cone of Cold 4 cold**: −6 → −2;
+**Ice Armor 2 cold**). It is checked and paid with the mana, as part of the cost (all-or-nothing): short thermal is
+`TooCold` ("Too cold") / `TooWarm` ("Too warm"), and the action bar says "Too cold (needs thermal ≥ +4)". Paying
+moves toward 0, so it never overloads. **A spell that pays thermal has no consequence** (`CasterThermal` 0, checked at
+setup), and the cost is flat: an area spell pays it once, however many units it catches.
 
 A spell may also need its **target** to have a condition (`SpellDefinition.TargetCondition`): **Detonate** an
 Overheated enemy, **Shatter** a Frostbitten one (`TargetLacksCondition`, checked after line of sight).
@@ -188,10 +192,9 @@ A spell is an ability with `Source = Spell` plus spell data:
 | `School` | **Kinetic** or **Thermal**. Groups the action bar; a spell belongs to exactly one school. |
 | `Cost` | Turn resource: `Action` (most), `BonusAction` (Haste), `Reaction` (reaction spells, §7.13). |
 | Energy cost | Mana, plus kinetic for the Kinetic school (§4); the turn resource is paid in addition. |
-| `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none. |
+| `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none, and always 0 for a spell that pays thermal (§4.2). |
 | Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
 | `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20). |
-| `ThermalAtMost` / `ThermalAtLeast` | Requirements on the caster's thermal (Ice Wall ≤ −4, Ice Armor ≤ −2, Cauterize ≥ +2, §4.2); none for most spells. |
 | `TargetCondition` | The target must have this condition (Detonate: Overheated; Shatter: Frostbite, §4.2). |
 | `Area` | Area of effect (Fireball: radius 1; Cone of Cold: cone 3, §7.21): the spell targets a cell and hits every unit in the area. |
 | `TargetRule` | Any ability target rule; spells use `Enemy`, `OtherUnit` (any unit but the caster), `Cell` (Ice Wall), `Self` (Haste, Absorb Impact) or `SelfOrAlly` (Accelerate Shot, Deflect). |
@@ -381,19 +384,18 @@ The caster pushes a small object — a scrap of metal, an iron ball — hard eno
 ### 7.5 Ice Wall — Thermal, melee
 
 The caster pours the deep cold of its own body into a wall of ice right in front of it. Only a very cold body can do
-it, and the cast warms the caster back up.
+it, and the wall takes that cold from the caster.
 
 | | |
 |---|---|
 | School | Thermal |
-| Requirement | caster thermal **≤ −4** (§4.2) — checked before paying ("Too warm") |
-| Cost | Action + `ManaCost(4)` → **4 mana** |
+| Cost | Action + `ThermalAndManaCost(−4, 4)` → **4 cold** (needs thermal ≤ −4, "Too warm") and **4 mana** (§4.2) |
 | Range | 1: one of the caster's **4 straight neighbours** (no diagonals) |
 | Target | `Cell` — the clicked cell may be empty or occupied |
 | Delivery | Melee (touch) |
 | Attack roll | none |
 | Effect | **raise an Ice Wall** on the clicked cell and the two cells beside it (below) |
-| Consequence | caster thermal **+4** (§4.1) |
+| Consequence | none (it pays thermal) |
 
 ```
 . W
@@ -423,11 +425,11 @@ U W   ← clicked (facing right; up / down / left are the same rotated)
   or above it melts**. Left alone it lasts 4 round ends.
 - **Push on the wall:** it can't be moved (mass ∞) — the caster bounces back 4 cells instead.
 - Broken or melted, it disappears and its cells are free again.
-- **Events:** `AbilityUsed` → `ResourceChanged(caster, Cost: mana)` → `ObjectCreated(wall, cells, 20 HP, −4)` →
-  `ResourceChanged(caster, Consequence: +4)`. Round end: `ResourceChanged(wall, Ambient: +1)` →
+- **Events:** `AbilityUsed` → `ResourceChanged(caster, Cost: thermal +4)` → `ResourceChanged(caster, Cost: mana)` →
+  `ObjectCreated(wall, cells, 20 HP, −4)`. Round end: `ResourceChanged(wall, Ambient: +1)` →
   `ResourceChanged(neighbour, Ambient: −1)` (or its overload events)… → (`ObjectMelted` → `UnitDefeated`) → `RoundStarted`.
-- **Log:** "Mage casts Ice Wall" · "Mage spends 4 mana" · "Ice Wall rises (3 cells, 20 HP, thermal −4)" ·
-  "Mage warms by 4 (thermal 0)" … "Ice Wall melts" · "Ice Wall is gone".
+- **Log:** "Mage casts Ice Wall" · "Mage warms by 4 (thermal 0)" · "Mage spends 4 mana" · "Ice Wall rises (3 cells,
+  20 HP, thermal −4)" … "Ice Wall melts" · "Ice Wall is gone".
 - **Presentation:** a pale-blue ice block on each cell, fainter as it warms; HP bar and tooltip like a unit ("No roll");
   "Melts!" floats when it melts, then it fades.
 - Known by the **Mage**; the AI never casts it and never attacks walls (it walks around them).
@@ -610,20 +612,18 @@ Move your own heat (or cold) into another body.
 
 | | |
 |---|---|
-| Cost | Action + **2 mana**; consequence **−2** |
+| Cost | Action + **2 heat** (needs thermal ≥ +2, `TooCold`) + **2 mana**; no consequence |
 | Range / target | 0–1, `SelfOrAlly` (no roll) |
-| Requires | **Your thermal ≥ +2** (`TooCold`, "Too cold") |
 | Effect | Heals **1d4 + Might** (`UnitHealed`, up to max HP), then target **+2 heat** |
 
-- On yourself the +2 and the −2 cancel.
+- On yourself the 2 heat paid comes back as the +2.
 
 ### 7.18 Ice Armor — Thermal, bonus action
 
 | | |
 |---|---|
-| Cost | **Bonus action** + **1 mana**; consequence **+2** |
+| Cost | **Bonus action** + **2 cold** (needs thermal ≤ −2, `TooWarm`) + **1 mana**; no consequence |
 | Range / target | 0, `Self` |
-| Requires | **Your thermal ≤ −2** |
 | Effect | **Ice Armor** condition (PROJECT_SPEC §3.14): **+2 AC against melee** for 1 own turn + your Intellect / 2 |
 
 - Cast on your own turn, that turn doesn't count: it lasts until the end of your next turn (the Mage: 3 turns).
@@ -657,36 +657,35 @@ Move your own heat (or cold) into another body.
 An **area spell** targets a **cell** (`TargetRule.Cell`, range and line of sight to that cell) and hits every living
 unit on its area's cells (`SpellDefinition.Area`):
 
-- **Shapes:** `RadiusArea(r)` — every cell within octagonal distance r of the clicked cell; `ConeArea(length)` — from
-  the caster toward the clicked cell (snapped to the 8 directions), widening 1, 3, 5… cells per step; diagonal cones
-  are the same shape turned 45°.
+- **Shapes:** `RadiusArea(r)` — every cell within octagonal distance r of the clicked cell; `ConeArea(radius)` — from
+  the caster toward the clicked cell (snapped to the 8 directions): every cell (not the caster's) within octagonal
+  distance `radius` of the caster whose offset (dx, dy) is at most 26.565° (atan ½) + 0.02° off that direction — a
+  53.13° cone, as wide as it is long, the same rule straight and diagonal (radius 3: 7 cells straight, 6 diagonal).
 - **Walls shelter:** a cell is hit only if it is in sight of the area's origin (the clicked cell for a radius, the
   caster for a cone). An Ice Wall in the area is hit itself (no roll).
 - **Each unit** in the area (row by row) is resolved like a single target: a `d20 + Finesse` roll against each
   **enemy**; **allies and objects are always hit** (friendly fire). Damage from an area is never a melee hit (no Absorb
   Impact, no Cold Snap).
-- **Consequence:** the caster pays `CasterThermal` **once per unit in the area**, hit or miss (conservation); an empty
-  area costs only the mana.
+- **Consequence:** a `CasterThermal` is paid **once per unit in the area**, hit or miss (conservation). Fireball and
+  Cone of Cold have none: they pay a **flat thermal cost** instead (§4.2), however many units they catch.
 - Preview: hovering a target cell tints the area and lists who is caught, with hit chances and your thermal afterwards.
 
 **Fireball**
 
 | | |
 |---|---|
-| Cost | Action + **4 mana**; consequence **−2 per unit** in the area |
+| Cost | Action + **4 heat** (needs thermal ≥ +4) + **4 mana**; no consequence |
 | Range / target | 3–8 to a cell, line of sight; area `RadiusArea(1)` (the cell and its 8 neighbours) |
-| Requires | **Your thermal ≥ +4** |
 | Effect | **2d6 + Might** damage and **+2 heat** to each unit hit |
 
-- At +4, a Fireball that catches 3 units leaves you at −2; one that catches 5 leaves you at −6.
+- At +5, a Fireball leaves you at +1, whether it catches 1 unit or 5.
 
 ### 7.22 Cone of Cold — Thermal, short area
 
 | | |
 |---|---|
-| Cost | Action + **4 mana**; consequence **+2 per unit** in the area |
-| Range / target | 1–3 to a cell (it sets the direction); area `ConeArea(3)` — 1 + 3 + 5 = 9 cells; melee delivery (melee AC) |
-| Requires | **Your thermal ≤ −4** |
+| Cost | Action + **4 cold** (needs thermal ≤ −4) + **4 mana**; no consequence |
+| Range / target | 1–3 to a cell (it sets the direction); area `ConeArea(3)` — 7 cells straight, 6 diagonal; melee delivery (melee AC) |
 | Effect | **2d6 + Might** damage and **−2 thermal** to each unit hit |
 
 ---
@@ -703,12 +702,12 @@ unit on its area's cells (`SpellDefinition.Area`):
 | Thermal min / max / start / decay (own turn end) | −6 − Res / +6 + Res / 0 / 1 toward 0 | `MagicRules` + attributes |
 | Thermal overload damage | `1d4` | `MagicRules` |
 | Overheated / Frostbite | melee × ½ / ranged × ½, 2 own turns | `RulesConfig.Conditions` |
-| Spell numbers (range, cost, consequence, effects) | per spell | `content/spells/*.tres` (`CostMana`, `CostKinetic`, `CasterThermal`) |
+| Spell numbers (range, cost, consequence, effects) | per spell | `content/spells/*.tres` (`CostMana`, `CostKinetic`, `CostThermal`, `CasterThermal`) |
 | Push: cost / cells / collision dice / unit-hit share | 4 kinetic + 1 mana / 4 / `2d6` + Might / half, rounded up | `push.tres` |
 | Fling: cost / damage / range / ammunition | 2 kinetic + 1 mana / `1d6` + Might (+ shot bonus) / 2–6 / 1 Shot | `fling.tres`; shot in `content/ammunition/` (Iron Ball `BonusDamage = 1d4`) |
 | Fire Bolt: cost / damage / range / target / caster | 2 mana / `1d6` + Might / 2–6 / +2 / −2 | `fire_bolt.tres` |
 | Ice Grasp: cost / damage / range / target / caster | 2 mana / `2d6` + Might / 1 / −2 / +2 | `ice_grasp.tres` |
-| Ice Wall: requirement / cost / caster / wall HP / wall thermal / per round / melts at | ≤ −4 / 4 mana / +4 / 20 / −4 / +1 / 0 | `ice_wall.tres` (`WallEffectResource`) |
+| Ice Wall: cost / wall HP / wall thermal / per round / melts at | 4 cold + 4 mana / 20 / −4 / +1 / 0 | `ice_wall.tres` (`WallEffectResource`) |
 | Haste: cost / extra movement | bonus action + 2 kinetic + 1 mana / +2 (no kinetic) | `haste.tres` (`HasteEffectResource`) |
 | Momentum Strike: cost / bonus | all kinetic (≥ 2) + 1 mana / +1 per 2 kinetic | `momentum_strike.tres` (`SpendAllKinetic`, `MomentumStrikeEffectResource`) |
 | Accelerate Shot: cost / range / bonus | reaction + 2 kinetic + 1 mana / 0–6 / +2 to hit, +`1d4` | `accelerate_shot.tres` (`AccelerateEffectResource`) |
@@ -718,11 +717,11 @@ unit on its area's cells (`SpellDefinition.Area`):
 | Thermal Transfer: cost / most moved | 1 mana / 3 | `thermal_transfer.tres` (`ThermalTransferEffectResource`) |
 | Heat Arrows: cost / target / caster | reaction + 1 mana / +2 on hit / −2 | `heat_arrows.tres` (`HeatArrowsEffectResource`) |
 | Detonate / Shatter: cost / damage / needs | 2 mana / `3d6` + Might / Overheated · Frostbite | `detonate.tres`, `shatter.tres` (`TargetCondition`, `RemoveConditionEffectResource`) |
-| Cauterize: requirement / cost / heal / target / caster | ≥ +2 / 2 mana / `1d4` + Might / +2 / −2 | `cauterize.tres` (`HealingEffectResource`) |
-| Ice Armor: requirement / cost / AC / caster | ≤ −2 / bonus action + 1 mana / +2 vs melee, 1 own turn / +2 | `ice_armor.tres`; `RulesConfig.Conditions.IceArmor` |
+| Cauterize: cost / heal / target | 2 heat + 2 mana / `1d4` + Might / +2 | `cauterize.tres` (`HealingEffectResource`) |
+| Ice Armor: cost / AC | bonus action + 2 cold + 1 mana / +2 vs melee, 1 own turn | `ice_armor.tres`; `RulesConfig.Conditions.IceArmor` |
 | Cold Snap: cost / attacker / caster | reaction + 1 mana / −3 / +3 | `cold_snap.tres` (`ColdSnapEffectResource`) |
-| Fireball: requirement / cost / range / area / damage / target / caster | ≥ +4 / 4 mana / 3–8 / radius 1 / `2d6` + Might / +2 / −2 per unit | `fireball.tres` (`AreaShape = Radius`, `AreaSize = 1`) |
-| Cone of Cold: requirement / cost / range / area / damage / target / caster | ≤ −4 / 4 mana / 1–3 / cone 3 / `2d6` + Might / −2 / +2 per unit | `cone_of_cold.tres` (`AreaShape = Cone`, `AreaSize = 3`) |
+| Fireball: cost / range / area / damage / target | 4 heat + 4 mana / 3–8 / radius 1 / `2d6` + Might / +2 | `fireball.tres` (`AreaShape = Radius`, `AreaSize = 1`) |
+| Cone of Cold: cost / range / area / damage / target | 4 cold + 4 mana / 1–3 / cone 3 / `2d6` + Might / −2 | `cone_of_cold.tres` (`AreaShape = Cone`, `AreaSize = 3`) |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
@@ -792,7 +791,7 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
   arrow's on-hit heat scored like a thermal effect) with its best cast (the score above) and casts when the cast
   scores higher, or when it has no shot (no arrows, an enemy adjacent); ties shoot.
 - **Areas:** Fireball and Cone of Cold are cast at the target cell whose area catches the most value in enemies (each
-  scored like a single cast) and **no ally**; the caster's thermal cost is counted per unit caught. An area cast is
+  scored like a single cast) and **no ally**; the caster's thermal afterwards counts (a flat thermal cost, or a consequence per unit caught). An area cast is
   chosen only when it scores strictly higher than the best single-target cast.
 - No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain. Out of mana → melee brain.
 - **Reactions** (`ReactionBrain`): AI units take every reaction offered (opportunity attacks, Accelerate Shot, Deflect,
@@ -803,7 +802,7 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 
 ## 11. Ideas not built yet
 
-- **More thermal requirements:** "≥ +3" for a strong fire spell (only "at most" exists, for Ice Wall).
+- **More thermal costs:** e.g. 3 heat for a strong fire bolt.
 - **More effect types:** take or give a resource (`TransferResource`, `ChangeResource`), more effects on the caster,
   areas.
 - **Preconditions on targets:** e.g. "target thermal above a threshold", enabling combos with hot or cold targets.

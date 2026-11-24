@@ -34,33 +34,48 @@ public sealed class AreaSpellTests
     }
 
     [Fact]
-    public void AStraightCone_Widens1_3_5()
+    public void AStraightCone_Radius3_Is1_3_3()
     {
         var cells = new ConeArea(3).Cells(TestMap.Open(9, 9), new GridPos(1, 4), new GridPos(2, 4));
 
         Assert.Equal(
             new[]
             {
-                new GridPos(4, 2),
                 new GridPos(3, 3), new GridPos(4, 3),
                 new GridPos(2, 4), new GridPos(3, 4), new GridPos(4, 4),
                 new GridPos(3, 5), new GridPos(4, 5),
-                new GridPos(4, 6),
             },
             cells);
     }
 
     [Fact]
-    public void ADiagonalCone_IsTheSameShapeTurned()
+    public void ADiagonalCone_Radius3_HasSixCells_IncludingTheEdgeCells()
     {
         var cells = new ConeArea(3).Cells(TestMap.Open(9, 9), new GridPos(0, 0), new GridPos(1, 1));
 
-        Assert.Equal(9, cells.Count);
-        Assert.Contains(new GridPos(1, 1), cells);
-        Assert.Contains(new GridPos(3, 1), cells);
-        Assert.Contains(new GridPos(1, 3), cells);
-        Assert.DoesNotContain(new GridPos(1, 0), cells);
-        Assert.DoesNotContain(new GridPos(3, 0), cells);
+        Assert.Equal(
+            new[]
+            {
+                new GridPos(1, 1), new GridPos(2, 1), new GridPos(3, 1),
+                new GridPos(1, 2), new GridPos(2, 2),
+                new GridPos(1, 3),
+            },
+            cells);
+    }
+
+    [Theory]
+    [InlineData(6, 1, 0, 20, 6)] // straight radius 6: reaches 6 cells out
+    [InlineData(6, 1, 1, 18, 4)] // diagonal radius 6: reaches 4 diagonal steps
+    public void ConeReach_FollowsTheOctagonalDistance(int radius, int ux, int uy, int count, int reach)
+    {
+        var caster = new GridPos(7, 7);
+        var cells = new ConeArea(radius).Cells(TestMap.Open(15, 15), caster, caster.Offset(ux, uy));
+
+        Assert.Equal(count, cells.Count);
+        Assert.Contains(caster.Offset(ux * reach, uy * reach), cells);
+        Assert.DoesNotContain(caster.Offset(ux * (reach + 1), uy * (reach + 1)), cells);
+        Assert.DoesNotContain(caster, cells);
+        Assert.All(cells, c => Assert.True(Octagonal.Distance(caster, c) <= radius));
     }
 
     [Fact]
@@ -79,7 +94,7 @@ public sealed class AreaSpellTests
     // ---- Fireball
 
     [Fact]
-    public void Fireball_NeedsThermalFour()
+    public void Fireball_Pays4Heat_SoItNeedsThermalFour()
     {
         var battle = Started(["A...b"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Thermalist(TestContent.Fireball), P), ('b', TestContent.Dummy(hp: 30), E));
@@ -88,7 +103,7 @@ public sealed class AreaSpellTests
     }
 
     [Fact]
-    public void Fireball_RollsPerEnemy_AlwaysHitsAllies_AndCoolsTheCasterPerUnit()
+    public void Fireball_RollsPerEnemy_AlwaysHitsAllies_AndCostsAFlat4Heat()
     {
         var warm = TestContent.Warm(4);
         var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 2, 3, 3),
@@ -103,14 +118,14 @@ public sealed class AreaSpellTests
         Assert.Equal((22, 30, 22), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp));
         Assert.Equal((2, 0, 2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value,
             battle.UnitOf('d').Thermal.Value));
-        Assert.Equal(4 - (2 * 3), battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(4 - 4, battle.UnitOf('A').Thermal.Value); // three units caught, still 4
         Assert.Equal(10 - 4, battle.UnitOf('A').Mana.Value);
     }
 
     // ---- Cone of Cold
 
     [Fact]
-    public void ConeOfCold_HitsTheUnitsInTheCone_AndWarmsTheCasterPerUnit()
+    public void ConeOfCold_HitsTheUnitsInTheCone_AndCostsAFlat4Cold()
     {
         var cool = TestContent.Warm(-5);
         var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 15, 3, 3),
@@ -123,7 +138,8 @@ public sealed class AreaSpellTests
         Assert.True(result.IsAccepted);
         Assert.Equal((22, 22, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('e').Hp));
         Assert.Equal((-2, -2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value));
-        Assert.Equal(-5 + (2 * 2), battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(-5 + 4, battle.UnitOf('A').Thermal.Value);
+        Assert.DoesNotContain(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Consequence);
         Assert.Empty(result.Events.OfType<ReactionUsed>()); // an area isn't a melee blow
     }
 

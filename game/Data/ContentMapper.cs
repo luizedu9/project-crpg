@@ -262,8 +262,6 @@ public static class ContentMapper
             spell.VisualId,
             Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal)
             {
-                ThermalAtMost = spell.HasThermalRequirement ? spell.ThermalAtMost : null,
-                ThermalAtLeast = spell.HasThermalMinimum ? spell.ThermalAtLeast : null,
                 TargetCondition = spell.TargetCondition.Length > 0 ? spell.TargetCondition : null,
                 Area = ToArea(spell),
             },
@@ -284,11 +282,13 @@ public static class ContentMapper
 
     /// <summary>
     /// Every spell costs mana; Kinetic spells cost kinetic too (all of it with <c>SpendAllKinetic</c>; none for a spell
-    /// that produces kinetic, which Core's setup checks), Thermal spells none (MAGIC_SPEC §4).
+    /// that produces kinetic, which Core's setup checks), Thermal spells none — they may pay heat or cold instead
+    /// (<c>CostThermal</c>, MAGIC_SPEC §4.2).
     /// </summary>
     private static EnergyCost ToCost(SpellResource spell)
     {
         Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
+        Require(spell.School == SpellSchool.Thermal || spell.CostThermal == 0, spell, "is not a Thermal spell but costs thermal");
         if (spell.School == SpellSchool.Kinetic)
         {
             return spell.SpendAllKinetic ? new AllKineticAndManaCost(spell.CostKinetic, spell.CostMana)
@@ -297,7 +297,7 @@ public static class ContentMapper
         }
 
         Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic spell but costs kinetic");
-        return new ManaCost(spell.CostMana);
+        return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);
     }
 
     private static CellFlags ReadFlags(TileData? tile)

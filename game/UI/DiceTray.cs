@@ -7,7 +7,8 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// The dice HUD in the screen center: presents every <see cref="DiceRolled"/> as a <see cref="DiceCard"/> (roll, land,
-/// hold), blocking the event player so the board waits. Rolls of one action line up left to right (to hit, then
+/// hold), blocking the event player so the board waits. Initiative rolls all tumble at once and land together (one roll
+/// time and one hold for the whole battle start). Rolls of one action line up left to right (to hit, then
 /// damage); the row clears when the next action starts or after <see cref="LingerSeconds"/> without a roll. Space while
 /// a card rolls skips to its result; with <see cref="DiceAdvance.WaitForKey"/> each landed card waits for Space.
 /// </summary>
@@ -22,6 +23,7 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     private bool _skip;
     private double _idle = -1; // seconds since the last card finished; −1 = nothing showing
     private Tween? _fade;
+    private readonly List<DiceCard> _rolling = []; // started, not landed yet (initiative waits for the whole batch)
 
     /// <summary>Move on by itself or wait for Space after each card.</summary>
     [Export] public DiceAdvance Advance { get; set; } = DiceAdvance.Automatic;
@@ -77,11 +79,22 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
         var subtitle = DiceRollText.Subtitle(battleEvent, id => _state.GetUnit(id).Definition.Name);
         var card = DiceCard.Create(battleEvent, subtitle, sides => DieTextures.TryGetValue(sides, out var t) ? t : null);
         _row.AddChild(card);
+        card.StartRolling();
+        _rolling.Add(card);
+        if (battleEvent.Purpose == RollPurpose.Initiative && !IsLastInitiativeRoll(battleEvent))
+        {
+            return; // initiative: every unit's dice tumble together; the last unit's roll lands them all
+        }
+
         _busy = true;
         _skip = false;
-        card.StartRolling();
         await WaitAsync(RollSeconds);
-        card.Land();
+        foreach (var rolled in _rolling)
+        {
+            rolled.Land();
+        }
+
+        _rolling.Clear();
         if (WaitsForKey)
         {
             _skip = false;
@@ -150,6 +163,9 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
         }
     }
 
+    /// <summary>Core rolls initiative once per unit in <c>Units</c> order (spec §3.9), so the last unit's roll ends the batch.</summary>
+    private bool IsLastInitiativeRoll(DiceRolled roll) => _state.Units.Count == 0 || _state.Units[^1].Id == roll.Roller;
+
     /// <summary>Waiting for a key needs a player; headless runs always move on by themselves.</summary>
     private bool WaitsForKey => Advance == DiceAdvance.WaitForKey && DisplayServer.GetName() != "headless";
 
@@ -157,6 +173,7 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     {
         StopFade();
         _idle = -1;
+        _rolling.Clear();
         foreach (var child in _row.GetChildren())
         {
             _row.RemoveChild(child);

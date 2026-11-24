@@ -110,7 +110,7 @@ public static class TooltipText
         var fits = item.IsEquippable ? $"Fits: {string.Join(", ", item.Slots.Select(ForSlot))}" : "Can't be equipped";
         var details = item switch
         {
-            WeaponDefinition w => (w.TwoHanded ? "Two-handed\n" : "") + string.Join("\n", w.Abilities.Select(ForAbility)),
+            WeaponDefinition w => (w.TwoHanded ? "Two-handed\n" : "") + string.Join("\n", w.Abilities.Select(a => ForAbility(a))),
             AmmunitionDefinition a => $"{a.AmmoType}" + (a.BonusDamage is { } bonus ? $" · +{bonus} damage" : "")
                 + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
                     : a.BonusDamage is null ? " · no extra effect" : ""),
@@ -144,21 +144,17 @@ public static class TooltipText
         _ => effect.GetType().Name,
     };
 
-    /// <summary>What a spell cost would take now, e.g. <c>2 mana</c>, <c>4 kin + 1 mana</c>; or why it can't be paid.</summary>
+    /// <summary>
+    /// What a spell cost would take now, mana first (the cost line's order), e.g. <c>2 mana</c>, <c>1 mana + 4 kin</c>;
+    /// or why it can't be paid.
+    /// </summary>
     public static string ForCost(CostPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return plan.IsAffordable ? string.Join(" + ", plan.Changes.Select(ForPoolChange)) : ForReason(plan.Reason);
+        return plan.IsAffordable
+            ? string.Join(" + ", plan.Changes.OrderBy(c => c.Pool == PoolKind.Mana ? 0 : 1).Select(ForPoolChange))
+            : ForReason(plan.Reason);
     }
-
-    /// <summary>A spell's energy cost, e.g. <c>2 mana</c> or <c>4 kinetic and 1 mana</c>.</summary>
-    public static string ForCostOptions(EnergyCost cost) => cost switch
-    {
-        ManaCost c => $"{c.Mana} mana",
-        ResourceAndManaCost c => $"{c.Amount} {KindName(c.Kind)} and {c.Mana} mana",
-        AllKineticAndManaCost c => $"all your kinetic (at least {c.Minimum}) and {c.Mana} mana",
-        _ => cost.ToString() ?? "",
-    };
 
     /// <summary>A spell's consequence on its caster, e.g. <c>your thermal −2 (cools you)</c>; empty when none.</summary>
     public static string ForConsequence(SpellDefinition spell)
@@ -172,7 +168,10 @@ public static class TooltipText
         };
     }
 
-    /// <summary>Full spell description for the action bar tooltip: range, roll, effects, cost options, text.</summary>
+    /// <summary>
+    /// Spell description for the action bar tooltip, below the cost line (which has the name, turn resource, mana and
+    /// kinetic): school and delivery, range, roll, effects, requirements, consequence, text.
+    /// </summary>
     public static string ForSpell(AbilityDefinition ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
@@ -202,21 +201,20 @@ public static class TooltipText
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
         var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}" : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
-        var ammo = ability.Ammunition is { } type ? $" + one {type.ToString().ToLowerInvariant()} (hit or miss)" : "";
-        var requirement = (spell.ThermalAtMost is { } coldest ? $"\nRequires your thermal ≤ {coldest}" : "")
-            + (spell.ThermalAtLeast is { } warmest ? $"\nRequires your thermal ≥ +{warmest}" : "")
-            + (spell.TargetCondition is { } needed ? $"\nOnly against a target that is {ConditionName(needed)}" : "");
-        var turn = ability.Cost switch
-        {
-            AbilityCost.BonusAction => "Bonus action",
-            AbilityCost.Reaction => "Reaction",
-            _ => "Action",
-        };
+        var ammo = ability.Ammunition is { } type
+            ? $"\nSpends one {type.ToString().ToLowerInvariant()} (hit or miss)"
+            : "";
+        var allKinetic = spell.Cost is AllKineticAndManaCost all
+            ? $"\nSpends all your kinetic (at least {all.Minimum})"
+            : "";
+        var requirement = spell.TargetCondition is { } needed
+            ? $"\nOnly against a target that is {ConditionName(needed)}"
+            : "";
         var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
             : spell.Area is { } area ? $"{ForArea(area)} · d20 vs AC per enemy, allies always hit"
             : "d20 vs AC against enemies";
-        return $"{ability.Name} ({spell.School}, {kind})\nRange {range} · {roll}\n{effects}\n" +
-            $"Cost: {turn} + {ForCostOptions(spell.Cost)}{ammo}{requirement}{consequence}{description}";
+        return $"{spell.School} · {kind}\nRange {range} · {roll}\n{effects}" +
+            $"{allKinetic}{ammo}{requirement}{consequence}{description}";
     }
 
     /// <summary>
@@ -240,10 +238,21 @@ public static class TooltipText
             : u.IsObject ? u.Definition.Name
             : $"{u.Definition.Name} ({AttackResolver.HitChance(caster.AttackBonus, u.ArmorClassAgainst(spell.Delivery), rules):P0})");
         var damage = data.Effects.OfType<DamageEffect>().Select(d => $" · {d.Damage} + Might").FirstOrDefault() ?? "";
-        var after = caster.Thermal.Value + (data.CasterThermal * units.Count);
+        var paid = data.Cost is ThermalAndManaCost cost ? -cost.Thermal : 0;
+        var consequence = data.CasterThermal * units.Count;
+        var after = caster.Thermal.Value + paid + consequence;
         return $"{spell.Name} hits {units.Count}: {string.Join(", ", names)}{damage}\n" +
             $"Your thermal {Signed(caster.Thermal.Value)} → {Signed(after)}" +
-            (caster.Thermal.CanAdd(data.CasterThermal * units.Count) ? "" : " (overload!)");
+            (caster.Thermal.Add(paid).CanAdd(consequence) ? "" : " (overload!)");
+    }
+
+    /// <summary>Why a thermal cost can't be paid: <c>Too cold (needs thermal ≥ +4)</c> / <c>Too warm (needs thermal ≤ −4)</c>.</summary>
+    public static string ForThermalShortfall(ThermalAndManaCost cost)
+    {
+        ArgumentNullException.ThrowIfNull(cost);
+        return cost.Thermal > 0
+            ? $"{ForReason(ValidationReason.TooCold)} (needs thermal ≥ +{cost.Thermal})"
+            : $"{ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {cost.Thermal})";
     }
 
     /// <summary>A condition's display name by id (<c>overheated</c> → <c>Overheated</c>); the id itself if unknown.</summary>
@@ -254,7 +263,7 @@ public static class TooltipText
     public static string ForArea(SpellArea area) => area switch
     {
         RadiusArea r => $"radius {r.Radius} around the cell",
-        ConeArea c => $"cone {c.Length} long toward the cell",
+        ConeArea c => $"cone of radius {c.Radius} toward the cell",
         _ => "area",
     };
 
@@ -285,12 +294,16 @@ public static class TooltipText
         return weapon.Abilities.Any(a => a.Ammunition is not null) ? $"{weapon.Name} · {ForAmmunition(unit)}" : weapon.Name;
     }
 
-    /// <summary>One-line ability summary, e.g. <c>Throw: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>.</summary>
-    public static string ForAbility(AbilityDefinition ability)
+    /// <summary>
+    /// Ability summary, e.g. <c>Throw: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>; without the name (under a cost
+    /// line, which already has it) <c>Ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>. Spells: <see cref="ForSpell"/>.
+    /// </summary>
+    public static string ForAbility(AbilityDefinition ability, bool withName = true)
     {
+        ArgumentNullException.ThrowIfNull(ability);
         if (ability.IsSpell)
         {
-            return ForSpell(ability);
+            return withName ? $"{ability.Name}\n{ForSpell(ability)}" : ForSpell(ability);
         }
 
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
@@ -298,7 +311,8 @@ public static class TooltipText
         var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)"
             : ability.Ammunition is { } ammo ? $" (spends one {ammo.ToString().ToLowerInvariant()})"
             : "";
-        return $"{ability.Name}: {kind} {range}, {ability.Damage} + Might{thrown}";
+        var summary = $"{kind} {range}, {ability.Damage} + Might{thrown}";
+        return withName ? $"{ability.Name}: {summary}" : char.ToUpperInvariant(summary[0]) + summary[1..];
     }
 
     /// <summary>Why a command was refused.</summary>
@@ -352,11 +366,6 @@ public static class TooltipText
         _ => change.ToString(),
     };
 
-    private static string KindName(EnergyKind kind) => kind switch
-    {
-        EnergyKind.Kinetic => "kinetic",
-        _ => kind.ToString(),
-    };
 
     private static string ConsumableEffectText(ConsumableEffect effect) => effect switch
     {

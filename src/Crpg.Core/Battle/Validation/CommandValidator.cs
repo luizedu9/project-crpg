@@ -123,8 +123,6 @@ internal sealed class CommandValidator
                 && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
             : ability.Spell?.TargetCondition is { } needed && _state.UnitAt(target) is { } held
                 && !held.HasCondition(needed) ? ValidationReason.TargetLacksCondition
-            : ability.Spell?.ThermalAtMost is { } coldest && unit.Thermal.Value > coldest ? ValidationReason.TooWarm
-            : ability.Spell?.ThermalAtLeast is { } warmest && unit.Thermal.Value < warmest ? ValidationReason.TooCold
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
                 && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
             : ability.Spell is { } spell ? spell.Cost.Plan(unit).Reason

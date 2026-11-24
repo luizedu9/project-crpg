@@ -34,8 +34,8 @@ own caster), `Ambient` (an ambient object warming at a round's end), `Item` (a c
 ### Costs
 
 ### `EnergyKind.cs` — `enum EnergyKind`
-`Kinetic` (drains the kinetic pool) — the only resource a cost asks for besides mana. Thermal is never a cost: it is
-a spell's consequence (`SpellDefinition.CasterThermal`).
+`Kinetic` (drains the kinetic pool). Thermal is paid only through `ThermalAndManaCost`; otherwise it is a spell's
+consequence (`SpellDefinition.CasterThermal`).
 
 ### `PoolChange.cs` — `readonly record struct PoolChange(PoolKind Pool, int Delta)`
 
@@ -47,14 +47,18 @@ What a cost would take now, or why not. `bool IsAffordable`, `static Pay(params 
 - `CostPlan GiveMana(Unit unit, int mana)` — refusal: `NotEnoughResources`.
 
 ### `EnergyCost.cs` — `abstract record EnergyCost` with `CostPlan Plan(Unit caster)`
-The Action is always paid in addition and is not part of it. Every spell costs mana: Thermal spells `ManaCost`,
-Kinetic spells `ResourceAndManaCost(Kinetic, …)` (checked at setup).
+The Action is always paid in addition and is not part of it. Every spell costs mana: Thermal spells `ManaCost` or
+`ThermalAndManaCost`, Kinetic spells `ResourceAndManaCost(Kinetic, …)` (checked at setup).
 
 ### `ManaCost.cs` — `ManaCost(int Mana)`
 ### `ResourceAndManaCost.cs` — `ResourceAndManaCost(EnergyKind Kind, int Amount, int Mana)`
 Both parts or nothing; the first short part's reason.
 ### `AllKineticAndManaCost.cs` — `AllKineticAndManaCost(int Minimum, int Mana)`
 All the caster's kinetic (at least `Minimum`) and `Mana` (Momentum Strike); both or nothing.
+### `ThermalAndManaCost.cs` — `ThermalAndManaCost(int Thermal, int Mana)`
+Body heat (`Thermal` > 0: needs thermal ≥ +Thermal, refusal `TooCold`) or cold (< 0: needs ≤ Thermal, `TooWarm`), moved
+toward 0 by that much, and `Mana` (Fireball +4, Cone of Cold / Ice Wall −4, Ice Armor −2, Cauterize +2); both or
+nothing. A spell with it has `CasterThermal` 0 (setup).
 
 ### Spells
 
@@ -62,14 +66,12 @@ All the caster's kinetic (at least `Minimum`) and `Mana` (Momentum Strike); both
 `Kinetic`, `Thermal`.
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
-`int? ThermalAtLeast` (init) — the caster's thermal must be at least this (Cauterize +2; `TooCold`);
 `SpellArea? Area` (init) — an area of effect: the spell targets a cell and hits every unit there (§7.21).
 `string? TargetCondition` (init) — the target must have this condition (Detonate `overheated`, Shatter `frostbite`;
 `TargetLacksCondition`).
-`int? ThermalAtMost` (init) — requirement: the caster's thermal must be at most this (Ice Wall −4), checked before
-paying (`TooWarm`); not a cost.
 Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
-the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads.
+the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads; only spells
+that pay no thermal have one.
 
 ### `SpellEffect.cs` — `abstract record SpellEffect`
 ### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), halved by matching conditions, at least 1; type from the ability (`Untyped`).
@@ -87,7 +89,7 @@ the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the li
 `IReadOnlyList<GridPos> Cells(GridMap map, GridPos caster, GridPos clicked)` — the cells hit, row by row; cells outside
 the map or out of sight of the area's origin are dropped (protected `Visible`).
 ### `RadiusArea.cs` — `RadiusArea(int Radius) : SpellArea` — every cell within octagonal distance `Radius` of the clicked cell, in its sight (Fireball: 1 → 9 cells).
-### `ConeArea.cs` — `ConeArea(int Length) : SpellArea` — from the caster toward the clicked cell (snapped to the 8 directions), widening 1, 3, 5… cells per step (Cone of Cold: 3 → 9 cells); diagonal cones are the same shape turned; cells in the caster's sight.
+### `ConeArea.cs` — `ConeArea(int Radius) : SpellArea` — from the caster toward the clicked cell (snapped to the 8 directions): every cell within octagonal distance `Radius` whose offset is at most `HalfAngleDegrees` (atan ½ ≈ 26.565°) + `ToleranceDegrees` (0.02°) off the direction — a 53.13° cone, never the caster's cell (Cone of Cold: radius 3 → 7 cells straight, 6 diagonal; radius 6 → 20 / 18); cells in the caster's sight.
 
 ### `ThermalTransferEffect.cs` — `ThermalTransferEffect(int MaxAmount)` — moves up to `MaxAmount` of the caster's thermal into the target the way the caster leans; `int TargetDelta(int casterThermal)` (0 = nothing to move, refused). The caster gets the inverse, hit or miss.
 ### `RemoveConditionEffect.cs` — `RemoveConditionEffect(string ConditionId)` — ends that condition on the target (`ConditionRemoved`), if it has it.
@@ -113,7 +115,7 @@ at its melt thermal: HP 0, `ObjectMelted`.
 An iterator (yields `PendingReaction`s, Battle/`Reactions`). `Cast(state, reactions, caster, ability, cell, target, dice,
 events, ammunition = null)` — an **area** spell resolves each living unit on its cells (row order) like a single
 target — a roll per enemy, allies and objects always hit, damage never a melee hit — then resolves defeats, and its
-consequence is `CasterThermal` × units in the area; a spell with a `WallEffect` raises its
+consequence is `CasterThermal` × units in the area (0 for Fireball and Cone of Cold, which pay a flat thermal cost); a spell with a `WallEffect` raises its
 wall on `cell`'s side and touches no unit; otherwise, after `AbilityUsed` (and the shot spent, for a spell
 with `Ammunition` — Fling); the ammunition's `BonusDamage` joins every damage effect's roll: pays the cost (`ResourceChanged`, `Cost`);
 against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`Reactions.RollAttack`:

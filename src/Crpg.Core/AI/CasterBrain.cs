@@ -101,8 +101,8 @@ public sealed class CasterBrain : IAiBrain
 
     /// <summary>
     /// An area cast on <paramref name="units"/>: the sum, over the enemies, of the thermal scores and +0.5 per point of
-    /// average damage, minus the caster's own thermal cost (−8 if paying once per unit would overload it, else −0.5 per
-    /// point away from 0 afterwards).
+    /// average damage, minus the caster's own thermal (−8 if a consequence paid once per unit would overload it, else
+    /// −0.5 per point away from 0 after the thermal cost and consequence).
     /// </summary>
     internal static double AreaScore(Unit self, IReadOnlyList<Unit> units, AbilityDefinition spell)
     {
@@ -113,7 +113,7 @@ public sealed class CasterBrain : IAiBrain
         var consequence = data.CasterThermal * units.Count;
         return !self.Thermal.CanAdd(consequence)
             ? score - SelfOverloadPenalty
-            : score - (Math.Abs(self.Thermal.Value + consequence) * CasterThermalWeight);
+            : score - (Math.Abs(self.Thermal.Value + PaidThermal(data) + consequence) * CasterThermalWeight);
     }
 
     private static (ICommand Command, double Score)? BestSingleCast(
@@ -159,8 +159,11 @@ public sealed class CasterBrain : IAiBrain
             return score - SelfOverloadPenalty;
         }
 
-        return score - (Math.Abs(self.Thermal.Value + consequence) * CasterThermalWeight);
+        return score - (Math.Abs(self.Thermal.Value + PaidThermal(data) + consequence) * CasterThermalWeight);
     }
+
+    /// <summary>How a thermal cost moves the caster (Fireball 4 heat: −4); 0 for spells that pay none.</summary>
+    private static int PaidThermal(SpellDefinition data) => data.Cost is ThermalAndManaCost paid ? -paid.Thermal : 0;
 
     /// <summary>A thermal shift on the target: +10 if it would overload it, +2 if it pushes the way it already leans.</summary>
     internal static double ThermalScore(Unit target, int delta) =>

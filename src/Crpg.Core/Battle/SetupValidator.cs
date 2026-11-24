@@ -66,16 +66,20 @@ internal static class SetupValidator
                 $"Ability '{ability.Id}' of '{placement.Id}' costs the reaction; only spells can be reactions.");
             if (ability.Spell is { } spell)
             {
-                // MAGIC_SPEC §4: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana only.
+                // MAGIC_SPEC §4: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
+                // may pay heat or cold — then they have no thermal consequence (§4.2).
                 var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
                             or Magic.AllKineticAndManaCost
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
-                        : spell.Cost is Magic.ManaCost,
+                        : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
                     "unless it produces kinetic.");
+                Require(
+                    spell.Cost is not Magic.ThermalAndManaCost || spell.CasterThermal == 0,
+                    $"Spell '{ability.Id}' of '{placement.Id}' pays thermal, so it can't also change the caster's thermal.");
                 Require(
                     spell.Area is null || (ability.TargetRule == Abilities.TargetRule.Cell && !ability.IsReaction),
                     $"Area spell '{ability.Id}' of '{placement.Id}' must target a cell and not be a reaction.");

@@ -78,7 +78,7 @@ public enum ValidationReason
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,
 
-    /// <summary>The caster is warmer than the spell's thermal requirement allows (Ice Wall needs thermal ≤ −4).</summary>
+    /// <summary>The caster hasn't the cold a spell's thermal cost asks (Ice Wall pays 4 cold: needs thermal ≤ −4).</summary>
     TooWarm,
 
     /// <summary>The item can't be used (it is not a consumable).</summary>
@@ -102,7 +102,7 @@ public enum ValidationReason
     /// <summary>The spell strikes with a melee weapon or innate attack the unit doesn't have (Momentum Strike).</summary>
     NoMeleeAttack,
 
-    /// <summary>The caster is colder than a spell's thermal requirement allows (Cauterize needs thermal ≥ +2).</summary>
+    /// <summary>The caster hasn't the heat a spell's thermal cost asks (Cauterize pays 2 heat: needs thermal ≥ +2).</summary>
     TooCold,
 
     /// <summary>The target lacks the condition the spell needs (Detonate: Overheated; Shatter: Frostbite).</summary>

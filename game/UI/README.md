@@ -33,16 +33,32 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   and dim = off: declined without asking; dim = on but not usable now); the popup stays open across rebuilds until the
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
-  (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
+  (Weapon | Kinetic | Thermal): Weapon's buttons sit in the bar; each school (a group with an `Icon`: kinetic spark,
+  plain thermometer) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
+  per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
+  one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
 - `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int BonusActions, bool HasReaction, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
-- `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions)`
-- `sealed record ReactionIcon(string Key, string Name, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
-- `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null)` — `Detail` is
-  the damage/range line or the cost that would be paid now ("4 kin", "2 mana"); a disabled button's `Tooltip` says why.
-  Buttons are square icons (pixel-art scaled with nearest filtering; the name as text when `Icon` is null); the tooltip
-  starts with `Label · Detail`.
+- `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null)` — `Icon` set = a
+  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon`); null = buttons inline.
+- `sealed record ReactionIcon(string Key, string Name, CostLine Cost, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
+- `sealed record ActionButton(int AbilityIndex, string Label, CostLine Cost, bool Enabled, string Tooltip, Texture2D? Icon = null, Texture2D? AmmunitionIcon = null)` —
+  a disabled button's `Tooltip` says why first. Buttons are square icons (pixel-art scaled with nearest filtering; the
+  name as text when `Icon` is null).
+- **Standard ability tooltip** (action buttons and reaction toggles): first line = name, then the turn resource's icon
+  (action ball / bonus triangle / reaction diamond), then mana icon + amount, then other resources (kinetic spark +
+  amount, `4+` when the spell spends all; loaded ammunition sprite + 1, or `arrow 1` as text when none is loaded);
+  then the thermal paid (hot thermometer + heat `4`, cold thermometer + cold `4`); unneeded resources are left out. Below it
+  the description (no name, no cost text).
+
+### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0)`
+What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster)` — what it would pay
+now when affordable, otherwise the spell's listed amounts.
+
+### `TooltipButton.cs` — `partial class TooltipButton : Button`
+`Func<Control>? TooltipContent` — built on hover as the tooltip (`_MakeCustomTooltip`); null = plain `TooltipText`
+(which must stay non-empty for any tooltip to show).
 
 ### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
 The reaction question, below the screen center: the reaction's icon (64 px), who may react, what happened, a button
@@ -97,7 +113,8 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
 The dice HUD, screen center. Presents each `DiceRolled` as a `DiceCard` — tumble `RollSeconds`, land, hold `HoldSeconds` —
-and the event player waits (the board pauses). Cards of one action line up left to right (to hit → damage); the row clears
+and the event player waits (the board pauses). Initiative cards don't wait one by one: each starts tumbling at once and the
+last unit's roll (`Units[^1]`, Core's roll order) lands them all together, with one hold. Cards of one action line up left to right (to hit → damage); the row clears
 when an action starts (`AbilityUsed`, `ItemUsed`, `UnitMoved`, `TurnStarted`, equip/unequip, battle start/end) or fades
 `LingerSeconds` after the last card. Space during the tumble skips to the result (input consumed). `Advance`:
 `Automatic` (default) — moves on after `HoldSeconds`; `WaitForKey` — each landed card shows "Space ▸" and waits for Space.
@@ -141,7 +158,8 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   `void Close()`
 
 ### `TooltipText.cs` — static class `TooltipText`
-- `ForAbility(AbilityDefinition)` — `Throw: ranged 2–6, 1d6 + Might (thrown, weapon lost)`.
+- `ForAbility(AbilityDefinition, bool withName = true)` — `Throw: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
+  `withName: false` (under a cost line) `Ranged 2–6, …`.
 - `ForUnit(Unit)` (with AC breakdown, attributes, thermal and conditions), `ForArmor(Unit)` (`AC 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
@@ -150,15 +168,18 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Goblin`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
-- Spells: `ForSpell(AbilityDefinition)` (full description with school, delivery and consequence; `ForAbility` delegates
-  to it), `ForCost(CostPlan)` ("2 mana", "4 kin + 1 mana", or the refusal), `ForCostOptions(EnergyCost)` ("2 mana",
-  "4 kinetic and 1 mana", "all your kinetic (at least 2) and 1 mana"), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone 3
-  long toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Fireball hits 2:
-  Goblin (55 %), Fighter (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`.
+- Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
+  "Spends all your kinetic (at least 2)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
+  delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", or the refusal), `ForTrigger(SpellDefinition)` (when a
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
+  radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Fireball hits 2:
+  Goblin (55 %), Fighter (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
 - Layout: turn order portraits top-center (unit popup under the hovered one), log right, action bar bottom-center, dice tray center, end screen on top.
-- `CombatLogText` returns null for `DiceRolled` (the outcome lines already carry the numbers).
+- `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Archer: d20 14 + 3 = 17`) and each damage roll
+  (damage, collision, overload) under its outcome line's action (`  Damage (fire): 2d6 (3, 4) + 2 = 9`, `(minimum)` when the
+  minimum damage on hit raised it), then `BattleStarted` as
+  `Turn order: …`; other `DiceRolled` (attack, healing, mana, absorb) give null (their outcome lines carry the numbers).

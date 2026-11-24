@@ -50,20 +50,15 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public bool SpendAllKinetic { get; set; }
 
-    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2).</summary>
+    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2); only for spells with no <see cref="CostThermal"/>.</summary>
     [Export] public int CasterThermal { get; set; }
 
-    /// <summary>Whether casting requires the caster's thermal to be at most <see cref="ThermalAtMost"/> (MAGIC_SPEC §4.2).</summary>
-    [Export] public bool HasThermalRequirement { get; set; }
-
-    /// <summary>The warmest thermal the caster may have to cast (Ice Wall −4); used with <see cref="HasThermalRequirement"/>.</summary>
-    [Export] public int ThermalAtMost { get; set; }
-
-    /// <summary>Whether casting requires the caster's thermal to be at least <see cref="ThermalAtLeast"/> (MAGIC_SPEC §4.2).</summary>
-    [Export] public bool HasThermalMinimum { get; set; }
-
-    /// <summary>The coldest thermal the caster may have to cast (Cauterize +2); used with <see cref="HasThermalMinimum"/>.</summary>
-    [Export] public int ThermalAtLeast { get; set; }
+    /// <summary>
+    /// Heat (+) or cold (−) paid on every cast, Thermal school only (MAGIC_SPEC §4.2): Fireball +4 needs thermal ≥ +4 and
+    /// takes 4 heat; Ice Wall −4 needs ≤ −4 and takes 4 cold. 0 = none. A spell that pays thermal has no
+    /// <see cref="CasterThermal"/>.
+    /// </summary>
+    [Export] public int CostThermal { get; set; }
 
     /// <summary>Area of effect (Fireball: Radius; Cone of Cold: Cone); None = a single target. Area spells target a cell.</summary>
     [Export] public SpellAreaShape AreaShape { get; set; }

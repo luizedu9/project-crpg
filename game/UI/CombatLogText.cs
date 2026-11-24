@@ -13,7 +13,10 @@ public static class CombatLogText
     /// <summary>The log line for <paramref name="battleEvent"/>, or null when it is not worth a line.</summary>
     public static string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state) => battleEvent switch
     {
-        BattleStarted e => $"Initiative: {string.Join(", ", e.TurnOrder.Select(id => Name(state, id)))}",
+        BattleStarted e => $"Turn order: {string.Join(", ", e.TurnOrder.Select(id => Name(state, id)))}",
+        DiceRolled { Purpose: RollPurpose.Initiative } e => Initiative(state, e),
+        DiceRolled { Purpose: RollPurpose.Damage or RollPurpose.CollisionDamage or RollPurpose.OverloadDamage } e =>
+            $"  {DiceRollText.Title(e)}: {Dice(e)}",
         RoundStarted e => $"— Round {e.Round} —",
         TurnStarted e => $"{Name(state, e.Unit)}'s turn",
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
@@ -47,12 +50,30 @@ public static class CombatLogText
         UnitHealed e => $"  {Name(state, e.Unit)} heals {e.Amount} ({e.HpAfter} HP)",
         ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
         TurnEnded => null,
-        DiceRolled => null, // shown by the dice tray; the outcome lines already carry the numbers
+        DiceRolled => null, // other rolls: shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
     };
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;
+
+    /// <summary>One unit's initiative roll: <c>Initiative · Archer: d20 14 + 3 = 17</c> (<c>d20 9 = 9</c> without Finesse).</summary>
+    private static string Initiative(IReadOnlyBattleState state, DiceRolled e) =>
+        $"Initiative · {Name(state, e.Roller)}: {Dice(e)}";
+
+    /// <summary>
+    /// The faces, grouped by die, with the flat part and the total: <c>d20 14 + 3 = 17</c>, <c>2d6 (3, 4) + 2 = 9</c>,
+    /// <c>1d6 (1) - 2 = 1 (minimum)</c> when the minimum damage on hit raised it.
+    /// </summary>
+    private static string Dice(DiceRolled e)
+    {
+        var dice = string.Join(" + ", e.Dice.GroupBy(d => d.Sides).Select(g => g.Count() == 1 && e.Dice.Count == 1
+            ? $"d{g.Key} {g.First().Value}"
+            : $"{g.Count()}d{g.Key} ({string.Join(", ", g.Select(d => d.Value))})"));
+        var modifier = e.Modifier == 0 ? "" : $" {Signed(e.Modifier)}";
+        var minimum = e.Total > e.Dice.Sum(d => d.Value) + e.Modifier ? " (minimum)" : "";
+        return $"{dice}{modifier} = {e.Total}{minimum}";
+    }
 
     /// <summary><c>Mage reacts: Accelerate Shot (Archer's shot)</c>, <c>Fighter reacts: Absorb Impact</c>.</summary>
     private static string Reacted(IReadOnlyBattleState state, ReactionUsed e)

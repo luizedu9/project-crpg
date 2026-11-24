@@ -41,9 +41,9 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
 `AbilityCost Cost` (Action; bonus action for Haste; reaction for reaction spells), cost (`int CostMana` — always;
 `int CostKinetic` — Kinetic school only, 0 for a spell that produces kinetic; `bool SpendAllKinetic` — all of it, with
-`CostKinetic` as the minimum: Momentum Strike), `int CasterThermal` (consequence on the caster),
-`bool HasThermalRequirement` + `int ThermalAtMost` (Ice Wall: thermal ≤ −4), `bool HasThermalMinimum` + `int ThermalAtLeast`
-(Cauterize: ≥ +2), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
+`CostKinetic` as the minimum: Momentum Strike; `int CostThermal` — Thermal school only: + heat / − cold paid, mapped to
+`ThermalAndManaCost`: Fireball 4, Ice Wall −4), `int CasterThermal` (consequence on the caster; only without a
+`CostThermal`), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
 `SpellAreaShape AreaShape` + `int AreaSize` (Fireball: Radius 1; Cone of Cold: Cone 3; area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
 (in order), `VisualId`, `Texture2D? Icon` (action bar).
 

@@ -54,14 +54,14 @@ MAGIC_SPEC §7.7–§7.12), `HeadlessBattleTests.cs`
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,
   params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
   spells `Push`, `FireBolt`, `IceGrasp`, `Fling` (+ shot `Scraps`, `IronBall`), `Mage(mass, maxMana, attributes)` (knows
-  Push, Fire Bolt, Ice Grasp, no weapon; Might 2 by default), `Flinger(params items)` (the Mage knowing only Fling), `IceWall`, `LabIceWall(startThermal)` (no requirement, no
-  consequence), `WallMage(params spells)`, `RequireThermalAtMost(thermal, spell)`,
+  Push, Fire Bolt, Ice Grasp, no weapon; Might 2 by default), `Flinger(params items)` (the Mage knowing only Fling), `IceWall`, `LabIceWall(startThermal)` (mana only, no thermal
+  cost), `WallMage(params spells)`, `PayThermal(thermal, spell)` (a thermal cost, no consequence),
   `LabMage(...)` (same, but no thermal consequence and a Push that needs no kinetic — isolates one rule),
   `GoblinThermalMage`, the M18 Kinetic spells `Haste`, `MomentumStrike`, `Arrest`, `AccelerateShot`, `Deflect`,
   `AbsorbImpact`, and `Kineticist(params spells)` (the test Mage holding a Longsword), the M19 Thermal spells
   `ThermalTransfer`, `HeatArrows`, `Detonate`, `Cauterize`, `IceArmor`, `Shatter`, `ColdSnap`, lab spells `Warm(n)`
   (bonus action: own thermal +n), `Chill(n)` (Action: −n), `Scald(delta)` (bonus action: an enemy's thermal shifts),
-  `Thermalist(params spells)`, `RequireThermalAtLeast`, `RequireTargetCondition`, area spells `Fireball`, `ConeOfCold` and `WithArea(area, spell)`,
+  `Thermalist(params spells)`, `RequireTargetCondition`, area spells `Fireball`, `ConeOfCold` and `WithArea(area, spell)`,
   `Spell(...)`. Roster units carry their spec §3.2 attributes and dice-only weapons; `Dummy(..., finesse, ...)` has
   only Finesse.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, [RulesConfig? rules,] params (marker, definition, faction))` — map letters

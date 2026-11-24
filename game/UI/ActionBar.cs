@@ -1,3 +1,4 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Magic;
 using Godot;
 
@@ -15,16 +16,21 @@ public partial class ActionBar : PanelContainer
     private const int IconSize = 40;
     private const int WeaponIconSize = 64;
     private const int StatIconSize = 28;
+    private const int CostIconSize = 20;
+    private const int CostGap = 6;
     private static readonly Color ReactionOffTint = new(1f, 0.45f, 0.45f, 0.55f);
     private static readonly Color ReactionIdleTint = new(1f, 1f, 1f, 0.55f);
 
     private const float PopupGap = 6f;
+    private const int PopupColumns = 4;
 
     private readonly Dictionary<int, Button> _buttons = [];
     private Button _reactionsButton = null!;
     private PanelContainer _reactionPopup = null!;
     private VBoxContainer _reactionList = null!;
     private bool _reactionsOpen;
+    private readonly List<(string Title, Button Button, PanelContainer Popup)> _groupPopups = [];
+    private string? _openGroup; // the open school popup's title, kept across rebuilds
 
     /// <summary>An ability button was pressed; <paramref name="index"/> is the ability's position in the unit's abilities.</summary>
     [Signal] public delegate void AbilitySelectedEventHandler(int index);
@@ -118,11 +124,19 @@ public partial class ActionBar : PanelContainer
         ClearChildren(AbilityButtons);
 
         _buttons.Clear();
+        ClearGroupPopups();
         foreach (var group in groups.Where(g => g.Actions.Count > 0))
         {
             var column = new VBoxContainer();
             column.AddThemeConstantOverride("separation", 4);
             column.AddChild(new Label { Text = group.Title.ToUpperInvariant(), Modulate = new Color(1, 1, 1, 0.6f) });
+            if (group.Icon is not null)
+            {
+                column.AddChild(CreateGroupPopup(group));
+                AbilityButtons.AddChild(column);
+                continue;
+            }
+
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 6);
             column.AddChild(row);
@@ -134,7 +148,97 @@ public partial class ActionBar : PanelContainer
             AbilityButtons.AddChild(column);
         }
 
+        SetGroupOpen(_groupPopups.Any(p => p.Title == _openGroup) ? _openGroup : null);
         SetInteractive(true);
+    }
+
+    /// <summary>
+    /// A school's button (its icon, pressed while open) and its popup: a top-level panel above it with the school's
+    /// spell buttons in a grid of up to <see cref="PopupColumns"/> per row. Works like the reactions popup.
+    /// </summary>
+    private Button CreateGroupPopup(ActionGroup group)
+    {
+        var title = group.Title;
+        var usable = group.Actions.Count(a => a.Enabled);
+        var button = new Button
+        {
+            ToggleMode = true,
+            FocusMode = FocusModeEnum.None,
+            Icon = group.Icon,
+            IconAlignment = HorizontalAlignment.Center,
+            ExpandIcon = true,
+            TextureFilter = TextureFilterEnum.Nearest,
+            CustomMinimumSize = new Vector2(ButtonSize, ButtonSize),
+            TooltipText = $"{title} spells · {usable} of {group.Actions.Count} usable now\nClick to show or hide them.",
+        };
+        button.AddThemeConstantOverride("icon_max_width", IconSize);
+        button.Toggled += open => SetGroupOpen(open ? title : null);
+
+        var popup = new PanelContainer { TopLevel = true, Visible = false };
+        var grid = new GridContainer { Columns = Math.Min(PopupColumns, group.Actions.Count) };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        foreach (var action in group.Actions)
+        {
+            grid.AddChild(CreateButton(action));
+        }
+
+        popup.AddChild(grid);
+        AddChild(popup);
+        _groupPopups.Add((title, button, popup));
+        return button;
+    }
+
+    /// <summary>
+    /// Opens the school popup titled <paramref name="title"/> (null closes them all) and closes the others and the
+    /// reactions popup: one popup at a time. The open one stays open across rebuilds.
+    /// </summary>
+    private void SetGroupOpen(string? title)
+    {
+        _openGroup = title;
+        foreach (var (groupTitle, button, popup) in _groupPopups)
+        {
+            var open = groupTitle == title;
+            button.SetPressedNoSignal(open);
+            popup.Visible = open;
+            if (open)
+            {
+                Callable.From(() => PlacePopup(popup, button)).CallDeferred(); // after the layout has sized it
+            }
+        }
+
+        if (title is not null && IsInstanceValid(_reactionsButton) && _reactionsOpen)
+        {
+            SetReactionsOpen(false);
+        }
+    }
+
+    /// <summary>Frees the school popups (rebuilt by every <see cref="ShowTurn"/>).</summary>
+    private void ClearGroupPopups()
+    {
+        foreach (var (_, _, popup) in _groupPopups)
+        {
+            RemoveChild(popup);
+            popup.QueueFree();
+        }
+
+        _groupPopups.Clear();
+    }
+
+    /// <summary>Centers <paramref name="popup"/> just above <paramref name="anchor"/>, kept inside the screen.</summary>
+    private void PlacePopup(PanelContainer popup, Control anchor)
+    {
+        if (!IsInstanceValid(popup) || !popup.Visible)
+        {
+            return;
+        }
+
+        popup.ResetSize();
+        var rect = anchor.GetGlobalRect();
+        var size = popup.Size;
+        var screen = GetViewportRect().Size;
+        var x = Math.Clamp(rect.Position.X + ((rect.Size.X - size.X) / 2), 0, Math.Max(0, screen.X - size.X));
+        popup.GlobalPosition = new Vector2(x, rect.Position.Y - size.Y - PopupGap);
     }
 
     /// <summary>
@@ -210,6 +314,7 @@ public partial class ActionBar : PanelContainer
         _reactionPopup.Visible = open;
         if (open)
         {
+            SetGroupOpen(null); // one popup at a time
             Callable.From(PlaceReactionPopup).CallDeferred(); // after the layout has sized it
         }
     }
@@ -232,12 +337,14 @@ public partial class ActionBar : PanelContainer
     private Button CreateReactionButton(ReactionIcon reaction)
     {
         var state = reaction.On ? "On: you are asked when it triggers" : "Off: declined without asking";
-        var button = new Button
+        var body = $"{state} (click to switch)\n{reaction.Tooltip}";
+        var button = new TooltipButton
         {
             ToggleMode = true,
             ButtonPressed = reaction.On,
             FocusMode = FocusModeEnum.None,
-            TooltipText = $"{reaction.Name} · {state} (click to switch)\n{reaction.Tooltip}",
+            TooltipText = $"{reaction.Name}\n{body}",
+            TooltipContent = () => AbilityTooltip(reaction.Name, reaction.Cost, null, body),
             Modulate = !reaction.On ? ReactionOffTint : reaction.Usable ? Colors.White : ReactionIdleTint,
         };
         if ((reaction.Icon ?? (reaction.IsOpportunityAttack ? OpportunityAttackIcon : null)) is { } icon)
@@ -278,6 +385,14 @@ public partial class ActionBar : PanelContainer
         if (!interactive && IsInstanceValid(_reactionPopup))
         {
             _reactionPopup.Visible = false; // reopened by the next ShowTurn if it was open
+        }
+
+        if (!interactive)
+        {
+            foreach (var (_, _, popup) in _groupPopups)
+            {
+                popup.Visible = false; // likewise
+            }
         }
     }
 
@@ -375,15 +490,91 @@ public partial class ActionBar : PanelContainer
         SizeFlagsVertical = SizeFlags.ShrinkCenter,
     };
 
+    /// <summary>
+    /// The standard ability tooltip: the cost line (<see cref="CostHeader"/>), then <paramref name="body"/> (description,
+    /// or why it can't be used).
+    /// </summary>
+    private Control AbilityTooltip(string name, CostLine cost, Texture2D? ammunitionIcon, string body)
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 4);
+        box.AddChild(CostHeader(name, cost, ammunitionIcon));
+        if (body.Length > 0)
+        {
+            box.AddChild(new Label { Text = body });
+        }
+
+        return box;
+    }
+
+    /// <summary>
+    /// One line, the same for every ability: name, then the turn resource's icon (action ball, bonus triangle or
+    /// reaction diamond), then the mana icon + amount, then the other resources (kinetic spark + amount, ammunition
+    /// sprite + 1, or the ammunition type as text when none is loaded; the thermal paid: hot thermometer + heat
+    /// <c>4</c>, cold thermometer + cold <c>4</c>). Resources it doesn't need are left out.
+    /// </summary>
+    private HBoxContainer CostHeader(string name, CostLine cost, Texture2D? ammunitionIcon)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 3);
+        row.AddChild(new Label { Text = name, VerticalAlignment = VerticalAlignment.Center });
+        void Gap() => row.AddChild(new Control { CustomMinimumSize = new Vector2(CostGap, 0) });
+        void Amount(Texture2D? icon, string value)
+        {
+            Gap();
+            row.AddChild(Picture(icon, CostIconSize));
+            row.AddChild(new Label { Text = value, VerticalAlignment = VerticalAlignment.Center });
+        }
+
+        Gap();
+        row.AddChild(Picture(
+            cost.Turn switch
+            {
+                AbilityCost.BonusAction => BonusReadyIcon,
+                AbilityCost.Reaction => ReactionReadyIcon,
+                _ => ActionReadyIcon,
+            },
+            CostIconSize));
+        if (cost.Mana > 0)
+        {
+            Amount(ManaIcon, $"{cost.Mana}");
+        }
+
+        if (cost.Kinetic > 0)
+        {
+            Amount(KineticIcon, cost.KineticAtLeast ? $"{cost.Kinetic}+" : $"{cost.Kinetic}");
+        }
+
+        if (cost.Ammunition is { } ammo)
+        {
+            if (ammunitionIcon is null)
+            {
+                Gap();
+                row.AddChild(new Label { Text = $"{ammo.ToString().ToLowerInvariant()} 1", VerticalAlignment = VerticalAlignment.Center });
+            }
+            else
+            {
+                Amount(ammunitionIcon, "1");
+            }
+        }
+
+        if (cost.Thermal != 0)
+        {
+            Amount(cost.Thermal > 0 ? ThermalHotIcon : ThermalColdIcon, $"{Math.Abs(cost.Thermal)}");
+        }
+
+        return row;
+    }
+
     private Button CreateButton(ActionButton action)
     {
-        var header = action.Detail.Length > 0 ? $"{action.Label} · {action.Detail}" : action.Label;
-        var button = new Button
+        var button = new TooltipButton
         {
             Disabled = !action.Enabled,
             ToggleMode = true,
             FocusMode = FocusModeEnum.None,
-            TooltipText = $"{header}\n{action.Tooltip}",
+            TooltipText = $"{action.Label}\n{action.Tooltip}",
+            TooltipContent = () => AbilityTooltip(action.Label, action.Cost, action.AmmunitionIcon, action.Tooltip),
         };
         if (action.Icon is { } icon)
         {
@@ -424,22 +615,40 @@ public sealed record TurnStatus(
     ResourcePool Kinetic,
     ResourcePool Thermal);
 
-/// <summary>A titled group of action bar buttons (Weapon, Kinetic, Thermal).</summary>
-public sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions);
+/// <summary>
+/// A titled group of action bar buttons (Weapon, Kinetic, Thermal). With an <paramref name="Icon"/> (the schools) the
+/// group is one button with that icon opening a popup of its spells; without one (Weapon) its buttons sit in the bar.
+/// </summary>
+public sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null);
 
 /// <summary>
-/// One ability button: <paramref name="Label"/> (name), <paramref name="Detail"/> (cost or damage/range line),
+/// One ability button: <paramref name="Label"/> (name), <paramref name="Cost"/> (what using it takes),
 /// <paramref name="Tooltip"/> (description, or why it is disabled) and the ability's index in the unit's abilities.
-/// The button shows <paramref name="Icon"/> (the name when null); name and detail head its tooltip.
+/// The button shows <paramref name="Icon"/> (the name when null); its tooltip starts with the cost line (name, then the
+/// cost icons; <paramref name="AmmunitionIcon"/> = the loaded ammunition's sprite).
 /// </summary>
 public sealed record ActionButton(
-    int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null);
+    int AbilityIndex,
+    string Label,
+    CostLine Cost,
+    bool Enabled,
+    string Tooltip,
+    Texture2D? Icon = null,
+    Texture2D? AmmunitionIcon = null);
 
 /// <summary>
 /// One entry of the REACTIONS column: <paramref name="Key"/> identifies it for toggling (the spell id, or
 /// <c>opportunity_attack</c>), <paramref name="On"/> = the player is asked when it triggers (off = declined without
 /// asking), <paramref name="Usable"/> = it could be taken now (reaction left, cost affordable), <paramref name="Tooltip"/>
-/// says when it triggers and what it costs. <paramref name="Icon"/> null: the opportunity attack icon (or the name).
+/// says when it triggers; <paramref name="Cost"/> heads it as the cost line. <paramref name="Icon"/> null: the
+/// opportunity attack icon (or the name).
 /// </summary>
 public sealed record ReactionIcon(
-    string Key, string Name, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false);
+    string Key,
+    string Name,
+    CostLine Cost,
+    Texture2D? Icon,
+    bool On,
+    bool Usable,
+    string Tooltip,
+    bool IsOpportunityAttack = false);

@@ -101,9 +101,9 @@ public static class TestContent
     /// Ice Wall (§7.5): melee touch, Cell, 4 mana, requires thermal ≤ −4, caster thermal +4 afterwards; raises a 20 HP
     /// wall at thermal −4 that warms 1 per round and melts at 0.
     /// </summary>
-    public static readonly AbilityDefinition IceWall = RequireThermalAtMost(-4, Spell(
+    public static readonly AbilityDefinition IceWall = Spell(
         "ice_wall", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
-        new ManaCost(4), 4, new WallEffect("ice_wall", "Ice Wall", 20, -4, 0, 1)));
+        new ThermalAndManaCost(-4, 4), 0, new WallEffect("ice_wall", "Ice Wall", 20, -4, 0, 1));
 
     /// <summary>Haste (§7.7): bonus action, self, 2 kinetic and 1 mana; +2 movement points this turn.</summary>
     public static readonly AbilityDefinition Haste = Spell(
@@ -151,15 +151,15 @@ public static class TestContent
         "detonate", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "3d6",
         new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("overheated")));
 
-    /// <summary>Cauterize (§7.17): touch, self or ally, needs thermal ≥ +2, 2 mana; heals 1d4 + Might, target +2, caster −2.</summary>
-    public static readonly AbilityDefinition Cauterize = RequireThermalAtLeast(2, Spell(
+    /// <summary>Cauterize (§7.17): touch, self or ally, 2 heat and 2 mana; heals 1d4 + Might, target +2.</summary>
+    public static readonly AbilityDefinition Cauterize = Spell(
         "cauterize", SpellSchool.Thermal, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(2), -2, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2)));
+        new ThermalAndManaCost(2, 2), 0, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2));
 
-    /// <summary>Ice Armor (§7.18): bonus action, self, needs thermal ≤ −2, 1 mana; Ice Armor condition, caster +2.</summary>
-    public static readonly AbilityDefinition IceArmor = RequireThermalAtMost(-2, Spell(
+    /// <summary>Ice Armor (§7.18): bonus action, self, 2 cold and 1 mana; Ice Armor condition.</summary>
+    public static readonly AbilityDefinition IceArmor = Spell(
         "ice_armor", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), 2, new ApplyConditionEffect("ice_armor")) with { Cost = AbilityCost.BonusAction });
+        new ThermalAndManaCost(-2, 1), 0, new ApplyConditionEffect("ice_armor")) with { Cost = AbilityCost.BonusAction };
 
     /// <summary>Shatter (§7.19): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might, ends Frostbite.</summary>
     public static readonly AbilityDefinition Shatter = RequireTargetCondition("frostbite", Spell(
@@ -172,20 +172,20 @@ public static class TestContent
         new ManaCost(1), 3, new ColdSnapEffect(-3)) with { Cost = AbilityCost.Reaction };
 
     /// <summary>
-    /// Fireball (§7.21): ranged 3–8 at a cell, needs thermal ≥ +4, 4 mana; radius 1: 2d6 + Might and +2 heat to every
-    /// unit hit (a roll per enemy), caster −2 per unit in the area.
+    /// Fireball (§7.21): ranged 3–8 at a cell, 4 heat and 4 mana; radius 1: 2d6 + Might and +2 heat to every unit hit
+    /// (a roll per enemy).
     /// </summary>
-    public static readonly AbilityDefinition Fireball = WithArea(new RadiusArea(1), RequireThermalAtLeast(4, Spell(
+    public static readonly AbilityDefinition Fireball = WithArea(new RadiusArea(1), Spell(
         "fireball", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
-        new ManaCost(4), -2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2))));
+        new ThermalAndManaCost(4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2)));
 
     /// <summary>
-    /// Cone of Cold (§7.22): melee 1–3 at a cell (the cone's direction), needs thermal ≤ −4, 4 mana; a length-3 cone:
-    /// 2d6 + Might and −2 to every unit hit, caster +2 per unit in the area.
+    /// Cone of Cold (§7.22): melee 1–3 at a cell (the cone's direction), 4 cold and 4 mana; a radius-3 cone: 2d6 + Might
+    /// and −2 to every unit hit.
     /// </summary>
-    public static readonly AbilityDefinition ConeOfCold = WithArea(new ConeArea(3), RequireThermalAtMost(-4, Spell(
+    public static readonly AbilityDefinition ConeOfCold = WithArea(new ConeArea(3), Spell(
         "cone_of_cold", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "2d6",
-        new ManaCost(4), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2))));
+        new ThermalAndManaCost(-4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2)));
 
     /// <summary>Lab spell: bonus action, free, the caster's thermal +<paramref name="amount"/> (sets up requirements).</summary>
     public static AbilityDefinition Warm(int amount) => Spell(
@@ -216,28 +216,34 @@ public static class TestContent
     public static AbilityDefinition WithArea(SpellArea area, AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { Area = area } };
 
-    /// <summary><paramref name="spell"/> castable only at thermal ≥ <paramref name="thermal"/>.</summary>
-    public static AbilityDefinition RequireThermalAtLeast(int thermal, AbilityDefinition spell) =>
-        spell with { Spell = spell.Spell! with { ThermalAtLeast = thermal } };
-
     /// <summary><paramref name="spell"/> castable only on a target with <paramref name="condition"/>.</summary>
     public static AbilityDefinition RequireTargetCondition(string condition, AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { TargetCondition = condition } };
 
-    /// <summary><paramref name="spell"/> with a thermal requirement: castable only at thermal ≤ <paramref name="thermal"/>.</summary>
-    public static AbilityDefinition RequireThermalAtMost(int thermal, AbilityDefinition spell) =>
-        spell with { Spell = spell.Spell! with { ThermalAtMost = thermal } };
+    /// <summary>
+    /// <paramref name="spell"/> paying <paramref name="thermal"/> (+ heat, − cold) and its mana, with no consequence
+    /// (MAGIC_SPEC §4.2).
+    /// </summary>
+    public static AbilityDefinition PayThermal(int thermal, AbilityDefinition spell)
+    {
+        var mana = spell.Spell!.Cost switch
+        {
+            ManaCost c => c.Mana,
+            ThermalAndManaCost c => c.Mana,
+            _ => throw new ArgumentException("Only Thermal spells pay thermal.", nameof(spell)),
+        };
+        return spell with { Spell = spell.Spell with { Cost = new ThermalAndManaCost(thermal, mana), CasterThermal = 0 } };
+    }
 
     /// <summary>
-    /// Ice Wall for rule tests: no thermal requirement and no consequence; the wall starts at
+    /// Ice Wall for rule tests: mana only (no thermal cost); the wall starts at
     /// <paramref name="startThermal"/>.
     /// </summary>
     public static AbilityDefinition LabIceWall(int startThermal = -4) => IceWall with
     {
         Spell = IceWall.Spell! with
         {
-            ThermalAtMost = null,
-            CasterThermal = 0,
+            Cost = new ManaCost(4),
             Effects = [new WallEffect("ice_wall", "Ice Wall", 20, startThermal, 0, 1)],
         },
     };

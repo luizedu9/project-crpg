@@ -107,7 +107,7 @@ public sealed class IceWallTests
     }
 
     [Fact]
-    public void Requirement_TooWarm_IsRejected_AndPaysNothing()
+    public void ThermalCost_TooWarm_IsRejected_AndPaysNothing()
     {
         var battle = Battle(Open, TestContent.WallMage(TestContent.IceWall));
 
@@ -116,11 +116,11 @@ public sealed class IceWallTests
     }
 
     [Fact]
-    public void Requirement_Met_Casts_ThenTheCasterWarmsBy4()
+    public void ThermalCost_Paid_Casts_AndTakesTheCold_WithNoConsequence()
     {
-        // No thermal decay; a wall needing thermal ≤ −2 after one Fire Bolt (−2). The bolt misses (natural 1).
+        // No thermal decay; a wall paying 2 cold after one Fire Bolt (−2). The bolt misses (natural 1).
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { ThermalDecayPerTurn = 0 } };
-        var wall = TestContent.RequireThermalAtMost(-2, TestContent.IceWall);
+        var wall = TestContent.PayThermal(-2, TestContent.IceWall);
         var battle = Started(Open, new FixedDiceRoller(20, 1, 1), rules,
             ('A', TestContent.WallMage(TestContent.FireBolt, wall), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.FireBolt, 'c');
@@ -130,7 +130,8 @@ public sealed class IceWallTests
         var result = battle.Use('A', wall, Front);
 
         Assert.True(result.IsAccepted);
-        Assert.Equal(-2 + 4, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(-2 + 2, battle.UnitOf('A').Thermal.Value);
+        Assert.DoesNotContain(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Consequence);
         Assert.Equal(10 - 2 - 4, battle.UnitOf('A').Mana.Value);
     }
 

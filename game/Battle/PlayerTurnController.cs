@@ -127,6 +127,7 @@ public sealed class PlayerTurnController
             icons.Add(new ReactionIcon(
                 key,
                 "Opportunity attack",
+                new CostLine(AbilityCost.Reaction),
                 null,
                 !_toggles.IsOff(_unit, key),
                 self.CanReact,
@@ -140,11 +141,12 @@ public sealed class PlayerTurnController
             icons.Add(new ReactionIcon(
                 spell.Id.Value,
                 spell.Name,
+                CostLine.For(spell, self),
                 _abilityIcons.GetValueOrDefault(spell.Id.Value),
                 !_toggles.IsOff(_unit, spell.Id.Value),
                 self.CanReact && cost.IsAffordable,
                 $"{(cost.IsAffordable ? ready : TooltipText.ForCost(cost))} · offered {TooltipText.ForTrigger(spell.Spell)}"
-                    + $"\n{TooltipText.ForAbility(spell)}"));
+                    + $"\n{TooltipText.ForAbility(spell, withName: false)}"));
         }
 
         return icons;
@@ -175,8 +177,10 @@ public sealed class PlayerTurnController
         return
         [
             new ActionGroup("Weapon", Group(a => !a.IsSpell)),
-            new ActionGroup("Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction)),
-            new ActionGroup("Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction)),
+            new ActionGroup(
+                "Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction), _actionBar.KineticIcon),
+            new ActionGroup(
+                "Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction), _actionBar.ThermalNeutralIcon),
         ];
     }
 
@@ -195,73 +199,55 @@ public sealed class PlayerTurnController
               ?? _itemSprites.For(weaponId);
     }
 
+    /// <summary>
+    /// The ability's button: the cost line (<see cref="CostLine.For"/>) heads its tooltip, then the description (without
+    /// the name), the loaded ammunition and, when disabled, why first.
+    /// </summary>
     private ActionButton ToButton(Unit self, AbilityDefinition ability, int index)
     {
-        var description = TooltipText.ForAbility(ability);
+        var description = TooltipText.ForAbility(ability, withName: false);
+        var cost = CostLine.For(ability, self);
+        var loaded = ability.Ammunition is { } type ? self.Inventory.AmmunitionFor(type) : null;
+        var ammunitionIcon = _itemSprites.For(loaded?.Id);
+        if (loaded is not null)
+        {
+            description += $"\nLoaded: {TooltipText.ForAmmunition(self)}"
+                + (loaded.OnHit.Count > 0 ? $"\n{TooltipText.ForItem(loaded)}" : "");
+        }
+
+        ActionButton Usable() => new(index, ability.Name, cost, true, description, AmmunitionIcon: ammunitionIcon);
+        ActionButton Refused(string reason) =>
+            new(index, ability.Name, cost, false, $"{reason}\n{description}", AmmunitionIcon: ammunitionIcon);
+
         if (SpentReason(self, ability) is { } spent)
         {
-            var reason = TooltipText.ForReason(spent);
-            return new ActionButton(index, ability.Name, "", false, $"{reason}\n{description}");
+            return Refused(TooltipText.ForReason(spent));
         }
 
-        if (_engine.PreviewCost(_unit, ability.Id) is not { } cost)
+        if (ability.Ammunition is not null && loaded is null)
         {
-            var range = ability.MinRange == ability.MaxRange
-                ? $"{ability.MaxRange}"
-                : $"{ability.MinRange}–{ability.MaxRange}";
-            var dice = ability.Damage;
-            var damage = new Crpg.Core.Dice.DiceExpression(dice.Count, dice.Sides, dice.Bonus + self.DamageBonus);
-            var detail = $"{damage} · range {range}";
-            if (ability.Ammunition is not { } ammo)
-            {
-                return new ActionButton(index, ability.Name, detail, true, description);
-            }
-
-            var loaded = TooltipText.ForAmmunition(self);
-            var onHit = self.EquippedAmmunition?.Item is AmmunitionDefinition { OnHit.Count: > 0 } a
-                ? $"\n{TooltipText.ForItem(a)}"
-                : "";
-            return self.Inventory.HasAmmunition(ammo)
-                ? new ActionButton(index, ability.Name, $"{detail} · {loaded}", true, $"{description}{onHit}")
-                : new ActionButton(index, ability.Name, $"{detail} · {loaded}", false,
-                    $"{TooltipText.ForReason(ValidationReason.NoAmmunition)}\n{description}");
+            return Refused(TooltipText.ForReason(ValidationReason.NoAmmunition));
         }
 
-        var costText = TooltipText.ForCost(cost);
-        if (ability.Spell?.ThermalAtLeast is { } warmest && self.Thermal.Value < warmest)
+        if (_engine.PreviewCost(_unit, ability.Id) is not { } plan)
         {
-            var reason = $"{TooltipText.ForReason(ValidationReason.TooCold)} (needs thermal ≥ +{warmest})";
-            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+            return Usable();
         }
 
         if (ability.Spell?.Effects.Any(e => e is ThermalTransferEffect) == true && self.Thermal.Value == 0)
         {
-            var reason = TooltipText.ForReason(ValidationReason.NoThermalToMove);
-            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+            return Refused(TooltipText.ForReason(ValidationReason.NoThermalToMove));
         }
 
-        if (ability.Spell?.ThermalAtMost is { } coldest && self.Thermal.Value > coldest)
+        if (!plan.IsAffordable)
         {
-            var reason = $"{TooltipText.ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {coldest})";
-            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+            return Refused(ability.Spell?.Cost is ThermalAndManaCost thermal
+                && plan.Reason is ValidationReason.TooCold or ValidationReason.TooWarm
+                    ? TooltipText.ForThermalShortfall(thermal)
+                    : TooltipText.ForCost(plan));
         }
 
-        if (ability.Ammunition is { } shot)
-        {
-            var loaded = self.Inventory.AmmunitionFor(shot);
-            var detail = $"{costText} · {TooltipText.ForAmmunition(self)}";
-            return loaded is null
-                ? new ActionButton(index, ability.Name, detail, false,
-                    $"{TooltipText.ForReason(ValidationReason.NoAmmunition)}\n{description}")
-                : new ActionButton(index, ability.Name, detail, cost.IsAffordable,
-                    cost.IsAffordable
-                        ? $"{description}\n{TooltipText.ForItem(loaded)}"
-                        : $"{costText}\n{description}");
-        }
-
-        return cost.IsAffordable
-            ? new ActionButton(index, ability.Name, costText, true, description)
-            : new ActionButton(index, ability.Name, costText, false, $"{costText}\n{description}");
+        return Usable();
     }
 
     /// <summary>Why the turn resource the ability costs (Action or bonus action) is gone; null when it is available.</summary>
