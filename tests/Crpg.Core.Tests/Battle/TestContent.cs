@@ -234,6 +234,57 @@ public static class TestContent
         $"charge_field_{radius}", SpellSchool.Electric, Delivery.Melee, 0, 9, TargetRule.Cell, "1d1",
         new ManaCost(0), 0, new ApplyConditionEffect("charged"))) with { Cost = AbilityCost.BonusAction };
 
+    /// <summary>
+    /// Lab spell: bonus action, free, at any cell within 9 (melee, so adjacent cells count): every unit within
+    /// <paramref name="radius"/> of it becomes Wet (a roll per enemy). Sets up Flow tests.
+    /// </summary>
+    public static AbilityDefinition SoakField(int radius) => WithArea(new RadiusArea(radius), Spell(
+        $"soak_field_{radius}", SpellSchool.Electric, Delivery.Melee, 0, 9, TargetRule.Cell, "1d1",
+        new ManaCost(0), 0, new ApplyConditionEffect("wet"))) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>
+    /// Gust (MAGIC_SPEC §7.30): melee 1–3 at a cell (the cone's direction), 1 mana; cone 3: clears the steam, then every
+    /// unit hit slides 1 cell (mass doesn't matter), collision 1d4 without Might.
+    /// </summary>
+    public static readonly AbilityDefinition Gust = WithArea(new ConeArea(3), Spell(
+        "gust", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d4",
+        new ManaCost(1), 0, new ClearSteamEffect(), new SlideEffect(1, DiceExpression.Parse("1d4"), AddsMight: false)));
+
+    /// <summary>Slipstream (§7.30): bonus action, self or ally within 4, 1 mana; the Slipstream condition.</summary>
+    public static readonly AbilityDefinition Slipstream = Spell(
+        "slipstream", SpellSchool.Flow, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), 0, new ApplyConditionEffect("slipstream")) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>Condense (§7.30): a dry walkable cell within 1–2, 3 mana; it becomes wet.</summary>
+    public static readonly AbilityDefinition Condense = Spell(
+        "condense", SpellSchool.Flow, Delivery.Melee, 1, 2, TargetRule.Cell, "1d1", new ManaCost(3), 0, new CondenseEffect());
+
+    /// <summary>
+    /// Water Lash (§7.31): ranged 2–6 at an enemy, 1 water + 2 mana; 1d8 + Might and the target becomes Wet; the water
+    /// lands on its cell, hit or miss.
+    /// </summary>
+    public static readonly AbilityDefinition WaterLash = Spell(
+        "water_lash", SpellSchool.Flow, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d8",
+        new WaterAndManaCost(1, 2), 0, new DamageEffect(DiceExpression.Parse("1d8")), new ApplyConditionEffect("wet"));
+
+    /// <summary>
+    /// Wave (§7.31): melee 1–4 at a cell (the line's direction), 2 water + 3 mana; a line of 4: every unit hit becomes Wet
+    /// and slides 2 (collision 1d6 + Might); the water lands on the line's last 2 cells.
+    /// </summary>
+    public static readonly AbilityDefinition Wave = WithArea(new LineArea(4), Spell(
+        "wave", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d6", new WaterAndManaCost(2, 3), 0,
+        new ApplyConditionEffect("wet"), new SlideEffect(2, DiceExpression.Parse("1d6"), AddsMight: true)));
+
+    /// <summary>Draw Water (§7.31): bonus action, a dry cell 1–4, 1 mana + up to 2 water (at least 1); the water lands there.</summary>
+    public static readonly AbilityDefinition DrawWater = Spell(
+        "draw_water", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1",
+        new WaterAndManaCost(2, 1, UpTo: true), 0, new DrawWaterEffect()) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>Quench (§7.31): reaction, you or an ally within 3 about to be heated by a spell; 1 water + 1 mana.</summary>
+    public static readonly AbilityDefinition Quench = Spell(
+        "quench", SpellSchool.Flow, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
+        new WaterAndManaCost(1, 1), 0, new QuenchEffect()) with { Cost = AbilityCost.Reaction };
+
     /// <summary>An electrician: the test <see cref="Mage"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>
     public static UnitDefinition Electrician(params AbilityDefinition[] spells) => Mage() with { Spells = spells };
 

@@ -44,9 +44,31 @@ public sealed record ConditionCatalog
         "magnetic_aura", "Magnetic Aura", "Units that start their turn or move within 1 cell become Charged.", 2,
         [new ChargeAura(1, "charged")]);
 
+    /// <summary>
+    /// A soaked unit, for 2 own turns (Flow, MAGIC_SPEC §7.29) — from water cells and water spells: lightning conducts
+    /// through it (<see cref="ConductsLightning"/>); fire dries it and cold bites deeper (Magic's <c>Water</c> rules).
+    /// </summary>
+    public ConditionDefinition Wet { get; init; } = new(
+        "wet", "Wet", "Soaked: lightning jumps through this unit, fire dries it, cold bites deeper.", 2,
+        [new ConductsLightning()]);
+
+    /// <summary>
+    /// Movement provokes no opportunity attacks, for 1 own turn (Slipstream, MAGIC_SPEC §7.30): cast on an ally it covers
+    /// the ally's next turn; on yourself, the rest of this turn and your next.
+    /// </summary>
+    public ConditionDefinition Slipstream { get; init; } = new(
+        "slipstream", "Slipstream", "Moving provokes no opportunity attacks.", 1, [new NoOpportunityAttacks()]);
+
+    /// <summary>
+    /// No ranged attacks or ranged spells while the unit stands in steam (MAGIC_SPEC §7.29): given when steam forms on it,
+    /// when it steps in and at its turn start there; taken away as soon as it leaves or the steam clears.
+    /// </summary>
+    public ConditionDefinition Blind { get; init; } = new(
+        "blind", "Blind", "In the steam: can't make ranged attacks or cast ranged spells.", 1, [new NoRangedAttacks()]);
+
     /// <summary>Every condition in the catalog.</summary>
     public IReadOnlyList<ConditionDefinition> All =>
-        [Overheated, Frostbite, Arrested, IceArmor, Charged, MagneticAura];
+        [Overheated, Frostbite, Arrested, IceArmor, Charged, MagneticAura, Wet, Slipstream, Blind];
 
     /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>
     public ConditionDefinition Get(string id) => All.FirstOrDefault(c => c.Id == id)

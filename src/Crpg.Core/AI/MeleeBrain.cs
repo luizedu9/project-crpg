@@ -66,7 +66,7 @@ public sealed class MeleeBrain : IAiBrain
         var goal = AiTactics.Enemies(context, self)
             .SelectMany(enemy => Neighbours(map, enemy.Position)
                 .Where(cell => (cell == here || area.CanReach(cell))
-                    && LineOfSight.HasLineOfSight(map, cell, enemy.Position))
+                    && LineOfSight.HasLineOfSight(context.State.MeleeMap, cell, enemy.Position))
                 .Select(cell => (Enemy: enemy, Cell: cell, Cost: cell == here ? 0 : AiTactics.PenalizedCost(context, area, cell))))
             .OrderBy(g => g.Cost)
             .ThenBy(g => g.Enemy.Hp)

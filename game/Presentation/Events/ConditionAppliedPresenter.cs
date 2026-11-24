@@ -7,7 +7,7 @@ namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
 /// Floats the condition's name (e.g. "Overheated!") over the unit; the HUD shows its effect and duration. Charged also
-/// shows the Charged mark under the unit.
+/// shows the Charged mark under the unit, Wet the Wet mark.
 /// </summary>
 public sealed class ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<ConditionApplied>
@@ -19,6 +19,10 @@ public sealed class ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLa
         if (battleEvent.ConditionId == ConditionCatalog.Default.Charged.Id)
         {
             view.SetCharged(true);
+        }
+        else if (battleEvent.ConditionId == ConditionCatalog.Default.Wet.Id)
+        {
+            view.SetWet(true);
         }
 
         feedback.ShowCondition(view.GlobalPosition, $"{battleEvent.Name}!");

@@ -43,6 +43,9 @@ public static class CombatLogText
         ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, "
             + $"{e.Hp} HP, thermal {e.Thermal})",
         ObjectMelted e => $"  {Name(state, e.Unit)} melts",
+        WaterChanged e => WaterLine(e),
+        SteamChanged { Added.Count: > 0 } e => $"  Steam rises ({Cells(e.Added.Count)}, blocks sight)",
+        SteamChanged e => $"The steam clears ({Cells(e.Removed.Count)})",
         ItemEquipped e => e.Slot == EquipmentSlot.Ammunition
             ? $"{Name(state, e.Unit)} loads {ItemName(state, e.Unit, e.ItemId)}"
             : $"{Name(state, e.Unit)} equips {ItemName(state, e.Unit, e.ItemId)}",
@@ -56,6 +59,19 @@ public static class CombatLogText
         DiceRolled => null, // other rolls: shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         _ => battleEvent.ToString(),
+    };
+
+    private static string Cells(int count) => count == 1 ? "1 cell" : $"{count} cells";
+
+    private static string? WaterLine(WaterChanged e) => e.Cause switch
+    {
+        WaterChangeCause.Melt => $"  The ice leaves water ({Cells(e.Added.Count)})",
+        WaterChangeCause.Freeze => $"  The water freezes into the wall ({Cells(e.Removed.Count)})",
+        WaterChangeCause.Evaporate => $"  The water boils off ({Cells(e.Removed.Count)})",
+        WaterChangeCause.Cost => $"  Draws {Cells(e.Removed.Count)} of water",
+        WaterChangeCause.Spell => $"  The water lands ({Cells(e.Added.Count)})",
+        WaterChangeCause.Condense => $"  Water condenses ({Cells(e.Added.Count)})",
+        _ => null,
     };
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;

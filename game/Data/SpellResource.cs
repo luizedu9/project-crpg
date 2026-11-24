@@ -60,6 +60,15 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public int CostThermal { get; set; }
 
+    /// <summary>
+    /// Wet cells near the caster taken on every cast, Flow school only (MAGIC_SPEC §7.29): Water Lash 1, Wave 2. 0 = an
+    /// air spell (mana only).
+    /// </summary>
+    [Export] public int CostWater { get; set; }
+
+    /// <summary>Take up to <see cref="CostWater"/>, needing at least 1 (Draw Water).</summary>
+    [Export] public bool WaterUpTo { get; set; }
+
     /// <summary>Area of effect (Fireball: Radius; Cone of Cold: Cone); None = a single target. Area spells target a cell.</summary>
     [Export] public SpellAreaShape AreaShape { get; set; }
 

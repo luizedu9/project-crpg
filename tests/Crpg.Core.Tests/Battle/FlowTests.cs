@@ -1,0 +1,559 @@
+using Crpg.Core.Abilities;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Magic;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.Battle;
+
+/// <summary>
+/// The Flow school (MAGIC_SPEC §7.29): water on the ground and Wet. In maps, <c>,</c> is a wet cell. 'A' is the test mage
+/// (Might 2, Finesse 0, Intellect 0, 10 mana); the other letters are 30 HP dummies (AC 12, Finesse 0). Initiative rolls
+/// come first, one per unit in argument order.
+/// </summary>
+public sealed class FlowTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+    private const string Wet = "wet";
+    private const string Blind = "blind";
+
+    private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
+
+    private static (char, UnitDefinition, Faction) Mage(params AbilityDefinition[] spells) =>
+        ('A', TestContent.Mage() with { Spells = spells }, P);
+
+    // ---- Phase 1: water on the map
+
+    [Fact]
+    public void Water_FromTheSetup_IsOnTheState()
+    {
+        var battle = Started([".,.c", "A.,."], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+
+        Assert.Equal([new GridPos(1, 0), new GridPos(2, 1)], battle.State.Water);
+        Assert.True(battle.State.IsWet(new GridPos(2, 1)));
+        Assert.False(battle.State.IsWet(new GridPos(0, 1)));
+    }
+
+    [Fact]
+    public void Setup_RejectsWaterOnANonWalkableCell()
+    {
+        var parsed = Grid.TestMap.Parse("A#.c");
+        var setup = new BattleSetup(parsed.Map,
+            [new UnitPlacement(Id('A'), TestContent.Mage(), P, parsed.At('A')),
+             new UnitPlacement(Id('c'), TestContent.Dummy(hp: 30), E, parsed.At('c'))],
+            Water: [new GridPos(1, 0)]);
+
+        Assert.Throws<ArgumentException>(() => new BattleEngine(setup, new FixedDiceRoller(20, 1)));
+    }
+
+    [Fact]
+    public void WalkingThroughWater_MakesTheUnitWet_Once()
+    {
+        var battle = Started(["A,,..c"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+
+        var result = battle.Move('A', new GridPos(3, 0));
+
+        Assert.True(result.IsAccepted);
+        Assert.True(battle.UnitOf('A').HasCondition(Wet));
+        Assert.Single(result.Events.OfType<ConditionApplied>(), e => e.ConditionId == Wet);
+    }
+
+    [Fact]
+    public void WalkingOnDryCells_LeavesTheUnitDry()
+    {
+        var battle = Started(["A..,.c"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+
+        battle.Move('A', new GridPos(2, 0));
+
+        Assert.False(battle.UnitOf('A').HasCondition(Wet));
+    }
+
+    [Fact]
+    public void Wet_WearsOffTwoOwnTurnsAfterLeavingTheWater()
+    {
+        var battle = Started(["A,...c"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+        battle.Move('A', new GridPos(2, 0)); // through the water, out of it
+        battle.EndTurn('A'); // applied this turn: doesn't count
+        battle.EndTurn('c');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        Assert.True(battle.UnitOf('A').HasCondition(Wet));
+        battle.EndTurn('A');
+        Assert.False(battle.UnitOf('A').HasCondition(Wet));
+    }
+
+    [Fact]
+    public void StandingInWater_KeepsTheUnitWet()
+    {
+        var battle = Started(["A,...c"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+        battle.Move('A', new GridPos(1, 0));
+        for (var i = 0; i < 4; i++)
+        {
+            battle.EndTurn('A');
+            battle.EndTurn('c');
+        }
+
+        Assert.True(battle.UnitOf('A').HasCondition(Wet));
+    }
+
+    // ---- Phase 2: the bridge to the other schools
+
+    [Fact]
+    public void ChainLightning_JumpsThroughAWetEnemy_WhichStaysWet()
+    {
+        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 20, 15, 3, 3, 4, 4),
+            Mage(TestContent.SoakField(0), TestContent.ChainLightning), Foe('c'), Foe('d'));
+        battle.Use('A', TestContent.SoakField(0), new GridPos(5, 0));
+
+        var result = battle.Use('A', TestContent.ChainLightning, 'c');
+
+        Assert.Equal([new LightningJumped(Id('c'), Id('d'), false)], result.Events.OfType<LightningJumped>());
+        Assert.Equal(20, battle.UnitOf('d').Hp);
+        Assert.True(battle.UnitOf('d').HasCondition(Wet));
+    }
+
+    [Fact]
+    public void Arc_AcceptsWetEnds_Lodestone_StillNeedsCharged()
+    {
+        var battle = Started(["A.c..d"], new FixedDiceRoller(20, 1, 1, 20, 20, 15, 5, 15, 5),
+            Mage(TestContent.SoakField(2), TestContent.Arc, TestContent.Lodestone), Foe('c'), Foe('d'));
+        battle.Use('A', TestContent.SoakField(2), new GridPos(4, 0)); // c and d
+
+        Assert.Equal(ValidationReason.TargetLacksCondition, Pair(battle, TestContent.Lodestone, 'c', 'd').Reason);
+        var result = Pair(battle, TestContent.Arc, 'c', 'd');
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal([7, 7], result.Events.OfType<DamageDealt>().Select(d => d.Amount));
+        Assert.True(battle.UnitOf('c').HasCondition(Wet));
+    }
+
+    [Fact]
+    public void Fire_DriesAWetTarget_AndBoilsItsWaterIntoSteam_ThatBlocksSight_ForTwoRoundEnds()
+    {
+        var battle = Started(["A.,cd"], new FixedDiceRoller(20, 1, 1, 15, 3),
+            Mage(TestContent.FireBolt), Foe('c'), Foe('d'));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(2, 0)); // into the water: Wet
+        battle.EndTurn('c');
+        battle.EndTurn('d');
+        Assert.True(battle.UnitOf('c').HasCondition(Wet));
+
+        var result = battle.Use('A', TestContent.FireBolt, 'c');
+
+        Assert.False(battle.UnitOf('c').HasCondition(Wet));
+        Assert.Empty(battle.State.Water);
+        Assert.Equal([new GridPos(1, 0), new GridPos(2, 0), new GridPos(3, 0)], battle.State.Steam); // a 3×3 cloud
+        Assert.Contains(result.Events, e => e is SteamChanged { Added.Count: 3 });
+        Assert.False(LineOfSight.HasLineOfSight(battle.State.Map, new GridPos(0, 0), new GridPos(4, 0)));
+        Assert.True(battle.State.Map.IsWalkable(new GridPos(2, 0)));
+
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.EndTurn('d'); // first round end: the steam stays
+
+        Assert.Equal(3, battle.State.Steam.Count);
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.EndTurn('d'); // second round end: it clears
+
+        Assert.Empty(battle.State.Steam);
+        Assert.True(LineOfSight.HasLineOfSight(battle.State.Map, new GridPos(0, 0), new GridPos(4, 0)));
+        Assert.False(battle.UnitOf('c').HasCondition(Blind));
+    }
+
+    [Fact]
+    public void Steam_DriesOnlyTheBoiledCell_ButCoversItsNeighbours()
+    {
+        var battle = Started(["A..,c", "...,."], new FixedDiceRoller(20, 1, 15, 3), Mage(TestContent.FireBolt), Foe('c'));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(3, 0)); // onto the water at (3, 0)
+        battle.EndTurn('c');
+
+        battle.Use('A', TestContent.FireBolt, 'c');
+
+        Assert.Equal([new GridPos(3, 1)], battle.State.Water); // the neighbour's water stays
+        Assert.Equal(6, battle.State.Steam.Count); // (2..4, 0) and (2..4, 1)
+        Assert.Contains(new GridPos(3, 1), battle.State.Steam);
+    }
+
+    [Fact]
+    public void InTheSteam_AUnitIsBlind_NoRangedAttacksOrSpells_MeleeStillWorks_AndLeavingEndsIt()
+    {
+        var battle = Started(["A.,c."], new FixedDiceRoller(20, 1, 15, 3), Mage(TestContent.FireBolt), Foe('c'));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(2, 0));
+        battle.EndTurn('c');
+        battle.Use('A', TestContent.FireBolt, 'c'); // steam on (1..3, 0): A at (0, 0) is out, c is in
+        battle.EndTurn('A');
+
+        Assert.True(battle.UnitOf('c').HasCondition(Blind));
+        Assert.False(battle.UnitOf('A').HasCondition(Blind));
+        Assert.Equal(ValidationReason.Blinded, battle.Use('c', TestContent.Bow, new GridPos(0, 0)).Reason);
+        var area = battle.Engine.GetTargetingArea(Id('c'), TestContent.Bow.Id);
+        Assert.Empty(area.VisibleCells); // every range cell shows as blocked
+        Assert.NotEmpty(area.BlockedCells);
+        Assert.Empty(area.ValidTargets);
+        Assert.True(battle.Engine.Validate(new UseAbilityCommand(Id('c'), TestContent.Strike.Id, new GridPos(1, 0)))
+            .Reason != ValidationReason.Blinded);
+
+        var walk = battle.Move('c', new GridPos(4, 0)); // out of the steam
+
+        Assert.Contains(walk.Events, e => e is ConditionRemoved { ConditionId: Blind });
+        Assert.False(battle.UnitOf('c').HasCondition(Blind));
+    }
+
+    [Fact]
+    public void WalkingIntoTheSteam_Blinds_AndAUnitThatSpendsItsTurnThere_StaysBlind()
+    {
+        var battle = Started(["A.,..c.B"], new FixedDiceRoller(20, 2, 1, 15, 3),
+            Mage(TestContent.FireBolt), Foe('c'), ('B', TestContent.Dummy(hp: 30), P));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(2, 0));
+        battle.EndTurn('c');
+        battle.EndTurn('B');
+        battle.Use('A', TestContent.FireBolt, 'c'); // steam on (1..3, 0)
+        battle.Move('A', new GridPos(1, 0));
+
+        Assert.True(battle.UnitOf('A').HasCondition(Blind));
+        battle.EndTurn('A');
+        battle.EndTurn('c'); // c's turn started and ended in the steam
+
+        Assert.True(battle.UnitOf('c').HasCondition(Blind));
+        battle.EndTurn('B'); // first round end: the steam stays
+        battle.EndTurn('A'); // A spent a whole turn in the steam
+
+        Assert.True(battle.UnitOf('A').HasCondition(Blind));
+        battle.EndTurn('c');
+        battle.EndTurn('B'); // second round end: the steam clears
+        Assert.False(battle.UnitOf('A').HasCondition(Blind) || battle.UnitOf('c').HasCondition(Blind));
+    }
+
+    [Fact]
+    public void SteamNeverBlocksMelee_ABlindUnitStrikesDiagonally()
+    {
+        // c steps onto the water at (1, 1); A's fire boils it: steam on (0..2, 0..2), so B at (0, 0) is diagonal to c
+        // with both corner cells in steam.
+        var battle = Started(["B....", ".,.c.", "....A"], new FixedDiceRoller(20, 2, 1, 15, 3, 15, 2),
+            Mage(TestContent.FireBolt), Foe('c'), ('B', TestContent.Dummy(hp: 30), P));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(1, 1));
+        battle.EndTurn('c');
+        battle.EndTurn('B');
+        battle.Use('A', TestContent.FireBolt, 'c');
+        battle.EndTurn('A');
+
+        Assert.True(battle.UnitOf('c').HasCondition(Blind));
+        Assert.False(LineOfSight.HasLineOfSight(battle.State.Map, new GridPos(1, 1), new GridPos(0, 0)));
+        var strike = battle.Use('c', TestContent.Strike, 'B');
+
+        Assert.True(strike.IsAccepted);
+        Assert.Contains(strike.Events, e => e is AttackRolled);
+    }
+
+    [Fact]
+    public void Cold_OnAWetTarget_BitesOneDeeper()
+    {
+        var battle = Started(["A.,c"], new FixedDiceRoller(20, 1, 15, 1, 1),
+            Mage(TestContent.IceGrasp), Foe('c'));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(1, 0)); // through the water, next to A
+        battle.EndTurn('c');
+
+        battle.Use('A', TestContent.IceGrasp, 'c');
+
+        Assert.Equal(-3, battle.UnitOf('c').Thermal.Value);
+    }
+
+    [Fact]
+    public void Fireball_BoilsOffEveryWetCellInItsArea_EmptyOrNot()
+    {
+        var battle = Started(["A....,,,.c"], new FixedDiceRoller(20, 1),
+            Mage(TestContent.Warm(4), TestContent.Fireball), Foe('c'));
+        battle.Use('A', TestContent.Warm(4), new GridPos(0, 0));
+
+        battle.Use('A', TestContent.Fireball, new GridPos(6, 0));
+
+        Assert.Equal(Enumerable.Range(4, 5).Select(x => new GridPos(x, 0)), battle.State.Steam); // each spreads 1
+        Assert.Empty(battle.State.Water);
+    }
+
+    [Fact]
+    public void IceWall_FreezesTheWaterUnderIt_AndMeltsBackIntoWater()
+    {
+        var battle = Started(["...c", "A,..", ".,.."], new FixedDiceRoller(20, 1),
+            Mage(TestContent.LabIceWall(startThermal: -1)), Foe('c'));
+
+        var raise = battle.Use('A', TestContent.LabIceWall(startThermal: -1), new GridPos(1, 1));
+
+        Assert.Contains(raise.Events, e => e is WaterChanged { Cause: WaterChangeCause.Freeze, Removed.Count: 2 });
+        Assert.Empty(battle.State.Water);
+        battle.EndTurn('A');
+        battle.EndTurn('c'); // round end: the wall warms to 0 and melts
+
+        Assert.Equal([new GridPos(1, 0), new GridPos(1, 1), new GridPos(1, 2)], battle.State.Water);
+    }
+
+    // ---- Phase 3: air
+
+    [Fact]
+    public void Gust_SlidesEveryUnitInTheCone_OneCell_FarthestFirst_WhateverItsMass()
+    {
+        var battle = Started(["A.cd..."], new FixedDiceRoller(20, 1, 1, 15, 15),
+            Mage(TestContent.Gust), ('c', TestContent.Dummy(hp: 30) with { Mass = 9 }, E), Foe('d'));
+
+        var result = battle.Use('A', TestContent.Gust, new GridPos(3, 0));
+
+        Assert.Equal([Id('d'), Id('c')], result.Events.OfType<UnitPushed>().Select(p => p.Unit));
+        Assert.Equal((new GridPos(3, 0), new GridPos(4, 0)), (battle.UnitOf('c').Position, battle.UnitOf('d').Position));
+        Assert.Empty(result.Events.OfType<DamageDealt>());
+        Assert.Equal(9, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void Gust_IntoAWall_Deals1d4_WithoutMight()
+    {
+        var battle = Started(["A.c#"], new FixedDiceRoller(20, 1, 15, 3), Mage(TestContent.Gust), Foe('c'));
+
+        battle.Use('A', TestContent.Gust, 'c');
+
+        Assert.Equal(27, battle.UnitOf('c').Hp);
+    }
+
+    [Fact]
+    public void Gust_IntoWater_MakesTheUnitWet()
+    {
+        var battle = Started(["A.c,"], new FixedDiceRoller(20, 1, 15), Mage(TestContent.Gust), Foe('c'));
+
+        battle.Use('A', TestContent.Gust, 'c');
+
+        Assert.True(battle.UnitOf('c').HasCondition(Wet));
+    }
+
+    [Fact]
+    public void Gust_BlowsAwayTheSteamInItsCone()
+    {
+        var fireball = TestContent.Fireball with { Spell = TestContent.Fireball.Spell! with { Cost = new ManaCost(0) } };
+        var gust = TestContent.Gust with { Cost = AbilityCost.BonusAction };
+        var battle = Started(["A..,,..c"], new FixedDiceRoller(20, 1), Mage(fireball, gust), Foe('c'));
+        battle.Use('A', fireball, new GridPos(4, 0)); // water on (3, 0) and (4, 0): steam on (2..5, 0)
+
+        var result = battle.Use('A', gust, new GridPos(1, 0)); // aimed at the near cell: the steam hides the rest
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal([new GridPos(4, 0), new GridPos(5, 0)], battle.State.Steam); // 4+ cells away: out of the cone
+        Assert.Contains(result.Events, e => e is SteamChanged { Removed.Count: 2 });
+    }
+
+    [Fact]
+    public void Gust_ClearsItsWholeCone_EvenWhenSteamBesideItWouldHideTheSides()
+    {
+        // Water at (2, 4) boils: steam on (1..3, 3..5). A at (2, 6) gusts north: its cone is (2, 5), (1..3, 4),
+        // (1..3, 3). The steam beside the cone's first cell, (1, 5) and (3, 5), used to hide the cone's sides.
+        var fireball = TestContent.Fireball with { Spell = TestContent.Fireball.Spell! with { Cost = new ManaCost(0) } };
+        var gust = TestContent.Gust with { Cost = AbilityCost.BonusAction };
+        var battle = Started(["....c", ".....", ".....", ".....", "..,..", ".....", "..A.."], new FixedDiceRoller(20, 1),
+            Mage(fireball, gust), Foe('c'));
+        battle.Use('A', fireball, new GridPos(2, 3));
+        Assert.Equal(9, battle.State.Steam.Count);
+
+        battle.Use('A', gust, new GridPos(2, 5));
+
+        Assert.Equal([new GridPos(1, 5), new GridPos(3, 5)], battle.State.Steam); // only what lies outside the cone
+    }
+
+    [Fact]
+    public void Slipstream_LetsAnAllyWalkAwayWithoutOpportunityAttacks()
+    {
+        var battle = Started(["A.Bc", "...."], new FixedDiceRoller(20, 10, 1),
+            Mage(TestContent.Slipstream), ('B', TestContent.Dummy(hp: 30), P), Foe('c'));
+        battle.Use('A', TestContent.Slipstream, 'B');
+        battle.EndTurn('A');
+
+        var result = battle.Move('B', new GridPos(0, 1));
+
+        Assert.True(result.IsAccepted);
+        Assert.Empty(result.Events.OfType<OpportunityAttackMade>());
+        Assert.True(battle.UnitOf('B').HasCondition("slipstream"));
+        battle.EndTurn('B');
+        Assert.False(battle.UnitOf('B').HasCondition("slipstream"));
+    }
+
+    [Fact]
+    public void Condense_WetsADryCell_EvenUnderAnEnemy_SoakingItAtOnce_WithoutARoll()
+    {
+        var battle = Started(["A.c", "..."], new FixedDiceRoller(20, 1), Mage(TestContent.Condense), Foe('c'));
+
+        var result = battle.Use('A', TestContent.Condense, 'c');
+
+        Assert.True(result.IsAccepted);
+        Assert.True(battle.State.IsWet(new GridPos(2, 0)));
+        Assert.True(battle.UnitOf('c').HasCondition(Wet)); // at once, not at its turn start
+        Assert.Empty(result.Events.OfType<AttackRolled>());
+        Assert.Equal(7, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Theory]
+    [InlineData(1, 0)] // already wet
+    [InlineData(0, 1)] // a wall
+    public void Condense_NeedsADryWalkableCell(int x, int y)
+    {
+        var battle = Started(["A,.c", "#..."], new FixedDiceRoller(20, 1), Mage(TestContent.Condense), Foe('c'));
+
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.Condense, new GridPos(x, y)).Reason);
+    }
+
+    [Fact]
+    public void Setup_RejectsAFlowSpellWithAKineticCostOrAThermalConsequence()
+    {
+        var kinetic = TestContent.Gust with
+        {
+            Spell = TestContent.Gust.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 1, 1) },
+        };
+        var warming = TestContent.Gust with { Spell = TestContent.Gust.Spell! with { CasterThermal = 1 } };
+
+        Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Mage(kinetic), Foe('c')));
+        Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Mage(warming), Foe('c')));
+    }
+
+    // ---- Phase 4: water
+
+    [Fact]
+    public void WaterLash_TakesTheNearestWater_Deals1d8PlusMight_WetsTheTarget_AndTheWaterLandsUnderIt()
+    {
+        var battle = Started(["A,..c"], new FixedDiceRoller(20, 1, 15, 5), Mage(TestContent.WaterLash), Foe('c'));
+
+        var result = battle.Use('A', TestContent.WaterLash, 'c');
+
+        Assert.Equal(7, result.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.True(battle.UnitOf('c').HasCondition(Wet));
+        Assert.Equal([new GridPos(4, 0)], battle.State.Water);
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+        Assert.Equal(
+            [WaterChangeCause.Cost, WaterChangeCause.Spell], result.Events.OfType<WaterChanged>().Select(w => w.Cause));
+    }
+
+    [Fact]
+    public void WaterLash_ThatMisses_IsPaid_AndItsWaterStillLands_SoakingTheTarget()
+    {
+        var battle = Started(["A,..c"], new FixedDiceRoller(20, 1, 1), Mage(TestContent.WaterLash), Foe('c'));
+
+        battle.Use('A', TestContent.WaterLash, 'c');
+
+        Assert.True(battle.UnitOf('c').HasCondition(Wet)); // the water lands under it
+        Assert.Equal([new GridPos(4, 0)], battle.State.Water);
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void AWaterSpell_WithNoWaterWithinThree_IsRefused_AndCostsNothing()
+    {
+        var battle = Started(["A...,c"], new FixedDiceRoller(20, 1), Mage(TestContent.WaterLash), Foe('c'));
+
+        Assert.Equal(ValidationReason.NotEnoughWater, battle.Use('A', TestContent.WaterLash, 'c').Reason);
+        Assert.Equal(ValidationReason.NotEnoughWater, battle.Engine.PreviewCost(Id('A'), TestContent.WaterLash.Id)!.Reason);
+        Assert.Equal(10, battle.UnitOf('A').Mana.Value);
+        Assert.Equal([new GridPos(4, 0)], battle.State.Water);
+    }
+
+    [Fact]
+    public void WaterSources_AreNearestFirst_ThenRow_ThenColumn()
+    {
+        var battle = Started([".,..c", ",A,..", "....,"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+
+        Assert.Equal(
+            [new GridPos(1, 0), new GridPos(0, 1), new GridPos(2, 1), new GridPos(4, 2)],
+            WaterAndManaCost.Sources(battle.State, new GridPos(1, 1)));
+    }
+
+    [Fact]
+    public void Water_LandingOnAWetCell_SpillsToTheFirstDryNeighbour()
+    {
+        var battle = Started(["A,.c,."], new FixedDiceRoller(20, 1, 15, 5), Mage(TestContent.WaterLash), Foe('c'));
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(4, 0)); // onto the wet cell
+        battle.EndTurn('c');
+
+        battle.Use('A', TestContent.WaterLash, 'c');
+
+        Assert.Equal([new GridPos(3, 0), new GridPos(4, 0)], battle.State.Water);
+    }
+
+    [Fact]
+    public void Wave_WetsAndSlidesEveryUnitOnTheLine_FarthestFirst_AndCarriesTheWaterToItsEnd()
+    {
+        var battle = Started(["A.cd..", ",,...."], new FixedDiceRoller(20, 1, 1, 15, 15),
+            Mage(TestContent.Wave), Foe('c'), Foe('d'));
+
+        var result = battle.Use('A', TestContent.Wave, new GridPos(1, 0));
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal([Id('d'), Id('c')], result.Events.OfType<UnitPushed>().Select(p => p.Unit));
+        Assert.Equal((new GridPos(4, 0), new GridPos(5, 0)), (battle.UnitOf('c').Position, battle.UnitOf('d').Position));
+        Assert.True(battle.UnitOf('c').HasCondition(Wet) && battle.UnitOf('d').HasCondition(Wet));
+        Assert.Equal([new GridPos(3, 0), new GridPos(4, 0)], battle.State.Water);
+        Assert.Equal(7, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void Wave_StopsAtAWall_AndAUnitPinnedThere_Takes1d6PlusMight()
+    {
+        var battle = Started(["A.c#", ",,.."], new FixedDiceRoller(20, 1, 15, 3), Mage(TestContent.Wave), Foe('c'));
+
+        battle.Use('A', TestContent.Wave, new GridPos(1, 0));
+
+        Assert.Equal(25, battle.UnitOf('c').Hp);
+        Assert.Equal([new GridPos(1, 0), new GridPos(2, 0)], battle.State.Water);
+    }
+
+    [Fact]
+    public void DrawWater_HaulsUpToTwoWater_ToADryCell_AsABonusAction()
+    {
+        var battle = Started(["A...c", ",,..."], new FixedDiceRoller(20, 1), Mage(TestContent.DrawWater), Foe('c'));
+
+        var result = battle.Use('A', TestContent.DrawWater, new GridPos(3, 0));
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal([new GridPos(2, 0), new GridPos(3, 0)], battle.State.Water);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(9, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void DrawWater_TakesWhatThereIs_AndNeedsADryTarget()
+    {
+        var battle = Started(["A...,c", ",....."], new FixedDiceRoller(20, 1), Mage(TestContent.DrawWater), Foe('c'));
+
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.DrawWater, new GridPos(4, 0)).Reason);
+        battle.Use('A', TestContent.DrawWater, new GridPos(2, 0)); // only (0, 1) is within 3
+
+        Assert.Equal([new GridPos(2, 0), new GridPos(4, 0)], battle.State.Water);
+    }
+
+    [Fact]
+    public void Quench_CancelsTheHeatOfASpellOnAnAlly_WetsIt_AndItsWaterLandsUnderIt()
+    {
+        var pyromancer = TestContent.Mage() with { Spells = [TestContent.FireBolt] };
+        var battle = Started(["A.B...c", ",......"], new FixedDiceRoller(1, 1, 20, 15, 3),
+            Mage(TestContent.Quench), ('B', TestContent.Dummy(hp: 30), P), ('c', pyromancer, E));
+
+        var result = battle.Use('c', TestContent.FireBolt, 'B');
+
+        Assert.Contains(result.Events, e => e is ReactionUsed { Reactor.Value: "A" });
+        Assert.Equal(25, battle.UnitOf('B').Hp);
+        Assert.Equal(0, battle.UnitOf('B').Thermal.Value);
+        Assert.True(battle.UnitOf('B').HasCondition(Wet));
+        Assert.Equal([new GridPos(2, 0)], battle.State.Water);
+        Assert.Equal(9, battle.UnitOf('A').Mana.Value);
+    }
+
+    private static CommandResult Pair(TestBattle battle, AbilityDefinition spell, char first, char second) =>
+        battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), spell.Id, battle.UnitOf(first).Position, battle.UnitOf(second).Position));
+}

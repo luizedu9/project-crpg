@@ -88,8 +88,9 @@ public sealed class BattleEngine
     public IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)
     {
         var user = _state.GetUnit(unit);
-        return RequireAbility(user, ability).Spell?.Area is { } area && target != user.Position
-            ? area.Cells(_state.Map, user.Position, target)
+        var definition = RequireAbility(user, ability);
+        return definition.Spell?.Area is { } area && target != user.Position
+            ? area.Cells(_state.MapFor(definition.Delivery), user.Position, target) // melee areas ignore steam
             : [];
     }
 
@@ -100,17 +101,23 @@ public sealed class BattleEngine
         return AbilityTargeting.RangeCells(_state.Map, RequireAbility(user, ability), user.Position);
     }
 
-    /// <summary>Range cells split by line of sight, plus the cells that are valid targets right now.</summary>
+    /// <summary>
+    /// Range cells split by line of sight, plus the cells that are valid targets right now. A Blind unit's ranged ability
+    /// has every range cell blocked (MAGIC_SPEC §7.29).
+    /// </summary>
     public TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         var cells = AbilityTargeting.RangeCells(_state.Map, definition, user.Position);
-        var visible = cells
-            .Where(c => !definition.RequiresLineOfSight || LineOfSight.HasLineOfSight(_state.Map, user.Position, c))
+        var blinded = definition.Delivery == Delivery.Ranged
+            && !Conditions.ConditionRules.AllowsRangedAttacks(user.Conditions); // Blind in steam: sees nothing to shoot
+        var visible = blinded ? [] : cells
+            .Where(c => !definition.RequiresLineOfSight
+                || LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, c))
             .ToList();
         var blocked = cells.Except(visible).ToList();
-        var affordable = definition.Spell?.Cost.Plan(user).IsAffordable ?? true;
+        var affordable = definition.Spell?.Cost.Plan(user, _state).IsAffordable ?? true;
         var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, c)) is var result
             && (result.IsValid || (result.Reason == ValidationReason.SecondTargetMissing && affordable))).ToList();
         return new TargetingArea(visible, blocked, valid);
@@ -149,7 +156,8 @@ public sealed class BattleEngine
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         var validation = Validate(new UseAbilityCommand(unit, ability, target, second));
-        var hasLos = _state.Map.Contains(target) && LineOfSight.HasLineOfSight(_state.Map, user.Position, target);
+        var hasLos = _state.Map.Contains(target)
+            && LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, target);
         var targetUnit = _state.UnitAt(target);
         var rolls = targetUnit is not { IsObject: true }
             && (!definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction));
@@ -175,7 +183,7 @@ public sealed class BattleEngine
     public CostPlan? PreviewCost(UnitId unit, AbilityId ability)
     {
         var user = _state.GetUnit(unit);
-        return RequireAbility(user, ability).Spell?.Cost.Plan(user);
+        return RequireAbility(user, ability).Spell?.Cost.Plan(user, _state);
     }
 
     /// <summary>Checks a command without changing anything.</summary>

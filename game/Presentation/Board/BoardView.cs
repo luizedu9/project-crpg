@@ -46,6 +46,9 @@ public partial class BoardView : Node2D
     /// <summary>The cell ↔ pixel mapper; available after <see cref="Initialize"/>.</summary>
     public GridLayout Layout { get; private set; } = null!;
 
+    /// <summary>Wet cells (and steam) drawn over the terrain, under the highlights; available after <see cref="Initialize"/>.</summary>
+    public WaterLayer Water { get; private set; } = null!;
+
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
@@ -61,10 +64,17 @@ public partial class BoardView : Node2D
             ?? throw new InvalidOperationException($"Map '{mapScene.ResourcePath}' has no TileMapLayer named '{TerrainNodeName}'.");
     }
 
-    /// <summary>Builds the layout from the terrain, prepares highlights and centers the camera on <paramref name="map"/>.</summary>
+    /// <summary>
+    /// Builds the layout from the terrain, adds the water layer above the map, prepares highlights and centers the camera
+    /// on <paramref name="map"/>.
+    /// </summary>
     public void Initialize(GridMap map)
     {
         Layout = GridLayout.FromTileMapLayer(Terrain);
+        Water = new WaterLayer { Name = "Water" };
+        AddChild(Water);
+        MoveChild(Water, Terrain.GetParent().GetIndex() + 1);
+        Water.Initialize(Layout);
         Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }

@@ -66,11 +66,12 @@ public partial class BattleController : Node
         BattleEngine engine = null!;
         var toggles = new ReactionToggles();
         engine = new BattleEngine(
-            new BattleSetup(map, content.Placements),
+            new BattleSetup(map, content.Placements, Water: content.Water),
             new SeededDiceRoller(seed),
             toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
         var itemSprites = new ItemSprites(content.ItemSprites);
         Board.Initialize(map);
+        Board.Water.SetWater(engine.State.Water);
         Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);

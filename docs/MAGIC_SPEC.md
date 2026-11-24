@@ -22,6 +22,9 @@
    miss. Ice warms the caster and fire cools it, so ice charges fire and fire charges ice.
    **Electric marks the field:** its spells make units **Charged** and send lightning through them — no pool of its own,
    only mana and where the units stand (§7.23).
+   **Flow moves the medium:** water is taken from the ground near the caster and lands where the spell goes — never
+   made (except Condense), never lost (except to steam and splashing); wet units carry lightning and quench fire
+   (§7.29).
 4. **One rules pipeline.** A spell is an **ability** with an energy cost and effects. It goes through the same command,
    the same single validator, the same previews and highlights and the same event stream as a sword swing. There is no
    separate spell system that could drift out of sync with combat.
@@ -142,6 +145,8 @@ Every spell pays **two parts**:
 | Kinetic (Momentum Strike) | `AllKineticAndManaCost(minimum, mana)` | **all** the kinetic **and** `mana` | kinetic below `minimum`, or mana short |
 | Kinetic (Absorb Impact) | `ManaCost(mana)` — it produces kinetic instead | `mana` | Mana < `mana` |
 | **Electric** | `ManaCost(mana)` — only mana; its other "resource" is Charged units on the field (§7.23) | `mana` | Mana < `mana` |
+| **Flow** (air) | `ManaCost(mana)` | `mana` | Mana < `mana` |
+| Flow (water, §7.29) | `WaterAndManaCost(water, mana)` | `water` wet cells within 3 of the caster **and** `mana` | too few wet cells (`NotEnoughWater`, "Not enough water nearby"), or mana short |
 
 - Both parts are checked first; if either is short **nothing** is paid ("Not enough resources").
 - Costs are checked **during validation, after every other check**, and paid during execution; payment is
@@ -149,7 +154,10 @@ Every spell pays **two parts**:
 - The preview reports what would be paid now ("2 mana", "4 kin + 1 mana"), so the UI can show it.
 - Payment emits `ResourceChanged(…, cause: Cost)` per pool paid.
 - Setup rejects content that breaks the school rule (a Kinetic spell that neither costs nor produces kinetic, a
-  Thermal spell with a kinetic cost, an Electric spell that costs anything but mana).
+  Thermal spell with a kinetic cost, an Electric spell that costs anything but mana, a Flow spell with a kinetic or
+  thermal cost or a thermal consequence).
+- A cost that reads the battle (water) is planned with the state (`EnergyCost.Plan(caster, state)`); every rule uses
+  that overload.
 
 ### 4.1 Thermal — a consequence, or a cost
 
@@ -195,17 +203,18 @@ A spell is an ability with `Source = Spell` plus spell data:
 
 | Field | Meaning |
 |---|---|
-| `School` | **Kinetic**, **Thermal** or **Electric**. Groups the action bar; a spell belongs to exactly one school. |
+| `School` | **Kinetic**, **Thermal**, **Electric** or **Flow**. Groups the action bar; a spell belongs to exactly one school. |
 | `Cost` | Turn resource: `Action` (most), `BonusAction` (Haste), `Reaction` (reaction spells, §7.13). |
 | Energy cost | Mana, plus kinetic for the Kinetic school (§4); the turn resource is paid in addition. |
 | `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none, and always 0 for a spell that pays thermal (§4.2). |
 | Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
-| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor, Spark, Magnetic Aura), **Lodestone** (§7.28), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20), **Charged Shot** (§7.25). |
+| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor, Spark, Magnetic Aura), **Lodestone** (§7.28), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize),
+**Slide** (Gust, Wave), **Clear steam** (Gust), **Condense**, **Draw water** (§7.30–§7.31). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20), **Charged Shot** (§7.25), **Quench** (§7.31). |
 | `TargetCondition` | The target must have this condition (Detonate: Overheated; Shatter: Frostbite, §4.2). |
 | `Conductor` | Lightning (§7.23): the condition it travels through (`charged`). Every unit it reaches loses it; the caster's side takes no effects. |
 | `JumpRange` | Chain lightning (§7.26): jump reach between Charged units; 0 = no jumps. |
 | `SecondTarget` | The spell takes two unit targets (Arc, Lodestone; §7.27). |
-| `Area` | Area of effect (Fireball: radius 1; Cone of Cold: cone 3, §7.21): the spell targets a cell and hits every unit in the area. |
+| `Area` | Area of effect (Fireball: radius 1; Cone of Cold and Gust: cone 3, §7.21; Wave: line 4, §7.31): the spell targets a cell and hits every unit in the area. |
 | `TargetRule` | Any ability target rule; spells use `Enemy`, `OtherUnit` (any unit but the caster), `Cell` (Ice Wall), `Self` (Haste, Absorb Impact) or `SelfOrAlly` (Accelerate Shot, Deflect). |
 | Range / LOS | Octagonal range; line of sight with the ranged rule (permissive corners). |
 | `Delivery` | **Melee** (touch) or **Ranged** (missile): the defense used against it and the melee / ranged rules that apply. |
@@ -787,6 +796,120 @@ the first, then the second (right click / Esc goes back to the first pick).
   Lightning.
 - Kinetic **pushes** away by mass; Lodestone **pulls** together by charge.
 
+### 7.29 The Flow school — water and air on the ground
+
+Flow moves **water and air** — what is already on the battlefield. Kinetic is about the caster's motion, Thermal about
+its body, Electric about who stands near whom; **Flow is about the ground itself**. Air is abundant and weak (mana
+only); water is strong but needs **wet cells near the caster**, and it is **conserved**: a spell takes water from its
+source cells (they dry out) and it lands where the spell goes.
+
+**Water cells**
+- A walkable cell is **wet or dry** (no depths); the battle keeps the wet cells as a layer over the terrain
+  (`BattleSetup.Water`, encounter content `EncounterResource.Water`; `IReadOnlyBattleState.Water` / `IsWet`). Water never
+  sits under an ambient object, doesn't block movement or sight and costs no extra movement.
+- Sources: the encounter's map, **Condense** (§7.30), a **melted Ice Wall** (each of its cells becomes wet; a broken one
+  leaves nothing). An Ice Wall raised on wet cells **freezes** that water into itself (`WaterChanged(Freeze)`).
+- **Landing:** the i-th water lands on its target cell (a line: from the far end); if that cell is already wet, not
+  walkable or under an object, on the first such dry cell of its 8 neighbours (row, then column); with none it
+  **splashes away**. Events: `WaterChanged(Added, Removed, Cause)` — `Cost`, `Spell`, `Melt`, `Freeze`, `Evaporate`,
+  `Condense`.
+
+**Wet** (PROJECT_SPEC §3.14): 2 of the unit's own turns (+ the causer's Intellect / 2; terrain has no causer);
+refreshed when gained again; never on an ambient object.
+- Gained by any step onto a wet cell — walking **or pushed** (once per move) — by starting a turn on one, **at once when
+  water lands or condenses under the unit** (Condense, Draw Water, a Water Lash that misses), and by spells (Water
+  Lash, Wave, Quench).
+- **Lightning conducts through Wet** (`ConductsLightning`): chain jumps reach Wet units and Arc accepts Wet ends.
+  Grounding removes only Charged — **Wet stays**. Lodestone is magnetism and still needs Charged.
+- **Fire dries:** a heating thermal **effect** (Fire Bolt, Fireball, Fire Arrows, Heat Arrows) on a Wet unit removes Wet
+  after the shift, and boils off the water on its cell. Damage is unchanged.
+- **Cold bites deeper:** a cooling thermal effect (Ice Grasp, Cone of Cold, Cold Snap) on a Wet unit gives
+  **−1 extra** (`MagicRules.WetColdBonus`). Consequences and the Ice Wall's chill are not effects.
+
+**Steam**
+- Water a heating effect boils off becomes **steam**: only the boiled cell dries (`WaterChanged(Evaporate)`); the steam
+  **expands over it and its 8 neighbours** — walkable cells only, wet or dry; their water stays (`SteamChanged`). An
+  area heating spell (Fireball) boils **every wet cell in its area**, empty or not, after its units.
+- Steam **blocks sight** for ranged abilities through it (a unit standing in it can still be targeted and see out) and
+  not movement. It **never blocks melee**: melee reach, melee spells and opportunity attacks use the map without steam
+  (`IReadOnlyBattleState.MeleeMap` / `MapFor(delivery)`), so diagonal strikes between steam cells work. It lasts **2
+  round ends** (`MagicRules.SteamRounds`; formed in round 3, gone at the end of round 4; new steam on a cell refreshes
+  it), cleared before the walls warm. That water has left the battle. Areas of **melee** spells (Cone of Cold, Gust,
+  Wave) are computed ignoring steam too; ranged areas (Fireball) still see it. **Gust** (melee delivery, so it can aim
+  through the cloud) clears the steam on every cell of its cone at once.
+- **Blind** (`NoRangedAttacks`): a unit **in steam** can't use ranged attacks or ranged spells (`Blinded`, "Blind in the
+  steam: no ranged attacks"); melee and touch still work, reactions aren't affected. It follows the steam: given when
+  steam forms on the unit, when it steps in (walking or pushed) and refreshed at its turn start there; **removed as soon
+  as it leaves** or the steam clears.
+
+**Water cost** — `WaterAndManaCost(water, mana, upTo)`: the wet cells within **3** of the caster
+(`MagicRules.WaterReach`; no line of sight; a cell under a unit counts), **nearest first** (ties: row, then column), and
+the mana; checked with the other costs, all-or-nothing. Paid: `WaterChanged(Cost)`, then the mana. A **miss is paid**
+and its water still lands. `upTo` (Draw Water) takes what there is up to `water`, at least 1. The action bar shows
+`water N` and "Not enough water nearby (needs N within 3)"; selecting the spell outlines its source cells.
+
+### 7.30 Air — Gust, Slipstream, Condense
+
+**Gust** — Flow, short area
+
+| | |
+|---|---|
+| Cost | Action + **1 mana** |
+| Range / target | 1–3 to a cell (it sets the direction); area `ConeArea(3)`; melee delivery (melee AC, like Cone of Cold) |
+| Attack roll | per enemy in the cone; allies always hit (friendly fire) |
+| Effect | First the steam in the cone blows away; then every unit hit slides **1** cell in the cone's direction (snapped; **farthest first**; **mass doesn't matter**). Stopped early: collision **`1d4`** (no Might) — full against an obstacle, half each (rounded up) against a unit, like Push. Into water → Wet. |
+
+**Slipstream** — Flow, bonus action
+
+| | |
+|---|---|
+| Cost | **Bonus action** + **1 mana** |
+| Range / target | 0–4, `SelfOrAlly`, line of sight |
+| Effect | **Slipstream** condition (1 own turn): its movement provokes **no opportunity attacks**. On an ally it covers the ally's next turn; on yourself, the rest of this turn and your next. |
+
+**Condense** — Flow, cell
+
+| | |
+|---|---|
+| Cost | Action + **3 mana** |
+| Range / target | 1–2 to a **dry** walkable cell with no ambient object (a unit may stand there; it's never rolled against) — else `InvalidTarget` |
+| Effect | The cell becomes wet (`WaterChanged(Condense)`) — the one way to make water. |
+
+### 7.31 Water — Water Lash, Wave, Draw Water, Quench
+
+**Water Lash** — Flow, ranged
+
+| | |
+|---|---|
+| Cost | Action + **1 water + 2 mana** |
+| Range / target | 2–6, `Enemy`, line of sight; `d20 + Finesse` vs ranged AC |
+| Effect | Hit: **`1d8` + Might** and the target is **Wet**. The water lands on the target's cell, hit or miss. |
+
+**Wave** — Flow, line
+
+| | |
+|---|---|
+| Cost | Action + **2 water + 3 mana** |
+| Range / target | 1–4 to a cell (it sets the direction); area `LineArea(4)`: up to 4 cells straight from the caster, stopping before an unwalkable cell, a cut corner or the edge; melee delivery |
+| Attack roll | per enemy on the line; allies always hit |
+| Effect | Every unit hit is **Wet**, then slides **2** cells along the line (farthest first; mass doesn't matter). Stopped early: collision **`1d6` + Might**, split like Push. The 2 water land on the line's **last 2 cells**. |
+
+**Draw Water** — Flow, bonus action
+
+| | |
+|---|---|
+| Cost | **Bonus action** + **1 mana** + **up to 2 water** (at least 1) |
+| Range / target | 1–4 to a **dry** walkable cell with no ambient object (a unit may stand there) |
+| Effect | The water taken lands on the target cell, the second spilling next to it. |
+
+**Quench** — Flow, reaction
+
+| | |
+|---|---|
+| Cost | **Reaction** + **1 water** (within 3 of the reactor) + **1 mana** |
+| Trigger | A **heating spell effect** (Fire Bolt, Fireball…) is about to hit you or an ally within **0–3** of you (`ReactionTrigger.Heat`; offered to the target, then its allies in initiative order). Ammunition and Heat Arrows aren't spells: not offered. |
+| Effect | The heat is **cancelled** (no thermal change: no Overheated from it, no drying, no steam); the unit becomes **Wet** (+ the reactor's Intellect / 2) and the water lands on its cell. The damage still applies. In a Fireball the area still boils the water off afterwards. |
+
 ---
 
 ## 8. Configuration
@@ -828,10 +951,19 @@ the first, then the second (right click / Esc goes back to the first pick).
 | Charged Shot: cost / range | reaction + 1 mana / 0–6 | `charged_shot.tres` (`ChargedShotEffectResource`) |
 | Arc: cost / damage / range | 2 mana / `1d8` + Might per enemy on the line / 2–8 | `arc.tres` (`SecondTarget`, `TargetCondition`, `Conductor`) |
 | Lodestone: cost / pull / collision / range | 3 mana / 3 cells each / `2d6` + Might each / 2–8 | `lodestone.tres` (`LodestoneEffectResource`) |
+| Wet / water reach / cold on Wet | 2 own turns (+ Int / 2) / 3 cells / −1 extra | `RulesConfig.Conditions.Wet`, `MagicRules.WaterReach`, `MagicRules.WetColdBonus`, `MagicRules.SteamRounds` (2) |
+| Steam / Blind | 3×3 per boiled cell, blocks ranged sight (never melee) for 2 round ends / no ranged attacks while in it | `Magic/Water`, `RulesConfig.Conditions.Blind` |
+| Gust: cost / range / area / slide / collision | 1 mana / 1–3 / cone 3 / 1 cell / `1d4` | `gust.tres` (`SlideEffectResource`, `ClearSteamEffectResource`) |
+| Slipstream: cost / range / duration | bonus action + 1 mana / 0–4 / 1 own turn | `slipstream.tres`; `RulesConfig.Conditions.Slipstream` |
+| Condense: cost / range | 3 mana / 1–2 | `condense.tres` (`CondenseEffectResource`) |
+| Water Lash: cost / damage / range | 1 water + 2 mana / `1d8` + Might, Wet / 2–6 | `water_lash.tres` (`CostWater`) |
+| Wave: cost / line / slide / collision | 2 water + 3 mana / 4 / 2 cells, Wet / `1d6` + Might | `wave.tres` (`AreaShape = Line`) |
+| Draw Water: cost / range | bonus action + 1 mana + up to 2 water / 1–4 | `draw_water.tres` (`WaterUpTo`) |
+| Quench: cost / range | reaction + 1 water + 1 mana / 0–3 | `quench.tres` (`QuenchEffectResource`) |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
-| Spells known | Fighter: every Kinetic spell (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact); Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall (Fire Bolt, Ice Grasp, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold); Goblin Storm Caller: Spark, Chain Lightning, Charged Shot; Mage: all (Momentum Strike needs a melee weapon, which it doesn't carry) | unit content (`UnitResource.Spells`) |
+| Spells known | Fighter: every Kinetic spell (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact); Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall (Fire Bolt, Ice Grasp, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold); Goblin Storm Caller: Spark, Chain Lightning, Charged Shot; Goblin Flow Mage: Water Lash, Gust, Draw Water, Quench; Mage: all (Momentum Strike needs a melee weapon, which it doesn't carry) | unit content (`UnitResource.Spells`) |
 
 ---
 
@@ -875,6 +1007,8 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **Electric:** a Charged unit shows a pale blue ring of crackling dashes under it; chain jumps draw a flickering
   bolt from unit to unit ("Conducts" over an ally); Spark, Chain Lightning and Arc fly as a bolt from the caster. Arc
   tints its line while picking the second end.
+- **Flow:** wet cells are translucent blue tiles with a slow ripple, steam drifting white puffs ("Steam!"); a Wet unit
+  shows a deep blue ring with falling drops. The Flow group's icon is a drop in a swirl of wind.
 - **Tints:** negative thermal tints a unit blue, positive red, stronger as |value| grows; updated from
   `ResourceChanged` events.
 - **Animation:** the caster plays its attack animation; Fire Bolt flies as a projectile, Ice Grasp bursts on the
@@ -906,10 +1040,17 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **Electric:** Spark and Chain Lightning are scored like any cast, plus **+0.5 per point of average damage for each
   enemy** the chain would jump to and **+2** when the cast gives the target a condition it lacks (Spark's Charged). So
   a lone enemy gets a Spark (setting up), a Charged group gets Chain Lightning. The Goblin Storm Caller uses them.
-- No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain. Out of mana → melee brain.
+- **Flow:** Water Lash is scored like any cast (+2 for the Wet it gives). Gust and Wave are area casts scored per enemy:
+  +2 for a Wet it lacks, +2 when it would slide into water, +0.5 per point of the average collision when it would
+  stop early; only casts scoring above 0 count. A caster whose water spells lack only water walks to the cheapest
+  cell with water within 3. After its action it Draws Water under the nearest enemy that isn't Wet. The Goblin Flow
+  Mage (`flooded_ford`) uses them; AI units always Quench when offered.
+- No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain, else toward water (Flow).
+  Out of mana → melee brain.
 - **Reactions** (`ReactionBrain`): AI units take every reaction offered (opportunity attacks, Accelerate Shot, Deflect,
-  Absorb Impact, Heat Arrows, Cold Snap, Charged Shot), with no prompt; so do player units under `PlayersAreAi`. No
-  brain casts Haste, Momentum Strike, Arrest, Cauterize, Ice Armor, Magnetic Aura, Arc or Lodestone yet.
+  Absorb Impact, Heat Arrows, Cold Snap, Charged Shot, Quench), with no prompt; so do player units under `PlayersAreAi`. No
+  brain casts Haste, Momentum Strike, Arrest, Cauterize, Ice Armor, Magnetic Aura, Arc, Lodestone, Slipstream or
+Condense yet.
 
 ---
 
@@ -929,3 +1070,7 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **Electric:** Magnetic Pull (pull one Charged unit up to 3 cells toward the caster; set aside for now); Overheated units
   conducting more; Ice Walls grounding charge; the AI casting Magnetic Aura, Arc and Lodestone and setting up chains.
 - **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectile and the grasp burst.
+- **Flow school, later:** **Undertow** (water, action: a target standing in water is held in place and takes `1d4` at
+  the start of its turn until it breaks free — the escape rule is still open); air spells that don't move heavy units
+  (Mass ≥ 3); a preview of where a spell's water will land; the AI casting Slipstream and Condense; cold freezing water
+  cells into ice.

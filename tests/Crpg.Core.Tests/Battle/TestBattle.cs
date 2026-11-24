@@ -59,7 +59,9 @@ public sealed class TestBattle
         var parsed = TestMap.Parse(rows);
         var placements = units.Select(u => new UnitPlacement(Id(u.Marker), u.Definition, u.Faction, parsed.At(u.Marker)));
         return new TestBattle(
-            new BattleEngine(new BattleSetup(parsed.Map, placements.ToList(), rules), dice, reactions), parsed);
+            new BattleEngine(
+                new BattleSetup(parsed.Map, placements.ToList(), rules, parsed.All(',')), dice, reactions),
+            parsed);
     }
 
     /// <summary>Creates and starts a battle whose reactions are answered by <paramref name="reactions"/>.</summary>

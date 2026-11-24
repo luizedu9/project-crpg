@@ -22,7 +22,8 @@
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
 - `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
   hit from the unit's cell (empty for other spells or its own cell).
-- `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
+- `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets;
+  a Blind unit's ranged ability has every range cell blocked.
   A two-target spell's first targets count as valid when only the second is missing (and the cost is affordable).
 - `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now.
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
@@ -40,20 +41,26 @@
 - `IReadOnlyList<UnitId> TurnOrder` — living units, initiative order.
 - `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
+- `IReadOnlyList<GridPos> Water` (wet cells now, row by row), `bool IsWet(GridPos cell)` (MAGIC_SPEC §7.29),
+  `IReadOnlyList<GridPos> Steam` (§7.29; `Map` already makes them block sight, still walkable), `GridMap MeleeMap` (`Map`
+  without the steam), `GridMap MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and
+  opportunity attacks see through steam.
 
 ### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
 Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
-the initiative), `NextObjectId(contentId)` (`ice_wall_1`, …). `Map` is rebuilt from the terrain when the set of
+the initiative), `NextObjectId(contentId)` (`ice_wall_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
+`MagicRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `AgeSteam()` (a round
+end: the cells whose steam ran out, removed). `Map` is rebuilt from the terrain when the set of
 living object cells changes.
 
-### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null)`
-Null rules ⇒ `RulesConfig.Default`.
+### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null)`
+Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (MAGIC_SPEC §7.29); null = none.
 
 ### `UnitPlacement.cs` — `sealed record UnitPlacement(UnitId Id, UnitDefinition Definition, Faction Faction, GridPos Position)`
 
 ### `SetupValidator.cs` — internal static class `SetupValidator`
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
-  non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
+  water on a non-walkable cell, non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
   attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange` (reaction spells excepted), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
   a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a reaction spell
@@ -84,7 +91,8 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 
 ### `ReactionTrigger.cs` — `enum ReactionTrigger`
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
-`MeleeDamage` (Absorb Impact), `MeleeHit` (Cold Snap, after a melee hit's damage).
+`MeleeDamage` (Absorb Impact), `MeleeHit` (Cold Snap, after a melee hit's damage), `Heat` (Quench, before a heating
+spell effect).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
@@ -99,7 +107,9 @@ non-critical hit Deflect (target, then its allies) when the AC bonus would make 
 becomes a miss); `TakeDamage(source, target, amount, type, absorbable, events)` — Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
 `meleeHit`, Cold Snap (the attacker's thermal shifts; its defeat is resolved); Charged Shot (offered like Heat Arrows; on a hit the target gets its condition); `ApplyOnHit(result, target, events)` —
-the hit's reaction heat after the damage. An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
+the hit's reaction heat after the damage; `OfferQuench(source, target, events)` — Quench by the target, then its
+allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
+the heat). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
 

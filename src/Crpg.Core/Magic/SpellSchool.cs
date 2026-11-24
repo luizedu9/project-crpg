@@ -11,4 +11,7 @@ public enum SpellSchool
 
     /// <summary>Electricity and magnetism; marks units Charged and sends lightning through them (MAGIC_SPEC §7.23).</summary>
     Electric,
+
+    /// <summary>Water and air; moves what is on the ground (MAGIC_SPEC §7.29).</summary>
+    Flow,
 }

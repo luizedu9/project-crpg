@@ -1,4 +1,5 @@
 using Crpg.Core.Battle;
+using Crpg.Core.Conditions;
 using Crpg.Core.Grid;
 using Crpg.Core.Units;
 
@@ -7,6 +8,23 @@ namespace Crpg.Core.Magic;
 /// <summary>Where lightning goes (MAGIC_SPEC §7.26–§7.27): chain jumps and Arc's line. Pure: execution and previews share it.</summary>
 public static class Lightning
 {
+    /// <summary>
+    /// Whether <paramref name="spell"/>'s lightning conducts through <paramref name="unit"/>: it has the conductor
+    /// (Charged) or a condition that conducts lightning (Wet, MAGIC_SPEC §7.29). False for a spell that isn't lightning.
+    /// </summary>
+    public static bool Conducts(SpellDefinition spell, Unit unit) =>
+        spell.Conductor is { } conductor
+        && (unit.HasCondition(conductor) || ConditionRules.ConductsLightning(unit.Conditions));
+
+    /// <summary>
+    /// Whether <paramref name="unit"/> meets <paramref name="spell"/>'s <see cref="SpellDefinition.TargetCondition"/>
+    /// (none = always). For lightning whose required condition is its conductor (Arc), a unit it conducts through counts.
+    /// </summary>
+    public static bool MeetsTargetCondition(SpellDefinition spell, Unit unit) =>
+        spell.TargetCondition is not { } needed
+        || unit.HasCondition(needed)
+        || (needed == spell.Conductor && Conducts(spell, unit));
+
     /// <summary>
     /// The jumps of <paramref name="spell"/>'s chain lightning after it hits <paramref name="first"/>, in order: while a
     /// living unit (never an ambient object) with the spell's conductor is within <see cref="SpellDefinition.JumpRange"/>
@@ -27,7 +45,7 @@ public static class Lightning
         while (true)
         {
             var next = state.Units
-                .Where(u => u.IsAlive && !u.IsObject && !reached.Contains(u) && u.HasCondition(conductor))
+                .Where(u => u.IsAlive && !u.IsObject && !reached.Contains(u) && Conducts(spell, u))
                 .SelectMany(u => reached.Select((from, order) => (To: u, From: from, Order: order,
                     Distance: Octagonal.Distance(from.Position, u.Position))))
                 .Where(j => j.Distance <= spell.JumpRange)

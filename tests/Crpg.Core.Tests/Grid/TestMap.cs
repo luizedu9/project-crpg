@@ -7,7 +7,8 @@ public static class TestMap
 {
     /// <summary>
     /// <c>.</c> floor, <c>#</c> wall (not walkable, blocks sight), <c>~</c> chasm (not walkable, see-through),
-    /// <c>|</c> glass (walkable, blocks sight); any letter is floor recorded as a marker.
+    /// <c>|</c> glass (walkable, blocks sight), <c>,</c> wet floor (recorded as marker ','); any letter is floor
+    /// recorded as a marker.
     /// </summary>
     public static ParsedMap Parse(params string[] rows)
     {
@@ -26,7 +27,7 @@ public static class TestMap
             {
                 var c = rows[y][x];
                 cells.Add(ToFlags(c));
-                if (char.IsLetter(c))
+                if (char.IsLetter(c) || c == ',')
                 {
                     markers.TryAdd(c, []);
                     markers[c].Add(new GridPos(x, y));
@@ -47,7 +48,7 @@ public static class TestMap
         '#' => CellFlags.BlocksSight,
         '~' => CellFlags.None,
         '|' => CellFlags.Walkable | CellFlags.BlocksSight,
-        '.' => CellFlags.Walkable,
+        '.' or ',' => CellFlags.Walkable,
         _ when char.IsLetter(c) => CellFlags.Walkable,
         _ => throw new ArgumentException($"Unknown map character '{c}'."),
     };

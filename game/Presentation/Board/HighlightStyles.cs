@@ -30,6 +30,9 @@ public partial class HighlightStyles : Resource
     /// <summary>Fill of the cells an area spell would hit (hovering a target cell).</summary>
     [Export] public Color AreaFill { get; set; } = new(1f, 0.85f, 0.2f, 0.4f);
 
+    /// <summary>Outline of the wet cells a Flow water spell would draw from (MAGIC_SPEC §7.29).</summary>
+    [Export] public Color WaterSourceOutline { get; set; } = new(0.4f, 0.85f, 1f, 0.95f);
+
     /// <summary>Outline of the hovered cell.</summary>
     [Export] public Color HoverOutline { get; set; } = new(1f, 1f, 1f, 0.6f);
 

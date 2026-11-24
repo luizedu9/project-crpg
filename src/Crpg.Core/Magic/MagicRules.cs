@@ -43,4 +43,13 @@ public sealed record MagicRules
     /// friction builds static.
     /// </summary>
     public bool ChargeAtFullKinetic { get; init; } = true;
+
+    /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, MAGIC_SPEC §7.29): Ice Grasp −2 → −3.</summary>
+    public int WetColdBonus { get; init; } = 1;
+
+    /// <summary>How far from the caster a Flow water cost draws its wet cells (MAGIC_SPEC §7.29).</summary>
+    public int WaterReach { get; init; } = 3;
+
+    /// <summary>How many round ends steam lasts (MAGIC_SPEC §7.29): formed in round 3, it clears at the end of round 4.</summary>
+    public int SteamRounds { get; init; } = 2;
 }

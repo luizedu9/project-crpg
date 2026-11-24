@@ -24,11 +24,17 @@
   `IceWallVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
-- `void Initialize(GridMap map)` — builds `Layout`, initializes highlights, centers the camera.
+- `void Initialize(GridMap map)` — builds `Layout`, adds the `Water` layer above the map, initializes highlights,
+  centers the camera. `WaterLayer Water` — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default) and its equipped weapon's sprite.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
   view of an object raised mid-battle (Ice Wall) at its first cell, covering `cells`.
+
+### `WaterLayer.cs` — `partial class WaterLayer : Node2D`
+Wet cells (Flow, MAGIC_SPEC §7.29): a translucent blue tile with a slow ripple per cell, drawn by code (`WaterColor`,
+`RippleColor`). `BoardView.Initialize` adds it right above the map (under the highlights).
+- `void Initialize(GridLayout layout)`; `void SetWater(IEnumerable<GridPos> cells)` — shows exactly those cells.
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
 Draws highlights from Core query results (spec §4); computes no rules.
@@ -37,12 +43,14 @@ Draws highlights from Core query results (spec §4); computes no rules.
 - `void ShowReachable(IReadOnlyList<GridPos> cells)` — clears targeting.
 - `void ShowTargeting(TargetingArea area)` — visible / no-LOS tints and valid-target outlines; clears reachable and path.
 - `void ShowArea(IReadOnlyList<GridPos> cells)` — tints the cells an area spell would hit (empty hides; `Clear` too).
+- `void ShowWaterSources(IReadOnlyList<GridPos> cells)` — outlines the wet cells a selected Flow water spell would draw
+  from (`WaterSourceOutline`; hidden by `ShowReachable` / `Clear`).
 - `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`
   cells (leaving them provokes an opportunity attack) get a red ring; `void ShowHover(GridPos? cell)`; `void Clear()`
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
 Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `RangeFill`, `RangeBlockedFill`,
-`TargetOutline`, `HoverOutline`, `AreaFill`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+`TargetOutline`, `HoverOutline`, `AreaFill`, `WaterSourceOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
@@ -50,4 +58,5 @@ WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
 
 ## Notes
 The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start
-at cell (0, 0). Child order is `Map`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above them.
+at cell (0, 0). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
+them.

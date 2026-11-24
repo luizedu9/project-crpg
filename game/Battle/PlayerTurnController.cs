@@ -138,11 +138,11 @@ public sealed class PlayerTurnController
 
         foreach (var spell in self.Definition.KnownSpells.Where(a => a.IsReaction))
         {
-            var cost = spell.Spell!.Cost.Plan(self);
+            var cost = spell.Spell!.Cost.Plan(self, _engine.State);
             icons.Add(new ReactionIcon(
                 spell.Id.Value,
                 spell.Name,
-                CostLine.For(spell, self),
+                CostLine.For(spell, self, _engine.State),
                 _abilityIcons.GetValueOrDefault(spell.Id.Value),
                 !_toggles.IsOff(_unit, spell.Id.Value),
                 self.CanReact && cost.IsAffordable,
@@ -184,6 +184,8 @@ public sealed class PlayerTurnController
                 "Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction), _actionBar.ThermalNeutralIcon),
             new ActionGroup(
                 "Electric", Group(a => a.Spell?.School == SpellSchool.Electric && !a.IsReaction), _actionBar.ElectricIcon),
+            new ActionGroup(
+                "Flow", Group(a => a.Spell?.School == SpellSchool.Flow && !a.IsReaction), _actionBar.FlowIcon),
         ];
     }
 
@@ -209,7 +211,7 @@ public sealed class PlayerTurnController
     private ActionButton ToButton(Unit self, AbilityDefinition ability, int index)
     {
         var description = TooltipText.ForAbility(ability, withName: false);
-        var cost = CostLine.For(ability, self);
+        var cost = CostLine.For(ability, self, _engine.State);
         var loaded = ability.Ammunition is { } type ? self.Inventory.AmmunitionFor(type) : null;
         var ammunitionIcon = _itemSprites.For(loaded?.Id);
         if (loaded is not null)
@@ -232,6 +234,11 @@ public sealed class PlayerTurnController
             return Refused(TooltipText.ForReason(ValidationReason.NoAmmunition));
         }
 
+        if (ability.Delivery == Delivery.Ranged && !Crpg.Core.Conditions.ConditionRules.AllowsRangedAttacks(self.Conditions))
+        {
+            return Refused(TooltipText.ForReason(ValidationReason.Blinded)); // in steam (MAGIC_SPEC §7.29)
+        }
+
         if (_engine.PreviewCost(_unit, ability.Id) is not { } plan)
         {
             return Usable();
@@ -244,10 +251,14 @@ public sealed class PlayerTurnController
 
         if (!plan.IsAffordable)
         {
-            return Refused(ability.Spell?.Cost is ThermalAndManaCost thermal
-                && plan.Reason is ValidationReason.TooCold or ValidationReason.TooWarm
-                    ? TooltipText.ForThermalShortfall(thermal)
-                    : TooltipText.ForCost(plan));
+            return Refused(ability.Spell?.Cost switch
+            {
+                ThermalAndManaCost thermal when plan.Reason is ValidationReason.TooCold or ValidationReason.TooWarm =>
+                    TooltipText.ForThermalShortfall(thermal),
+                WaterAndManaCost water when plan.Reason == ValidationReason.NotEnoughWater =>
+                    TooltipText.ForWaterShortfall(water, _engine.State.Rules.Magic.WaterReach),
+                _ => TooltipText.ForCost(plan),
+            });
         }
 
         return Usable();
@@ -294,6 +305,7 @@ public sealed class PlayerTurnController
         _actionBar.SetSelected(index);
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
+        _highlights.ShowWaterSources(_engine.PreviewCost(_unit, Self.Abilities[index].Id)?.WaterCells ?? []);
         UpdateHover();
     }
 

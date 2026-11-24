@@ -34,6 +34,7 @@ public static class ReactionText
                 $"{source.Definition.Name}'s blow deals {reaction.Amount} to {target.Definition.Name}.",
             ReactionTrigger.MeleeHit =>
                 $"{source.Definition.Name} hit {target.Definition.Name} in melee ({reaction.Amount}).",
+            ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -65,8 +66,9 @@ public static class ReactionText
             HeatArrowsEffect h => $"target {h.TargetHeat:+0;-0} heat on a hit, you {spell.CasterThermal:+0;-0}",
             ColdSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
             ChargedShotEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
+            QuenchEffect => "no heat; the unit becomes Wet",
             _ => ability.Name,
         };
-        return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor))} → {effect}";
+        return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor, state))} → {effect}";
     }
 }

@@ -11,4 +11,7 @@ public enum SpellAreaShape
 
     /// <summary>A cone from the caster toward the clicked cell, <see cref="SpellResource.AreaSize"/> long (Cone of Cold: 3).</summary>
     Cone,
+
+    /// <summary>A straight line from the caster toward the clicked cell, <see cref="SpellResource.AreaSize"/> long (Wave: 4).</summary>
+    Line,
 }

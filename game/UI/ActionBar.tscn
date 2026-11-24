@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_hot.png" id="s_thermal_hot"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/opportunity_attack.png" id="s_opportunity"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/electric.png" id="s_electric"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/flow.png" id="s_flow"]
 
 [node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "ReactionButtons", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
@@ -38,6 +39,7 @@ ThermalColdIcon = ExtResource("s_thermal_cold")
 ThermalNeutralIcon = ExtResource("s_thermal_neutral")
 ThermalHotIcon = ExtResource("s_thermal_hot")
 ElectricIcon = ExtResource("s_electric")
+FlowIcon = ExtResource("s_flow")
 OpportunityAttackIcon = ExtResource("s_opportunity")
 InventoryButton = NodePath("Margin/Row/Inventory")
 EndTurnButton = NodePath("Margin/Row/EndTurn")

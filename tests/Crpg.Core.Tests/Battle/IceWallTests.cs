@@ -190,9 +190,10 @@ public sealed class IceWallTests
         var result = battle.EndTurn('c');
 
         // The wall warms (−1 → 0), chills A and c (both touch it), melts, is removed; then the new round starts.
-        var tail = result.Events.SkipWhile(e => e is not ResourceChanged).Select(e => e.GetType().Name).Take(6);
+        var tail = result.Events.SkipWhile(e => e is not ResourceChanged).Select(e => e.GetType().Name).Take(7);
         Assert.Equal(
-            ["ResourceChanged", "ResourceChanged", "ResourceChanged", "ObjectMelted", "UnitDefeated", "RoundStarted"],
+            ["ResourceChanged", "ResourceChanged", "ResourceChanged", "ObjectMelted", "WaterChanged", "UnitDefeated",
+             "RoundStarted"],
             tail);
         Assert.Equal(ResourceChangeCause.Ambient, result.Events.OfType<ResourceChanged>().First().Cause);
         Assert.Null(battle.State.UnitAt(Front));

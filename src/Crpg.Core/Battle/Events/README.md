@@ -24,7 +24,11 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an ambient object (Ice Wall) appeared on `Cells` (its position first).
-### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` follows.
+### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `WaterChanged(Melt)` (its cells become wet) and `UnitDefeated` follow.
+
+### `WaterChanged.cs` — `WaterChanged(IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, WaterChangeCause Cause)` (+ `enum WaterChangeCause`: `Cost`, `Spell`, `Melt`, `Freeze`, `Evaporate`, `Condense`) — cells became wet / dry, row by row (MAGIC_SPEC §7.29).
+
+### `SteamChanged.cs` — `SteamChanged(IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed)` — steam rose (after `WaterChanged(Evaporate)`) or cleared (round end, before the walls warm); steam blocks sight (MAGIC_SPEC §7.29).
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
 ### `BattleEnded.cs` — `BattleEnded(Faction Winner)`
 ### `ItemEquipped.cs` — `ItemEquipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item is now in `Slot` (spec §3.12).

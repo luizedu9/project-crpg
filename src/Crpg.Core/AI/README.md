@@ -53,7 +53,7 @@ Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain
 
 ### `CasterBrain.cs` — class `CasterBrain : IAiBrain` (MAGIC_SPEC §10)
 For units that fight with spells. Uses known spells that target an enemy and have a damage or thermal effect, and
-Thermal Transfer, and area spells with damage or thermal (Fireball, Cone of Cold) (`internal static OffensiveSpells(Unit)`, `AffordableSpells(Unit)`; Fire Bolt, Ice Grasp, Fling,
+Thermal Transfer, and area spells with damage or thermal (Fireball, Cone of Cold) or a slide (Gust, Wave) (`internal static OffensiveSpells(Unit)`, `AffordableSpells(state, Unit)` — costs planned with the state, so water counts; Fire Bolt, Ice Grasp, Fling,
 Detonate, Shatter, Thermal Transfer — not Push). Internal helpers shared with `RangedBrain`: `BestScoredCast(context,
 self, spells)` (the best valid cast and its score), `ThermalScore(target, delta)`, `AttackScore(self, target, attack)`
 `ElectricScore(context, self, target, spell)` is added to each single-target cast: +0.5 per point of average damage
@@ -62,14 +62,30 @@ for every enemy its chain lightning would jump to, +2 when it gives the target a
 scores its shift like a thermal effect, and its consequence is the inverse. Area casts (`AreaScore(self, units, spell)`):
 every valid target cell whose area catches at least one enemy and **no ally** (the caster included), scored as the sum
 over the enemies of +0.5 per point of average damage and their thermal scores, minus the caster's thermal cost paid per
-unit; an area cast wins only with a strictly higher score than the best single-target cast; ties → the earlier cell.
+unit, plus `FlowTactics.AreaScore`; only casts scoring above 0 count; an area cast wins only with a strictly higher
+score than the best single-target cast; ties → the earlier cell.
 `MoveToFire` uses only single-target spells.
-1. Action spent → end turn. 2. No affordable spell (cost, and loaded ammunition for Fling) → `MeleeBrain`.
+1. Action spent → Draw Water under an enemy (`FlowTactics.DrawWaterUnderEnemy`), else end turn.
+2. No affordable spell (cost, and loaded ammunition for Fling) → `FlowTactics.MoveToWater`, else `MeleeBrain`.
 3. A cast is valid now → the best by `Score`: +10 overloads the target, +2 pushes its thermal further the way it leans,
    +0.5 per point of average damage, −8 if its consequence would overload the caster, else −0.5 per point of the
    caster's thermal away from 0 afterwards; ties → lowest HP, nearest, spell order. Fire Bolt reaches 2–6 and Ice Grasp
    1, so it bolts at range and grasps up close.
-4. Otherwise `AiTactics.MoveToFire` with the affordable spells (the cheapest casting cell); none → end turn.
+4. Otherwise `AiTactics.MoveToFire` with the affordable single-target spells (the cheapest casting cell), else
+   `FlowTactics.MoveToWater`; none → end turn.
+
+Steam: `AiTactics.CanHitFrom` never counts a steam cell for a ranged ability (the unit would be Blind there), so a Blind
+shooter or caster walks out of the cloud to fire; melee checks use `MapFor(Melee)`, which ignores steam.
+
+### `FlowTactics.cs` — internal static class `FlowTactics` (MAGIC_SPEC §10, §7.29)
+- `AreaScore(context, self, cell, units, spell)` — added to an area cast's score: per enemy +2 for each condition it gives
+  that the enemy lacks (Wave's Wet), and for a `SlideEffect` +2 when the enemy would slide into water (not yet Wet) and
+  +0.5 per point of the average collision (+ Might when the slide adds it) when it would stop early.
+- `MoveToWater(context, self)` — when a known water spell is refused only for `NotEnoughWater` (its mana is there): to the
+  cheapest reachable cell with a wet cell within `WaterReach` (then nearest to an enemy, then by cell), else as far as it
+  can toward the cheapest such cell; null otherwise.
+- `DrawWaterUnderEnemy(context, self)` — with the bonus action left: Draw Water onto the nearest enemy that isn't Wet and
+  stands on a valid (dry) cell, so it starts its turn soaked; null when none is valid.
 
 ### `RangedOption.cs` — internal static class `RangedOption`
 - `ICommand? Choose(AiContext context, Unit self)` — best ranged attack using any carried weapon / innate ability:

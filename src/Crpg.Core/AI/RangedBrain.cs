@@ -34,7 +34,7 @@ public sealed class RangedBrain : IAiBrain
         var shot = ranged.Count > 0
             ? AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon)
             : null;
-        var cast = CasterBrain.BestScoredCast(context, self, CasterBrain.AffordableSpells(self));
+        var cast = CasterBrain.BestScoredCast(context, self, CasterBrain.AffordableSpells(context.State, self));
         if (cast is { } spell && (shot is null || spell.Score > ShotScore(context, self, shot)))
         {
             return spell.Command; // a valid cast now beats no shot, or a weaker one

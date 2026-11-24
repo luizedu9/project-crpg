@@ -36,9 +36,10 @@ internal static class AiTactics
     /// <summary>True when <paramref name="ability"/> could hit some enemy (range + LOS) if used from <paramref name="cell"/>.</summary>
     internal static bool CanHitFrom(AiContext context, Unit self, AbilityDefinition ability, GridPos cell) =>
         ability.TargetRule == TargetRule.Enemy
+        && (ability.Delivery != Delivery.Ranged || !context.State.Steam.Contains(cell)) // Blind in steam (MAGIC_SPEC §7.29)
         && Enemies(context, self).Any(enemy =>
             AbilityTargeting.IsInRange(ability, cell, enemy.Position)
-            && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(context.State.Map, cell, enemy.Position)));
+            && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(context.State.MapFor(ability.Delivery), cell, enemy.Position)));
 
     /// <summary>True when any of <paramref name="abilities"/> could hit some enemy from <paramref name="cell"/>.</summary>
     internal static bool CanAttackFrom(AiContext context, Unit self, IEnumerable<AbilityDefinition> abilities, GridPos cell) =>

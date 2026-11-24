@@ -59,6 +59,43 @@ internal static class PushResolver
         }
     }
 
+    /// <summary>
+    /// A <see cref="SlideEffect"/> (Gust, Wave; MAGIC_SPEC §7.30–§7.31): <paramref name="target"/> slides along
+    /// <paramref name="direction"/> whatever its mass; stopped early it takes the collision roll (+ the caster's Might only
+    /// when the effect adds it), split with a unit it hits like Push.
+    /// </summary>
+    internal static IEnumerable<PendingReaction> SlideAndCollide(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        (int Dx, int Dy) direction,
+        SlideEffect slide,
+        bool critical,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        if (target.IsObject || (direction.Dx == 0 && direction.Dy == 0))
+        {
+            yield break; // walls don't slide; a spell cast on the caster's own cell has no direction
+        }
+
+        var moved = Slide(state, target, direction.Dx, direction.Dy, slide.Cells, events);
+        if (!moved.StoppedEarly || !target.IsAlive)
+        {
+            yield break;
+        }
+
+        var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
+            caster, target, RollPurpose.CollisionDamage, slide.CollisionDamage, critical, [],
+            slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events));
+        foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
+        {
+            yield return pending;
+        }
+    }
+
     /// <summary>Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy), stopping before anything in the way (Push, Lodestone).</summary>
     internal static UnitPushed Slide(BattleState state, Unit unit, int dx, int dy, int cells, List<IBattleEvent> events)
     {
@@ -86,6 +123,7 @@ internal static class PushResolver
         unit.Position = current;
         var pushed = new UnitPushed(unit.Id, path, path.Count - 1 < cells, blocker?.Id);
         events.Add(pushed);
+        Water.AfterMove(state, unit, path, events); // pushed into water: Wet (MAGIC_SPEC §7.29)
         return pushed;
     }
 

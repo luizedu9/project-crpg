@@ -17,4 +17,7 @@ public enum ReactionTrigger
 
     /// <summary>An enemy hit the reactor in melee and its damage is dealt (Cold Snap).</summary>
     MeleeHit,
+
+    /// <summary>A heating spell effect is about to hit the reactor or an ally in range (Quench, MAGIC_SPEC §7.31).</summary>
+    Heat,
 }

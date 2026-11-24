@@ -78,6 +78,12 @@ public enum ValidationReason
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,
 
+    /// <summary>The unit is Blind (in steam) and the ability is ranged (MAGIC_SPEC §7.29).</summary>
+    Blinded,
+
+    /// <summary>Too few wet cells near the caster for a Flow water cost (MAGIC_SPEC §7.29).</summary>
+    NotEnoughWater,
+
     /// <summary>The caster hasn't the cold a spell's thermal cost asks (Ice Wall pays 4 cold: needs thermal ≤ −4).</summary>
     TooWarm,
 

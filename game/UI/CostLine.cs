@@ -1,4 +1,5 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Battle;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
@@ -9,7 +10,8 @@ namespace Crpg.Game.UI;
 /// What using an ability takes, in the one order every ability tooltip shows it (after the name): the turn resource
 /// (<paramref name="Turn"/>: action, bonus action or reaction), then <paramref name="Mana"/>, then the other resources —
 /// <paramref name="Kinetic"/>, one <paramref name="Ammunition"/> and the <paramref name="Thermal"/> paid (+4 = 4 heat,
-/// −4 = 4 cold; MAGIC_SPEC §4.2). Zero / null = not needed.
+/// −4 = 4 cold; MAGIC_SPEC §4.2), then the <paramref name="Water"/> cells a Flow spell takes (MAGIC_SPEC §7.29). Zero /
+/// null = not needed.
 /// <paramref name="KineticAtLeast"/>: the kinetic is a minimum (the spell spends all of it; shown <c>4+</c>).
 /// </summary>
 public sealed record CostLine(
@@ -18,13 +20,14 @@ public sealed record CostLine(
     int Kinetic = 0,
     bool KineticAtLeast = false,
     AmmoType? Ammunition = null,
-    int Thermal = 0)
+    int Thermal = 0,
+    int Water = 0)
 {
     /// <summary>
     /// The cost of <paramref name="ability"/> for <paramref name="caster"/>: what it would pay now when it can, otherwise
     /// the spell's listed amounts.
     /// </summary>
-    public static CostLine For(AbilityDefinition ability, Unit caster)
+    public static CostLine For(AbilityDefinition ability, Unit caster, IReadOnlyBattleState? state = null)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(caster);
@@ -35,13 +38,14 @@ public sealed record CostLine(
         }
 
         line = line with { Thermal = spell.Cost is ThermalAndManaCost paid ? paid.Thermal : 0 };
-        var plan = spell.Cost.Plan(caster);
-        if (plan.IsAffordable)
+        var plan = state is null ? spell.Cost.Plan(caster) : spell.Cost.Plan(caster, state);
+        if (plan.IsAffordable && (state is not null || spell.Cost is not WaterAndManaCost))
         {
             return line with
             {
                 Mana = -plan.Changes.Where(c => c.Pool == PoolKind.Mana).Sum(c => c.Delta),
                 Kinetic = -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta),
+                Water = plan.WaterCells.Count,
             };
         }
 
@@ -51,6 +55,7 @@ public sealed record CostLine(
             ThermalAndManaCost c => line with { Mana = c.Mana },
             ResourceAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Amount },
             AllKineticAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Minimum, KineticAtLeast = true },
+            WaterAndManaCost c => line with { Mana = c.Mana, Water = c.Water },
             _ => line,
         };
     }

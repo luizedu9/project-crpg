@@ -16,7 +16,9 @@ namespace Crpg.Core.AI;
 ///    adjacent, so next to an enemy it grasps.
 /// 3. Otherwise move to the reachable cell that gives range + LOS for an affordable spell (least movement, then farthest
 ///    from enemies), else approach the cheapest one.
-/// 4. No affordable spell at all → <see cref="MeleeBrain"/>.
+/// 4. No affordable spell at all → walk to water when a water spell lacks only that (Flow), else <see cref="MeleeBrain"/>.
+/// 5. Action spent → Draw Water under an enemy if it can (bonus action), else end turn. Area casts (Fireball, Cone of
+///    Cold, Gust, Wave) also score their slides and soaks (<see cref="FlowTactics.AreaScore"/>) and need a positive score.
 /// </summary>
 public sealed class CasterBrain : IAiBrain
 {
@@ -35,17 +37,18 @@ public sealed class CasterBrain : IAiBrain
         var self = context.Self;
         if (self.Resources.Actions < 1)
         {
-            return new EndTurnCommand(self.Id);
+            return FlowTactics.DrawWaterUnderEnemy(context, self) ?? new EndTurnCommand(self.Id);
         }
 
-        var affordable = AffordableSpells(self);
+        var affordable = AffordableSpells(context.State, self);
         if (affordable.Count == 0)
         {
-            return Fallback.ChooseNext(context);
+            return FlowTactics.MoveToWater(context, self) ?? Fallback.ChooseNext(context);
         }
 
         return BestCast(context, self, affordable)
             ?? AiTactics.MoveToFire(context, self, affordable.Where(s => s.Spell!.Area is null).ToList())
+            ?? FlowTactics.MoveToWater(context, self)
             ?? new EndTurnCommand(self.Id);
     }
 
@@ -57,12 +60,13 @@ public sealed class CasterBrain : IAiBrain
         self.Abilities.Where(a => a.Spell is { } spell
             && (((a.TargetRule == TargetRule.Enemy || spell.Area is not null)
                     && spell.Effects.Any(e => e is DamageEffect or ThermalEffect))
+                || (spell.Area is not null && spell.Effects.Any(e => e is SlideEffect))
                 || spell.Effects.Any(e => e is ThermalTransferEffect)));
 
     /// <summary>The offensive spells the unit can pay for now (and has loaded shot for, for Fling).</summary>
-    internal static List<AbilityDefinition> AffordableSpells(Unit self) =>
+    internal static List<AbilityDefinition> AffordableSpells(Battle.IReadOnlyBattleState state, Unit self) =>
         OffensiveSpells(self)
-            .Where(s => s.Spell!.Cost.Plan(self).IsAffordable
+            .Where(s => s.Spell!.Cost.Plan(self, state).IsAffordable
                 && (s.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo)))
             .ToList();
 
@@ -92,7 +96,9 @@ public sealed class CasterBrain : IAiBrain
             .Where(c => c.Units.Any(u => u.Faction != self.Faction && !u.IsObject)
                 && c.Units.All(u => u.Faction != self.Faction))
             .Select(c => (c.order, c.cell, Command: (ICommand)new UseAbilityCommand(self.Id, c.spell.Id, c.cell),
-                Score: AreaScore(self, c.Units, c.spell)))
+                Score: AreaScore(self, c.Units, c.spell)
+                    + FlowTactics.AreaScore(context, self, c.cell, c.Units, c.spell.Spell!)))
+            .Where(c => c.Score > 0)
             .OrderByDescending(c => c.Score)
             .ThenBy(c => c.cell.Y)
             .ThenBy(c => c.cell.X)

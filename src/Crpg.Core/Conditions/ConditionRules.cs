@@ -49,6 +49,18 @@ public static class ConditionRules
         return !conditions.Any(c => c.Definition.Effects.OfType<NoReactions>().Any());
     }
 
+    /// <summary>Whether a unit with <paramref name="conditions"/> can use ranged abilities (Blind: no).</summary>
+    public static bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions) =>
+        !conditions.Any(c => c.Definition.Effects.OfType<NoRangedAttacks>().Any());
+
+    /// <summary>Whether a unit with <paramref name="conditions"/> provokes opportunity attacks when it moves (Slipstream: no).</summary>
+    public static bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions) =>
+        !conditions.Any(c => c.Definition.Effects.OfType<NoOpportunityAttacks>().Any());
+
+    /// <summary>Whether lightning conducts through a unit with <paramref name="conditions"/> (Wet, MAGIC_SPEC §7.29).</summary>
+    public static bool ConductsLightning(IEnumerable<ActiveCondition> conditions) =>
+        conditions.Any(c => c.Definition.Effects.OfType<ConductsLightning>().Any());
+
     /// <summary>The auras the conditions give their holder (Magnetic Aura's <see cref="ChargeAura"/>).</summary>
     public static IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)
     {

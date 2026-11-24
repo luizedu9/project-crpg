@@ -75,8 +75,13 @@ its melt point; flashes when hit, fades on defeat; ignores walking, attacks, fac
 The Charged mark (MAGIC_SPEC §7.23): a pale blue ring of turning, pulsing dashes drawn by code (`Color`, `Radius`,
 `Dashes`); `UnitView` adds it under the figure.
 
+### `WetMarker.cs` — `partial class WetMarker : Node2D`
+The Wet mark (MAGIC_SPEC §7.29): a deep blue ring with drops falling around it, drawn by code (`Color`, `Radius`,
+`Drops`); `UnitView` adds it under the figure.
+
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
-- `void SetCharged(bool charged)` — shows or hides a `ChargedMarker` under the unit (created on first use).
+- `void SetCharged(bool charged)` — shows or hides a `ChargedMarker` under the unit (created on first use);
+  `void SetWet(bool wet)` — the same with a `WetMarker`.
 - `[Export] PackedScene VisualScene` — root must implement `IUnitVisual`; `[Export] HealthBar HealthBar`
 - `UnitId Id`, `IUnitVisual Visual` (throws before `Setup`)
 - `[Export] float HealthBarGap` — gap between the visual's `TopOffset` and the HP bar.

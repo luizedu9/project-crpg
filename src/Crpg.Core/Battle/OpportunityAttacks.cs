@@ -35,13 +35,18 @@ internal static class OpportunityAttacks
             .Select(r => (r.Unit, Ability: r.Ability!))
             .ToList();
         var threats = new List<OpportunityThreat>();
+        if (!Conditions.ConditionRules.ProvokesOpportunityAttacks(mover.Conditions))
+        {
+            return threats; // Slipstream (MAGIC_SPEC §7.30)
+        }
+
         for (var step = 0; step + 1 < path.Count; step++)
         {
             foreach (var (reactor, ability) in reactors)
             {
                 if (threats.All(t => t.Reactor != reactor.Id)
-                    && Threatens(state.Map, reactor, ability, path[step])
-                    && !Threatens(state.Map, reactor, ability, path[step + 1]))
+                    && Threatens(state.MeleeMap, reactor, ability, path[step])
+                    && !Threatens(state.MeleeMap, reactor, ability, path[step + 1]))
                 {
                     threats.Add(new OpportunityThreat(reactor.Id, ability.Id, path[step], step));
                 }

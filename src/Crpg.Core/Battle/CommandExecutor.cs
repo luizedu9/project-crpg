@@ -214,6 +214,7 @@ internal sealed class CommandExecutor
         events.Add(new UnitMoved(unit.Id, walked, cost));
         StateOps.GainKinetic(_state, unit, chargedSteps * _state.Rules.Magic.KineticPerStep, events);
         ChargeField.AfterWalk(_state, unit, walked, events);
+        Water.AfterMove(_state, unit, walked, events); // wet cells soak the walker (MAGIC_SPEC §7.29)
     }
 
     /// <summary>
@@ -233,7 +234,11 @@ internal sealed class CommandExecutor
     /// End of the round (MAGIC_SPEC §6), after the last turn and before <see cref="RoundStarted"/>: ambient objects warm
     /// and chill their neighbours (<see cref="WallRaiser"/>).
     /// </summary>
-    private void EndOfRound(List<IBattleEvent> events) => WallRaiser.EndOfRound(_state, _dice, events);
+    private void EndOfRound(List<IBattleEvent> events)
+    {
+        Water.EndOfRound(_state, events); // steam clears (MAGIC_SPEC §7.29)
+        WallRaiser.EndOfRound(_state, _dice, events);
+    }
 
     /// <summary>
     /// End of the unit's own turn (MAGIC_SPEC §6): kinetic / divisor, thermal one step toward 0 (mana does not
@@ -452,7 +457,7 @@ internal sealed class CommandExecutor
             switch (effect)
             {
                 case ThermalEffect thermal:
-                    ThermalShock.Shift(
+                    Water.ThermalHit(
                         _state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, user, _dice, events);
                     break;
                 default:
@@ -503,5 +508,6 @@ internal sealed class CommandExecutor
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
         ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (MAGIC_SPEC §7.24)
+        Water.StartOfTurn(_state, unit, events); // standing in water (MAGIC_SPEC §7.29)
     }
 }

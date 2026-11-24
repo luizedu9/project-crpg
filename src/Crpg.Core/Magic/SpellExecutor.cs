@@ -35,12 +35,13 @@ internal static class SpellExecutor
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var transfer = spell.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(caster.Thermal.Value));
-        var plan = spell.Cost.Plan(caster);
+        var plan = spell.Cost.Plan(caster, state);
         if (!plan.IsAffordable)
         {
             throw new InvalidOperationException($"Validated spell '{ability.Id}' cost is unaffordable: {plan.Reason}.");
         }
 
+        Water.Take(state, plan.WaterCells, events); // Flow: the water leaves its sources first (MAGIC_SPEC §7.29)
         foreach (var change in plan.Changes)
         {
             StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
@@ -52,14 +53,37 @@ internal static class SpellExecutor
             WallRaiser.Raise(state, caster, cell, wall, events);
         }
 
+        if (spell.Effects.Any(e => e is CondenseEffect))
+        {
+            Water.Add(state, [cell], WaterChangeCause.Condense, events); // MAGIC_SPEC §7.30
+        }
+
+        var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect);
+        var landing = new List<GridPos> { cell }; // where the water the cost took lands (MAGIC_SPEC §7.29)
+        var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
         var inArea = 0;
         if (spell.Area is { } area)
         {
-            // MAGIC_SPEC §7.21: every living unit on the area's cells, each resolved like a single target
-            var targets = area.Cells(state.Map, caster.Position, cell)
+            var areaMap = state.MapFor(ability.Delivery); // melee areas (Cone of Cold, Gust, Wave) ignore steam
+            if (spell.Effects.Any(e => e is ClearSteamEffect))
+            {
+                ClearSteam(state, area.Cells(areaMap, caster.Position, cell), events);
+            }
+
+            // MAGIC_SPEC §7.21: every living unit on the area's cells, each resolved like a single target; units that
+            // slide go farthest first, so the ones in front don't block them (MAGIC_SPEC §7.30)
+            var areaCells = area.Cells(state.MapFor(ability.Delivery), caster.Position, cell);
+            if (area is LineArea && areaCells.Count > 0)
+            {
+                landing = areaCells.Reverse().ToList(); // a wave carries its water to the far end
+            }
+
+            var slides = spell.Effects.Any(e => e is SlideEffect);
+            var targets = areaCells
                 .Select(state.UnitAt)
                 .OfType<Unit>()
                 .Distinct()
+                .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position) : 0)
                 .ToList();
             inArea = targets.Count;
             foreach (var hit in targets)
@@ -78,6 +102,7 @@ internal static class SpellExecutor
                     state, reactions, caster, hit, ability, spell, ammunition, KineticSpent(plan), dice, events)
                 {
                     IsArea = true,
+                    Direction = direction,
                 };
                 foreach (var pending in Resolve(each))
                 {
@@ -86,6 +111,11 @@ internal static class SpellExecutor
             }
 
             StateOps.ResolveDefeats(state, targets, events);
+            if (spell.Effects.OfType<ThermalEffect>().Any(t => t.TargetDelta > 0) && state.Phase != BattlePhase.Ended)
+            {
+                // an area of fire boils off every wet cell in it, empty or not (MAGIC_SPEC §7.29)
+                Water.Evaporate(state, areaCells, events);
+            }
         }
         else if (spell.SecondTarget && target is not null && second is not null)
         {
@@ -97,12 +127,13 @@ internal static class SpellExecutor
                 yield return pending;
             }
         }
-        else if (walls.Count == 0 && target is not null)
+        else if (!cellSpell && target is not null)
         {
             var cast = new CastContext(
                 state, reactions, caster, target, ability, spell, ammunition, KineticSpent(plan), dice, events)
             {
                 TransferDelta = transfer,
+                Direction = direction,
             };
             foreach (var pending in Resolve(cast))
             {
@@ -123,6 +154,11 @@ internal static class SpellExecutor
             {
                 StateOps.ResolveDefeats(state, reached, events);
             }
+        }
+
+        if (plan.WaterCells.Count > 0 && state.Phase != BattlePhase.Ended)
+        {
+            Water.Land(state, landing, plan.WaterCells.Count, events); // hit or miss: the water flies
         }
 
         // conservation (MAGIC_SPEC §1): the caster gets the inverse of what it gives — hit or miss; an area pays per unit
@@ -246,8 +282,21 @@ internal static class SpellExecutor
                 }
 
                 break;
+            case ThermalEffect thermal when thermal.TargetDelta > 0 && !target.IsObject:
+                foreach (var pending in cast.Reactions.OfferQuench(caster, target, cast.Events))
+                {
+                    yield return pending; // Quench (MAGIC_SPEC §7.31) may cancel the heat
+                }
+
+                if (!cast.Reactions.Answer || cast.Reactions.QuenchedLast is null)
+                {
+                    Water.ThermalHit(
+                        state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                }
+
+                break;
             case ThermalEffect thermal:
-                ThermalShock.Shift(
+                Water.ThermalHit(
                     state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
                 break;
             case WallEffect:
@@ -278,9 +327,36 @@ internal static class SpellExecutor
 
                 break;
             case LodestoneEffect:
+            case ClearSteamEffect:
+            case CondenseEffect:
+            case DrawWaterEffect:
+                break;
+            case SlideEffect slide:
+                foreach (var pending in PushResolver.SlideAndCollide(
+                    state, cast.Reactions, caster, target, ability, cast.Direction, slide, cast.Critical, cast.Dice,
+                    cast.Events))
+                {
+                    yield return pending;
+                }
+
                 break;
             default:
                 throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
+        }
+    }
+
+    /// <summary>
+    /// Gust (MAGIC_SPEC §7.30): the steam on every cell of the area blows away before its units are resolved (the area
+    /// is computed ignoring steam: wind isn't stopped by it).
+    /// </summary>
+    private static void ClearSteam(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
+    {
+        var cleared = cells.Where(state.RemoveSteam).ToList();
+
+        if (cleared.Count > 0)
+        {
+            events.Add(new SteamChanged([], cleared.OrderBy(c => c.Y).ThenBy(c => c.X).ToList()));
+            Water.UpdateBlind(state, events);
         }
     }
 
@@ -525,6 +601,9 @@ internal static class SpellExecutor
 
         /// <summary>One unit of an area spell: its damage is never a melee hit (no Absorb Impact, no Cold Snap).</summary>
         public bool IsArea { get; init; }
+
+        /// <summary>The spell's direction (caster → clicked cell, snapped to the 8 directions): where slides go.</summary>
+        public (int Dx, int Dy) Direction { get; init; }
 
         /// <summary>Thermal Transfer's shift on the target (the caster gets the inverse); 0 for other spells.</summary>
         public int TransferDelta { get; init; }

@@ -17,6 +17,7 @@ public partial class HighlightLayer : Node2D
     private IReadOnlyList<GridPos> _provoking = None;
     private TargetingArea? _targeting;
     private IReadOnlyList<GridPos> _area = None;
+    private IReadOnlyList<GridPos> _waterSources = None;
     private GridPos? _hover;
 
     /// <summary>Colors and sizes.</summary>
@@ -30,6 +31,7 @@ public partial class HighlightLayer : Node2D
     {
         _reachable = cells;
         _targeting = null;
+        _waterSources = None;
         QueueRedraw();
     }
 
@@ -61,6 +63,13 @@ public partial class HighlightLayer : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Outlines the wet cells a Flow water spell would draw from (MAGIC_SPEC §7.29); an empty list hides them.</summary>
+    public void ShowWaterSources(IReadOnlyList<GridPos> cells)
+    {
+        _waterSources = cells;
+        QueueRedraw();
+    }
+
     /// <summary>Outlines the hovered cell, or nothing for null.</summary>
     public void ShowHover(GridPos? cell)
     {
@@ -76,6 +85,7 @@ public partial class HighlightLayer : Node2D
         _provoking = None;
         _targeting = null;
         _area = None;
+        _waterSources = None;
         _hover = null;
         QueueRedraw();
     }
@@ -97,6 +107,7 @@ public partial class HighlightLayer : Node2D
         }
 
         FillCells(_area, Styles.AreaFill);
+        OutlineCells(_waterSources, Styles.WaterSourceOutline);
         DrawPath();
         if (_hover is { } hover)
         {

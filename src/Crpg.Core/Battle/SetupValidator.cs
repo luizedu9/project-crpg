@@ -24,6 +24,10 @@ internal static class SetupValidator
 
         var factions = setup.Units.Select(u => u.Faction).Distinct().Count();
         Require(factions >= 2, "A battle needs units from at least two factions.");
+        foreach (var cell in setup.Water ?? [])
+        {
+            Require(setup.Map.IsWalkable(cell), $"Water on a non-walkable cell {cell}.");
+        }
     }
 
     private static void ValidateDefinition(UnitPlacement placement, Abilities.RulesConfig rules)
@@ -75,9 +79,12 @@ internal static class SetupValidator
                             or Magic.AllKineticAndManaCost
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
                         : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost
+                        : spell.School == Magic.SpellSchool.Flow
+                            ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost && spell.CasterThermal == 0
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
-                    "unless it produces kinetic; Electric spells cost only mana.");
+                    "unless it produces kinetic; Electric spells cost only mana; Flow spells mana or water and mana, " +
+                    "with no thermal consequence.");
                 Require(
                     !spell.SecondTarget || (spell.Area is null && !ability.IsReaction
                         && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),

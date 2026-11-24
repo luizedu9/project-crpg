@@ -98,6 +98,9 @@ public partial class ActionBar : PanelContainer
     /// <summary>The Electric school's button (lightning bolt).</summary>
     [Export] public Texture2D? ElectricIcon { get; set; }
 
+    /// <summary>The Flow school group's icon (water and air, MAGIC_SPEC §7.29).</summary>
+    [Export] public Texture2D? FlowIcon { get; set; }
+
     /// <summary>The inventory (bag) button, before End Turn.</summary>
     [Export] public Button InventoryButton { get; set; } = null!;
 
@@ -546,6 +549,12 @@ public partial class ActionBar : PanelContainer
         if (cost.Kinetic > 0)
         {
             Amount(KineticIcon, cost.KineticAtLeast ? $"{cost.Kinetic}+" : $"{cost.Kinetic}");
+        }
+
+        if (cost.Water > 0)
+        {
+            Gap();
+            row.AddChild(new Label { Text = $"water {cost.Water}", VerticalAlignment = VerticalAlignment.Center });
         }
 
         if (cost.Ammunition is { } ammo)

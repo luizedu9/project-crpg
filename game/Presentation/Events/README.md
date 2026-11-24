@@ -54,11 +54,14 @@
   over the target; the miss plays on the following `AttackRolled`.
 - `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
 - `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Haste +2".
-- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged mark when Charged ends.
+- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged / Wet mark when Charged / Wet ends.
 - `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
   lightning bolt (`VisualId` `lightning`) from the unit the chain left to the unit it reached; "Conducts" over an ally.
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
   spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
+- `WaterChangedPresenter.cs` — `WaterChangedPresenter(WaterLayer water)`: applies the change to the board's water tiles.
+- `SteamChangedPresenter.cs` — `SteamChangedPresenter(WaterLayer water, GridLayout layout, FeedbackLayer feedback)`:
+  shows / clears steam puffs; floats "Steam!" on the first new cell.
 - `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
   the fade plays on the following `UnitDefeated`.
 

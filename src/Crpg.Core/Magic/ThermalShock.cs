@@ -31,7 +31,7 @@ internal static class ThermalShock
         if (unit.IsObject)
         {
             StateOps.ChangePool(unit, PoolKind.Thermal, delta, cause, events);
-            WallRaiser.MeltIfWarm(unit, events);
+            WallRaiser.MeltIfWarm(state, unit, events);
             return;
         }
 

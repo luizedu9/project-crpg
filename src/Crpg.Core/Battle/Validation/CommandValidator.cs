@@ -112,21 +112,25 @@ internal sealed class CommandValidator
             : bonus && unit.Resources.BonusActions < 1 ? ValidationReason.NoBonusActionLeft
             : !bonus && unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
+            : ability.Delivery == Delivery.Ranged && !Conditions.ConditionRules.AllowsRangedAttacks(unit.Conditions)
+                ? ValidationReason.Blinded
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
-            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, target)
+            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
                 && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
+            : ability.Spell is { } condense && condense.Effects.Any(e => e is Magic.CondenseEffect or Magic.DrawWaterEffect)
+                && (!_state.Map.IsWalkable(target) || _state.IsWet(target)) ? ValidationReason.InvalidTarget
             : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
                 && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
-            : ability.Spell?.TargetCondition is { } needed && _state.UnitAt(target) is { } held
-                && !held.HasCondition(needed) ? ValidationReason.TargetLacksCondition
+            : ability.Spell is { TargetCondition: not null } required && _state.UnitAt(target) is { } held
+                && !Magic.Lightning.MeetsTargetCondition(required, held) ? ValidationReason.TargetLacksCondition
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
                 && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
             : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
-                && second != ValidationReason.None ? second : spell.Cost.Plan(unit).Reason
+                && second != ValidationReason.None ? second : spell.Cost.Plan(unit, _state).Reason
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
@@ -154,9 +158,9 @@ internal sealed class CommandValidator
             : !AbilityTargeting.IsInRange(ability, unit.Position, second) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, second) || _state.UnitAt(second) is not { } other
                 ? ValidationReason.InvalidTarget
-            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.Map, unit.Position, second)
+            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, second)
                 ? ValidationReason.NoLineOfSight
-            : spell.TargetCondition is { } needed && !other.HasCondition(needed) ? ValidationReason.TargetLacksCondition
+            : !Magic.Lightning.MeetsTargetCondition(spell, other) ? ValidationReason.TargetLacksCondition
             : !LineOfSight.HasLineOfSight(_state.Map, use.Target, second) ? ValidationReason.TargetsOutOfSight
             : ValidationReason.None;
     }

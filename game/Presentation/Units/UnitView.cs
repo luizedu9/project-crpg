@@ -9,6 +9,7 @@ public partial class UnitView : Node2D
     private IUnitVisual? _visual;
     private int _maxHp;
     private ChargedMarker? _charged;
+    private WetMarker? _wet;
 
     /// <summary>Scene whose root implements <see cref="IUnitVisual"/> (v1: <c>ShapeUnitVisual.tscn</c>).</summary>
     [Export] public PackedScene VisualScene { get; set; } = null!;
@@ -60,6 +61,21 @@ public partial class UnitView : Node2D
         if (_charged is not null)
         {
             _charged.Visible = charged;
+        }
+    }
+
+    /// <summary>Shows or hides the Wet mark under the unit (MAGIC_SPEC §7.29).</summary>
+    public void SetWet(bool wet)
+    {
+        if (wet && _wet is null)
+        {
+            _wet = new WetMarker { ZIndex = -1 };
+            AddChild(_wet);
+        }
+
+        if (_wet is not null)
+        {
+            _wet.Visible = wet;
         }
     }
 

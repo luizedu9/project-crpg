@@ -18,7 +18,9 @@ in `ConditionRules`).
 The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
 `Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Speed × ½ and no reactions, 1 turn — Arrest),
 `IceArmor` (+2 AC against melee, 1 turn — Ice Armor), `Charged` (no effect of its own, 2 turns — the mark Electric
-spells read, MAGIC_SPEC §7.23), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura);
+spells read, MAGIC_SPEC §7.23), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura), `Wet` (`ConductsLightning`,
+2 turns — water, MAGIC_SPEC §7.29), `Slipstream` (`NoOpportunityAttacks`, 1 turn — MAGIC_SPEC §7.30), `Blind` (`NoRangedAttacks`; follows the steam —
+`Magic/Water.UpdateBlind`, MAGIC_SPEC §7.29);
 `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal overload (Magic) uses them today; other
 causes can apply them later.
 
@@ -26,6 +28,10 @@ causes can apply them later.
 
 ### `DamageDealtModifier.cs` — `DamageDealtModifier(Delivery Delivery, int Numerator, int Denominator) : ConditionEffect`
 Scales damage the unit deals with abilities **and spells** of that delivery; `int Apply(int damage)` rounds up (half of 5 = 3).
+
+### `ConductsLightning.cs` — `ConductsLightning : ConditionEffect`
+Lightning conducts through the holder as through the spell's conductor (Wet, MAGIC_SPEC §7.29): `Magic/Lightning.Conducts`.
+Grounding removes only the conductor, so this stays.
 
 ### `ChargeAura.cs` — `ChargeAura(int Radius, string ConditionId) : ConditionEffect`
 The holder gives `ConditionId` to every other unit within `Radius` (never an ambient object): applied by
@@ -36,6 +42,13 @@ Scales the movement points a turn starts with, rounded down (Arrested: 6 → 3);
 
 ### `ArmorModifier.cs` — `ArmorModifier(Delivery Delivery, int Bonus) : ConditionEffect`
 Adds to the unit's AC against attacks of that delivery (Ice Armor: melee +2).
+
+### `NoOpportunityAttacks.cs` — `NoOpportunityAttacks : ConditionEffect`
+The holder's movement provokes no opportunity attacks (Slipstream): `Battle/OpportunityAttacks.Along` returns none.
+
+### `NoRangedAttacks.cs` — `NoRangedAttacks : ConditionEffect`
+The holder can't use ranged-delivery abilities (shots, throws, ranged spells; Blind) — the validator refuses with
+`Blinded`. Reactions aren't commands and aren't affected.
 
 ### `NoReactions.cs` — `NoReactions : ConditionEffect`
 The unit can't react while it has it (Arrested): no opportunity attacks, no reaction spells.
@@ -49,6 +62,9 @@ A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn
   and previews.
 - `int ModifySpeed(IEnumerable<ActiveCondition> conditions, int speed)` — every `SpeedModifier` (turn start).
 - `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
+- `bool ConductsLightning(IEnumerable<ActiveCondition> conditions)` — any `ConductsLightning` effect (Wet).
+- `bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoRangedAttacks` effect (Blind).
+- `bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoOpportunityAttacks` effect.
 - `IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)` — the auras a unit holds (Magnetic Aura).
 - `int ArmorBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)` — every matching `ArmorModifier` (`Unit.ArmorClassAgainst`).
 

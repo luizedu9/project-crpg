@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/DrawWaterEffectResource.cs" id="e_draw_water"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/draw_water.png" id="icon"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_draw_water")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "draw_water"
+Name = "Draw Water"
+Description = "Bonus action, 1 mana. Haul up to 2 water from within 3 of you onto a dry cell within 4 (the second spills beside it)."
+School = 3
+MaxRange = 4
+TargetRule = 4
+Cost = 1
+CostMana = 1
+CostWater = 2
+WaterUpTo = true
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "draw_water"
+Icon = ExtResource("icon")

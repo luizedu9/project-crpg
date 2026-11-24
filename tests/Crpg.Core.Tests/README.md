@@ -33,7 +33,7 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (§3.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (§3.5, §3.7)
 ### `Units/` — `UnitDefinitionTests.cs` (§3.2)
-### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios)
+### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (§3.11, §3.12 scenarios), `FlowAiTests.cs` (the caster brain with Flow spells: lash, walk to water, Gust into a wall, Draw Water under an enemy — MAGIC_SPEC §10, §7.29)
 
 ### `Battle/` — engine tests (§3.4–§3.10, §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `ActionEconomyTests.cs` (bonus action, reaction, opportunity
@@ -48,7 +48,8 @@ declines it, only the reactor may answer, policies answer at once, reaction spel
 `AreaSpellTests.cs` (radius and cone shapes, walls shielding cells, Fireball, Cone of Cold, the caster brain's area
 choice that never catches an ally — MAGIC_SPEC §7.21–§7.22), `ThermalSpellTests.cs` (Thermal Transfer, Detonate, Shatter, Cauterize, Ice Armor, Heat Arrows, Cold Snap, the
 Archer's cast-or-shoot choice — MAGIC_SPEC §7.14–§7.20), `KineticSpellTests.cs` (Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact and their setup rules —
-MAGIC_SPEC §7.7–§7.12), `HeadlessBattleTests.cs`
+MAGIC_SPEC §7.7–§7.12), `ElectricSpellTests.cs` (MAGIC_SPEC §7.23–§7.28), `FlowTests.cs` (the Flow school: water,
+Wet — MAGIC_SPEC §7.29; `,` is a wet cell in `TestMap`), `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,

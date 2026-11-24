@@ -44,6 +44,9 @@ internal sealed class Reactions
     /// <summary>The answer to the last offer: set by the policy, or by a <c>ReactCommand</c> before resuming.</summary>
     internal bool Answer { get; set; }
 
+    /// <summary>The unit the last <see cref="OfferQuench"/> protected; null when nobody quenched.</summary>
+    internal Unit? QuenchedLast { get; private set; }
+
     /// <summary>Offers <paramref name="offer"/>: yields it unless the policy answers; afterwards <see cref="Answer"/> holds the choice.</summary>
     internal IEnumerable<PendingReaction> Ask(PendingReaction offer)
     {
@@ -249,12 +252,47 @@ internal sealed class Reactions
                 Spend(reactor, spell, offer, events);
                 if (source.IsAlive && _state.Phase != BattlePhase.Ended)
                 {
-                    ThermalShock.Shift(
+                    Water.ThermalHit(
                         _state, source, snap.AttackerDelta, ResourceChangeCause.Transfer, reactor, _dice, events);
                     StateOps.ResolveDefeats(_state, [source], events);
                 }
 
                 break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Quench (MAGIC_SPEC §7.31): a heating spell effect from <paramref name="source"/> is about to hit
+    /// <paramref name="target"/> — <paramref name="target"/>, then its allies in initiative order, within the spell's range
+    /// of it, may react. Taken: the cost (water near the reactor, mana), then <paramref name="target"/> becomes Wet and the
+    /// water lands on its cell; <see cref="QuenchedLast"/> is set and the caller skips the heat.
+    /// </summary>
+    internal IEnumerable<PendingReaction> OfferQuench(Unit source, Unit target, List<IBattleEvent> events)
+    {
+        QuenchedLast = null;
+        Answer = false;
+        foreach (var (reactor, spell, _) in Offers<QuenchEffect>(target))
+        {
+            var distance = Grid.Octagonal.Distance(reactor.Position, target.Position);
+            if (distance < spell.MinRange || distance > spell.MaxRange)
+            {
+                continue;
+            }
+
+            var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.Heat, source.Id, target.Id);
+            foreach (var pending in Ask(offer))
+            {
+                yield return pending;
+            }
+
+            if (Answer)
+            {
+                var plan = Spend(reactor, spell, offer, events);
+                Water.Soak(_state, target, reactor.ConditionTurnBonus, events);
+                Water.Land(_state, [target.Position], plan.WaterCells.Count, events);
+                QuenchedLast = target;
+                yield break;
             }
         }
     }
@@ -272,7 +310,7 @@ internal sealed class Reactions
                 return;
             }
 
-            ThermalShock.Shift(_state, target, delta, ResourceChangeCause.Transfer, causer, _dice, events);
+            Water.ThermalHit(_state, target, delta, ResourceChangeCause.Transfer, causer, _dice, events);
         }
 
         foreach (var (causer, conditionId) in result.OnHitConditions)
@@ -305,7 +343,7 @@ internal sealed class Reactions
             {
                 if (spell.Spell!.Effects.OfType<TEffect>().FirstOrDefault() is { } effect
                     && reactor.IsAlive && !reactor.IsObject && reactor.CanReact
-                    && spell.Spell.Cost.Plan(reactor).IsAffordable)
+                    && spell.Spell.Cost.Plan(reactor, _state).IsAffordable)
                 {
                     yield return (reactor, spell, effect);
                 }
@@ -317,11 +355,13 @@ internal sealed class Reactions
     /// Spends <paramref name="reactor"/>'s reaction on <paramref name="spell"/> and pays its cost, then its thermal
     /// consequence (Heat Arrows −2, Cold Snap +3; it may overload the reactor).
     /// </summary>
-    private void Spend(Unit reactor, AbilityDefinition spell, PendingReaction offer, List<IBattleEvent> events)
+    private CostPlan Spend(Unit reactor, AbilityDefinition spell, PendingReaction offer, List<IBattleEvent> events)
     {
         reactor.HasReaction = false;
         events.Add(new ReactionUsed(reactor.Id, spell.Id, offer.Trigger, offer.Source, offer.Target));
-        foreach (var change in spell.Spell!.Cost.Plan(reactor).Changes)
+        var plan = spell.Spell!.Cost.Plan(reactor, _state);
+        Magic.Water.Take(_state, plan.WaterCells, events);
+        foreach (var change in plan.Changes)
         {
             StateOps.ChangePool(reactor, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
         }
@@ -332,5 +372,7 @@ internal sealed class Reactions
                 _state, reactor, spell.Spell.CasterThermal, ResourceChangeCause.Consequence, causer: null, _dice, events);
             StateOps.ResolveDefeats(_state, [reactor], events);
         }
+
+        return plan;
     }
 }

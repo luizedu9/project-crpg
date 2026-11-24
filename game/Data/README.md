@@ -46,7 +46,9 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 `CostThermal`), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
 `string Conductor` (lightning's condition, `charged`; empty = none), `int JumpRange` (chain jumps, 0 = none),
 `bool SecondTarget` (Arc, Lodestone) — MAGIC_SPEC §7.23–§7.28; Electric spells cost only mana,
-`SpellAreaShape AreaShape` + `int AreaSize` (Fireball: Radius 1; Cone of Cold: Cone 3; area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
+`int CostWater` + `bool WaterUpTo` — Flow school only: wet cells within 3 taken (`WaterAndManaCost`; Water Lash 1, Wave 2,
+Draw Water up to 2), `SpellAreaShape AreaShape` + `int AreaSize` (Fireball: Radius 1; Cone of Cold: Cone 3; Wave: Line 4;
+area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
 (in order), `VisualId`, `Texture2D? Icon` (action bar).
 
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
@@ -57,12 +59,14 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
 ### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`ice_wall`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1); throws on an empty id/name, MaxHp < 1 or StartThermal ≥ MeltThermal.
 
+### `SlideEffectResource.cs` — `SlideEffectResource : SpellEffectResource` — `int Cells` (Gust 1, Wave 2), `string CollisionDamage` (`1d4` / `1d6`), `bool AddsMight` (MAGIC_SPEC §7.30–§7.31).
+### `ClearSteamEffectResource.cs`, `CondenseEffectResource.cs`, `DrawWaterEffectResource.cs`, `QuenchEffectResource.cs` — no fields (Gust, Condense, Draw Water, Quench).
 ### `HasteEffectResource.cs` — `HasteEffectResource : SpellEffectResource` — `int MovePoints` (2).
 ### `MomentumStrikeEffectResource.cs` — `MomentumStrikeEffectResource : SpellEffectResource` — `int KineticPerDamage` (2).
 ### `ConditionEffectResource.cs` — `ConditionEffectResource : SpellEffectResource` — `string ConditionId` (`arrested`; a condition of Core's catalog).
 ### `AccelerateEffectResource.cs` — `AccelerateEffectResource : SpellEffectResource` — `int AttackBonus` (2), `string BonusDamage` (`1d4`).
 ### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int ArmorBonus` (4).
-### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone` (`ContentMapper` → `RadiusArea` / `ConeArea`; throws on `AreaSize` < 1).
+### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
 ### `HeatArrowsEffectResource.cs` — `HeatArrowsEffectResource : SpellEffectResource` — `int TargetHeat` (+2).
 ### `ChargedShotEffectResource.cs` — `ChargedShotEffectResource : SpellEffectResource` — `string ConditionId` (`charged`), given on a hit (MAGIC_SPEC §7.25).
@@ -77,10 +81,13 @@ Each throws on malformed values (non-positive numbers, unparsable dice, empty id
 `UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `string Id` (empty → generated `<unit id>-<n>`).
 
 ### `EncounterResource.cs` — `[GlobalClass] partial class EncounterResource : Resource` (`content/encounters/*.tres`)
-`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<UnitSpawnResource> Spawns`
-(placement order = final initiative tie-break).
+`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<Vector2I> Water` (cells
+that start wet, MAGIC_SPEC §7.29; each must be walkable), `Array<UnitSpawnResource> Spawns` (placement order = final
+initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Wolf swapped for the Goblin Flow Mage
+(`content/units/goblin_flow_mage.tres`: Water Lash, Gust, Draw Water, Quench; the Storm Caller's numbers, visual and
+portrait as placeholders) and a stream down column 9 plus four pools.
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water)`
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ContentMapper.cs` — static class `ContentMapper`
@@ -96,7 +103,7 @@ Each throws on malformed values (non-positive numbers, unparsable dice, empty id
   — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage` / `BonusDamage`.
 - `string WeaponAbilityKey(string weaponId, string abilityId)` — `longsword/slash` (ability ids repeat across weapons).
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
-  the first damage effect's dice, else Push's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws
+  the first damage effect's dice, else Push's / Lodestone's / a slide's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws
   without effects or with a negative cost.
 
 ## Adding a new enemy (no code)

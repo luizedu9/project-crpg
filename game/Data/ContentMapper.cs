@@ -101,7 +101,8 @@ public static class ContentMapper
             }
         }
 
-        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits);
+        var water = encounter.Water.Select(c => new GridPos(c.X, c.Y)).ToList();
+        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>
@@ -256,6 +257,7 @@ public static class ContentMapper
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? effects.OfType<LodestoneEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
@@ -281,7 +283,12 @@ public static class ContentMapper
         }
 
         Require(spell.AreaSize > 0, spell, "needs a positive AreaSize");
-        return spell.AreaShape == SpellAreaShape.Radius ? new RadiusArea(spell.AreaSize) : new ConeArea(spell.AreaSize);
+        return spell.AreaShape switch
+        {
+            SpellAreaShape.Radius => new RadiusArea(spell.AreaSize),
+            SpellAreaShape.Line => new LineArea(spell.AreaSize),
+            _ => new ConeArea(spell.AreaSize),
+        };
     }
 
     /// <summary>
@@ -301,6 +308,13 @@ public static class ContentMapper
         }
 
         Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic spell but costs kinetic");
+        Require(spell.CostWater >= 0 && (spell.School == SpellSchool.Flow || spell.CostWater == 0), spell,
+            "is not a Flow spell but costs water");
+        if (spell.CostWater > 0)
+        {
+            return new WaterAndManaCost(spell.CostWater, spell.CostMana, spell.WaterUpTo);
+        }
+
         return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);
     }
 

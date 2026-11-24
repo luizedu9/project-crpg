@@ -151,8 +151,10 @@ public static class TooltipText
     public static string ForCost(CostPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
         return plan.IsAffordable
-            ? string.Join(" + ", plan.Changes.OrderBy(c => c.Pool == PoolKind.Mana ? 0 : 1).Select(ForPoolChange))
+            ? string.Join(" + ", water.Concat(
+                plan.Changes.OrderBy(c => c.Pool == PoolKind.Mana ? 0 : 1).Select(ForPoolChange)))
             : ForReason(plan.Reason);
     }
 
@@ -199,6 +201,12 @@ public static class TooltipText
             ChargedShotEffect c => $"the shot's target becomes {ConditionName(c.ConditionId)} on a hit",
             LodestoneEffect l => $"pulls both targets up to {l.Cells} toward each other; if they meet, each takes "
                 + $"{l.CollisionDamage} + Might",
+            SlideEffect s => $"slides {s.Cells} away from you, any mass (collision {s.CollisionDamage}"
+                + $"{(s.AddsMight ? " + Might" : "")})",
+            ClearSteamEffect => "blows the steam away",
+            CondenseEffect => "the dry cell becomes wet",
+            DrawWaterEffect => "the water lands on the dry cell (and spills beside it)",
+            QuenchEffect => "cancel the heat; the unit becomes Wet and the water lands under it",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
@@ -282,6 +290,14 @@ public static class TooltipText
             : $"{ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {cost.Thermal})";
     }
 
+    /// <summary>Why a water cost can't be paid: <c>Not enough water nearby (needs 2 within 3)</c> (MAGIC_SPEC §7.29).</summary>
+    public static string ForWaterShortfall(WaterAndManaCost cost, int reach)
+    {
+        ArgumentNullException.ThrowIfNull(cost);
+        var needed = cost.UpTo ? 1 : cost.Water;
+        return $"{ForReason(ValidationReason.NotEnoughWater)} (needs {needed} within {reach})";
+    }
+
     /// <summary>A condition's display name by id (<c>overheated</c> → <c>Overheated</c>); the id itself if unknown.</summary>
     public static string ConditionName(string conditionId) =>
         Crpg.Core.Conditions.ConditionCatalog.Default.All.FirstOrDefault(c => c.Id == conditionId)?.Name ?? conditionId;
@@ -291,6 +307,7 @@ public static class TooltipText
     {
         RadiusArea r => $"radius {r.Radius} around the cell",
         ConeArea c => $"cone of radius {c.Radius} toward the cell",
+        LineArea l => $"line of {l.Length} toward the cell",
         _ => "area",
     };
 
@@ -306,6 +323,7 @@ public static class TooltipText
             HeatArrowsEffect => "before you or an ally in range shoots or throws",
             ColdSnapEffect => "after an enemy hits you in melee",
             ChargedShotEffect => "before you or an ally in range shoots or throws",
+            QuenchEffect => "when a spell is about to heat you or an ally in range",
             _ => "never",
         };
     }
@@ -371,6 +389,8 @@ public static class TooltipText
         ValidationReason.SlotEmpty => "Nothing equipped there",
         ValidationReason.NoAmmunition => "No ammunition",
         ValidationReason.NotEnoughResources => "Not enough resources",
+        ValidationReason.NotEnoughWater => "Not enough water nearby",
+        ValidationReason.Blinded => "Blind in the steam: no ranged attacks",
         ValidationReason.TooWarm => "Too warm",
         ValidationReason.NotUsable => "Can't be used",
         ValidationReason.NoEffect => "It would do nothing now",

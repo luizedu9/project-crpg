@@ -11,7 +11,9 @@
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`, `UnknownAbility`, `NoActionLeft`, `NoBonusActionLeft`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
-`NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4), `TooWarm`
+`NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4),
+`NotEnoughWater` (too few wet cells within 3 for a Flow water cost — MAGIC_SPEC §7.29), `Blinded` (a Blind unit — in
+steam — using a ranged ability; checked right after ammunition), `TooWarm`
 (the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4), `NotUsable` (not a consumable),
 `NoEffect` (using the item would change nothing — a Mana Crystal at full mana, a Healing Potion at full HP),
 `ReactionPending` (only the pending reaction's answer is accepted), `NoReactionPending`, `NotYourReaction` (a
@@ -39,7 +41,8 @@ Check order (first failure wins):
   `AbilityCost`), `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
-  `NoMeleeAttack` (Momentum Strike), `TargetLacksCondition`, `TooWarm` / `TooCold` (thermal requirements),
+  `NoMeleeAttack` (Momentum Strike), `InvalidTarget` for Condense / Draw Water on a wet or unwalkable cell,
+  `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Arc), `TooWarm` / `TooCold` (thermal requirements),
   `NoThermalToMove`, then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
   cell, out of range, wrong rule, out of sight, lacking the condition, or out of the first's sight →
   `TargetsOutOfSight`), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast

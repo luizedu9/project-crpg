@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Floats "&lt;Name&gt; ends" over the unit when a condition runs out; hides the Charged mark when it is Charged.</summary>
+/// <summary>Floats "&lt;Name&gt; ends" over the unit when a condition runs out; hides the Charged / Wet mark.</summary>
 public sealed class ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<ConditionRemoved>
 {
@@ -16,6 +16,10 @@ public sealed class ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLa
         if (battleEvent.ConditionId == ConditionCatalog.Default.Charged.Id)
         {
             view.SetCharged(false);
+        }
+        else if (battleEvent.ConditionId == ConditionCatalog.Default.Wet.Id)
+        {
+            view.SetWet(false);
         }
 
         feedback.ShowInfo(view.GlobalPosition, $"{battleEvent.Name} ends");

@@ -33,6 +33,7 @@ internal static class WallRaiser
         var unit = new Unit(id, definition, Faction.Neutral, cells[0], state.Rules, cells);
         state.AddObject(unit);
         events.Add(new ObjectCreated(id, wall.Name, cells, unit.Hp, unit.Thermal.Value));
+        Water.Freeze(state, cells, events); // water under the wall freezes into it (MAGIC_SPEC §7.29)
     }
 
     /// <summary>
@@ -66,7 +67,7 @@ internal static class WallRaiser
                 }
             }
 
-            MeltIfWarm(wall, events);
+            MeltIfWarm(state, wall, events);
             StateOps.ResolveDefeats(state, [wall, .. touched], events);
         }
     }
@@ -80,14 +81,15 @@ internal static class WallRaiser
 
     /// <summary>
     /// An ambient object at or above its melt thermal melts: <see cref="ObjectMelted"/>, HP to 0 (the caller resolves
-    /// the defeat, which frees its cells).
+    /// the defeat, which frees its cells), and its cells become wet (MAGIC_SPEC §7.29).
     /// </summary>
-    internal static void MeltIfWarm(Unit unit, List<IBattleEvent> events)
+    internal static void MeltIfWarm(BattleState state, Unit unit, List<IBattleEvent> events)
     {
         if (unit.Definition.Ambient is { } ambient && unit.IsAlive && unit.Thermal.Value >= ambient.MeltThermal)
         {
             unit.Hp = 0;
             events.Add(new ObjectMelted(unit.Id));
+            Water.Add(state, unit.Cells, WaterChangeCause.Melt, events);
         }
     }
 }

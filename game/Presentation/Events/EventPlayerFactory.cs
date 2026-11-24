@@ -54,6 +54,8 @@ public static class EventPlayerFactory
         player.Register(new LightningJumpedPresenter(units, feedback));
         player.Register(new ObjectCreatedPresenter(board, state, magic));
         player.Register(new ObjectMeltedPresenter(units, feedback));
+        player.Register(new WaterChangedPresenter(board.Water));
+        player.Register(new SteamChangedPresenter(board.Water, layout, feedback));
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();
         player.Ignore<ItemUsed>();

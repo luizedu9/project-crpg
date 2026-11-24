@@ -13,6 +13,18 @@ public interface IReadOnlyBattleState
     /// <summary>Rule numbers in effect.</summary>
     RulesConfig Rules { get; }
 
+    /// <summary>The wet cells now (MAGIC_SPEC §7.29), row by row.</summary>
+    IReadOnlyList<GridPos> Water { get; }
+
+    /// <summary>The map melee reach uses: <see cref="Map"/> without the steam (MAGIC_SPEC §7.29).</summary>
+    GridMap MeleeMap { get; }
+
+    /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam.</summary>
+    GridMap MapFor(Delivery delivery);
+
+    /// <summary>The steam cells now (block sight, MAGIC_SPEC §7.29), row by row; <see cref="Map"/> already includes them.</summary>
+    IReadOnlyList<GridPos> Steam { get; }
+
     /// <summary>Every unit in placement order, defeated ones included.</summary>
     IReadOnlyList<Unit> Units { get; }
 
@@ -39,4 +51,7 @@ public interface IReadOnlyBattleState
 
     /// <summary>The living unit on <paramref name="cell"/>, or null.</summary>
     Unit? UnitAt(GridPos cell);
+
+    /// <summary>Whether <paramref name="cell"/> is wet (MAGIC_SPEC §7.29).</summary>
+    bool IsWet(GridPos cell);
 }

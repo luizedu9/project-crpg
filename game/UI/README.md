@@ -53,9 +53,10 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   then the thermal paid (hot thermometer + heat `4`, cold thermometer + cold `4`); unneeded resources are left out. Below it
   the description (no name, no cost text).
 
-### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0)`
-What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster)` — what it would pay
-now when affordable, otherwise the spell's listed amounts.
+### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0)`
+What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster, IReadOnlyBattleState?
+state = null)` — what it would pay now when affordable (water needs the state), otherwise the spell's listed amounts.
+The action bar shows water as `water N`.
 
 ### `TooltipButton.cs` — `partial class TooltipButton : Button`
 `Func<Control>? TooltipContent` — built on hover as the tooltip (`_MakeCustomTooltip`); null = plain `TooltipText`
