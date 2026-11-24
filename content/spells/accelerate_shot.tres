@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://2rlmfy22blq4"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://b1rultcqtebnj" path="res://game/Data/AccelerateEffectResource.cs" id="3_effect"]
+[ext_resource type="Texture2D" uid="uid://byr22jyfrkrwu" path="res://assets/placeholder/abilities/accelerate_shot.png" id="icon_accelerate_shot"]
+
+[sub_resource type="Resource" id="Resource_effect"]
+script = ExtResource("3_effect")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "accelerate_shot"
+Name = "Accelerate Shot"
+Description = "Reaction. When you or an ally within 6 in sight shoots or throws a physical projectile, spend 2 kinetic and 1 mana before the roll: +2 to hit and +1d4 damage."
+MinRange = 0
+MaxRange = 6
+Delivery = 1
+TargetRule = 6
+Cost = 2
+CostMana = 1
+CostKinetic = 2
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_effect")])
+VisualId = "accelerate_shot"
+Icon = ExtResource("icon_accelerate_shot")

@@ -19,13 +19,14 @@ ability is listed (checked at setup).
 ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply — spells included.
 
 ### `TargetRule.cs` — `enum TargetRule`
-`Enemy`, `Ally` (same faction, not self), `Self`, `AnyUnit`, `Cell`, `OtherUnit` (any living unit but the user).
+`Enemy`, `Ally` (same faction, not self), `Self`, `AnyUnit`, `Cell`, `OtherUnit` (any living unit but the user),
+`SelfOrAlly` (the user or its faction: reaction spells).
 
 ### `DamageType.cs` — `enum DamageType`
 `Slashing`, `Piercing`, `Bludgeoning`, `Untyped` (spells and collisions for now). No resistances in v1.
 
 ### `AbilityCost.cs` — `enum AbilityCost`
-`Action`, `BonusAction` (no content uses it yet).
+`Action`, `BonusAction` (Haste), `Reaction` (reaction spells: offered at their trigger, never used with a command).
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
 Fields as in §3.5: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null, AmmoType? Ammunition = null`.
@@ -34,6 +35,8 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 `Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; spec §3.12).
 - `bool IsAttack` — a weapon or innate attack (not a spell).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
+- `bool IsPhysicalProjectile` — ranged and spends ammunition or throws its weapon (Shoot, Fling, Throw): what Accelerate
+  Shot and Deflect act on. `bool IsReaction` — `Cost == Reaction`.
 
 ### `RulesConfig.cs` — `sealed record RulesConfig`
 - `static RulesConfig Default` — the spec's rules.
@@ -53,7 +56,8 @@ The to-hit part of an attack; shared by weapon attacks and the spell attack roll
 - `AttackOutcome Resolve(AbilityDefinition ability, int attackBonus, int damageBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null)`
   — roll then damage (`extraDice`: the ammunition's bonus dice); bonuses are the user's Finesse and Might, the AC is the target's AC for the ability's delivery.
 - `AttackRoll RollToHit(int attackBonus, int targetArmorClass, IDiceRoller dice, RulesConfig rules)` — natural 1 misses, natural 20 hits and is critical.
-- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null, ICollection<DieResult>? faces = null)` — `faces` collects every die rolled
+- `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null, ICollection<DieResult>? faces = null)`
+  (also an overload with `IReadOnlyList<DiceExpression> extraDice`: ammunition, then Accelerate Shot) — `faces` collects every die rolled
   — dice (then `extraDice`) + Might; critical: all dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `double HitChance(int attackBonus, int targetArmorClass, RulesConfig rules)` — `clamp((21 - (AC - bonus)) / 20, 0.05, 0.95)`.
 - `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.

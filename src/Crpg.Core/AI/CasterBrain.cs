@@ -8,7 +8,7 @@ namespace Crpg.Core.AI;
 
 /// <summary>
 /// Caster brain (spec §3.11, MAGIC_SPEC §10) for units that fight with spells: it uses the spells that target an enemy
-/// and deal damage or shift thermal (Fire Bolt, Ice Grasp; Push is not used yet).
+/// and deal damage or shift thermal (Fire Bolt, Ice Grasp, Detonate, Shatter, Thermal Transfer; Push is not used yet).
 /// 1. Action spent → end turn.
 /// 2. A cast is valid now → cast the best one (<see cref="Score"/>): overloading a target first, then pushing a target
 ///    further the way its thermal already leans, more damage, not overloading itself and keeping its own thermal near
@@ -37,27 +37,87 @@ public sealed class CasterBrain : IAiBrain
             return new EndTurnCommand(self.Id);
         }
 
-        var affordable = OffensiveSpells(self)
-            .Where(s => s.Spell!.Cost.Plan(self).IsAffordable
-                && (s.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo)))
-            .ToList();
+        var affordable = AffordableSpells(self);
         if (affordable.Count == 0)
         {
             return Fallback.ChooseNext(context);
         }
 
         return BestCast(context, self, affordable)
-            ?? AiTactics.MoveToFire(context, self, affordable)
+            ?? AiTactics.MoveToFire(context, self, affordable.Where(s => s.Spell!.Area is null).ToList())
             ?? new EndTurnCommand(self.Id);
     }
 
-    /// <summary>Known spells the brain uses: enemy-targeted, with a damage or thermal effect.</summary>
+    /// <summary>
+    /// Known spells the brain uses: enemy-targeted with a damage or thermal effect, or a Thermal Transfer (cast on
+    /// enemies only).
+    /// </summary>
     internal static IEnumerable<AbilityDefinition> OffensiveSpells(Unit self) =>
         self.Abilities.Where(a => a.Spell is { } spell
-            && a.TargetRule == TargetRule.Enemy
-            && spell.Effects.Any(e => e is DamageEffect or ThermalEffect));
+            && (((a.TargetRule == TargetRule.Enemy || spell.Area is not null)
+                    && spell.Effects.Any(e => e is DamageEffect or ThermalEffect))
+                || spell.Effects.Any(e => e is ThermalTransferEffect)));
 
-    private static ICommand? BestCast(AiContext context, Unit self, IReadOnlyList<AbilityDefinition> spells) =>
+    /// <summary>The offensive spells the unit can pay for now (and has loaded shot for, for Fling).</summary>
+    internal static List<AbilityDefinition> AffordableSpells(Unit self) =>
+        OffensiveSpells(self)
+            .Where(s => s.Spell!.Cost.Plan(self).IsAffordable
+                && (s.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo)))
+            .ToList();
+
+    /// <summary>
+    /// The best valid cast now and its score: single-target casts on enemies (<see cref="Score"/>) and area casts
+    /// (<see cref="AreaScore"/>); an area wins only with a strictly higher score. Null when none is valid.
+    /// </summary>
+    internal static (ICommand Command, double Score)? BestScoredCast(
+        AiContext context, Unit self, IReadOnlyList<AbilityDefinition> spells)
+    {
+        var single = BestSingleCast(context, self, spells.Where(s => s.Spell!.Area is null).ToList());
+        var area = BestAreaCast(context, self, spells.Where(s => s.Spell!.Area is not null).ToList());
+        return area is { } a && (single is not { } s || a.Score > s.Score) ? area : single;
+    }
+
+    /// <summary>
+    /// The best area cast (MAGIC_SPEC §10): over every valid target cell, only cells whose area catches at least one
+    /// enemy and no ally (the caster included); ties → the earlier cell (row, then column), then spell order.
+    /// </summary>
+    private static (ICommand Command, double Score)? BestAreaCast(
+        AiContext context, Unit self, IReadOnlyList<AbilityDefinition> spells) =>
+        spells
+            .SelectMany((spell, order) => context.TargetCells(spell.Id).Select(cell => (spell, order, cell)))
+            .Select(c => (c.spell, c.order, c.cell,
+                Units: context.AreaCells(c.spell.Id, c.cell)
+                    .Select(context.State.UnitAt).OfType<Unit>().Distinct().ToList()))
+            .Where(c => c.Units.Any(u => u.Faction != self.Faction && !u.IsObject)
+                && c.Units.All(u => u.Faction != self.Faction))
+            .Select(c => (c.order, c.cell, Command: (ICommand)new UseAbilityCommand(self.Id, c.spell.Id, c.cell),
+                Score: AreaScore(self, c.Units, c.spell)))
+            .OrderByDescending(c => c.Score)
+            .ThenBy(c => c.cell.Y)
+            .ThenBy(c => c.cell.X)
+            .ThenBy(c => c.order)
+            .Select(c => ((ICommand Command, double Score)?)(c.Command, c.Score))
+            .FirstOrDefault();
+
+    /// <summary>
+    /// An area cast on <paramref name="units"/>: the sum, over the enemies, of the thermal scores and +0.5 per point of
+    /// average damage, minus the caster's own thermal cost (−8 if paying once per unit would overload it, else −0.5 per
+    /// point away from 0 afterwards).
+    /// </summary>
+    internal static double AreaScore(Unit self, IReadOnlyList<Unit> units, AbilityDefinition spell)
+    {
+        var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
+        var damage = data.Effects.OfType<DamageEffect>().Sum(d => (d.Damage.Min + d.Damage.Max) / 2.0) * DamageWeight;
+        var score = units.Where(u => u.Faction != self.Faction && !u.IsObject)
+            .Sum(u => damage + data.Effects.OfType<ThermalEffect>().Sum(t => ThermalScore(u, t.TargetDelta)));
+        var consequence = data.CasterThermal * units.Count;
+        return !self.Thermal.CanAdd(consequence)
+            ? score - SelfOverloadPenalty
+            : score - (Math.Abs(self.Thermal.Value + consequence) * CasterThermalWeight);
+    }
+
+    private static (ICommand Command, double Score)? BestSingleCast(
+        AiContext context, Unit self, IReadOnlyList<AbilityDefinition> spells) =>
         AiTactics.Enemies(context, self)
             .OrderBy(e => e.Hp)
             .ThenBy(e => Octagonal.Distance(self.Position, e.Position))
@@ -66,11 +126,15 @@ public sealed class CasterBrain : IAiBrain
             .Select(c => (c.target, c.spell, c.rank, c.order,
                 Command: new UseAbilityCommand(self.Id, c.spell.Id, c.target.Position)))
             .Where(c => context.Validate(c.Command).IsValid)
-            .OrderByDescending(c => Score(self, c.target, c.spell))
+            .Select(c => (c.rank, c.order, c.Command, Score: Score(self, c.target, c.spell)))
+            .OrderByDescending(c => c.Score)
             .ThenBy(c => c.rank)
             .ThenBy(c => c.order)
-            .Select(c => (ICommand?)c.Command)
+            .Select(c => ((ICommand Command, double Score)?)(c.Command, c.Score))
             .FirstOrDefault();
+
+    private static ICommand? BestCast(AiContext context, Unit self, IReadOnlyList<AbilityDefinition> spells) =>
+        BestScoredCast(context, self, spells)?.Command;
 
     /// <summary>
     /// How good casting <paramref name="spell"/> on <paramref name="target"/> is now (higher is better): +10 when it would
@@ -81,29 +145,41 @@ public sealed class CasterBrain : IAiBrain
     internal static double Score(Unit self, Unit target, AbilityDefinition spell)
     {
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
-        var score = 0.0;
-        foreach (var thermal in data.Effects.OfType<ThermalEffect>())
-        {
-            var delta = thermal.TargetDelta;
-            if (!target.Thermal.CanAdd(delta))
-            {
-                score += OverloadBonus;
-            }
-            else if (target.Thermal.Value != 0 && Math.Sign(target.Thermal.Value) == Math.Sign(delta))
-            {
-                score += LeanBonus;
-            }
-        }
+        var transfer = data.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(self.Thermal.Value));
+        var score = data.Effects.OfType<ThermalEffect>().Sum(t => ThermalScore(target, t.TargetDelta))
+            + (transfer != 0 ? ThermalScore(target, transfer) : 0);
 
         var extra = self.Inventory.AmmunitionFor(spell.Ammunition)?.BonusDamage;
         var extraAverage = extra is { } e ? (e.Min + e.Max) / 2.0 : 0;
         score += data.Effects.OfType<DamageEffect>()
             .Sum(d => ((d.Damage.Min + d.Damage.Max) / 2.0) + extraAverage) * DamageWeight;
-        if (!self.Thermal.CanAdd(data.CasterThermal))
+        var consequence = data.CasterThermal - transfer;
+        if (!self.Thermal.CanAdd(consequence))
         {
             return score - SelfOverloadPenalty;
         }
 
-        return score - (Math.Abs(self.Thermal.Value + data.CasterThermal) * CasterThermalWeight);
+        return score - (Math.Abs(self.Thermal.Value + consequence) * CasterThermalWeight);
+    }
+
+    /// <summary>A thermal shift on the target: +10 if it would overload it, +2 if it pushes the way it already leans.</summary>
+    internal static double ThermalScore(Unit target, int delta) =>
+        !target.Thermal.CanAdd(delta) ? OverloadBonus
+        : target.Thermal.Value != 0 && Math.Sign(target.Thermal.Value) == Math.Sign(delta) ? LeanBonus
+        : 0;
+
+    /// <summary>
+    /// A weapon attack scored like a cast (the ranged brain compares them): +0.5 per point of average dice damage (with
+    /// the loaded ammunition's bonus dice), plus its ammunition's on-hit heat as a thermal shift (<see cref="ThermalScore"/>).
+    /// </summary>
+    internal static double AttackScore(Unit self, Unit target, AbilityDefinition attack)
+    {
+        ArgumentNullException.ThrowIfNull(self);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(attack);
+        var ammo = self.Inventory.AmmunitionFor(attack.Ammunition);
+        var extra = ammo?.BonusDamage is { } e ? (e.Min + e.Max) / 2.0 : 0;
+        var score = (((attack.Damage.Min + attack.Damage.Max) / 2.0) + extra) * DamageWeight;
+        return score + (ammo?.OnHit.OfType<ThermalEffect>().Sum(t => ThermalScore(target, t.TargetDelta)) ?? 0);
     }
 }

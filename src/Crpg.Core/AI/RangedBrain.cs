@@ -7,6 +7,8 @@ namespace Crpg.Core.AI;
 
 /// <summary>
 /// Ranged brain (spec §3.11, §3.12) around its preferred (reusable) ranged weapon:
+/// 0. a unit that knows offensive spells (the Archer) casts instead when its best cast scores higher than its best shot
+///    (<see cref="CasterBrain.Score"/> vs <see cref="CasterBrain.AttackScore"/>; ties shoot), or when it has no shot;
 /// 1. shoot if a target is in range with LOS (equipping the ranged weapon first if needed);
 /// 2. if an enemy is adjacent and a melee weapon is carried, equip it and strike;
 /// 3. otherwise, with the ranged weapon in hand, move to the reachable cell that gives range + LOS, preferring
@@ -29,12 +31,20 @@ public sealed class RangedBrain : IAiBrain
 
         var weapon = AiTactics.PreferredWeapon(self, Delivery.Ranged);
         var ranged = AiTactics.AbilitiesWith(self, weapon, Delivery.Ranged).Where(a => !a.ConsumesWeapon).ToList();
+        var shot = ranged.Count > 0
+            ? AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon)
+            : null;
+        var cast = CasterBrain.BestScoredCast(context, self, CasterBrain.AffordableSpells(self));
+        if (cast is { } spell && (shot is null || spell.Score > ShotScore(context, self, shot)))
+        {
+            return spell.Command; // a valid cast now beats no shot, or a weaker one
+        }
+
         if (ranged.Count == 0)
         {
             return Fallback.ChooseNext(context);
         }
 
-        var shot = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon);
         if (shot is not null)
         {
             return shot;
@@ -51,6 +61,13 @@ public sealed class RangedBrain : IAiBrain
             ?? AiTactics.MoveToFire(context, self, ranged)
             ?? new EndTurnCommand(self.Id);
     }
+
+    private static double ShotScore(AiContext context, Unit self, ICommand shot) =>
+        shot is UseAbilityCommand use
+            && context.State.UnitAt(use.Target) is { } target
+            && self.FindAbility(use.Ability) is { } ability
+            ? CasterBrain.AttackScore(self, target, ability)
+            : 0;
 
     private static ICommand? BackupMelee(AiContext context, Unit self)
     {

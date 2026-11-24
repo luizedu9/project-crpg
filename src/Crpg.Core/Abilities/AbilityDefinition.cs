@@ -44,4 +44,13 @@ public sealed record AbilityDefinition(
 
     /// <summary>True for spells.</summary>
     public bool IsSpell => Source == AbilitySource.Spell;
+
+    /// <summary>
+    /// A physical projectile (MAGIC_SPEC §7.13): a ranged attack that spends ammunition (Shoot, Fling) or throws its weapon
+    /// (the Lance's Throw). Accelerate Shot and Deflect act on these; spell missiles like Fire Bolt are not physical.
+    /// </summary>
+    public bool IsPhysicalProjectile => Delivery == Delivery.Ranged && (Ammunition is not null || ConsumesWeapon);
+
+    /// <summary>True for abilities offered as reactions (never used with a command).</summary>
+    public bool IsReaction => Cost == AbilityCost.Reaction;
 }

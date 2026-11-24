@@ -7,6 +7,12 @@ namespace Crpg.Core.Units;
 /// </summary>
 public readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity, int BonusActions)
 {
+    /// <summary>
+    /// The part of <see cref="MovePoints"/> granted by spells this turn (Haste). Spent after the unit's own points; steps
+    /// paid with them give no kinetic (MAGIC_SPEC §3).
+    /// </summary>
+    public int SpellMovePoints { get; init; }
+
     /// <summary>No resources (outside the unit's turn).</summary>
     public static TurnResources None => default;
 

@@ -21,6 +21,7 @@ round.
 ### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity, int BonusActions)`
 - `static TurnResources None` — all zero (outside the unit's turn).
 - `static TurnResources ForTurnStart(int speed, int actions, int bonusActions)` — full points, parity 0.
+- `int SpellMovePoints` (init) — the part of `MovePoints` from spells (Haste): spent last, its steps give no kinetic.
 - The reaction is not here (it outlasts the turn): `Unit.HasReaction`.
 
 ### `Attributes.cs` — `readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)`
@@ -48,10 +49,11 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
 - `Attributes Attributes`; `int AttackBonus` (Finesse), `int DamageBonus` (Might), `int ConditionTurnBonus` (Intellect / 2)
 - `int ArmorClass` (base, shown in the UI); `int ArmorClassAgainst(Delivery)` — + Might / 2 against melee, + Finesse / 2
-  against ranged
+  against ranged, + condition bonuses for that delivery (Ice Armor)
 - `TurnResources Resources` — `None` outside its turn.
-- `bool HasReaction` — the reaction (spec §3.9): true at battle start, spent by an opportunity attack, refreshed at
-  the start of the unit's own turn.
+- `bool HasReaction` — the reaction (spec §3.9): true at battle start, spent by an opportunity attack or a reaction
+  spell (declining keeps it), refreshed at the start of the unit's own turn. `bool CanReact` — has it and no condition
+  forbids reacting (Arrested).
 - `Inventory Inventory` — bag and equipment (`Items/`).
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.

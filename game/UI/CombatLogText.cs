@@ -18,6 +18,10 @@ public static class CombatLogText
         TurnStarted e => $"{Name(state, e.Unit)}'s turn",
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
+        ReactionUsed e => Reacted(state, e),
+        AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.ArmorBonus} AC)",
+        DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
+        MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement ({e.MovePointsAfter} left)",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
             ? $"  d20 {e.NaturalRoll} vs {Armor(state, e)}: {Outcome(e)}"
@@ -49,6 +53,20 @@ public static class CombatLogText
     };
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;
+
+    /// <summary><c>Mage reacts: Accelerate Shot (Archer's shot)</c>, <c>Fighter reacts: Absorb Impact</c>.</summary>
+    private static string Reacted(IReadOnlyBattleState state, ReactionUsed e)
+    {
+        var spell = state.GetUnit(e.Reactor).Definition.KnownSpells.FirstOrDefault(s => s.Id == e.Ability)?.Name
+            ?? e.Ability.Value;
+        var about = e.Trigger switch
+        {
+            ReactionTrigger.ProjectileAttack => $" ({Name(state, e.Source)}'s shot)",
+            ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
+            _ => "",
+        };
+        return $"{Name(state, e.Reactor)} reacts: {spell}{about}";
+    }
 
     private static string Used(IReadOnlyBattleState state, AbilityUsed e)
     {

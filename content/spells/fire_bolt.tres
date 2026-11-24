@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
 [ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_thermal"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/fire_bolt.png" id="icon_fire_bolt"]
+[ext_resource type="Texture2D" uid="uid://cbm3rndmy7hps" path="res://assets/placeholder/abilities/fire_bolt.png" id="icon_fire_bolt"]
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("3_damage")

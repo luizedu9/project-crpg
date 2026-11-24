@@ -105,6 +105,125 @@ public static class TestContent
         "ice_wall", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
         new ManaCost(4), 4, new WallEffect("ice_wall", "Ice Wall", 20, -4, 0, 1)));
 
+    /// <summary>Haste (§7.7): bonus action, self, 2 kinetic and 1 mana; +2 movement points this turn.</summary>
+    public static readonly AbilityDefinition Haste = Spell(
+        "haste", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new HasteEffect(2)) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>Momentum Strike (§7.8): melee 1, Enemy, all kinetic (at least 2) and 1 mana; weapon damage +1 per 2 kinetic.</summary>
+    public static readonly AbilityDefinition MomentumStrike = Spell(
+        "momentum_strike", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
+        new AllKineticAndManaCost(2, 1), 0, new MomentumStrikeEffect(2));
+
+    /// <summary>Arrest (§7.12): melee touch 1, Enemy, 3 kinetic and 1 mana; the target is Arrested.</summary>
+    public static readonly AbilityDefinition Arrest = Spell(
+        "arrest", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), 0, new ApplyConditionEffect("arrested"));
+
+    /// <summary>Accelerate Shot (§7.9): reaction, the caster or an ally within 6 in sight; +2 to hit and +1d4 damage.</summary>
+    public static readonly AbilityDefinition AccelerateShot = Spell(
+        "accelerate_shot", SpellSchool.Kinetic, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new AccelerateEffect(2, DiceExpression.Parse("1d4")))
+        with { Cost = AbilityCost.Reaction };
+
+    /// <summary>Deflect (§7.10): reaction, the caster or an adjacent ally hit by a projectile; +4 AC against it.</summary>
+    public static readonly AbilityDefinition Deflect = Spell(
+        "deflect", SpellSchool.Kinetic, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new DeflectEffect(4)) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>Absorb Impact (§7.11): reaction to melee or collision damage, 1 mana; −1d4 damage, + that much kinetic.</summary>
+    public static readonly AbilityDefinition AbsorbImpact = Spell(
+        "absorb_impact", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), 0, new AbsorbEffect(DiceExpression.Parse("1d4"))) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>Thermal Transfer (§7.14): touch, any other unit, 1 mana; moves up to 3 of the caster's thermal.</summary>
+    public static readonly AbilityDefinition ThermalTransfer = Spell(
+        "thermal_transfer", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "1d1",
+        new ManaCost(1), 0, new ThermalTransferEffect(3));
+
+    /// <summary>Heat Arrows (§7.15): reaction, self or ally within 6; the shot's target +2 heat on a hit, caster −2.</summary>
+    public static readonly AbilityDefinition HeatArrows = Spell(
+        "heat_arrows", SpellSchool.Thermal, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), -2, new HeatArrowsEffect(2)) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>Detonate (§7.16): ranged 2–6, only an Overheated enemy, 2 mana; 3d6 + Might, ends Overheated.</summary>
+    public static readonly AbilityDefinition Detonate = RequireTargetCondition("overheated", Spell(
+        "detonate", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "3d6",
+        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("overheated")));
+
+    /// <summary>Cauterize (§7.17): touch, self or ally, needs thermal ≥ +2, 2 mana; heals 1d4 + Might, target +2, caster −2.</summary>
+    public static readonly AbilityDefinition Cauterize = RequireThermalAtLeast(2, Spell(
+        "cauterize", SpellSchool.Thermal, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(2), -2, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2)));
+
+    /// <summary>Ice Armor (§7.18): bonus action, self, needs thermal ≤ −2, 1 mana; Ice Armor condition, caster +2.</summary>
+    public static readonly AbilityDefinition IceArmor = RequireThermalAtMost(-2, Spell(
+        "ice_armor", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), 2, new ApplyConditionEffect("ice_armor")) with { Cost = AbilityCost.BonusAction });
+
+    /// <summary>Shatter (§7.19): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might, ends Frostbite.</summary>
+    public static readonly AbilityDefinition Shatter = RequireTargetCondition("frostbite", Spell(
+        "shatter", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "3d6",
+        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("frostbite")));
+
+    /// <summary>Cold Snap (§7.20): reaction after an enemy's melee hit, 1 mana; the attacker −3, the caster +3.</summary>
+    public static readonly AbilityDefinition ColdSnap = Spell(
+        "cold_snap", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), 3, new ColdSnapEffect(-3)) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>
+    /// Fireball (§7.21): ranged 3–8 at a cell, needs thermal ≥ +4, 4 mana; radius 1: 2d6 + Might and +2 heat to every
+    /// unit hit (a roll per enemy), caster −2 per unit in the area.
+    /// </summary>
+    public static readonly AbilityDefinition Fireball = WithArea(new RadiusArea(1), RequireThermalAtLeast(4, Spell(
+        "fireball", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
+        new ManaCost(4), -2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2))));
+
+    /// <summary>
+    /// Cone of Cold (§7.22): melee 1–3 at a cell (the cone's direction), needs thermal ≤ −4, 4 mana; a length-3 cone:
+    /// 2d6 + Might and −2 to every unit hit, caster +2 per unit in the area.
+    /// </summary>
+    public static readonly AbilityDefinition ConeOfCold = WithArea(new ConeArea(3), RequireThermalAtMost(-4, Spell(
+        "cone_of_cold", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "2d6",
+        new ManaCost(4), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2))));
+
+    /// <summary>Lab spell: bonus action, free, the caster's thermal +<paramref name="amount"/> (sets up requirements).</summary>
+    public static AbilityDefinition Warm(int amount) => Spell(
+        $"warm_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(0), amount) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>Lab spell: the Action, free, the caster's thermal −<paramref name="amount"/> (leaves the bonus action free).</summary>
+    public static AbilityDefinition Chill(int amount) => Spell(
+        $"chill_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(0), -amount);
+
+    /// <summary>Lab spell: bonus action, free, ranged 1–6 at an enemy, target thermal +<paramref name="delta"/> (overloads).</summary>
+    public static AbilityDefinition Scald(int delta) => Spell(
+        $"scald_{delta}", SpellSchool.Thermal, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
+        new ManaCost(0), 0, new ThermalEffect(delta)) with { Cost = AbilityCost.BonusAction };
+
+    /// <summary>A thermalist: the test <see cref="Mage"/> (Might 2, Finesse 0, thermal ±6, 10 mana) knowing <paramref name="spells"/>.</summary>
+    public static UnitDefinition Thermalist(params AbilityDefinition[] spells) => Mage() with { Spells = spells };
+
+    /// <summary>
+    /// A kineticist: the test <see cref="Mage"/> (Might 2, Finesse 0, 10 mana, AC 12, 20 HP) holding a Longsword and
+    /// knowing <paramref name="spells"/>.
+    /// </summary>
+    public static UnitDefinition Kineticist(params AbilityDefinition[] spells) =>
+        Mage() with { Items = UnitDefinition.Carry(Longsword), Spells = spells };
+
+    /// <summary><paramref name="spell"/> with an area of effect.</summary>
+    public static AbilityDefinition WithArea(SpellArea area, AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { Area = area } };
+
+    /// <summary><paramref name="spell"/> castable only at thermal ≥ <paramref name="thermal"/>.</summary>
+    public static AbilityDefinition RequireThermalAtLeast(int thermal, AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { ThermalAtLeast = thermal } };
+
+    /// <summary><paramref name="spell"/> castable only on a target with <paramref name="condition"/>.</summary>
+    public static AbilityDefinition RequireTargetCondition(string condition, AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { TargetCondition = condition } };
+
     /// <summary><paramref name="spell"/> with a thermal requirement: castable only at thermal ≤ <paramref name="thermal"/>.</summary>
     public static AbilityDefinition RequireThermalAtMost(int thermal, AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { ThermalAtMost = thermal } };

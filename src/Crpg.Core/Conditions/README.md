@@ -16,13 +16,24 @@ in `ConditionRules`).
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
-`Frostbite` (ranged damage dealt × ½, 2 turns); `static Default`. Thermal overload (Magic) uses them today; other
+`Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Speed × ½ and no reactions, 1 turn — Arrest),
+`IceArmor` (+2 AC against melee, 1 turn — Ice Armor);
+`All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal overload (Magic) uses them today; other
 causes can apply them later.
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
 
 ### `DamageDealtModifier.cs` — `DamageDealtModifier(Delivery Delivery, int Numerator, int Denominator) : ConditionEffect`
 Scales damage the unit deals with abilities **and spells** of that delivery; `int Apply(int damage)` rounds up (half of 5 = 3).
+
+### `SpeedModifier.cs` — `SpeedModifier(int Numerator, int Denominator) : ConditionEffect`
+Scales the movement points a turn starts with, rounded down (Arrested: 6 → 3); `int Apply(int speed)`.
+
+### `ArmorModifier.cs` — `ArmorModifier(Delivery Delivery, int Bonus) : ConditionEffect`
+Adds to the unit's AC against attacks of that delivery (Ice Armor: melee +2).
+
+### `NoReactions.cs` — `NoReactions : ConditionEffect`
+The unit can't react while it has it (Arrested): no opportunity attacks, no reaction spells.
 
 ### `ActiveCondition.cs` — `sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn)`
 A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn, so that turn's end doesn't count.
@@ -31,6 +42,9 @@ A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn
 - `int ModifyDamageDealt(IEnumerable<ActiveCondition> conditions, Delivery delivery, int damage, int minimum)` — every
   matching `DamageDealtModifier` in order, never below `minimum`. Used by weapon attacks, spell damage, Push collisions
   and previews.
+- `int ModifySpeed(IEnumerable<ActiveCondition> conditions, int speed)` — every `SpeedModifier` (turn start).
+- `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
+- `int ArmorBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)` — every matching `ArmorModifier` (`Unit.ArmorClassAgainst`).
 
 ## Notes
 - Applying and counting down live in `Battle/StateOps` (`ApplyCondition`, `TickConditions` at the end of the unit's own

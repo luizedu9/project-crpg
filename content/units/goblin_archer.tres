@@ -4,12 +4,12 @@
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="4_2rfo1"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="7_fdgxm"]
 [ext_resource type="PackedScene" path="res://content/visuals/goblin_archer_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" uid="uid://b4afqekv76qnh" path="res://assets/placeholder/portraits/goblin_archer.png" id="20_portrait"]
 [ext_resource type="Resource" path="res://content/weapons/shortbow.tres" id="80_item"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
 [ext_resource type="Resource" uid="uid://cto5axy6lja81" path="res://content/ammunition/arrow.tres" id="82_item"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
-[ext_resource type="Texture2D" uid="uid://b4afqekv76qnh" path="res://assets/placeholder/portraits/goblin_archer.png" id="20_portrait"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")

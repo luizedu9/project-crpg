@@ -16,4 +16,23 @@ public sealed record SpellDefinition(
     /// cold). Checked before paying (<c>TooWarm</c>); null = none (MAGIC_SPEC §4.2).
     /// </summary>
     public int? ThermalAtMost { get; init; }
+
+    /// <summary>
+    /// Requirement, not a cost: the caster's thermal must be at least this to cast (Cauterize +2: the caster must be hot).
+    /// Checked before paying (<c>TooCold</c>); null = none (MAGIC_SPEC §4.2).
+    /// </summary>
+    public int? ThermalAtLeast { get; init; }
+
+    /// <summary>
+    /// Target precondition: the target must have this condition (Detonate: <c>overheated</c>, Shatter: <c>frostbite</c>);
+    /// otherwise the cast is refused (<c>TargetLacksCondition</c>). Null = none.
+    /// </summary>
+    public string? TargetCondition { get; init; }
+
+    /// <summary>
+    /// Area of effect (Fireball, Cone of Cold; MAGIC_SPEC §7.21): the spell targets a cell and hits every living unit on
+    /// the area's cells — a roll per enemy, allies and objects always hit; the caster's consequence is paid once per unit
+    /// in the area. Null = a single target.
+    /// </summary>
+    public SpellArea? Area { get; init; }
 }

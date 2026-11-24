@@ -24,12 +24,12 @@ internal static class OpportunityAttacks
 
     /// <summary>
     /// Opportunity attacks walking <paramref name="path"/> (origin first) would provoke, in path order: for each step,
-    /// every hostile unit with its reaction whose reach holds the cell left but not the next one. A reactor strikes once.
+    /// every hostile unit able to react (reaction left, not Arrested) whose reach holds the cell left but not the next one. A reactor strikes once.
     /// </summary>
     internal static IReadOnlyList<OpportunityThreat> Along(IReadOnlyBattleState state, Unit mover, IReadOnlyList<GridPos> path)
     {
         var reactors = state.Units
-            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction && u.HasReaction)
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction && u.CanReact)
             .Select(u => (Unit: u, Ability: ReactionAttack(u)))
             .Where(r => r.Ability is not null)
             .Select(r => (r.Unit, Ability: r.Ability!))

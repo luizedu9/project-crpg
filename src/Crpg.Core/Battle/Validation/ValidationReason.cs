@@ -86,4 +86,28 @@ public enum ValidationReason
 
     /// <summary>Using the item would change nothing (a Mana Crystal at full mana).</summary>
     NoEffect,
+
+    /// <summary>A reaction is pending: only its <c>ReactCommand</c> is accepted (spec §3.9).</summary>
+    ReactionPending,
+
+    /// <summary>A <c>ReactCommand</c> with no reaction pending.</summary>
+    NoReactionPending,
+
+    /// <summary>A <c>ReactCommand</c> from a unit that is not the pending reactor.</summary>
+    NotYourReaction,
+
+    /// <summary>A reaction spell can't be cast with a command; it is offered when its trigger happens.</summary>
+    ReactionOnly,
+
+    /// <summary>The spell strikes with a melee weapon or innate attack the unit doesn't have (Momentum Strike).</summary>
+    NoMeleeAttack,
+
+    /// <summary>The caster is colder than a spell's thermal requirement allows (Cauterize needs thermal ≥ +2).</summary>
+    TooCold,
+
+    /// <summary>The target lacks the condition the spell needs (Detonate: Overheated; Shatter: Frostbite).</summary>
+    TargetLacksCondition,
+
+    /// <summary>Thermal Transfer at thermal 0: no heat or cold to move.</summary>
+    NoThermalToMove,
 }

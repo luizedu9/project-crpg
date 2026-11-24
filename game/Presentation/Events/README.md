@@ -48,6 +48,12 @@
 - `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!".
 - `OpportunityAttackMadePresenter.cs` — `OpportunityAttackMadePresenter(UnitViewRegistry units, FeedbackLayer feedback)`:
   floats "Opportunity attack!" over the reacting unit; its swing plays on the following `AbilityUsed`.
+- `ReactionUsedPresenter.cs` — `ReactionUsedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)`:
+  floats the reaction spell's name ("Deflect!") over the reactor.
+- `AttackDeflectedPresenter.cs` — `AttackDeflectedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Deflected"
+  over the target; the miss plays on the following `AttackRolled`.
+- `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
+- `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Haste +2".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends".
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
   spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.

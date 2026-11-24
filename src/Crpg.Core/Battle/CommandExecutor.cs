@@ -11,18 +11,34 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Applies already-validated commands to <see cref="BattleState"/> and records the events.</summary>
+/// <summary>
+/// Applies already-validated commands to <see cref="BattleState"/> and records the events. A command runs as an
+/// iterator: when a reaction must be answered (spec §3.9) it stops with <see cref="BattleState.Pending"/> set, and a
+/// <see cref="ReactCommand"/> resumes it where it stopped.
+/// </summary>
 internal sealed class CommandExecutor
 {
     private readonly BattleState _state;
     private readonly CommandValidator _validator;
     private readonly IDiceRoller _dice;
+    private readonly Reactions _reactions;
+    private IEnumerator<PendingReaction>? _running;
+    private List<IBattleEvent> _events = [];
+    private int _reported;
 
     internal CommandExecutor(BattleState state, CommandValidator validator, IDiceRoller dice)
     {
         _state = state;
         _validator = validator;
         _dice = dice;
+        _reactions = new Reactions(state, dice);
+    }
+
+    /// <summary>Answers reactions without pausing when it can (AI units); null = every reaction is asked.</summary>
+    internal ReactionPolicy? Policy
+    {
+        get => _reactions.Policy;
+        set => _reactions.Policy = value;
     }
 
     /// <summary>Rolls initiative and starts round 1 and the first turn.</summary>
@@ -40,18 +56,55 @@ internal sealed class CommandExecutor
         return events;
     }
 
-    /// <summary>Executes a command that <see cref="CommandValidator"/> accepted.</summary>
-    internal IReadOnlyList<IBattleEvent> Execute(ICommand command)
+    /// <summary>
+    /// Executes a command that <see cref="CommandValidator"/> accepted — or, for a <see cref="ReactCommand"/>, resumes the
+    /// stopped one with that answer. Returns the events since the last stop and the reaction it now waits on, if any.
+    /// </summary>
+    internal (IReadOnlyList<IBattleEvent> Events, PendingReaction? Pending) Execute(ICommand command)
     {
-        var events = new List<IBattleEvent>();
+        if (command is ReactCommand react)
+        {
+            _reactions.Answer = react.Use;
+        }
+        else
+        {
+            _events = [];
+            _reported = 0;
+            _running = Run(command, _events).GetEnumerator();
+        }
+
+        var running = _running ?? throw new InvalidOperationException("No command is waiting on a reaction.");
+        var pending = running.MoveNext() ? running.Current : null;
+        if (pending is null)
+        {
+            running.Dispose();
+            _running = null;
+        }
+
+        _state.Pending = pending;
+        var events = _events.Skip(_reported).ToList();
+        _reported = _events.Count;
+        return (events, pending);
+    }
+
+    private IEnumerable<PendingReaction> Run(ICommand command, List<IBattleEvent> events)
+    {
         var unit = _state.GetUnit(command.Unit);
         switch (command)
         {
             case MoveCommand move:
-                Move(unit, move, events);
+                foreach (var pending in Move(unit, move, events))
+                {
+                    yield return pending;
+                }
+
                 break;
             case UseAbilityCommand use:
-                UseAbility(unit, use, events);
+                foreach (var pending in UseAbility(unit, use, events))
+                {
+                    yield return pending;
+                }
+
                 break;
             case EquipItemCommand equip:
                 Equip(unit, equip, events);
@@ -80,37 +133,57 @@ internal sealed class CommandExecutor
             events.Add(new TurnEnded(unit.Id)); // defeated on its own turn (an opportunity attack): the turn ends
             AdvanceTurn(events);
         }
-
-        return events;
     }
 
     /// <summary>
     /// Walks the cheapest path. Each opportunity attack it provokes (spec §3.9) interrupts it as the unit leaves the
-    /// cell: the walk so far is one <see cref="UnitMoved"/>, then the attack; a defeated unit stops there, otherwise the
-    /// rest of the path follows.
+    /// cell: the walk so far is one <see cref="UnitMoved"/>, then the reactor is asked; if it strikes, a defeated unit
+    /// stops there. Otherwise the rest of the path follows.
     /// </summary>
-    private void Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
+    private IEnumerable<PendingReaction> Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
     {
         var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
         var start = 0;
         foreach (var threat in OpportunityAttacks.Along(_state, unit, cells))
         {
+            var reactor = _state.GetUnit(threat.Reactor);
+            if (!reactor.IsAlive || !reactor.CanReact || reactor.FindAbility(threat.Ability) is not { } ability)
+            {
+                continue; // it reacted to something else on the way (Absorb Impact) or fell
+            }
+
             Walk(unit, cells, start, threat.Step, events);
             start = threat.Step;
-            var reactor = _state.GetUnit(threat.Reactor);
-            var ability = reactor.FindAbility(threat.Ability)
-                ?? throw new InvalidOperationException($"Reaction ability '{threat.Ability}' is missing.");
-            OpportunityAttack(reactor, unit, ability, events);
+            foreach (var pending in _reactions.Ask(new PendingReaction(
+                reactor.Id, ability.Id, ReactionTrigger.OpportunityAttack, unit.Id, unit.Id)))
+            {
+                yield return pending;
+            }
+
+            if (!_reactions.Answer)
+            {
+                continue;
+            }
+
+            foreach (var pending in OpportunityAttack(reactor, unit, ability, events))
+            {
+                yield return pending;
+            }
+
             if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
             {
-                return;
+                yield break;
             }
         }
 
         Walk(unit, cells, start, cells.Count - 1, events);
     }
 
-    /// <summary>Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step.</summary>
+    /// <summary>
+    /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step:
+    /// the unit's own points first, then points from spells (Haste). Only steps paid with its own points give kinetic
+    /// (MAGIC_SPEC §3).
+    /// </summary>
     private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
     {
         if (to <= from)
@@ -118,36 +191,41 @@ internal sealed class CommandExecutor
             return;
         }
 
+        var own = unit.Resources.MovePoints - unit.Resources.SpellMovePoints;
         var parity = unit.Resources.DiagonalParity;
         var cost = 0;
+        var chargedSteps = 0;
         for (var i = from + 1; i <= to; i++)
         {
             var diagonal = Octagonal.IsDiagonal(cells[i - 1], cells[i]);
             cost += diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
             parity = diagonal ? 1 - parity : parity;
+            chargedSteps += cost <= own ? 1 : 0;
         }
 
         unit.Position = cells[to];
         unit.Resources = unit.Resources with
         {
             MovePoints = unit.Resources.MovePoints - cost,
+            SpellMovePoints = unit.Resources.SpellMovePoints - Math.Max(0, cost - own),
             DiagonalParity = parity,
         };
         events.Add(new UnitMoved(unit.Id, cells.Skip(from).Take(to - from + 1).ToList(), cost));
         StateOps.ChangePool(
-            unit, PoolKind.Kinetic, (to - from) * _state.Rules.Magic.KineticPerStep, ResourceChangeCause.Gain, events);
+            unit, PoolKind.Kinetic, chargedSteps * _state.Rules.Magic.KineticPerStep, ResourceChangeCause.Gain, events);
     }
 
     /// <summary>
     /// <paramref name="reactor"/> spends its reaction to strike <paramref name="mover"/> with a melee attack, rolled
     /// like any weapon attack (spec §3.9).
     /// </summary>
-    private void OpportunityAttack(Unit reactor, Unit mover, AbilityDefinition ability, List<IBattleEvent> events)
+    private IEnumerable<PendingReaction> OpportunityAttack(
+        Unit reactor, Unit mover, AbilityDefinition ability, List<IBattleEvent> events)
     {
         reactor.HasReaction = false;
         events.Add(new OpportunityAttackMade(reactor.Id, mover.Id, ability.Id));
         events.Add(new AbilityUsed(reactor.Id, ability.Id, mover.Position, ability.VisualId));
-        WeaponAttack(reactor, mover, ability, ammunition: null, events);
+        return WeaponAttack(reactor, mover, ability, ammunition: null, events);
     }
 
     /// <summary>
@@ -256,7 +334,7 @@ internal sealed class CommandExecutor
         return ammo;
     }
 
-    private void UseAbility(Unit user, UseAbilityCommand use, List<IBattleEvent> events)
+    private IEnumerable<PendingReaction> UseAbility(Unit user, UseAbilityCommand use, List<IBattleEvent> events)
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
@@ -268,46 +346,74 @@ internal sealed class CommandExecutor
 
         if (ability.IsSpell)
         {
-            SpellExecutor.Cast(
-                _state, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition);
-            return;
+            foreach (var pending in SpellExecutor.Cast(
+                _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition))
+            {
+                yield return pending;
+            }
+
+            yield break;
         }
 
         if (!ability.IsAttack || _state.UnitAt(use.Target) is not { } target)
         {
-            return;
+            yield break;
         }
 
         if (target.IsObject)
         {
             HitObject(user, target, ability, ammunition, events);
-            return;
+            yield break;
         }
 
-        WeaponAttack(user, target, ability, ammunition, events);
+        foreach (var pending in WeaponAttack(user, target, ability, ammunition, events))
+        {
+            yield return pending;
+        }
     }
 
-    /// <summary>A weapon or innate attack on a unit: to-hit roll, kinetic and damage on a hit, ammunition effects, defeats.</summary>
-    private void WeaponAttack(
+    /// <summary>
+    /// A weapon or innate attack on a unit: to-hit roll (with its reactions: Accelerate Shot, Deflect), kinetic and
+    /// damage on a hit (Absorb Impact for melee), ammunition effects, defeats.
+    /// </summary>
+    private IEnumerable<PendingReaction> WeaponAttack(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
         var armor = target.ArmorClassAgainst(ability.Delivery);
-        var roll = RollEvents.Attack(user, target, armor, _dice, _state.Rules, events);
-        events.Add(new AttackRolled(
-            user.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
+        var attack = new AttackResult();
+        foreach (var pending in _reactions.RollAttack(user, target, ability, armor, attack, events))
+        {
+            yield return pending;
+        }
+
+        var roll = attack.Roll;
         if (!roll.Hit)
         {
-            return;
+            yield break;
         }
 
         StateOps.ChangePool(
             user, PoolKind.Kinetic, _state.Rules.Magic.KineticPerHit, ResourceChangeCause.Gain, events);
+        var extra = new List<DiceExpression>();
+        if (ammunition?.BonusDamage is { } shot)
+        {
+            extra.Add(shot);
+        }
+
+        extra.AddRange(attack.ExtraDice);
         var rolled = RollEvents.Damage(
-            user, target, RollPurpose.Damage, ability.Damage, roll.Critical, ammunition?.BonusDamage, ability.DamageType,
+            user, target, RollPurpose.Damage, ability.Damage, roll.Critical, extra, 0, ability.DamageType,
             _dice, _state.Rules, events);
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
-        StateOps.Damage(target, damage, ability.DamageType, events);
+        var melee = ability.Delivery == Delivery.Melee;
+        foreach (var pending in _reactions.TakeDamage(
+            user, target, damage, ability.DamageType, melee, events, meleeHit: melee))
+        {
+            yield return pending;
+        }
+
+        _reactions.ApplyOnHit(attack, target, events); // Heat Arrows
         if (ammunition is not null && target.IsAlive)
         {
             ApplyOnHit(user, target, ammunition, events);
@@ -390,7 +496,9 @@ internal sealed class CommandExecutor
     {
         var unit = _state.GetUnit(_state.Initiative[_state.ActiveIndex]);
         unit.Resources = TurnResources.ForTurnStart(
-            unit.Definition.Speed, _state.Rules.ActionsPerTurn, _state.Rules.BonusActionsPerTurn);
+            ConditionRules.ModifySpeed(unit.Conditions, unit.Definition.Speed),
+            _state.Rules.ActionsPerTurn,
+            _state.Rules.BonusActionsPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
     }

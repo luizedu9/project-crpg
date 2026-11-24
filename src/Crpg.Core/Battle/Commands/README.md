@@ -30,5 +30,9 @@ crystal and potion).
 
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 
+### `ReactCommand.cs` — `sealed record ReactCommand(UnitId Unit, bool Use) : ICommand`
+Answers the pending reaction (spec §3.9): `Use` spends the reaction on it, false declines (the reaction is kept).
+`Unit` is the reactor, not the active unit; the stopped command continues.
+
 ## Notes
 Validation rules per command: `Battle/Validation/README.md`.

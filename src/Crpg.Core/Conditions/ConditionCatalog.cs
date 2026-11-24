@@ -4,8 +4,8 @@ namespace Crpg.Core.Conditions;
 
 /// <summary>
 /// The conditions the rules can apply (PROJECT_SPEC §3.14), part of <c>RulesConfig.Conditions</c>. Conditions are not
-/// tied to what causes them: thermal overload applies <see cref="Overheated"/> / <see cref="Frostbite"/> today, and
-/// other systems may apply these or new ones later.
+/// tied to what causes them: thermal overload applies <see cref="Overheated"/> / <see cref="Frostbite"/>, the Arrest
+/// spell <see cref="Arrested"/>; other systems may apply these or new ones later.
 /// </summary>
 public sealed record ConditionCatalog
 {
@@ -21,4 +21,21 @@ public sealed record ConditionCatalog
     public ConditionDefinition Frostbite { get; init; } = new(
         "frostbite", "Frostbite", "Ranged damage dealt is halved.", 2,
         [new DamageDealtModifier(Delivery.Ranged, 1, 2)]);
+
+    /// <summary>Speed halved (rounded down) and no reactions, for 1 own turn (Arrest, MAGIC_SPEC §7.12).</summary>
+    public ConditionDefinition Arrested { get; init; } = new(
+        "arrested", "Arrested", "Speed is halved and the unit can't react.", 1,
+        [new SpeedModifier(1, 2), new NoReactions()]);
+
+    /// <summary>+2 AC against melee, for 1 own turn (Ice Armor, MAGIC_SPEC §7.18).</summary>
+    public ConditionDefinition IceArmor { get; init; } = new(
+        "ice_armor", "Ice Armor", "+2 AC against melee attacks.", 1,
+        [new ArmorModifier(Delivery.Melee, 2)]);
+
+    /// <summary>Every condition in the catalog.</summary>
+    public IReadOnlyList<ConditionDefinition> All => [Overheated, Frostbite, Arrested, IceArmor];
+
+    /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>
+    public ConditionDefinition Get(string id) => All.FirstOrDefault(c => c.Id == id)
+        ?? throw new ArgumentException($"Unknown condition '{id}'.", nameof(id));
 }

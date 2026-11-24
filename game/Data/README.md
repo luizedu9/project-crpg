@@ -39,8 +39,12 @@ Healing Potion, same sizes) — empty = none, at least one set; use cost `int Co
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, MAGIC_SPEC §5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
-cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `int CasterThermal` (consequence on the caster),
-`bool HasThermalRequirement` + `int ThermalAtMost` (Ice Wall: thermal ≤ −4), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
+`AbilityCost Cost` (Action; bonus action for Haste; reaction for reaction spells), cost (`int CostMana` — always;
+`int CostKinetic` — Kinetic school only, 0 for a spell that produces kinetic; `bool SpendAllKinetic` — all of it, with
+`CostKinetic` as the minimum: Momentum Strike), `int CasterThermal` (consequence on the caster),
+`bool HasThermalRequirement` + `int ThermalAtMost` (Ice Wall: thermal ≤ −4), `bool HasThermalMinimum` + `int ThermalAtLeast`
+(Cauterize: ≥ +2), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
+`SpellAreaShape AreaShape` + `int AreaSize` (Fireball: Radius 1; Cone of Cold: Cone 3; area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
 (in order), `VisualId`, `Texture2D? Icon` (action bar).
 
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
@@ -50,6 +54,20 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Fire Bolt +2, Ice Grasp −2).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
 ### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`ice_wall`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1); throws on an empty id/name, MaxHp < 1 or StartThermal ≥ MeltThermal.
+
+### `HasteEffectResource.cs` — `HasteEffectResource : SpellEffectResource` — `int MovePoints` (2).
+### `MomentumStrikeEffectResource.cs` — `MomentumStrikeEffectResource : SpellEffectResource` — `int KineticPerDamage` (2).
+### `ConditionEffectResource.cs` — `ConditionEffectResource : SpellEffectResource` — `string ConditionId` (`arrested`; a condition of Core's catalog).
+### `AccelerateEffectResource.cs` — `AccelerateEffectResource : SpellEffectResource` — `int AttackBonus` (2), `string BonusDamage` (`1d4`).
+### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int ArmorBonus` (4).
+### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone` (`ContentMapper` → `RadiusArea` / `ConeArea`; throws on `AreaSize` < 1).
+### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
+### `HeatArrowsEffectResource.cs` — `HeatArrowsEffectResource : SpellEffectResource` — `int TargetHeat` (+2).
+### `ColdSnapEffectResource.cs` — `ColdSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).
+### `RemoveConditionEffectResource.cs` — `RemoveConditionEffectResource : SpellEffectResource` — `string ConditionId`.
+### `HealingEffectResource.cs` — `HealingEffectResource : SpellEffectResource` — `string Amount` (`1d4`; + the caster's Might).
+### `AbsorbEffectResource.cs` — `AbsorbEffectResource : SpellEffectResource` — `string Reduction` (`1d4`).
+Each throws on malformed values (non-positive numbers, unparsable dice, empty id).
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
 `UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `string Id` (empty → generated `<unit id>-<n>`).
@@ -88,8 +106,13 @@ cost (`int CostMana` — always; `int CostKinetic` — Kinetic school only), `in
 
 ## Adding a spell (no code, existing effect types)
 `content/spells/` → New `SpellResource`; set school, range, target rule, cost and add effect resources; add it to a
-unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `fire_bolt.tres`, `ice_grasp.tres`, `ice_wall.tres` (Fighter: Push, Fling;
-Archer and Goblin Thermal Mage: Fire Bolt, Ice Grasp; Mage: all five). Every spell sets `CostMana`; Kinetic spells also `CostKinetic`.
+unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `haste.tres`, `momentum_strike.tres`, `arrest.tres`,
+`accelerate_shot.tres`, `deflect.tres`, `absorb_impact.tres`, `fire_bolt.tres`, `ice_grasp.tres`, `ice_wall.tres`,
+`thermal_transfer.tres`, `heat_arrows.tres`, `detonate.tres`, `cauterize.tres`, `ice_armor.tres`, `shatter.tres`,
+`cold_snap.tres`, `fireball.tres`, `cone_of_cold.tres` (Fighter: every Kinetic spell — Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect,
+Absorb Impact; Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall; Mage: all twenty). Thermal spells set
+`CasterThermal` to the inverse of what they give (conservation). Every spell sets `CostMana`; Kinetic spells also `CostKinetic` (except Absorb Impact,
+which produces kinetic).
 
 ## Notes
 Example: the Wolf (`content/units/wolf.tres`, innate Bite, Speed 8) and `content/encounters/goblin_ambush.tres` were

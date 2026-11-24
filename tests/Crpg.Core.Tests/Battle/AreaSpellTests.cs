@@ -1,0 +1,159 @@
+using Crpg.Core.AI;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Magic;
+using Crpg.Core.Tests.Grid;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.Battle;
+
+/// <summary>
+/// Areas of effect (MAGIC_SPEC §7.21–§7.22): radius and cone shapes, Fireball and Cone of Cold, and the caster brain's
+/// area choice. 'A' is a thermalist (the test mage: Might 2, Finesse 0, thermal ±6, 10 mana) with a lab Warm spell to
+/// reach the thermal requirement; the other letters are 30 HP dummies (AC 12).
+/// </summary>
+public sealed class AreaSpellTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+
+    // ---- Shapes
+
+    [Fact]
+    public void RadiusOne_IsTheCellAndItsEightNeighbours()
+    {
+        var cells = new RadiusArea(1).Cells(TestMap.Open(9, 9), new GridPos(0, 0), new GridPos(4, 4));
+
+        Assert.Equal(9, cells.Count);
+        Assert.All(cells, c => Assert.True(Math.Abs(c.X - 4) <= 1 && Math.Abs(c.Y - 4) <= 1));
+    }
+
+    [Fact]
+    public void AStraightCone_Widens1_3_5()
+    {
+        var cells = new ConeArea(3).Cells(TestMap.Open(9, 9), new GridPos(1, 4), new GridPos(2, 4));
+
+        Assert.Equal(
+            new[]
+            {
+                new GridPos(4, 2),
+                new GridPos(3, 3), new GridPos(4, 3),
+                new GridPos(2, 4), new GridPos(3, 4), new GridPos(4, 4),
+                new GridPos(3, 5), new GridPos(4, 5),
+                new GridPos(4, 6),
+            },
+            cells);
+    }
+
+    [Fact]
+    public void ADiagonalCone_IsTheSameShapeTurned()
+    {
+        var cells = new ConeArea(3).Cells(TestMap.Open(9, 9), new GridPos(0, 0), new GridPos(1, 1));
+
+        Assert.Equal(9, cells.Count);
+        Assert.Contains(new GridPos(1, 1), cells);
+        Assert.Contains(new GridPos(3, 1), cells);
+        Assert.Contains(new GridPos(1, 3), cells);
+        Assert.DoesNotContain(new GridPos(1, 0), cells);
+        Assert.DoesNotContain(new GridPos(3, 0), cells);
+    }
+
+    [Fact]
+    public void AWall_ShieldsTheCellsBehindIt()
+    {
+        var map = TestMap.Parse(".....", ".....", "A.#..", ".....", ".....").Map;
+
+        var cells = new ConeArea(3).Cells(map, new GridPos(0, 2), new GridPos(1, 2));
+
+        Assert.DoesNotContain(new GridPos(3, 2), cells); // straight behind the wall
+        Assert.Contains(new GridPos(2, 1), cells);
+        Assert.Contains(new GridPos(3, 1), cells);
+        Assert.Contains(new GridPos(3, 3), cells);
+    }
+
+    // ---- Fireball
+
+    [Fact]
+    public void Fireball_NeedsThermalFour()
+    {
+        var battle = Started(["A...b"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Thermalist(TestContent.Fireball), P), ('b', TestContent.Dummy(hp: 30), E));
+
+        Assert.Equal(ValidationReason.TooCold, battle.Use('A', TestContent.Fireball, 'b').Reason);
+    }
+
+    [Fact]
+    public void Fireball_RollsPerEnemy_AlwaysHitsAllies_AndCoolsTheCasterPerUnit()
+    {
+        var warm = TestContent.Warm(4);
+        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 2, 3, 3),
+            ('A', TestContent.Thermalist(warm, TestContent.Fireball), P), ('b', TestContent.Dummy(hp: 30), E),
+            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), P));
+        battle.Use('A', warm, 'A');
+
+        var result = battle.Use('A', TestContent.Fireball, 'c'); // b hit (15), c missed (2), d ally: no roll
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(2, result.Events.OfType<AttackRolled>().Count());
+        Assert.Equal((22, 30, 22), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp));
+        Assert.Equal((2, 0, 2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value,
+            battle.UnitOf('d').Thermal.Value));
+        Assert.Equal(4 - (2 * 3), battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(10 - 4, battle.UnitOf('A').Mana.Value);
+    }
+
+    // ---- Cone of Cold
+
+    [Fact]
+    public void ConeOfCold_HitsTheUnitsInTheCone_AndWarmsTheCasterPerUnit()
+    {
+        var cool = TestContent.Warm(-5);
+        var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 15, 3, 3),
+            ('A', TestContent.Thermalist(cool, TestContent.ConeOfCold), P), ('b', TestContent.Dummy(hp: 30), E),
+            ('c', TestContent.Dummy(hp: 30), E), ('e', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', cool, 'A');
+
+        var result = battle.Use('A', TestContent.ConeOfCold, 'b'); // b (1,1) and c (3,2) are in it; e (1,2) isn't
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal((22, 22, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('e').Hp));
+        Assert.Equal((-2, -2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value));
+        Assert.Equal(-5 + (2 * 2), battle.UnitOf('A').Thermal.Value);
+        Assert.Empty(result.Events.OfType<ReactionUsed>()); // an area isn't a melee blow
+    }
+
+    // ---- AI
+
+    [Fact]
+    public void CasterBrain_FireballsAClusterOfEnemies()
+    {
+        var warm = TestContent.Warm(4);
+        var battle = Started(["A....bc"], new FixedDiceRoller(20, 10, 1),
+            ('A', TestContent.Thermalist(warm, TestContent.Fireball), P), ('b', TestContent.Dummy(hp: 30), E),
+            ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', warm, 'A');
+
+        var command = new CasterBrain().ChooseNext(new AiContext(battle.Engine));
+
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Fireball.Id, new GridPos(5, 0)), command);
+    }
+
+    [Fact]
+    public void CasterBrain_NeverCatchesAnAllyInItsArea()
+    {
+        var warm = TestContent.Warm(4);
+        var battle = Started(["A...DbF"], new FixedDiceRoller(20, 15, 10, 5),
+            ('A', TestContent.Thermalist(warm, TestContent.Fireball), P), ('D', TestContent.Dummy(hp: 30), P),
+            ('b', TestContent.Dummy(hp: 30), E), ('F', TestContent.Dummy(hp: 30), P));
+        battle.Use('A', warm, 'A');
+
+        var command = new CasterBrain().ChooseNext(new AiContext(battle.Engine));
+
+        Assert.False(command is UseAbilityCommand { Ability.Value: "fireball" }, $"cast {command}");
+    }
+}

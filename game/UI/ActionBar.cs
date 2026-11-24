@@ -6,7 +6,7 @@ namespace Crpg.Game.UI;
 /// <summary>
 /// Bottom bar (spec §4, MAGIC_SPEC §9): the active unit's status as icons (weapon in hand, then action, move, mana,
 /// kinetic and thermal stacked in two rows), ability buttons grouped Weapon | Kinetic | Thermal
-/// (click only), the inventory (a bag; I) and End Turn (an hourglass; Space is its only shortcut). Empty groups are hidden; the whole bar is hidden
+/// (click only), the unit's reactions (toggles: on = asked, off = declined without asking), the inventory (a bag; I) and End Turn (an hourglass; Space is its only shortcut). Empty groups are hidden; the whole bar is hidden
 /// outside the player's turn.
 /// </summary>
 public partial class ActionBar : PanelContainer
@@ -15,14 +15,25 @@ public partial class ActionBar : PanelContainer
     private const int IconSize = 40;
     private const int WeaponIconSize = 64;
     private const int StatIconSize = 28;
+    private static readonly Color ReactionOffTint = new(1f, 0.45f, 0.45f, 0.55f);
+    private static readonly Color ReactionIdleTint = new(1f, 1f, 1f, 0.55f);
+
+    private const float PopupGap = 6f;
 
     private readonly Dictionary<int, Button> _buttons = [];
+    private Button _reactionsButton = null!;
+    private PanelContainer _reactionPopup = null!;
+    private VBoxContainer _reactionList = null!;
+    private bool _reactionsOpen;
 
     /// <summary>An ability button was pressed; <paramref name="index"/> is the ability's position in the unit's abilities.</summary>
     [Signal] public delegate void AbilitySelectedEventHandler(int index);
 
     /// <summary>The inventory (bag) button was pressed; same as the I key.</summary>
     [Signal] public delegate void InventoryPressedEventHandler();
+
+    /// <summary>A reaction toggle was clicked; <paramref name="key"/> is its <see cref="ReactionIcon.Key"/>.</summary>
+    [Signal] public delegate void ReactionToggledEventHandler(string key);
 
     /// <summary>The End Turn button was pressed.</summary>
     [Signal] public delegate void EndTurnPressedEventHandler();
@@ -32,6 +43,12 @@ public partial class ActionBar : PanelContainer
 
     /// <summary>Container the status icons (weapon, then the stacked resources) are created in.</summary>
     [Export] public HBoxContainer Status { get; set; } = null!;
+
+    /// <summary>Container the reactions column is created in (left of the inventory button).</summary>
+    [Export] public HBoxContainer ReactionButtons { get; set; } = null!;
+
+    /// <summary>Icon of the opportunity attack reaction (sword with "!").</summary>
+    [Export] public Texture2D? OpportunityAttackIcon { get; set; }
 
     /// <summary>Shown in the weapon spot when nothing is in the right hand (fist).</summary>
     [Export] public Texture2D? UnarmedIcon { get; set; }
@@ -89,14 +106,16 @@ public partial class ActionBar : PanelContainer
         SetInteractive(false);
     }
 
-    /// <summary>Rebuilds the bar for a player turn: status icons and one titled group of buttons per entry.</summary>
-    public void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups)
+    /// <summary>
+    /// Rebuilds the bar for a player turn: status icons, one titled group of buttons per entry, and the unit's reactions
+    /// (hidden when it has none).
+    /// </summary>
+    public void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups, IReadOnlyList<ReactionIcon> reactions)
     {
+        ArgumentNullException.ThrowIfNull(reactions);
         ShowStatus(status);
-        foreach (var child in AbilityButtons.GetChildren())
-        {
-            child.QueueFree();
-        }
+        ShowReactions(reactions, status.HasReaction);
+        ClearChildren(AbilityButtons);
 
         _buttons.Clear();
         foreach (var group in groups.Where(g => g.Actions.Count > 0))
@@ -118,6 +137,129 @@ public partial class ActionBar : PanelContainer
         SetInteractive(true);
     }
 
+    /// <summary>
+    /// The reactions button (left of the bag; the reaction diamond, dark when spent) and its popup: a vertical panel
+    /// above it with one toggle per reaction. On (pressed) = the prompt asks; off (red, dim) = declined without asking.
+    /// An on reaction that can't be used now (reaction spent, can't pay) is dimmed. The popup stays open across
+    /// rebuilds (a toggle redraws the bar) until the button is clicked again or the bar hides.
+    /// </summary>
+    private void ShowReactions(IReadOnlyList<ReactionIcon> reactions, bool hasReaction)
+    {
+        EnsureReactionsButton();
+        ClearChildren(_reactionList);
+
+        ReactionButtons.Visible = reactions.Count > 0;
+        var on = reactions.Count(r => r.On);
+        _reactionsButton.Icon = hasReaction ? ReactionReadyIcon : ReactionSpentIcon;
+        _reactionsButton.TooltipText =
+            $"Reactions · {on} of {reactions.Count} on · {(hasReaction ? "reaction ready" : "reaction spent")}\n"
+            + "Click to see them and switch each on (you are asked) or off (declined without asking).";
+        foreach (var reaction in reactions)
+        {
+            _reactionList.AddChild(CreateReactionButton(reaction));
+        }
+
+        SetReactionsOpen(_reactionsOpen && reactions.Count > 0);
+    }
+
+    /// <summary>
+    /// Detaches and frees <paramref name="parent"/>'s children now. A plain QueueFree keeps them until the frame ends, so
+    /// a rebuild while visible would lay out old and new children together (the bar and the reactions popup grew for a
+    /// frame and the popup was placed at that size).
+    /// </summary>
+    private static void ClearChildren(Node parent)
+    {
+        foreach (var child in parent.GetChildren())
+        {
+            parent.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    /// <summary>Creates the reactions button and its (top-level) popup once.</summary>
+    private void EnsureReactionsButton()
+    {
+        if (IsInstanceValid(_reactionsButton))
+        {
+            return;
+        }
+
+        _reactionsButton = new Button
+        {
+            ToggleMode = true,
+            FocusMode = FocusModeEnum.None,
+            IconAlignment = HorizontalAlignment.Center,
+            ExpandIcon = true,
+            TextureFilter = TextureFilterEnum.Nearest,
+            CustomMinimumSize = new Vector2(ButtonSize, ButtonSize),
+        };
+        _reactionsButton.AddThemeConstantOverride("icon_max_width", IconSize);
+        _reactionsButton.Toggled += SetReactionsOpen;
+        ReactionButtons.AddChild(_reactionsButton);
+        _reactionPopup = new PanelContainer { TopLevel = true, Visible = false };
+        _reactionList = new VBoxContainer();
+        _reactionList.AddThemeConstantOverride("separation", 6);
+        _reactionPopup.AddChild(_reactionList);
+        AddChild(_reactionPopup);
+    }
+
+    private void SetReactionsOpen(bool open)
+    {
+        _reactionsOpen = open;
+        _reactionsButton.SetPressedNoSignal(open);
+        _reactionPopup.Visible = open;
+        if (open)
+        {
+            Callable.From(PlaceReactionPopup).CallDeferred(); // after the layout has sized it
+        }
+    }
+
+    /// <summary>Centers the popup just above the reactions button.</summary>
+    private void PlaceReactionPopup()
+    {
+        if (!_reactionPopup.Visible)
+        {
+            return;
+        }
+
+        _reactionPopup.ResetSize();
+        var anchor = _reactionsButton.GetGlobalRect();
+        var size = _reactionPopup.Size;
+        _reactionPopup.GlobalPosition = new Vector2(
+            anchor.Position.X + ((anchor.Size.X - size.X) / 2), anchor.Position.Y - size.Y - PopupGap);
+    }
+
+    private Button CreateReactionButton(ReactionIcon reaction)
+    {
+        var state = reaction.On ? "On: you are asked when it triggers" : "Off: declined without asking";
+        var button = new Button
+        {
+            ToggleMode = true,
+            ButtonPressed = reaction.On,
+            FocusMode = FocusModeEnum.None,
+            TooltipText = $"{reaction.Name} · {state} (click to switch)\n{reaction.Tooltip}",
+            Modulate = !reaction.On ? ReactionOffTint : reaction.Usable ? Colors.White : ReactionIdleTint,
+        };
+        if ((reaction.Icon ?? (reaction.IsOpportunityAttack ? OpportunityAttackIcon : null)) is { } icon)
+        {
+            button.Icon = icon;
+            button.IconAlignment = HorizontalAlignment.Center;
+            button.ExpandIcon = true;
+            button.TextureFilter = TextureFilterEnum.Nearest;
+            button.CustomMinimumSize = new Vector2(ButtonSize, ButtonSize);
+            button.AddThemeConstantOverride("icon_max_width", IconSize);
+        }
+        else
+        {
+            button.Text = reaction.Name;
+            button.CustomMinimumSize = new Vector2(0, ButtonSize);
+        }
+
+        var key = reaction.Key;
+        button.Pressed += () => EmitSignal(SignalName.ReactionToggled, key);
+        return button;
+    }
+
     /// <summary>Highlights the selected ability button (null = none).</summary>
     public void SetSelected(int? index)
     {
@@ -133,6 +275,10 @@ public partial class ActionBar : PanelContainer
         EndTurnButton.Disabled = !interactive;
         InventoryButton.Disabled = !interactive;
         Visible = interactive;
+        if (!interactive && IsInstanceValid(_reactionPopup))
+        {
+            _reactionPopup.Visible = false; // reopened by the next ShowTurn if it was open
+        }
     }
 
     /// <summary>
@@ -141,10 +287,7 @@ public partial class ActionBar : PanelContainer
     /// </summary>
     private void ShowStatus(TurnStatus status)
     {
-        foreach (var child in Status.GetChildren())
-        {
-            child.QueueFree();
-        }
+        ClearChildren(Status);
 
         var weapon = Picture(status.WeaponIcon ?? UnarmedIcon, WeaponIconSize);
         weapon.TooltipText = status.WeaponTooltip;
@@ -168,7 +311,7 @@ public partial class ActionBar : PanelContainer
                 status.HasReaction ? ReactionReadyIcon : ReactionSpentIcon,
                 "",
                 status.HasReaction
-                    ? "Reaction available: an opportunity attack on an enemy leaving your melee reach"
+                    ? "Reaction available: an opportunity attack or a reaction spell (see REACTIONS)"
                     : "Reaction spent (back at the start of your next turn)"),
             Stat(MoveIcon, $"{status.MovePoints}/{status.Speed}", $"Move {status.MovePoints}/{status.Speed}")));
         rows.AddChild(StatRow(
@@ -291,3 +434,12 @@ public sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actio
 /// </summary>
 public sealed record ActionButton(
     int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null);
+
+/// <summary>
+/// One entry of the REACTIONS column: <paramref name="Key"/> identifies it for toggling (the spell id, or
+/// <c>opportunity_attack</c>), <paramref name="On"/> = the player is asked when it triggers (off = declined without
+/// asking), <paramref name="Usable"/> = it could be taken now (reaction left, cost affordable), <paramref name="Tooltip"/>
+/// says when it triggers and what it costs. <paramref name="Icon"/> null: the opportunity attack icon (or the name).
+/// </summary>
+public sealed record ReactionIcon(
+    string Key, string Name, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false);

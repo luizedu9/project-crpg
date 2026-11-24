@@ -57,10 +57,28 @@ public static class AttackResolver
         DiceExpression? extraDice = null,
         ICollection<DieResult>? faces = null)
     {
+        return RollDamage(
+            damage, damageBonus, critical, dice, rules, extraDice is { } extra ? [extra] : [], faces);
+    }
+
+    /// <summary>
+    /// Like the single-extra overload, with any number of <paramref name="extraDice"/> rolled in order after
+    /// <paramref name="damage"/> (an Iron Ball's <c>1d4</c>, then Accelerate Shot's <c>1d4</c>), all doubled on a critical.
+    /// </summary>
+    public static int RollDamage(
+        DiceExpression damage,
+        int damageBonus,
+        bool critical,
+        IDiceRoller dice,
+        RulesConfig rules,
+        IReadOnlyList<DiceExpression> extraDice,
+        ICollection<DieResult>? faces = null)
+    {
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(extraDice);
         var multiplier = critical ? rules.CriticalDiceMultiplier : 1;
-        var rolled = damage.Roll(dice, multiplier, faces) + (extraDice?.Roll(dice, multiplier, faces) ?? 0);
+        var rolled = damage.Roll(dice, multiplier, faces) + extraDice.Sum(e => e.Roll(dice, multiplier, faces));
         return Math.Max(rules.MinimumDamageOnHit, rolled + damageBonus);
     }
 

@@ -1,21 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dthaytr5o4lp8"]
 
-[ext_resource type="Script" path="res://game/Presentation/Board/BoardView.cs" id="1_board"]
+[ext_resource type="Script" uid="uid://dvj7dyry40tqq" path="res://game/Presentation/Board/BoardView.cs" id="1_board"]
 [ext_resource type="PackedScene" path="res://game/Presentation/Units/UnitView.tscn" id="3_unit"]
-[ext_resource type="Script" path="res://game/Battle/BattleController.cs" id="4_controller"]
-[ext_resource type="Resource" path="res://content/settings/battle_settings.tres" id="5_settings"]
-[ext_resource type="Script" path="res://game/Presentation/Board/HighlightLayer.cs" id="6_highlights"]
+[ext_resource type="Script" uid="uid://vvtitq0q0jdy" path="res://game/Battle/BattleController.cs" id="4_controller"]
+[ext_resource type="Resource" uid="uid://8w82qi8s4gx" path="res://content/settings/battle_settings.tres" id="5_settings"]
+[ext_resource type="Script" uid="uid://d0s27tf5vxs3m" path="res://game/Presentation/Board/HighlightLayer.cs" id="6_highlights"]
 [ext_resource type="Resource" path="res://content/themes/HighlightStyles.tres" id="7_styles"]
-[ext_resource type="Script" path="res://game/Presentation/Board/BoardCamera.cs" id="8_camera"]
-[ext_resource type="Script" path="res://game/Input/BattleInput.cs" id="9_input"]
+[ext_resource type="Script" uid="uid://cit3nhcm6j0dm" path="res://game/Presentation/Board/BoardCamera.cs" id="8_camera"]
+[ext_resource type="Script" uid="uid://bp63ysgkt66qv" path="res://game/Input/BattleInput.cs" id="9_input"]
 [ext_resource type="PackedScene" path="res://game/UI/Hud.tscn" id="10_hud"]
-[ext_resource type="Script" path="res://game/Presentation/Feedback/FeedbackLayer.cs" id="11_feedback"]
+[ext_resource type="Script" uid="uid://c3hvx1fa7tdmi" path="res://game/Presentation/Feedback/FeedbackLayer.cs" id="11_feedback"]
 [ext_resource type="Resource" path="res://content/themes/vfx_library.tres" id="12_vfx"]
 [ext_resource type="PackedScene" path="res://game/Presentation/Units/IceWallVisual.tscn" id="13_icewall"]
 
-[node name="Battle" type="Node2D"]
+[node name="Battle" type="Node2D" unique_id=186143625]
 
-[node name="Board" type="Node2D" parent="." node_paths=PackedStringArray("UnitsRoot", "Camera", "Highlights", "Feedback")]
+[node name="Board" type="Node2D" parent="." unique_id=499255001 node_paths=PackedStringArray("UnitsRoot", "Camera", "Highlights", "Feedback")]
 script = ExtResource("1_board")
 UnitsRoot = NodePath("Units")
 UnitViewScene = ExtResource("3_unit")
@@ -26,25 +26,25 @@ Camera = NodePath("Camera")
 Highlights = NodePath("Highlights")
 Feedback = NodePath("Feedback")
 
-[node name="Highlights" type="Node2D" parent="Board"]
+[node name="Highlights" type="Node2D" parent="Board" unique_id=1139809226]
 script = ExtResource("6_highlights")
 Styles = ExtResource("7_styles")
 
-[node name="Units" type="Node2D" parent="Board"]
+[node name="Units" type="Node2D" parent="Board" unique_id=1430777816]
 
-[node name="Feedback" type="Node2D" parent="Board"]
+[node name="Feedback" type="Node2D" parent="Board" unique_id=260239539]
 script = ExtResource("11_feedback")
 Vfx = ExtResource("12_vfx")
 
-[node name="Camera" type="Camera2D" parent="Board"]
+[node name="Camera" type="Camera2D" parent="Board" unique_id=1262969524]
 script = ExtResource("8_camera")
 
-[node name="Input" type="Node2D" parent="."]
+[node name="Input" type="Node2D" parent="." unique_id=173041394]
 script = ExtResource("9_input")
 
-[node name="Hud" parent="." instance=ExtResource("10_hud")]
+[node name="Hud" parent="." unique_id=402653444 instance=ExtResource("10_hud")]
 
-[node name="Controller" type="Node" parent="." node_paths=PackedStringArray("Board", "PlayerInput", "Hud")]
+[node name="Controller" type="Node" parent="." unique_id=2001786861 node_paths=PackedStringArray("Board", "PlayerInput", "Hud")]
 script = ExtResource("4_controller")
 Board = NodePath("../Board")
 PlayerInput = NodePath("../Input")

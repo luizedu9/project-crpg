@@ -13,7 +13,12 @@
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
 `NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — MAGIC_SPEC §4), `TooWarm`
 (the caster is warmer than a spell's thermal requirement — Ice Wall needs ≤ −4), `NotUsable` (not a consumable),
-`NoEffect` (using the item would change nothing — a Mana Crystal at full mana, a Healing Potion at full HP).
+`NoEffect` (using the item would change nothing — a Mana Crystal at full mana, a Healing Potion at full HP),
+`ReactionPending` (only the pending reaction's answer is accepted), `NoReactionPending`, `NotYourReaction` (a
+`ReactCommand` from another unit), `ReactionOnly` (a reaction spell used as a command), `NoMeleeAttack` (Momentum Strike
+without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
+`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`
+(Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
@@ -25,13 +30,16 @@
 
 ## Notes
 Check order (first failure wins):
+- **React:** `NoReactionPending`, `NotYourReaction` — nothing else (the reactor acts outside its turn).
+- **Any other command while a reaction is pending:** `ReactionPending`.
 - **All commands:** `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`.
 - **Move:** `OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`, `NoMovementLeft`, `Unreachable`.
-- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `NoActionLeft` / `NoBonusActionLeft` (by
+- **UseAbility:** `UnknownAbility` (not usable with the weapon in hand), `ReactionOnly`, `NoActionLeft` / `NoBonusActionLeft` (by
   `AbilityCost`), `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
-  `TooWarm` (thermal requirement), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  `NoMeleeAttack` (Momentum Strike), `TargetLacksCondition`, `TooWarm` / `TooCold` (thermal requirements),
+  `NoThermalToMove`, then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoBonusActionLeft` / `NoActionLeft` /

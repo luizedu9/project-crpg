@@ -20,17 +20,26 @@ public sealed class BattleEngine
     private readonly CommandValidator _validator;
     private readonly CommandExecutor _executor;
 
-    /// <summary>Creates a battle; throws <see cref="ArgumentException"/> on a malformed setup.</summary>
-    public BattleEngine(BattleSetup setup, IDiceRoller dice)
+    /// <summary>
+    /// Creates a battle; throws <see cref="ArgumentException"/> on a malformed setup. <paramref name="reactions"/> answers
+    /// reactions without pausing when it returns a value (null policy = every reaction stops the command, spec §3.9).
+    /// </summary>
+    public BattleEngine(BattleSetup setup, IDiceRoller dice, ReactionPolicy? reactions = null)
     {
         ArgumentNullException.ThrowIfNull(dice);
         _state = new BattleState(setup);
         _validator = new CommandValidator(_state);
-        _executor = new CommandExecutor(_state, _validator, dice);
+        _executor = new CommandExecutor(_state, _validator, dice) { Policy = reactions };
     }
 
     /// <summary>Read-only view for UI and AI.</summary>
     public IReadOnlyBattleState State => _state;
+
+    /// <summary>
+    /// The reaction the last command stopped at (spec §3.9), or null. While set, only a <see cref="ReactCommand"/> from
+    /// its reactor is accepted; it continues the command.
+    /// </summary>
+    public PendingReaction? PendingReaction => _state.Pending;
 
     /// <summary>Rolls initiative and starts the first turn; throws if already started.</summary>
     public IReadOnlyList<IBattleEvent> Start()
@@ -63,6 +72,25 @@ public sealed class BattleEngine
     {
         ArgumentNullException.ThrowIfNull(path);
         return OpportunityAttacks.Along(_state, _state.GetUnit(unit), path);
+    }
+
+    /// <summary>
+    /// The attack <paramref name="unit"/> makes opportunity attacks with now (its first melee weapon or innate attack,
+    /// spec §3.9); null when it can't make any (unarmed without an innate attack, ranged only).
+    /// </summary>
+    public AbilityDefinition? GetOpportunityAttack(UnitId unit) =>
+        OpportunityAttacks.ReactionAttack(_state.GetUnit(unit));
+
+    /// <summary>
+    /// The cells an area spell (MAGIC_SPEC §7.21) would hit if <paramref name="unit"/> cast it at <paramref name="target"/>
+    /// now; empty for a spell without an area or a target on the caster's own cell.
+    /// </summary>
+    public IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        return RequireAbility(user, ability).Spell?.Area is { } area && target != user.Position
+            ? area.Cells(_state.Map, user.Position, target)
+            : [];
     }
 
     /// <summary>Every cell within the ability's range from the unit (LOS not applied; see <see cref="PreviewAbility"/>).</summary>
@@ -100,16 +128,17 @@ public sealed class BattleEngine
             : rolls ? AttackResolver.HitChance(
                 user.AttackBonus, targetUnit.ArmorClassAgainst(definition.Delivery), _state.Rules)
             : 1;
-        var damage = DamageDice(definition);
+        var damage = DamageDice(user, definition);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage;
         var rules = _state.Rules;
+        var bonus = user.DamageBonus + MomentumBonus(user, definition);
         return new AbilityPreview(
             validation.IsValid,
             validation.Reason,
             hasLos,
             hitChance,
-            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, user.DamageBonus, rules, extra)) : 0,
-            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, user.DamageBonus, rules, extra)) : 0,
+            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, bonus, rules, extra)) : 0,
+            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, bonus, rules, extra)) : 0,
             PreviewCost(unit, ability));
     }
 
@@ -123,13 +152,21 @@ public sealed class BattleEngine
     /// <summary>Checks a command without changing anything.</summary>
     public ValidationResult Validate(ICommand command) => _validator.Validate(command);
 
-    /// <summary>Validates then executes: rejected commands change nothing and spend nothing.</summary>
+    /// <summary>
+    /// Validates then executes: rejected commands change nothing and spend nothing. An accepted command may stop at a
+    /// reaction (<see cref="CommandResult.Pending"/>); answer it with a <see cref="ReactCommand"/>, which returns the
+    /// events that follow.
+    /// </summary>
     public CommandResult Execute(ICommand command)
     {
         var validation = _validator.Validate(command);
-        return validation.IsValid
-            ? CommandResult.Accepted(_executor.Execute(command))
-            : CommandResult.Rejected(validation.Reason);
+        if (!validation.IsValid)
+        {
+            return CommandResult.Rejected(validation.Reason);
+        }
+
+        var (events, pending) = _executor.Execute(command);
+        return CommandResult.Accepted(events, pending);
     }
 
     /// <summary>Damage after the user's conditions (e.g. Overheated halves melee).</summary>
@@ -140,9 +177,21 @@ public sealed class BattleEngine
         unit.FindAbility(ability)
         ?? throw new ArgumentException($"Unit '{unit.Id}' has no ability '{ability}'.", nameof(ability));
 
-    /// <summary>The damage dice shown in previews: weapon damage, a spell's damage effect, or Push's collision dice.</summary>
-    private static DiceExpression? DamageDice(AbilityDefinition ability) => ability.Spell is not { } spell
+    /// <summary>
+    /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, or
+    /// Push's collision dice; null for spells that deal none.
+    /// </summary>
+    private static DiceExpression? DamageDice(Unit user, AbilityDefinition ability) => ability.Spell is not { } spell
         ? ability.Damage
         : spell.Effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
+                ? OpportunityAttacks.ReactionAttack(user)?.Damage
+                : null)
             ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
+
+    /// <summary>Momentum Strike's flat bonus if cast now (all kinetic spent); 0 for other abilities.</summary>
+    private static int MomentumBonus(Unit user, AbilityDefinition ability) =>
+        ability.Spell?.Effects.OfType<MomentumStrikeEffect>().FirstOrDefault() is { } momentum
+            ? SpellExecutor.MomentumBonus(user.Kinetic.Value, momentum)
+            : 0;
 }

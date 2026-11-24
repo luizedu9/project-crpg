@@ -5,13 +5,17 @@ using Godot;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Root of the battle HUD (screen space): action bar, tooltip, turn order, unit panel, combat log, end screen.</summary>
+/// <summary>
+/// Root of the battle HUD (screen space): action bar, tooltip, turn order, unit panel, combat log, reaction prompt, end
+/// screen.
+/// </summary>
 public partial class Hud : CanvasLayer
 {
     private const float PopupGap = 8f;
     private IReadOnlyBattleState _state = null!;
     private UnitId? _hovered;
     private Control? _hoveredPortrait;
+    private IReadOnlyDictionary<string, Texture2D?> _abilityIcons = new Dictionary<string, Texture2D?>();
 
     /// <summary>The bottom action bar.</summary>
     [Export] public ActionBar ActionBar { get; set; } = null!;
@@ -37,10 +41,21 @@ public partial class Hud : CanvasLayer
     /// <summary>The dice HUD in the screen center (also the <see cref="DiceRolled"/> presenter).</summary>
     [Export] public DiceTray DiceTray { get; set; } = null!;
 
-    /// <summary>Gives the HUD read access for names and stats, and each unit's turn-order portrait (null = initials).</summary>
-    public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
+    /// <summary>The reaction question (created in code; shown by <see cref="AskReactionAsync"/>).</summary>
+    public ReactionPrompt ReactionPrompt { get; } = ReactionPrompt.Create();
+
+    /// <summary>
+    /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
+    /// icons by ability id (the reaction prompt shows them).
+    /// </summary>
+    public void Initialize(
+        IReadOnlyBattleState state,
+        IReadOnlyDictionary<UnitId, Texture2D?> portraits,
+        IReadOnlyDictionary<string, Texture2D?> abilityIcons)
     {
         _state = state;
+        _abilityIcons = abilityIcons;
+        GetNode<Control>("Root").AddChild(ReactionPrompt);
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
@@ -55,6 +70,25 @@ public partial class Hud : CanvasLayer
         {
             CombatLog.Append(line);
         }
+    }
+
+    /// <summary>
+    /// Asks the player whether <paramref name="reaction"/>'s unit reacts (spec §3.9); true = react. The action bar is hidden
+    /// meanwhile (no command is being requested).
+    /// </summary>
+    public Task<bool> AskReactionAsync(PendingReaction reaction)
+    {
+        ArgumentNullException.ThrowIfNull(reaction);
+        ActionBar.SetInteractive(false);
+        Tooltip.HideText();
+        var icon = reaction.Trigger == ReactionTrigger.OpportunityAttack
+            ? ActionBar.OpportunityAttackIcon
+            : _abilityIcons.GetValueOrDefault(reaction.Ability.Value);
+        return ReactionPrompt.AskAsync(
+            ReactionText.Title(reaction, _state),
+            ReactionText.Trigger(reaction, _state),
+            ReactionText.Use(reaction, _state),
+            icon);
     }
 
     /// <summary>Refreshes the hovered unit's popup after a presentation finishes.</summary>

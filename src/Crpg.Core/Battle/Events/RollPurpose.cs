@@ -23,4 +23,7 @@ public enum RollPurpose
 
     /// <summary>Mana regained from a consumable.</summary>
     ManaRestore,
+
+    /// <summary>Damage prevented by Absorb Impact (MAGIC_SPEC §7.11).</summary>
+    Absorb,
 }

@@ -35,11 +35,20 @@ public partial class SpellResource : Resource
     /// <summary>What may be targeted.</summary>
     [Export] public TargetRule TargetRule { get; set; }
 
+    /// <summary>Turn resource spent: the Action, the bonus action (Haste) or the reaction (reaction spells are never clicked).</summary>
+    [Export] public AbilityCost Cost { get; set; }
+
     /// <summary>Mana paid on every cast (MAGIC_SPEC §4).</summary>
     [Export] public int CostMana { get; set; }
 
     /// <summary>Kinetic paid on every cast; Kinetic school only (0 for Thermal spells).</summary>
     [Export] public int CostKinetic { get; set; }
+
+    /// <summary>
+    /// Spend <b>all</b> the caster's kinetic, with <see cref="CostKinetic"/> as the minimum (Momentum Strike); Kinetic
+    /// school only.
+    /// </summary>
+    [Export] public bool SpendAllKinetic { get; set; }
 
     /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2).</summary>
     [Export] public int CasterThermal { get; set; }
@@ -49,6 +58,21 @@ public partial class SpellResource : Resource
 
     /// <summary>The warmest thermal the caster may have to cast (Ice Wall −4); used with <see cref="HasThermalRequirement"/>.</summary>
     [Export] public int ThermalAtMost { get; set; }
+
+    /// <summary>Whether casting requires the caster's thermal to be at least <see cref="ThermalAtLeast"/> (MAGIC_SPEC §4.2).</summary>
+    [Export] public bool HasThermalMinimum { get; set; }
+
+    /// <summary>The coldest thermal the caster may have to cast (Cauterize +2); used with <see cref="HasThermalMinimum"/>.</summary>
+    [Export] public int ThermalAtLeast { get; set; }
+
+    /// <summary>Area of effect (Fireball: Radius; Cone of Cold: Cone); None = a single target. Area spells target a cell.</summary>
+    [Export] public SpellAreaShape AreaShape { get; set; }
+
+    /// <summary>The area's radius or cone length (Fireball 1, Cone of Cold 3).</summary>
+    [Export] public int AreaSize { get; set; } = 1;
+
+    /// <summary>Condition the target must have (Detonate: <c>overheated</c>, Shatter: <c>frostbite</c>); empty = none.</summary>
+    [Export] public string TargetCondition { get; set; } = "";
 
     /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>
     [Export] public bool UsesAmmunition { get; set; }

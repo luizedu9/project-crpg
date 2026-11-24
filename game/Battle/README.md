@@ -11,15 +11,18 @@
 - `[Export] BoardView Board`, `[Export] BattleInput PlayerInput`, `[Export] Hud Hud`, `[Export] BattleSettings Settings`
 - `TurnFlowState FlowState`
 - `_Ready()` starts the guarded loop: load the settings' encounter map → `ContentMapper` (grid map + placements) →
-  engine (seeded) → spawn views with their visuals → `Start()`; then repeat
-  present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → decide → command
+  engine (seeded; reactions answered by `ReactionToggles.Wrap(ReactionBrain.Policy(…))`: AI units react, switched-off
+  player reactions are declined, the rest are asked) → spawn views with their visuals →
+  `Start()`; then repeat present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → if a
+  reaction is pending (a player unit may react, spec §3.9): `Hud.AskReactionAsync` → `ReactCommand` → present the rest;
+  otherwise decide → command
   (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
   its Restart reloads the scene. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (spec §4).
 - `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites,
-  IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — action bar icons: each ability's `Icon` (weapon abilities by
+  IReadOnlyDictionary<string, Texture2D?> abilityIcons, ReactionToggles toggles)` — action bar icons: each ability's `Icon` (weapon abilities by
   weapon + ability id; without one, the weapon's sprite); the status shows the right-hand weapon's sprite.
   — subscribes once; intents are ignored while no command is requested (i.e. while presenting and on AI turns).
 - I toggles the inventory (only while a command is requested; leaves targeting); clicking a bag item issues
@@ -31,13 +34,26 @@ Routes player intents during a player unit's turn (spec §4).
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.
+- Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
+  the tooltip lists who is caught with hit chances and your thermal afterwards (`TooltipText.ForArea`), or why the cell
+  can't be targeted.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Goblin`;
   click moves.
 - Ability buttons are disabled when the resource their `AbilityCost` needs (Action or bonus action) is spent.
+  Reaction spells are not in the Kinetic group: the reactions button (left of the bag) opens a panel with the opportunity attack
+  (`GetOpportunityAttack`) and the reaction spells as toggles; clicking one switches it in `ReactionToggles` and
+  redraws the bar.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
   and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
+
+### `ReactionToggles.cs` — class `ReactionToggles`
+Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`
+(`opportunity_attack`) or the spell id.
+- `static string KeyFor(PendingReaction)`, `bool IsOff(UnitId, string key)`, `void Toggle(UnitId, string key)`
+- `ReactionPolicy Wrap(ReactionPolicy inner)` — what `inner` (the AI policy) leaves to the player is declined at once
+  when switched off, asked otherwise. `BattleController` builds the engine with it.
 
 ### `TurnFlow.cs` — class `TurnFlow`
 - `TurnFlowState State`

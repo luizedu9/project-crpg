@@ -28,6 +28,7 @@ public sealed class PlayerTurnController
     private readonly InventoryPanel _inventory;
     private readonly ItemSprites _itemSprites;
     private readonly IReadOnlyDictionary<string, Texture2D?> _abilityIcons;
+    private readonly ReactionToggles _toggles;
     private TaskCompletionSource<ICommand>? _pending;
     private bool _reopenInventory;
     private UnitId _unit;
@@ -36,7 +37,8 @@ public sealed class PlayerTurnController
 
     /// <summary>
     /// Subscribes to input and action bar intents; they are ignored while no command is requested.
-    /// <paramref name="abilityIcons"/>: ability icons from <see cref="Crpg.Game.Data.EncounterContent.AbilityIcons"/>.
+    /// <paramref name="abilityIcons"/>: ability icons from <see cref="Crpg.Game.Data.EncounterContent.AbilityIcons"/>;
+    /// <paramref name="toggles"/>: the reactions the player switched off (REACTIONS column).
     /// </summary>
     public PlayerTurnController(
         BattleEngine engine,
@@ -44,7 +46,8 @@ public sealed class PlayerTurnController
         HighlightLayer highlights,
         Hud hud,
         ItemSprites itemSprites,
-        IReadOnlyDictionary<string, Texture2D?> abilityIcons)
+        IReadOnlyDictionary<string, Texture2D?> abilityIcons,
+        ReactionToggles toggles)
     {
         _engine = engine;
         _input = input;
@@ -54,6 +57,7 @@ public sealed class PlayerTurnController
         _inventory = hud.Inventory;
         _itemSprites = itemSprites;
         _abilityIcons = abilityIcons;
+        _toggles = toggles;
         input.InventoryToggled += ToggleInventory;
         _actionBar.InventoryPressed += ToggleInventory;
         _inventory.CloseRequested += _inventory.Close;
@@ -66,6 +70,7 @@ public sealed class PlayerTurnController
         input.EndTurnRequested += () => Complete(new EndTurnCommand(_unit));
         _actionBar.AbilitySelected += OnAbilitySelected;
         _actionBar.EndTurnPressed += () => Complete(new EndTurnCommand(_unit));
+        _actionBar.ReactionToggled += OnReactionToggled;
     }
 
     /// <summary>Current mode (Idle when no command is being requested).</summary>
@@ -78,7 +83,7 @@ public sealed class PlayerTurnController
         _reopenInventory = false;
         _unit = unit;
         _pending = new TaskCompletionSource<ICommand>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _actionBar.ShowTurn(BuildStatus(), BuildActionGroups());
+        _actionBar.ShowTurn(BuildStatus(), BuildActionGroups(), BuildReactions());
         EnterDefaultMode();
         if (reopen)
         {
@@ -107,6 +112,57 @@ public sealed class PlayerTurnController
             self.Thermal);
     }
 
+    /// <summary>
+    /// The REACTIONS column (MAGIC_SPEC §9): the opportunity attack (when the unit has a melee attack), then its reaction
+    /// spells, each with its toggle state and whether it could be taken now.
+    /// </summary>
+    private List<ReactionIcon> BuildReactions()
+    {
+        var self = Self;
+        var ready = self.CanReact ? "Reaction ready" : "Reaction spent (back at the start of your next turn)";
+        var icons = new List<ReactionIcon>();
+        if (_engine.GetOpportunityAttack(_unit) is { } attack)
+        {
+            const string key = ReactionToggles.OpportunityAttackKey;
+            icons.Add(new ReactionIcon(
+                key,
+                "Opportunity attack",
+                null,
+                !_toggles.IsOff(_unit, key),
+                self.CanReact,
+                $"{ready}\nStrike an enemy that walks out of your melee reach ({attack.Name}).",
+                IsOpportunityAttack: true));
+        }
+
+        foreach (var spell in self.Definition.KnownSpells.Where(a => a.IsReaction))
+        {
+            var cost = spell.Spell!.Cost.Plan(self);
+            icons.Add(new ReactionIcon(
+                spell.Id.Value,
+                spell.Name,
+                _abilityIcons.GetValueOrDefault(spell.Id.Value),
+                !_toggles.IsOff(_unit, spell.Id.Value),
+                self.CanReact && cost.IsAffordable,
+                $"{(cost.IsAffordable ? ready : TooltipText.ForCost(cost))} · offered {TooltipText.ForTrigger(spell.Spell)}"
+                    + $"\n{TooltipText.ForAbility(spell)}"));
+        }
+
+        return icons;
+    }
+
+    /// <summary>A REACTIONS toggle was clicked: switch it and redraw the bar (only while a command is requested).</summary>
+    private void OnReactionToggled(string key)
+    {
+        if (!IsActive)
+        {
+            return;
+        }
+
+        _toggles.Toggle(_unit, key);
+        _actionBar.ShowTurn(BuildStatus(), BuildActionGroups(), BuildReactions());
+        _actionBar.SetSelected(_abilityIndex);
+    }
+
     /// <summary>Weapon | Kinetic | Thermal groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
     private List<ActionGroup> BuildActionGroups()
     {
@@ -119,8 +175,8 @@ public sealed class PlayerTurnController
         return
         [
             new ActionGroup("Weapon", Group(a => !a.IsSpell)),
-            new ActionGroup("Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic)),
-            new ActionGroup("Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal)),
+            new ActionGroup("Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction)),
+            new ActionGroup("Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction)),
         ];
     }
 
@@ -172,6 +228,18 @@ public sealed class PlayerTurnController
         }
 
         var costText = TooltipText.ForCost(cost);
+        if (ability.Spell?.ThermalAtLeast is { } warmest && self.Thermal.Value < warmest)
+        {
+            var reason = $"{TooltipText.ForReason(ValidationReason.TooCold)} (needs thermal ≥ +{warmest})";
+            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+        }
+
+        if (ability.Spell?.Effects.Any(e => e is ThermalTransferEffect) == true && self.Thermal.Value == 0)
+        {
+            var reason = TooltipText.ForReason(ValidationReason.NoThermalToMove);
+            return new ActionButton(index, ability.Name, costText, false, $"{reason}\n{description}");
+        }
+
         if (ability.Spell?.ThermalAtMost is { } coldest && self.Thermal.Value > coldest)
         {
             var reason = $"{TooltipText.ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {coldest})";
@@ -299,6 +367,7 @@ public sealed class PlayerTurnController
         var cell = _input.HoveredCell;
         _highlights.ShowHover(IsActive ? cell : null);
         _highlights.ShowPath([]);
+        _highlights.ShowArea([]);
         _tooltip.HideText();
         if (!IsActive || cell is not { } hovered)
         {
@@ -306,7 +375,17 @@ public sealed class PlayerTurnController
         }
 
         var unitThere = _engine.State.UnitAt(hovered);
-        if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
+        if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
+        {
+            var cells = _engine.GetAreaCells(_unit, area.Id, hovered);
+            _highlights.ShowArea(cells);
+            var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, hovered));
+            var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
+            _tooltip.ShowText(valid.IsValid
+                ? TooltipText.ForArea(Self, area, units)
+                : TooltipText.ForReason(valid.Reason));
+        }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
         {
             var onHit = ability.Ammunition is null
                 ? ""

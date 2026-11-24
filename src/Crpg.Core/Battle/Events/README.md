@@ -19,7 +19,7 @@
 ### `DiceRolled.cs` — `DiceRolled(UnitId Roller, UnitId? Target, RollPurpose Purpose, IReadOnlyList<DieResult> Dice, int Modifier, int Total, RollCheck? Check = null, DamageType? DamageType = null)`
 Every roll, just before the event it decides. `Dice` in roll order; `Modifier` = expression bonus + attribute; `Total` = the
 value used (raised by the minimum damage on hit; before condition changes and the HP/mana cap). `Check` only for rolls vs AC.
-### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`.
+### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`, `Absorb` (damage Absorb Impact prevents).
 ### `RollCheck.cs` — `RollCheck(int TargetNumber, bool Success, bool Critical)` — the AC a roll had to reach and the verdict.
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
@@ -36,6 +36,10 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ConditionApplied.cs` — `ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns)` — gained or refreshed.
 ### `ConditionRemoved.cs` — `ConditionRemoved(UnitId Unit, string ConditionId, string Name)` — ran out at the end of the unit's own turn.
 ### `OpportunityAttackMade.cs` — `OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability)` — the attacker spends its reaction on the target leaving its reach; `AbilityUsed` and the attack follow (spec §3.9).
+### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
+### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int ArmorBonus)` — Deflect raised the target's AC; the `AttackRolled` that follows is a miss.
+### `DamageAbsorbed.cs` — `DamageAbsorbed(UnitId Unit, int Incoming, int Prevented)` — Absorb Impact; the reduced `DamageDealt` and the kinetic gain follow.
+### `MovePointsGained.cs` — `MovePointsGained(UnitId Unit, int Points, int MovePointsAfter)` — Haste's extra movement this turn.
 ### `UnitPushed.cs` — `UnitPushed(UnitId Unit, IReadOnlyList<GridPos> Path, bool StoppedEarly, UnitId? BlockedBy)` — forced move; `Path` starts at the origin (may be only it); `BlockedBy` = the unit it ran into, null for wall/chasm/corner/edge; `int CellsMoved`.
 
 All are `sealed record … : IBattleEvent`.
@@ -54,3 +58,8 @@ Event orders added by magic (MAGIC_SPEC): a move is `UnitMoved` → `ResourceCha
 a thermal overload is `ResourceChanged(Overload)` → `ConditionApplied` → `DamageDealt`;
 a spell is `AbilityUsed` → `ResourceChanged(Cost)` → `AttackRolled` (enemy only; a miss ends here) → effects
 (`UnitPushed`, `DamageDealt`, `ResourceChanged(Transfer)`) → `UnitDefeated`… → caster `UnitPushed`.
+
+Reactions (MAGIC_SPEC §7.13): Accelerate Shot is `ReactionUsed` → `ResourceChanged(Cost)` before the shot's `DiceRolled`;
+Deflect is `DiceRolled(Attack)` → `ReactionUsed` → `ResourceChanged(Cost)` → `AttackDeflected` → `AttackRolled` (miss);
+Absorb Impact is `DiceRolled(Damage)` → `ReactionUsed` → `ResourceChanged(Cost)` → `DiceRolled(Absorb)` →
+`DamageAbsorbed` → `DamageDealt` → `ResourceChanged(Kinetic, Gain)`. Haste is `MovePointsGained` after its cost.

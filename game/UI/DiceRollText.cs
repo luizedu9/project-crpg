@@ -18,6 +18,7 @@ public static class DiceRollText
         RollPurpose.OverloadDamage => "Overload damage",
         RollPurpose.Healing => "Healing",
         RollPurpose.ManaRestore => "Mana",
+        RollPurpose.Absorb => "Absorbed",
         _ => roll.Purpose.ToString(),
     };
 

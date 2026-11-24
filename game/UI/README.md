@@ -11,30 +11,48 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
 - `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
   `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`
-- `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)` — name/stat lookups; portraits go to the turn order bar.
+- `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits, IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — name/stat lookups; portraits go to the turn order bar; ability icons feed the reaction prompt.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, dice tray and log.
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
+- `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<bool> AskReactionAsync(PendingReaction)` —
+  hides the action bar and asks (spec §3.9) with the reaction's icon (the spell's, or `ActionBar.OpportunityAttackIcon`); true = react.
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
 **Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
-- Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
-- `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
+- Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `ReactionToggled(string key)`, `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
+- `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] HBoxContainer ReactionButtons` (left of the bag),
+  `[Export] Texture2D? OpportunityAttackIcon` (`assets/placeholder/ui/opportunity_attack.png`), `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
   status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball),
   `BonusReadyIcon` / `BonusSpentIcon` (orange / black triangle), `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
   (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire) — `assets/placeholder/ui/`
-- `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups)` — status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
+- `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups, IReadOnlyList<ReactionIcon> reactions)` — the
+  reactions button left of the bag (the reaction diamond, dark when spent; hidden when the unit has none) opens a
+  top-level popup just above it with the reactions stacked vertically, one icon toggle each (pressed = on: asked; red
+  and dim = off: declined without asking; dim = on but not usable now); the popup stays open across rebuilds until the
+  button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
   (Weapon | Kinetic | Thermal); `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
 - `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int BonusActions, bool HasReaction, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions)`
+- `sealed record ReactionIcon(string Key, string Name, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
 - `sealed record ActionButton(int AbilityIndex, string Label, string Detail, bool Enabled, string Tooltip, Texture2D? Icon = null)` — `Detail` is
   the damage/range line or the cost that would be paid now ("4 kin", "2 mana"); a disabled button's `Tooltip` says why.
   Buttons are square icons (pixel-art scaled with nearest filtering; the name as text when `Icon` is null); the tooltip
   starts with `Label · Detail`.
+
+### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
+The reaction question, below the screen center: the reaction's icon (64 px), who may react, what happened, a button
+that takes the reaction (with the icon) and "Don't react". Click only.
+- `static ReactionPrompt Create()` (hidden), `bool IsAsking`, `Task<bool> AskAsync(string title, string trigger, string useLabel, Texture2D? icon = null)`.
+
+### `ReactionText.cs` — static class `ReactionText`
+Prompt text for a `PendingReaction`: `Title` (`Fighter can react`), `Trigger` (`Goblin is leaving Fighter's reach.`,
+`Goblin Archer's shot hits Archer (14 vs AC 13).`, `Goblin's blow deals 7 to Fighter.`), `Use`
+(`Opportunity attack (Slash, 65 %)`, `Deflect: 2 kin + 1 mana → the shot misses`).
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
 Follows the mouse; ignores mouse input.
@@ -47,7 +65,7 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 - `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
-  (`HpAfter`), reaction dot off on `OpportunityAttackMade` (attacker) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+  (`HpAfter`), reaction dot off on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
 
 ### `TurnPortrait.cs` — `partial class TurnPortrait : PanelContainer` (code-only)
 - `static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)` — picture in a
@@ -73,7 +91,8 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
   spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer spends 2 mana`, `Goblin +2 heat (thermal +2)`, `Archer cools by 2 (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
   conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
   items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
-  `  Fighter's Lance is gone`; `Goblin makes an opportunity attack on Archer`;
+  `  Fighter's Lance is gone`; `Goblin makes an opportunity attack on Archer`; reactions: `Mage reacts: Accelerate Shot (Archer's shot)`,
+  `  Fighter deflects the shot (+4 AC)`, `  Fighter absorbs 4 of 7`, `  Fighter gains 2 movement (6 left)`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
@@ -101,7 +120,7 @@ Headless runs never wait for a key.
   others octagon; a texture replaces the shape (the number is drawn on top).
 
 ### `DiceRollText.cs` — static class `DiceRollText`
-- `Title(DiceRolled)` (`Initiative`, `Against AC 14`, `Damage (fire)`, `Collision damage`, `Overload damage`, `Healing`, `Mana`),
+- `Title(DiceRolled)` (`Initiative`, `Against AC 14`, `Damage (fire)`, `Collision damage`, `Overload damage`, `Healing`, `Mana`, `Absorbed`),
   `Subtitle(DiceRolled, Func<UnitId, string> name)` (`Archer → Goblin`), `Modifier(int)` (`+3`, `−1`, empty), `Total(int)` (`= 14`),
   `Outcome(RollCheck?)` (`CRITICAL!`, `HIT`, `MISS`, empty).
 
@@ -129,10 +148,14 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   ammunition on-hit line), `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
   `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Goblin`),
-  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", …).
+  `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
+  weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (full description with school, delivery and consequence; `ForAbility` delegates
   to it), `ForCost(CostPlan)` ("2 mana", "4 kin + 1 mana", or the refusal), `ForCostOptions(EnergyCost)` ("2 mana",
-  "4 kinetic and 1 mana"), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`.
+  "4 kinetic and 1 mana", "all your kinetic (at least 2) and 1 mana"), `ForTrigger(SpellDefinition)` (when a
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone 3
+  long toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Fireball hits 2:
+  Goblin (55 %), Fighter (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`.
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.

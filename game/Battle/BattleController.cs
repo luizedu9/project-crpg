@@ -63,18 +63,23 @@ public partial class BattleController : Node
         var chosenSeed = overrides.Seed ?? Settings.Seed;
         var seed = chosenSeed != 0 ? chosenSeed : (int)(GD.Randi() & int.MaxValue);
         GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
-        var engine = new BattleEngine(new BattleSetup(map, content.Placements), new SeededDiceRoller(seed));
+        BattleEngine engine = null!;
+        var toggles = new ReactionToggles();
+        engine = new BattleEngine(
+            new BattleSetup(map, content.Placements),
+            new SeededDiceRoller(seed),
+            toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
         var itemSprites = new ItemSprites(content.ItemSprites);
         Board.Initialize(map);
         Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
-        Hud.Initialize(engine.State, content.Portraits);
+        Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);
         Hud.EndScreen.RestartRequested += Restart;
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
         var playerTurn = new PlayerTurnController(
-            engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons);
+            engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons, toggles);
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();
@@ -83,6 +88,14 @@ public partial class BattleController : Node
             _flow.BeginPresenting();
             await player.PlayAsync(events);
             Hud.RefreshUnitInfo();
+            if (engine.PendingReaction is { } reaction)
+            {
+                // a player unit may react (spec §3.9): the command waits until the player answers
+                var use = await Hud.AskReactionAsync(reaction);
+                events = Execute(engine, new ReactCommand(reaction.Reactor, use));
+                continue;
+            }
+
             ICommand command;
             switch (_flow.Decide(engine.State, playersAreAi))
             {

@@ -53,6 +53,8 @@ Kinetic spells `ResourceAndManaCost(Kinetic, …)` (checked at setup).
 ### `ManaCost.cs` — `ManaCost(int Mana)`
 ### `ResourceAndManaCost.cs` — `ResourceAndManaCost(EnergyKind Kind, int Amount, int Mana)`
 Both parts or nothing; the first short part's reason.
+### `AllKineticAndManaCost.cs` — `AllKineticAndManaCost(int Minimum, int Mana)`
+All the caster's kinetic (at least `Minimum`) and `Mana` (Momentum Strike); both or nothing.
 
 ### Spells
 
@@ -60,6 +62,10 @@ Both parts or nothing; the first short part's reason.
 `Kinetic`, `Thermal`.
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
+`int? ThermalAtLeast` (init) — the caster's thermal must be at least this (Cauterize +2; `TooCold`);
+`SpellArea? Area` (init) — an area of effect: the spell targets a cell and hits every unit there (§7.21).
+`string? TargetCondition` (init) — the target must have this condition (Detonate `overheated`, Shatter `frostbite`;
+`TargetLacksCondition`).
 `int? ThermalAtMost` (init) — requirement: the caster's thermal must be at most this (Ice Wall −4), checked before
 paying (`TooWarm`); not a cost.
 Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
@@ -69,6 +75,26 @@ the spell, hit or miss (Fire Bolt −2, Ice Grasp +2); never blocks; past the li
 ### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), halved by matching conditions, at least 1; type from the ability (`Untyped`).
 ### `ThermalEffect.cs` — `ThermalEffect(int TargetDelta)` — target thermal shift, cause `Transfer`, through `ThermalShock`.
 ### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage)`
+### `HasteEffect.cs` — `HasteEffect(int MovePoints)` — the caster gains movement points this turn (`TurnResources.SpellMovePoints`); steps paid with them give no kinetic.
+### `MomentumStrikeEffect.cs` — `MomentumStrikeEffect(int KineticPerDamage)` — a hit with the caster's melee attack (`OpportunityAttacks.ReactionAttack`: its dice and type) + Might + kinetic spent / `KineticPerDamage` (flat); no kinetic from the hit.
+### `ApplyConditionEffect.cs` — `ApplyConditionEffect(string ConditionId)` — gives the target that catalog condition (Arrest: `arrested`), + the caster's Intellect turns.
+### `ReactionEffect.cs` — `abstract record ReactionEffect : SpellEffect` — the effect of a reaction spell; its type decides the trigger (`Battle/Reactions`).
+### `AccelerateEffect.cs` — `AccelerateEffect(int AttackBonus, DiceExpression BonusDamage) : ReactionEffect` — before a physical projectile's d20 (the caster's or an ally's in range and sight).
+### `DeflectEffect.cs` — `DeflectEffect(int ArmorBonus) : ReactionEffect` — after a physical projectile hits the caster or an ally in range; offered only when it turns the hit into a miss.
+### Areas of effect (MAGIC_SPEC §7.21)
+
+### `SpellArea.cs` — `abstract record SpellArea`
+`IReadOnlyList<GridPos> Cells(GridMap map, GridPos caster, GridPos clicked)` — the cells hit, row by row; cells outside
+the map or out of sight of the area's origin are dropped (protected `Visible`).
+### `RadiusArea.cs` — `RadiusArea(int Radius) : SpellArea` — every cell within octagonal distance `Radius` of the clicked cell, in its sight (Fireball: 1 → 9 cells).
+### `ConeArea.cs` — `ConeArea(int Length) : SpellArea` — from the caster toward the clicked cell (snapped to the 8 directions), widening 1, 3, 5… cells per step (Cone of Cold: 3 → 9 cells); diagonal cones are the same shape turned; cells in the caster's sight.
+
+### `ThermalTransferEffect.cs` — `ThermalTransferEffect(int MaxAmount)` — moves up to `MaxAmount` of the caster's thermal into the target the way the caster leans; `int TargetDelta(int casterThermal)` (0 = nothing to move, refused). The caster gets the inverse, hit or miss.
+### `RemoveConditionEffect.cs` — `RemoveConditionEffect(string ConditionId)` — ends that condition on the target (`ConditionRemoved`), if it has it.
+### `HealingEffect.cs` — `HealingEffect(DiceExpression Amount)` — heals the target the roll + the caster's Might, up to max HP (`UnitHealed`).
+### `HeatArrowsEffect.cs` — `HeatArrowsEffect(int TargetHeat) : ReactionEffect` — before a physical projectile's d20; on a hit the target gets `TargetHeat` (the reactor pays `CasterThermal` when it reacts).
+### `ColdSnapEffect.cs` — `ColdSnapEffect(int AttackerDelta) : ReactionEffect` — after an enemy's melee hit on the caster, the attacker's thermal shifts (may overload).
+### `AbsorbEffect.cs` — `AbsorbEffect(DiceExpression Reduction) : ReactionEffect` — melee or collision damage to the caster drops by the roll; the prevented amount becomes kinetic.
 ### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound)` — raises a wall object (Ice Wall, MAGIC_SPEC §7.5).
 
 ### `WallShape.cs` — static class `WallShape`
@@ -84,13 +110,20 @@ overload; no Intellect bonus); then melts if warm enough; defeats resolved. `Mel
 at its melt thermal: HP 0, `ObjectMelted`.
 
 ### `SpellExecutor.cs` — internal static class `SpellExecutor`
-`Cast(state, caster, ability, cell, target, dice, events, ammunition = null)` — a spell with a `WallEffect` raises its
+An iterator (yields `PendingReaction`s, Battle/`Reactions`). `Cast(state, reactions, caster, ability, cell, target, dice,
+events, ammunition = null)` — an **area** spell resolves each living unit on its cells (row order) like a single
+target — a roll per enemy, allies and objects always hit, damage never a melee hit — then resolves defeats, and its
+consequence is `CasterThermal` × units in the area; a spell with a `WallEffect` raises its
 wall on `cell`'s side and touches no unit; otherwise, after `AbilityUsed` (and the shot spent, for a spell
 with `Ammunition` — Fling); the ammunition's `BonusDamage` joins every damage effect's roll: pays the cost (`ResourceChanged`, `Cost`);
-against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`AttackRolled`;
-a miss skips the effects); allies get no roll; then applies the effects in order, stopping if the battle ended, and
-resolves defeats; finally, hit or miss, the caster's `CasterThermal` consequence (`Consequence`, may overload the caster)
-and its defeat. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery.
+against an **enemy** rolls `d20 + caster's Finesse` vs the target's AC for the spell's delivery (`Reactions.RollAttack`:
+Fling is a physical projectile, so Accelerate Shot / Deflect may join; a miss skips the effects); allies get no roll;
+then applies the effects in order (melee damage through `Reactions.TakeDamage`, so it may be absorbed; Haste, Momentum
+Strike, conditions, Thermal Transfer, healing, removing a condition), stopping if the battle ended, then the hit's
+reaction heat (Heat Arrows on a Fling), and resolves defeats; finally, hit or miss, the caster's consequence — its
+`CasterThermal` minus Thermal Transfer's shift (conservation) — (`Consequence`, may overload the caster)
+and its defeat. `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery;
+`MomentumBonus(kinetic, effect)` — Momentum Strike's flat damage (7 kinetic at 2 per point → +3).
 
 ### `ThermalShock.cs` — internal static class `ThermalShock`
 Ambient objects never overload: their thermal just changes and `WallRaiser.MeltIfWarm` runs.
@@ -104,7 +137,8 @@ Push (MAGIC_SPEC §7.1). Direction = `GridDirection.Snap(caster, target)`. Mass:
 equal → target `Cells / 2`, then caster the rest backwards; lighter → only the caster moves `Cells` backwards. Slides
 stop before an unwalkable cell, a cut corner, the map edge or a living unit. A target that stopped early rolls the
 collision dice once + the caster's Might (dice twice on a critical; halved if the caster is Overheated — Push is melee): full damage against an obstacle, half rounded up to it **and** the unit it
-hit. The caster never takes damage. Each slide emits `UnitPushed` (also with zero cells moved).
+hit (each may Absorb Impact; an iterator like `SpellExecutor`). The caster never takes damage. Each slide emits
+`UnitPushed` (also with zero cells moved).
 
 ## Notes
 - Validation (in `Battle/Validation/CommandValidator`): the cost is checked **last**, after range, target and LOS, so a

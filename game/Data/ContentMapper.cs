@@ -258,25 +258,45 @@ public static class ContentMapper
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
-            spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, AbilityCost.Action,
+            spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, spell.Cost,
             spell.VisualId,
             Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal)
             {
                 ThermalAtMost = spell.HasThermalRequirement ? spell.ThermalAtMost : null,
+                ThermalAtLeast = spell.HasThermalMinimum ? spell.ThermalAtLeast : null,
+                TargetCondition = spell.TargetCondition.Length > 0 ? spell.TargetCondition : null,
+                Area = ToArea(spell),
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null);
     }
 
-    /// <summary>Every spell costs mana; Kinetic spells cost kinetic too, Thermal spells none (MAGIC_SPEC §4).</summary>
+    /// <summary>The spell's area of effect, or null; throws on a non-positive size.</summary>
+    private static SpellArea? ToArea(SpellResource spell)
+    {
+        if (spell.AreaShape == SpellAreaShape.None)
+        {
+            return null;
+        }
+
+        Require(spell.AreaSize > 0, spell, "needs a positive AreaSize");
+        return spell.AreaShape == SpellAreaShape.Radius ? new RadiusArea(spell.AreaSize) : new ConeArea(spell.AreaSize);
+    }
+
+    /// <summary>
+    /// Every spell costs mana; Kinetic spells cost kinetic too (all of it with <c>SpendAllKinetic</c>; none for a spell
+    /// that produces kinetic, which Core's setup checks), Thermal spells none (MAGIC_SPEC §4).
+    /// </summary>
     private static EnergyCost ToCost(SpellResource spell)
     {
         Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
         if (spell.School == SpellSchool.Kinetic)
         {
-            return new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
+            return spell.SpendAllKinetic ? new AllKineticAndManaCost(spell.CostKinetic, spell.CostMana)
+                : spell.CostKinetic == 0 ? new ManaCost(spell.CostMana) // produces kinetic instead (Absorb Impact)
+                : new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
         }
 
-        Require(spell.CostKinetic == 0, spell, "is not a Kinetic spell but costs kinetic");
+        Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic spell but costs kinetic");
         return new ManaCost(spell.CostMana);
     }
 

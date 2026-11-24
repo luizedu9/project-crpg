@@ -16,11 +16,13 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_cold.png" id="s_thermal_cold"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_neutral.png" id="s_thermal_neutral"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_hot.png" id="s_thermal_hot"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/opportunity_attack.png" id="s_opportunity"]
 
-[node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "InventoryButton", "EndTurnButton")]
+[node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "ReactionButtons", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
 AbilityButtons = NodePath("Margin/Row/Abilities")
 Status = NodePath("Margin/Row/Status")
+ReactionButtons = NodePath("Margin/Row/Reactions")
 UnarmedIcon = ExtResource("s_unarmed")
 ActionReadyIcon = ExtResource("s_action_ready")
 ActionSpentIcon = ExtResource("s_action_spent")
@@ -34,6 +36,7 @@ KineticIcon = ExtResource("s_kinetic")
 ThermalColdIcon = ExtResource("s_thermal_cold")
 ThermalNeutralIcon = ExtResource("s_thermal_neutral")
 ThermalHotIcon = ExtResource("s_thermal_hot")
+OpportunityAttackIcon = ExtResource("s_opportunity")
 InventoryButton = NodePath("Margin/Row/Inventory")
 EndTurnButton = NodePath("Margin/Row/EndTurn")
 
@@ -55,6 +58,11 @@ theme_override_constants/separation = 10
 [node name="Abilities" type="HBoxContainer" parent="Margin/Row"]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="Reactions" type="HBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 6
 
 [node name="Inventory" type="Button" parent="Margin/Row"]
 custom_minimum_size = Vector2(52, 52)

@@ -54,19 +54,36 @@ internal static class SetupValidator
                 ability.MinRange >= 0 && ability.MaxRange >= ability.MinRange,
                 $"Ability '{ability.Id}' of '{placement.Id}' has invalid range {ability.MinRange}..{ability.MaxRange}.");
             Require(
-                ability.Delivery != Abilities.Delivery.Ranged || ability.MinRange >= rules.RangedMinRange,
+                ability.Delivery != Abilities.Delivery.Ranged || ability.IsReaction
+                    || ability.MinRange >= rules.RangedMinRange,
                 $"Ranged ability '{ability.Id}' of '{placement.Id}' has MinRange {ability.MinRange}; ranged abilities " +
                 $"start at {rules.RangedMinRange} (they cannot target adjacent units).");
             Require(
                 ability.IsSpell == ability.Spell is not null,
                 $"Ability '{ability.Id}' of '{placement.Id}' must have spell data exactly when its kind is Spell.");
+            Require(
+                ability.IsSpell || !ability.IsReaction,
+                $"Ability '{ability.Id}' of '{placement.Id}' costs the reaction; only spells can be reactions.");
             if (ability.Spell is { } spell)
             {
+                // MAGIC_SPEC §4: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana only.
+                var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
+                            or Magic.AllKineticAndManaCost
+                            || (spell.Cost is Magic.ManaCost && producesKinetic)
                         : spell.Cost is Magic.ManaCost,
-                    $"Spell '{ability.Id}' of '{placement.Id}' must cost mana (and kinetic for the Kinetic school).");
+                    $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
+                    "unless it produces kinetic.");
+                Require(
+                    spell.Area is null || (ability.TargetRule == Abilities.TargetRule.Cell && !ability.IsReaction),
+                    $"Area spell '{ability.Id}' of '{placement.Id}' must target a cell and not be a reaction.");
+                var reactionEffects = spell.Effects.Count(e => e is Magic.ReactionEffect);
+                Require(
+                    ability.IsReaction ? reactionEffects == 1 && spell.Effects.Count == 1 : reactionEffects == 0,
+                    $"Spell '{ability.Id}' of '{placement.Id}': a reaction spell has exactly one reaction effect and " +
+                    "nothing else; other spells have none.");
             }
         }
     }

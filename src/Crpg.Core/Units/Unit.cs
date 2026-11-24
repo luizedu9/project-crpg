@@ -73,10 +73,16 @@ public sealed class Unit
     public TurnResources Resources { get; internal set; }
 
     /// <summary>
-    /// The reaction (spec §3.9): one opportunity attack per round. Available at the start of the battle, spent by an
-    /// opportunity attack, refreshed at the start of the unit's own turn; it lasts past that turn.
+    /// The reaction (spec §3.9): one per round — an opportunity attack or a reaction spell. Available at the start of the
+    /// battle, spent by using it (declining keeps it), refreshed at the start of the unit's own turn; it lasts past that turn.
     /// </summary>
     public bool HasReaction { get; internal set; } = true;
+
+    /// <summary>
+    /// The unit may react now: it has its reaction and no condition forbids reacting (Arrested). Opportunity attacks and
+    /// reaction spells both need it.
+    /// </summary>
+    public bool CanReact => HasReaction && ConditionRules.AllowsReactions(_conditions);
 
     /// <summary>Bag and equipment (spec §3.12).</summary>
     public Inventory Inventory { get; }
@@ -146,12 +152,12 @@ public sealed class Unit
 
     /// <summary>
     /// AC against an attack of <paramref name="delivery"/>: base + Might / 2 against melee, + Finesse / 2 against ranged
-    /// (spec §3.2).
+    /// (spec §3.2), + condition bonuses for that delivery (Ice Armor: +2 against melee).
     /// </summary>
     public int ArmorClassAgainst(Delivery delivery)
     {
         var points = delivery == Delivery.Melee ? Attributes.Might : Attributes.Finesse;
-        return ArmorClass + (points / _attributeRules.PointsPerArmor);
+        return ArmorClass + (points / _attributeRules.PointsPerArmor) + ConditionRules.ArmorBonus(_conditions, delivery);
     }
 
     /// <summary>Extra turns on conditions this unit causes: Intellect / 2.</summary>

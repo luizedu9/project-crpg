@@ -63,6 +63,9 @@ public partial class TurnOrderBar : PanelContainer
             case OpportunityAttackMade made when _entries.TryGetValue(made.Attacker, out var reacted):
                 reacted.SetReaction(false);
                 break;
+            case ReactionUsed used when _entries.TryGetValue(used.Reactor, out var spent):
+                spent.SetReaction(false);
+                break;
             case TurnStarted turn:
                 if (_entries.TryGetValue(turn.Unit, out var refreshed))
                 {

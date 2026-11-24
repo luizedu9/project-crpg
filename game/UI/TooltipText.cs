@@ -156,6 +156,7 @@ public static class TooltipText
     {
         ManaCost c => $"{c.Mana} mana",
         ResourceAndManaCost c => $"{c.Amount} {KindName(c.Kind)} and {c.Mana} mana",
+        AllKineticAndManaCost c => $"all your kinetic (at least {c.Minimum}) and {c.Mana} mana",
         _ => cost.ToString() ?? "",
     };
 
@@ -184,15 +185,92 @@ public static class TooltipText
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage})",
             WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
                 + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
+            HasteEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
+            MomentumStrikeEffect m => $"melee weapon hit + 1 damage per {m.KineticPerDamage} kinetic spent "
+                + "(no kinetic from the hit)",
+            ApplyConditionEffect c => $"target becomes {c.ConditionId}",
+            AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
+            DeflectEffect d => $"+{d.ArmorBonus} AC against the projectile",
+            AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
+            ThermalTransferEffect t => $"move up to {t.MaxAmount} of your heat or cold into the target",
+            HeatArrowsEffect h => $"the shot's target {Signed(h.TargetHeat)} heat on a hit",
+            ColdSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
+            RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
+            HealingEffect h => $"heal {h.Amount} + Might",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
         var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}" : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var ammo = ability.Ammunition is { } type ? $" + one {type.ToString().ToLowerInvariant()} (hit or miss)" : "";
-        var requirement = spell.ThermalAtMost is { } coldest ? $"\nRequires your thermal ≤ {coldest}" : "";
-        return $"{ability.Name} ({spell.School}, {kind})\nRange {range} · d20 vs AC against enemies\n{effects}\n" +
-            $"Cost: Action + {ForCostOptions(spell.Cost)}{ammo}{requirement}{consequence}{description}";
+        var requirement = (spell.ThermalAtMost is { } coldest ? $"\nRequires your thermal ≤ {coldest}" : "")
+            + (spell.ThermalAtLeast is { } warmest ? $"\nRequires your thermal ≥ +{warmest}" : "")
+            + (spell.TargetCondition is { } needed ? $"\nOnly against a target that is {ConditionName(needed)}" : "");
+        var turn = ability.Cost switch
+        {
+            AbilityCost.BonusAction => "Bonus action",
+            AbilityCost.Reaction => "Reaction",
+            _ => "Action",
+        };
+        var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
+            : spell.Area is { } area ? $"{ForArea(area)} · d20 vs AC per enemy, allies always hit"
+            : "d20 vs AC against enemies";
+        return $"{ability.Name} ({spell.School}, {kind})\nRange {range} · {roll}\n{effects}\n" +
+            $"Cost: {turn} + {ForCostOptions(spell.Cost)}{ammo}{requirement}{consequence}{description}";
+    }
+
+    /// <summary>
+    /// What an area cast would hit (MAGIC_SPEC §7.21): each unit with its hit chance (allies and objects: always hit,
+    /// marked), the damage dice and the caster's thermal afterwards (once per unit), e.g.
+    /// <c>Fireball hits 2: Goblin (55 %), Fighter (ally!) · 2d6 + Might · your thermal 4 → 0</c>.
+    /// </summary>
+    public static string ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(spell);
+        ArgumentNullException.ThrowIfNull(units);
+        var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
+        if (units.Count == 0)
+        {
+            return $"{spell.Name} hits nobody here";
+        }
+
+        var rules = Crpg.Core.Abilities.RulesConfig.Default;
+        var names = units.Select(u => u.Faction == caster.Faction ? $"{u.Definition.Name} (ally!)"
+            : u.IsObject ? u.Definition.Name
+            : $"{u.Definition.Name} ({AttackResolver.HitChance(caster.AttackBonus, u.ArmorClassAgainst(spell.Delivery), rules):P0})");
+        var damage = data.Effects.OfType<DamageEffect>().Select(d => $" · {d.Damage} + Might").FirstOrDefault() ?? "";
+        var after = caster.Thermal.Value + (data.CasterThermal * units.Count);
+        return $"{spell.Name} hits {units.Count}: {string.Join(", ", names)}{damage}\n" +
+            $"Your thermal {Signed(caster.Thermal.Value)} → {Signed(after)}" +
+            (caster.Thermal.CanAdd(data.CasterThermal * units.Count) ? "" : " (overload!)");
+    }
+
+    /// <summary>A condition's display name by id (<c>overheated</c> → <c>Overheated</c>); the id itself if unknown.</summary>
+    public static string ConditionName(string conditionId) =>
+        Crpg.Core.Conditions.ConditionCatalog.Default.All.FirstOrDefault(c => c.Id == conditionId)?.Name ?? conditionId;
+
+    /// <summary>An area's shape: <c>radius 1 around the cell</c>, <c>cone 3 long</c>.</summary>
+    public static string ForArea(SpellArea area) => area switch
+    {
+        RadiusArea r => $"radius {r.Radius} around the cell",
+        ConeArea c => $"cone {c.Length} long toward the cell",
+        _ => "area",
+    };
+
+    /// <summary>When a reaction spell is offered, e.g. <c>when a projectile hits you or an adjacent ally</c>.</summary>
+    public static string ForTrigger(SpellDefinition spell)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        return spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
+        {
+            AccelerateEffect => "before you or an ally in range shoots or throws",
+            DeflectEffect => "when a projectile hits you or an adjacent ally",
+            AbsorbEffect => "when you take melee or collision damage",
+            HeatArrowsEffect => "before you or an ally in range shoots or throws",
+            ColdSnapEffect => "after an enemy hits you in melee",
+            _ => "never",
+        };
     }
 
     /// <summary>The weapon in hand, with the ammunition when it shoots, e.g. <c>Shortbow · Arrow ×20</c>.</summary>
@@ -254,6 +332,14 @@ public static class TooltipText
         ValidationReason.TooWarm => "Too warm",
         ValidationReason.NotUsable => "Can't be used",
         ValidationReason.NoEffect => "It would do nothing now",
+        ValidationReason.ReactionPending => "Waiting for a reaction",
+        ValidationReason.NoReactionPending => "No reaction to answer",
+        ValidationReason.NotYourReaction => "Not this unit's reaction",
+        ValidationReason.ReactionOnly => "Reaction: used when its trigger happens",
+        ValidationReason.NoMeleeAttack => "Needs a melee weapon",
+        ValidationReason.TooCold => "Too cold",
+        ValidationReason.TargetLacksCondition => "The target isn't in the needed state",
+        ValidationReason.NoThermalToMove => "No heat or cold to move",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

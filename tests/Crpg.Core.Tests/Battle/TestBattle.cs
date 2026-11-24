@@ -34,17 +34,49 @@ public sealed class TestBattle
         string[] rows, IDiceRoller dice, params (char Marker, UnitDefinition Definition, Faction Faction)[] units) =>
         Create(rows, dice, null, units);
 
+    /// <summary>Takes every reaction offered, without pausing (the default for tests: opportunity attacks always strike).</summary>
+    public static readonly ReactionPolicy AlwaysReact = _ => true;
+
+    /// <summary>Asks for every reaction: commands stop with a pending reaction (spec §3.9).</summary>
+    public static readonly ReactionPolicy AskEveryReaction = _ => null;
+
     /// <summary>Creates (not started) a battle with custom <paramref name="rules"/> (null = defaults).</summary>
     public static TestBattle Create(
         string[] rows,
         IDiceRoller dice,
         RulesConfig? rules,
+        params (char Marker, UnitDefinition Definition, Faction Faction)[] units) =>
+        CreateWith(rows, dice, rules, AlwaysReact, units);
+
+    /// <summary>Creates (not started) a battle whose reactions are answered by <paramref name="reactions"/>.</summary>
+    public static TestBattle CreateWith(
+        string[] rows,
+        IDiceRoller dice,
+        RulesConfig? rules,
+        ReactionPolicy? reactions,
         params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
     {
         var parsed = TestMap.Parse(rows);
         var placements = units.Select(u => new UnitPlacement(Id(u.Marker), u.Definition, u.Faction, parsed.At(u.Marker)));
-        return new TestBattle(new BattleEngine(new BattleSetup(parsed.Map, placements.ToList(), rules), dice), parsed);
+        return new TestBattle(
+            new BattleEngine(new BattleSetup(parsed.Map, placements.ToList(), rules), dice, reactions), parsed);
     }
+
+    /// <summary>Creates and starts a battle whose reactions are answered by <paramref name="reactions"/>.</summary>
+    public static TestBattle StartedWith(
+        string[] rows,
+        IDiceRoller dice,
+        ReactionPolicy? reactions,
+        params (char Marker, UnitDefinition Definition, Faction Faction)[] units)
+    {
+        var battle = CreateWith(rows, dice, null, reactions, units);
+        battle.Engine.Start();
+        return battle;
+    }
+
+    /// <summary>Answers the pending reaction.</summary>
+    public CommandResult React(bool use) =>
+        Engine.Execute(new ReactCommand(Engine.PendingReaction?.Reactor ?? new UnitId("?"), use));
 
     /// <summary>Creates and starts a battle (consumes one initiative roll per unit, in argument order).</summary>
     public static TestBattle Started(

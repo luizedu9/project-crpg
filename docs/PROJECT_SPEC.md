@@ -41,7 +41,8 @@ small party fighting enemies in hand-made encounters.
 - **Art can change, rules don't.** Visuals are swappable without touching game logic (§7).
 
 **Core loop of a turn:** each unit has **one Move** (a pool of movement points), **one Action** (an attack or a
-spell), **one bonus action** (equip, unequip, use a consumable) and **one reaction** per round (an opportunity attack). Distances use an **octagonal grid metric** (§3.3).
+spell), **one bonus action** (equip, unequip, use a consumable, Haste) and **one reaction** per round (an opportunity
+attack or a reaction spell — always the player's choice). Distances use an **octagonal grid metric** (§3.3).
 
 **Project name:** ProjectCRPG — Godot 4.7 .NET (C# 12, .NET 8) with a separate pure-C# rules library.
 
@@ -51,10 +52,10 @@ spell), **one bonus action** (equip, unequip, use a consumable) and **one reacti
 |---|---|
 | Hand-made encounters on tile maps | Campaign, world map, story, dialogue |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
-| Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Readied actions, other reactions |
-| Magic: mana / kinetic / thermal resources; Push, Fire Bolt, Ice Grasp; AI casting of thermal spells | Areas of effect, more spells, AI Push |
-| Conditions (Overheated, Frostbite) | Fog of war, cover |
-| Initiative, Move + Action + bonus action per turn, a reaction per round (opportunity attacks), win / lose / restart | |
+| Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Readied actions |
+| Magic: mana / kinetic / thermal resources, areas of effect; Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact, Fire Bolt, Ice Grasp, Ice Wall, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold; AI casting of thermal spells | More area shapes, more spells, AI Push / Haste / Arrest |
+| Conditions (Overheated, Frostbite, Arrested) | Fog of war, cover |
+| Initiative, Move + Action + bonus action per turn, a reaction per round (opportunity attacks, reaction spells; the player is asked), win / lose / restart | |
 | Reachable-area, range, LOS and target highlighting with previews | |
 | Melee and ranged enemy AI with weapon switching | Advanced AI (flanking, focus fire) |
 
@@ -159,18 +160,18 @@ spell), **one bonus action** (equip, unequip, use a consumable) and **one reacti
 | `Delivery` | `Melee` or `Ranged`: decides the defense used against it and which melee / ranged rules apply. Set in content, not derived from distance. |
 | `MinRange`, `MaxRange` | Octagonal distance from user to target. Melee: 1..1. |
 | `RequiresLineOfSight` | Whether the target must be visible (§3.6). True for every current ability. |
-| `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit` (any unit but the user), `Cell`. |
+| `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit` (any unit but the user), `Cell`, `SelfOrAlly` (reaction spells). |
 | `Damage` | Dice only, e.g. `1d8`; the user's Might is added. |
 | `DamageType` | `Slashing`, `Piercing`, `Bludgeoning`, `Untyped`. Carried on events; no resistances yet. |
-| `Cost` | `Action` or `BonusAction` (every current ability costs the Action). |
+| `Cost` | `Action`, `BonusAction` (Haste) or `Reaction` (reaction spells, offered at their trigger; MAGIC_SPEC §7.13). |
 | `VisualId` | Presentation key (animation / VFX). No gameplay effect. |
 | `ConsumesWeapon` | Using it removes the granting weapon from the inventory, hit or miss (a thrown lance). |
 | `Spell` | Spell data for `Source = Spell`: school, energy cost, effects, caster consequence (MAGIC_SPEC §5). |
 | `Ammunition` | Ammo type each use spends from the Ammunition slot (Shoot: `Arrow`); none for most abilities (§3.12). |
 
 - Abilities have no uses-per-battle or cooldown limits.
-- **Ranged abilities cannot target adjacent units:** every ability with `Ranged` delivery — weapons and spells — has a
-  minimum range of at least 2 (`RulesConfig.RangedMinRange`; content that breaks it is rejected). Up close, a unit
+- **Ranged abilities cannot target adjacent units:** every ability with `Ranged` delivery — weapons and spells, except
+  reaction spells, which never target with a command — has a minimum range of at least 2 (`RulesConfig.RangedMinRange`; content that breaks it is rejected). Up close, a unit
   needs a melee ability or must step back first.
 - Abilities belong to weapons and are **generic**: every unit holding a Shortbow uses the same *Shoot*.
 
@@ -219,7 +220,7 @@ downed states or death saves.
 Battle start → roll initiative for every unit (d20 + Finesse), sort descending — once per battle
 Round loop:
   for each living unit in order:
-    TurnStart: Move points = Speed, Action = 1, bonus action = 1, reaction refreshed, diagonal parity = 0
+    TurnStart: Move points = Speed (after conditions: Arrested halves it), Action = 1, bonus action = 1, reaction refreshed, diagonal parity = 0
     the unit acts: moves, its Action and its bonus action in any order, moving as long as points remain
     TurnEnd (End Turn pressed / AI done): magic decay and condition countdown (MAGIC_SPEC §6)
   RoundEnd: ambient objects warm (+1), chill the units touching them (−1) and may melt (Ice Wall, MAGIC_SPEC §7.5)
@@ -233,14 +234,20 @@ Battle end: one faction has no living units → Victory / Defeat
 - **Bonus action** (`RulesConfig.BonusActionsPerTurn` = 1): equip, unequip and using a consumable cost it (§3.12); an
   ability with `Cost = BonusAction` too. The Action can't stand in for it. Spent → `NoBonusActionLeft`.
 - **Reaction** (`Unit.HasReaction`): one per round — available at battle start, refreshed at the start of the unit's
-  own turn, kept through other units' turns. Its only use is the **opportunity attack**:
+  own turn, kept through other units' turns. It is spent by an **opportunity attack** or a **reaction spell**
+  (MAGIC_SPEC §7.13). An Arrested unit can't react.
+- **Reactions are a choice.** At a trigger the command stops with a **pending reaction** (`BattleEngine.PendingReaction`)
+  and only a `ReactCommand` from that reactor is accepted (`ReactionPending` otherwise): yes spends the reaction, no
+  keeps it, and the command goes on. A `ReactionPolicy` given to the engine answers without stopping: the game answers
+  for AI units (they always react) and asks the player for player units with a prompt — unless the player switched
+  that reaction off in the action bar's reactions panel (then it is declined without asking). The **opportunity attack**:
   - A unit **walking** (a Move command; a Push never provokes) from a cell inside a hostile unit's melee reach to one
     outside it provokes that unit, if its reaction is available and it has a melee attack: its first melee weapon or
     innate attack against enemies (not a thrown weapon, nor one using ammunition). Unarmed units without an innate
     attack and ranged-only units never react. Reach = the attack's range with line of sight; steps that stay inside
     it don't provoke.
-  - The attack happens as the mover leaves the cell, rolled like any weapon attack (§3.7). Events:
-    `UnitMoved` (the walk so far) → `OpportunityAttackMade` → `AbilityUsed` → the attack's events → `UnitMoved` (the
+  - The reactor is asked as the mover leaves the cell; if it strikes, the attack is rolled like any weapon attack
+    (§3.7). Events: `UnitMoved` (the walk so far) → (the stop) → `OpportunityAttackMade` → `AbilityUsed` → the attack's events → `UnitMoved` (the
     rest). A mover defeated by it stops on that cell; otherwise it walks on and pays only the cells it walked.
   - Each reactor strikes once; several reactors along one path strike in path order.
   - `BattleEngine.PreviewMove(unit, cell)` lists the attacks a move would provoke (path warning, AI).
@@ -253,14 +260,14 @@ Battle end: one faction has no living units → Victory / Defeat
 
 | Unit | Faction | MIG | FIN | INT | RES | HP (base) | AC base → melee / ranged | Speed | Mass | Mana (base) | In hand | Also carried | Other |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | Player | 3 | 3 | 0 | 2 | 24 (18) | 15 → 16 / 16 | 6 | 3 | 10 (10) | Longsword | Lance | Kinetic spells: Push |
-| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow, Arrow ×20 | Dagger, Fire Arrow ×10 | Thermal spells: Fire Bolt, Ice Grasp |
+| Fighter | Player | 3 | 3 | 0 | 2 | 24 (18) | 15 → 16 / 16 | 6 | 3 | 10 (10) | Longsword | Lance | Kinetic spells: all (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact) |
+| Archer | Player | 2 | 4 | 1 | 1 | 16 (13) | 11 → 12 / 13 | 6 | 2 | 10 (8) | Shortbow, Arrow ×20 | Dagger, Fire Arrow ×10 | Thermal spells: all but Ice Wall (casts when it beats its shot) |
 | Mage | Player | 1 | 2 | 4 | 1 | 12 (9) | 10 → 10 / 11 | 6 | 2 | 14 (6) | — | — | All spells; no weapons |
 | Goblin | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 11 → 12 / 13 | 6 | 2 | 0 | Scimitar | Lance | |
 | Goblin Archer | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 11 → 12 / 13 | 6 | 2 | 0 | Shortbow, Arrow ×20 | Dagger | |
 | Wolf | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 12 → 13 / 13 | 8 | 2 | 0 | — | — | Innate *Bite* |
 | Training Dummy | Enemy | 2 | 2 | 4 | 0 | 100 (100) | 10 → 11 / 11 | 0 | 2 | 0 | — | — | No abilities: never acts (idle brain); a punching bag |
-| Goblin Thermal Mage | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 10 → 10 / 11 | 6 | 2 | 8 (2) | — | — | Thermal spells: Fire Bolt, Ice Grasp; no weapons |
+| Goblin Thermal Mage | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 10 → 10 / 11 | 6 | 2 | 8 (2) | — | — | Thermal spells: all but Ice Wall; no weapons |
 
 To hit = `d20 + FIN`; damage = dice + MIG; initiative = `d20 + FIN`. Numbers are starting values for a later balance
 pass.
@@ -391,7 +398,16 @@ Magic is specified in full in [`MAGIC_SPEC.md`](MAGIC_SPEC.md). In short:
   2 kinetic + 1 mana + one shot of ammunition, `1d6`; an Iron Ball adds `1d4`), *Fire Bolt* (thermal, ranged 2–6,
   2 mana, `1d6`, heats the target), *Ice Grasp* (thermal, melee, 2 mana, `2d6`, chills the target) and *Ice Wall*
   (thermal, needs thermal ≤ −4, 4 mana, caster +4: a 3-cell neutral wall object with 20 HP and its own temperature that
-  warms each round and melts at 0). Ice magic is close-range.
+  warms each round and melts at 0). Ice magic is close-range. Kinetic: *Haste* (bonus action, +2 movement),
+  *Momentum Strike* (all kinetic into one melee weapon blow, +1 per 2), *Arrest* (touch: Speed halved, no reactions),
+  and the reaction spells *Accelerate Shot* (+2 to hit, +`1d4` on a physical projectile), *Deflect* (+4 AC against a
+  projectile that hit) and *Absorb Impact* (−`1d4` melee damage, gained as kinetic) — MAGIC_SPEC §7.7–§7.13.
+  Thermal: *Thermal Transfer* (move up to 3 of your thermal into a unit), *Heat Arrows* (reaction: a shot's target +2
+  heat), *Detonate* / *Shatter* (`3d6`, only against Overheated / Frostbitten, ending it), *Cauterize* (needs ≥ +2: heal
+  `1d4` + Might), *Ice Armor* (needs ≤ −2: +2 AC vs melee) and *Cold Snap* (reaction: a melee attacker −3) —
+  MAGIC_SPEC §7.14–§7.20. The caster always gets the inverse of the thermal it gives. Areas: *Fireball* (needs ≥ +4,
+  radius 1 at 3–8) and *Cone of Cold* (needs ≤ −4, a 3-long cone) hit everyone in the area, allies too — MAGIC_SPEC
+  §7.21–§7.22.
 - Pushing a unit's thermal past ±6 **overloads** it — a target, or a caster through its own consequence: reset to 0,
   `1d4` damage and a condition (Overheated / Frostbite, §3.14).
 
@@ -407,6 +423,9 @@ A new condition is new data; only a new *kind* of effect needs code.
 | Effect | Meaning |
 |---|---|
 | `DamageDealtModifier(Delivery, Numerator, Denominator)` | Scales damage the unit **deals** with melee or ranged abilities — spells included (rounded up, at least 1). |
+| `SpeedModifier(Numerator, Denominator)` | Scales the movement points the unit's turn starts with (rounded down). |
+| `NoReactions` | The unit can't react: no opportunity attacks, no reaction spells. |
+| `ArmorModifier(Delivery, Bonus)` | Adds to the unit's AC against attacks of that delivery. |
 
 **Conditions** (the catalog, `RulesConfig.Conditions`)
 
@@ -414,6 +433,8 @@ A new condition is new data; only a new *kind* of effect needs code.
 |---|---|---|---|
 | **Overheated** | Melee damage dealt × ½ | 2 own turns | Thermal past +6 (MAGIC_SPEC §3.3) |
 | **Frostbite** | Ranged damage dealt × ½ | 2 own turns | Thermal past −6 (MAGIC_SPEC §3.3) |
+| **Arrested** | Speed × ½, no reactions | 1 own turn | Arrest (MAGIC_SPEC §7.12) |
+| **Ice Armor** | +2 AC against melee | 1 own turn | Ice Armor (MAGIC_SPEC §7.18) |
 
 - **Duration** counts the unit's **own future turns**: the condition is removed at the end of the last one, before
   `TurnEnded`. If applied during the unit's own turn, that turn doesn't count. The unit that **causes** a condition
@@ -705,11 +726,14 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | — | Ranged minimum range | Ranged abilities (weapons and spells) can't target adjacent units (min range 2). |
 | M12 | Inventory & ammunition | Items with equipment slots (hands, ammunition, body slots in the UI), two-handed weapons, equip / unequip, arrows spent by Shoot, Fire Arrow (thermal +3 on hit), new inventory window, AI out of arrows. |
 | M17 | Action economy | Bonus action (equip, unequip, consumables), reaction per round with opportunity attacks on leaving melee reach, path warning, AI avoids provoking. |
+| M20 | Areas of effect | Radius and cone areas (walls shelter); Fireball and Cone of Cold (roll per enemy, allies always hit, caster pays per unit); area preview tint; AI area casts that never catch an ally. |
+| M19 | Thermal spells (phase 1) | Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor (condition), Shatter, Cold Snap; thermal conservation; "thermal at least" and target-condition requirements; the Archer casts when it beats its shot. |
+| M18 | Kinetic spells & reaction choice | Reactions are asked (prompt; AI always reacts); Haste, Momentum Strike, Arrest (Arrested condition), Accelerate Shot, Deflect, Absorb Impact; kinetic spells don't feed kinetic. |
 | M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet
 
-- **Combat:** readied actions and other reactions, Disengage, cover, damage resistances, ability cooldowns, death saves.
+- **Combat:** readied actions, Disengage, cover, damage resistances, ability cooldowns, death saves.
 - **Units:** choosing attributes at character creation; leveling and XP.
 - **Equipment:** body items (armor, rings), shields and dual wielding; dropped / thrown weapons and arrows on the
   ground for pickup; loot; equip costs; carrying limits.

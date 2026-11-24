@@ -20,4 +20,7 @@ public enum TargetRule
 
     /// <summary>Any living unit except the user (ally or enemy).</summary>
     OtherUnit,
+
+    /// <summary>The user or a living unit of its faction (reaction spells: Accelerate Shot, Deflect).</summary>
+    SelfOrAlly,
 }

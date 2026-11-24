@@ -58,6 +58,9 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public Faction? Winner { get; internal set; }
 
+    /// <summary>The reaction the running command waits on (spec §3.9); null when no command is stopped.</summary>
+    internal PendingReaction? Pending { get; set; }
+
     /// <summary>Full initiative order including defeated units (defeated ones are skipped when advancing).</summary>
     internal IReadOnlyList<UnitId> Initiative => _initiative;
 

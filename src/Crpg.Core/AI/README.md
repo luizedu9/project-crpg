@@ -20,6 +20,8 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block).
 - `int Provocations(IReadOnlyList<GridPos> path)` — opportunity attacks walking the path would provoke (spec §3.9).
 - `ValidationResult Validate(ICommand command)`
+- `IReadOnlyList<GridPos> TargetCells(AbilityId ability)` — valid target cells now; `AreaCells(AbilityId, GridPos)` — the
+  cells an area spell would hit (`BattleEngine.GetAreaCells`).
 
 ### `ConsumableBrain.cs` — class `ConsumableBrain(IAiBrain inner) : IAiBrain`
 Wraps the melee, ranged and caster brains (`BrainSelector`): first uses a consumable from the bag when nothing would be
@@ -40,6 +42,9 @@ after every use; each costs the bonus action, so one per turn. Otherwise `Inner`
    falling back here) → it stays and ends its turn.
 
 ### `RangedBrain.cs` — class `RangedBrain : IAiBrain`
+0. A unit with affordable offensive spells (the Archer) casts its best cast when it scores higher than its best shot
+   (`CasterBrain.Score` vs `AttackScore`; ties shoot) or when it has no shot (no arrows, no ranged weapon, an enemy
+   adjacent). Units without spells (Goblin Archer) skip this.
 Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain` when it has none).
 1. Action spent → end turn. 2. A shot is valid now → shoot. 3. Could shoot from here with the ranged weapon → equip it.
 4. Enemy adjacent and a melee weapon is carried → strike, equipping it first. 5. Re-equip the ranged weapon, then move to the
@@ -47,8 +52,16 @@ Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain
    (`AiTactics.MoveToFire`); none → end turn.
 
 ### `CasterBrain.cs` — class `CasterBrain : IAiBrain` (MAGIC_SPEC §10)
-For units that fight with spells. Uses known spells that target an enemy and have a damage or thermal effect
-(`internal static OffensiveSpells(Unit)`; Fire Bolt, Ice Grasp, Fling — not Push).
+For units that fight with spells. Uses known spells that target an enemy and have a damage or thermal effect, and
+Thermal Transfer, and area spells with damage or thermal (Fireball, Cone of Cold) (`internal static OffensiveSpells(Unit)`, `AffordableSpells(Unit)`; Fire Bolt, Ice Grasp, Fling,
+Detonate, Shatter, Thermal Transfer — not Push). Internal helpers shared with `RangedBrain`: `BestScoredCast(context,
+self, spells)` (the best valid cast and its score), `ThermalScore(target, delta)`, `AttackScore(self, target, attack)`
+(a weapon attack scored like a cast: dice damage with the ammunition's bonus, plus its on-hit heat). Thermal Transfer
+scores its shift like a thermal effect, and its consequence is the inverse. Area casts (`AreaScore(self, units, spell)`):
+every valid target cell whose area catches at least one enemy and **no ally** (the caster included), scored as the sum
+over the enemies of +0.5 per point of average damage and their thermal scores, minus the caster's thermal cost paid per
+unit; an area cast wins only with a strictly higher score than the best single-target cast; ties → the earlier cell.
+`MoveToFire` uses only single-target spells.
 1. Action spent → end turn. 2. No affordable spell (cost, and loaded ammunition for Fling) → `MeleeBrain`.
 3. A cast is valid now → the best by `Score`: +10 overloads the target, +2 pushes its thermal further the way it leans,
    +0.5 per point of average damage, −8 if its consequence would overload the caster, else −0.5 per point of the
@@ -60,6 +73,11 @@ For units that fight with spells. Uses known spells that target an enemy and hav
 - `ICommand? Choose(AiContext context, Unit self)` — best ranged attack using any carried weapon / innate ability:
   cheapest firing cell (current cell first), reusable before consumed, then damage; returns the next step (equip, move
   or attack) or null.
+
+### `ReactionBrain.cs` — static class `ReactionBrain` (spec §3.9, MAGIC_SPEC §10)
+- `bool Decide(PendingReaction)` — AI units take every reaction offered (offers only come when they can matter).
+- `ReactionPolicy Policy(Func<IReadOnlyBattleState> state, bool playersAreAi)` — for `BattleEngine`: AI units (enemies;
+  players too when `playersAreAi`) answer with `Decide`, player units are asked (null).
 
 ### `IdleBrain.cs` — class `IdleBrain : IAiBrain`
 Ends the turn at once: never moves or attacks. For units with no ability at all (training dummies).

@@ -16,6 +16,7 @@ public partial class HighlightLayer : Node2D
     private IReadOnlyList<GridPos> _path = None;
     private IReadOnlyList<GridPos> _provoking = None;
     private TargetingArea? _targeting;
+    private IReadOnlyList<GridPos> _area = None;
     private GridPos? _hover;
 
     /// <summary>Colors and sizes.</summary>
@@ -53,6 +54,13 @@ public partial class HighlightLayer : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Tints the cells an area spell would hit (MAGIC_SPEC §7.21); an empty list hides it.</summary>
+    public void ShowArea(IReadOnlyList<GridPos> cells)
+    {
+        _area = cells;
+        QueueRedraw();
+    }
+
     /// <summary>Outlines the hovered cell, or nothing for null.</summary>
     public void ShowHover(GridPos? cell)
     {
@@ -67,6 +75,7 @@ public partial class HighlightLayer : Node2D
         _path = None;
         _provoking = None;
         _targeting = null;
+        _area = None;
         _hover = null;
         QueueRedraw();
     }
@@ -87,6 +96,7 @@ public partial class HighlightLayer : Node2D
             OutlineCells(targeting.ValidTargets, Styles.TargetOutline);
         }
 
+        FillCells(_area, Styles.AreaFill);
         DrawPath();
         if (_hover is { } hover)
         {

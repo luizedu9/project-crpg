@@ -11,8 +11,9 @@ namespace Crpg.Core.Magic;
 internal static class PushResolver
 {
     /// <summary>Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already hit).</summary>
-    internal static void Apply(
+    internal static IEnumerable<PendingReaction> Apply(
         BattleState state,
+        Reactions reactions,
         Unit caster,
         Unit target,
         AbilityDefinition ability,
@@ -45,7 +46,10 @@ internal static class PushResolver
                 var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
                     caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, critical, extraDice: null,
                     ability.DamageType, dice, state.Rules, events));
-                Collide(state, target, slide.BlockedBy, damage, events);
+                foreach (var pending in Collide(state, reactions, caster, target, slide.BlockedBy, damage, events))
+                {
+                    yield return pending;
+                }
             }
         }
 
@@ -84,22 +88,42 @@ internal static class PushResolver
         return pushed;
     }
 
-    /// <summary>Applies one collision roll (already including the caster's Might): full to the target against an obstacle,
-    /// half (rounded up) to it and to the unit it hit.</summary>
-    private static void Collide(
-        BattleState state, Unit target, UnitId? blockedBy, int damage, List<IBattleEvent> events)
+    /// <summary>
+    /// Applies one collision roll (already including the caster's Might): full to the target against an obstacle, half
+    /// (rounded up) to it and to the unit it hit. Each may Absorb Impact first (target, then the other unit).
+    /// </summary>
+    private static IEnumerable<PendingReaction> Collide(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        UnitId? blockedBy,
+        int damage,
+        List<IBattleEvent> events)
     {
         if (blockedBy is not { } otherId)
         {
-            StateOps.Damage(target, damage, DamageType.Untyped, events);
+            foreach (var pending in reactions.TakeDamage(caster, target, damage, DamageType.Untyped, true, events))
+            {
+                yield return pending;
+            }
+
             StateOps.ResolveDefeats(state, [target], events);
-            return;
+            yield break;
         }
 
         var other = state.GetUnit(otherId);
         var half = (damage + 1) / 2;
-        StateOps.Damage(target, half, DamageType.Untyped, events);
-        StateOps.Damage(other, half, DamageType.Untyped, events);
+        foreach (var pending in reactions.TakeDamage(caster, target, half, DamageType.Untyped, true, events))
+        {
+            yield return pending;
+        }
+
+        foreach (var pending in reactions.TakeDamage(caster, other, half, DamageType.Untyped, true, events))
+        {
+            yield return pending;
+        }
+
         StateOps.ResolveDefeats(state, [target, other], events);
     }
 }

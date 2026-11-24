@@ -1,3 +1,4 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Validation;
@@ -45,4 +46,11 @@ public sealed class AiContext
 
     /// <summary>Validates a command without executing it.</summary>
     public ValidationResult Validate(ICommand command) => _engine.Validate(command);
+
+    /// <summary>Cells the active unit could target with <paramref name="ability"/> right now (valid commands).</summary>
+    public IReadOnlyList<GridPos> TargetCells(AbilityId ability) => _engine.GetTargetingArea(Self.Id, ability).ValidTargets;
+
+    /// <summary>The cells an area spell would hit if the active unit cast it at <paramref name="target"/>.</summary>
+    public IReadOnlyList<GridPos> AreaCells(AbilityId ability, GridPos target) =>
+        _engine.GetAreaCells(Self.Id, ability, target);
 }

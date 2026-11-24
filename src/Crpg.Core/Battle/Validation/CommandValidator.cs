@@ -19,13 +19,15 @@ internal sealed class CommandValidator
     /// <summary>Checks <paramref name="command"/> against the current state without changing it.</summary>
     internal ValidationResult Validate(ICommand command) => command switch
     {
+        null => throw new ArgumentNullException(nameof(command)),
+        ReactCommand react => ValidateReact(react),
+        _ when _state.Pending is not null => ValidationResult.Fail(ValidationReason.ReactionPending),
         MoveCommand move => ValidateMove(move),
         UseAbilityCommand use => ValidateAbility(use),
         EquipItemCommand equip => ValidateEquip(equip),
         UnequipItemCommand unequip => ValidateUnequip(unequip),
         UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
-        null => throw new ArgumentNullException(nameof(command)),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
@@ -66,6 +68,12 @@ internal sealed class CommandValidator
         return _state.ActiveUnit == id ? ValidationResult.Ok : ValidationResult.Fail(ValidationReason.NotYourTurn);
     }
 
+    /// <summary>A reaction answer: only while one is pending, and only from its reactor (spec §3.9).</summary>
+    private ValidationResult ValidateReact(ReactCommand react) =>
+        _state.Pending is not { } pending ? ValidationResult.Fail(ValidationReason.NoReactionPending)
+        : pending.Reactor != react.Unit ? ValidationResult.Fail(ValidationReason.NotYourReaction)
+        : ValidationResult.Ok;
+
     private ValidationResult ValidateMove(MoveCommand move)
     {
         var actor = ValidateActor(move.Unit, out var unit);
@@ -100,7 +108,8 @@ internal sealed class CommandValidator
 
         var target = use.Target;
         var bonus = ability.Cost == AbilityCost.BonusAction;
-        var reason = bonus && unit.Resources.BonusActions < 1 ? ValidationReason.NoBonusActionLeft
+        var reason = ability.IsReaction ? ValidationReason.ReactionOnly
+            : bonus && unit.Resources.BonusActions < 1 ? ValidationReason.NoBonusActionLeft
             : !bonus && unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
@@ -110,7 +119,14 @@ internal sealed class CommandValidator
                 ? ValidationReason.NoLineOfSight
             : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
                 && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
+            : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
+                && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
+            : ability.Spell?.TargetCondition is { } needed && _state.UnitAt(target) is { } held
+                && !held.HasCondition(needed) ? ValidationReason.TargetLacksCondition
             : ability.Spell?.ThermalAtMost is { } coldest && unit.Thermal.Value > coldest ? ValidationReason.TooWarm
+            : ability.Spell?.ThermalAtLeast is { } warmest && unit.Thermal.Value < warmest ? ValidationReason.TooCold
+            : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
+                && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
             : ability.Spell is { } spell ? spell.Cost.Plan(unit).Reason
             : ValidationReason.None;
         return new ValidationResult(reason);
@@ -203,6 +219,7 @@ internal sealed class CommandValidator
             TargetRule.AnyUnit => other is not null,
             TargetRule.Cell => true,
             TargetRule.OtherUnit => other is not null && other.Id != user.Id,
+            TargetRule.SelfOrAlly => other is not null && other.Faction == user.Faction,
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "Unknown target rule."),
         };
     }

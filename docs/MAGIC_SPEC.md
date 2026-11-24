@@ -18,6 +18,8 @@
 2. **Resources are earned by play, not by timers.** Walking and landing hits charge kinetic energy; casting changes the
    caster's body heat. A good turn sets up the next spell.
 3. **Bodies have limits.** Pushing a body's temperature past its limit overloads it: it hurts and leaves a condition.
+   **Thermal is conserved:** whatever thermal a spell gives, its caster gets the inverse (target +2 → caster −2), hit or
+   miss. Ice warms the caster and fire cools it, so ice charges fire and fire charges ice.
 4. **One rules pipeline.** A spell is an **ability** with an energy cost and effects. It goes through the same command,
    the same single validator, the same previews and highlights and the same event stream as a sword swing. There is no
    separate spell system that could drift out of sync with combat.
@@ -40,6 +42,7 @@
 | Casting | `UseAbilityCommand`, validated by the single command validator, executed by `SpellExecutor` |
 | Push | `PushResolver` (mass rule, slides, collisions); `UnitPushed` events |
 | Thermal overload | `ThermalShock`; conditions from the condition catalog (PROJECT_SPEC §3.14) |
+| Reactions | `Battle/Reactions` (offers, Accelerate Shot, Deflect, Absorb Impact), `PendingReaction`, `ReactCommand` (§7.13) |
 | Per-character numbers | `UnitDefinition.Mass`, `MaxMana`, `Spells` (content: `UnitResource`) |
 | Content | `content/spells/*.tres` (`SpellResource` + effect resources) |
 | Presentation | Resource bars, grouped action bar, tints, slides, floating text, log lines (§9) |
@@ -53,10 +56,12 @@ Every unit has three pools, clamped to `[Min, Max]`.
 | Pool | Range | Start | Changed by | End of the unit's own turn (§6) |
 |---|---|---|---|---|
 | **Mana** | 0 … the unit's `MaxMana` (§3.2) | full | spent by **every** spell; restored only by Mana Crystals (PROJECT_SPEC §3.12) | — (**no regeneration**) |
-| **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack | `value / 2` (integer division) |
+| **Kinetic** | 0 … 8 + Might | 0 | +1 per **cell stepped** by a voluntary move with the unit's own movement points (steps, not path cost); +2 when the unit **hits** with a melee or ranged weapon attack; Absorb Impact: the damage it prevents (§7.11) | `value / 2` (integer division) |
 | **Thermal** | −6 − Resilience … +6 + Resilience (body temperature) | 0 | thermal spells: their effects on targets, and their consequence on the caster (Fire Bolt cools it, Ice Grasp warms it, §4.1); passing a limit overloads (§3.3) | 1 toward 0 |
 
 - **Forced movement** (pushes) gives no kinetic energy.
+- **Kinetic spells don't feed kinetic:** steps paid with Haste's points (§7.7) and the weapon blow of Momentum Strike
+  (§7.8) give none. Absorb Impact is the one spell that produces kinetic.
 - Kinetic from a hit goes to the **attacker** only. Spells and misses give nothing.
 - Thermal decay toward 0 is heat exchange with the environment — the one place heat leaves the system.
 - Every unit has all three pools; most enemies have 0 mana and know no spells, but they gain kinetic and can be heated
@@ -120,20 +125,24 @@ Conditions are generic and specified in PROJECT_SPEC §3.14. Magic is their firs
 
 Every spell pays **two parts**:
 
-1. **The Action — always.** A cast uses the unit's one Action, like an attack: one attack *or* one spell per turn.
+1. **A turn resource.** Most casts use the unit's one Action, like an attack: one attack *or* one spell per turn.
+   Haste uses the **bonus action**; reaction spells use the **reaction** and are never cast with a command (§7.13).
 2. **An energy cost — always mana.** The school decides what else is needed:
 
 | School | Energy cost | Pays | Refused when |
 |---|---|---|---|
 | **Thermal** (lower spells) | `ManaCost(mana)` | `mana` from Mana | Mana < `mana` |
 | **Kinetic** | `ResourceAndManaCost(Kinetic, amount, mana)` | `amount` kinetic **and** `mana` from Mana | either part is short |
+| Kinetic (Momentum Strike) | `AllKineticAndManaCost(minimum, mana)` | **all** the kinetic **and** `mana` | kinetic below `minimum`, or mana short |
+| Kinetic (Absorb Impact) | `ManaCost(mana)` — it produces kinetic instead | `mana` | Mana < `mana` |
 
 - Both parts are checked first; if either is short **nothing** is paid ("Not enough resources").
 - Costs are checked **during validation, after every other check**, and paid during execution; payment is
   all-or-nothing.
 - The preview reports what would be paid now ("2 mana", "4 kin + 1 mana"), so the UI can show it.
 - Payment emits `ResourceChanged(…, cause: Cost)` per pool paid.
-- Setup rejects content that breaks the school rule (a Kinetic spell without kinetic, a Thermal spell with it).
+- Setup rejects content that breaks the school rule (a Kinetic spell that neither costs nor produces kinetic, a
+  Thermal spell with a kinetic cost).
 
 ### 4.1 Thermal — a consequence, not a cost
 
@@ -144,7 +153,12 @@ caster's body is a **consequence** (`SpellDefinition.CasterThermal`):
 |---|---|---|
 | Fire Bolt | thermal **−2** | the caster pours its body heat into the bolt and gets colder |
 | Ice Grasp | thermal **+2** | the caster draws the cold out of its body and warms up |
+| Heat Arrows / Cauterize | **−2** | the heat given to a shot or a wound |
+| Ice Armor / Cold Snap | **+2** / **+3** | the cold put into armor or into an attacker |
+| Thermal Transfer | the inverse of what it moves | the caster moves toward 0 |
 
+- **Conservation:** the consequence is always the inverse of what the spell gives (Detonate and Shatter give nothing,
+  so they have none). Content follows it; it isn't checked at setup (test-only spells break it on purpose).
 - It is applied **after the spell resolves, hit or miss** (`ResourceChanged(…, cause: Consequence)`), so a spell is
   never weakened by the condition its own cast causes.
 - It **never blocks** a cast. Past the limit the caster **overloads** (§3.3): thermal 0, `1d4` damage and Frostbite
@@ -154,10 +168,14 @@ caster's body is a **consequence** (`SpellDefinition.CasterThermal`):
 
 ### 4.2 Thermal requirements
 
-Some spells can only be cast at a given body temperature (`SpellDefinition.ThermalAtMost`): **Ice Wall needs thermal
-≤ −4**. A requirement is not a cost — it takes nothing. It is checked during validation after range, target and line
-of sight and before the cost ("Too warm"), so a refused cast pays nothing. The action bar disables the spell with
-"Too warm (needs thermal ≤ −4)"; the tooltip says "Requires your thermal ≤ −4".
+Some spells can only be cast at a given body temperature: `SpellDefinition.ThermalAtMost` (**Ice Wall ≤ −4**, **Ice
+Armor ≤ −2**: "Too warm") and `ThermalAtLeast` (**Cauterize ≥ +2**: "Too cold"). A requirement is not a cost — it
+takes nothing. It is checked during validation after range, target and line of sight and before the cost, so a refused
+cast pays nothing. The action bar disables the spell with "Too warm (needs thermal ≤ −4)" / "Too cold (needs thermal
+≥ +2)"; the tooltip says "Requires your thermal ≤ −4".
+
+A spell may also need its **target** to have a condition (`SpellDefinition.TargetCondition`): **Detonate** an
+Overheated enemy, **Shatter** a Frostbitten one (`TargetLacksCondition`, checked after line of sight).
 
 ---
 
@@ -168,12 +186,15 @@ A spell is an ability with `Source = Spell` plus spell data:
 | Field | Meaning |
 |---|---|
 | `School` | **Kinetic** or **Thermal**. Groups the action bar; a spell belongs to exactly one school. |
-| Energy cost | Mana, plus kinetic for the Kinetic school (§4); the Action is always paid in addition. |
+| `Cost` | Turn resource: `Action` (most), `BonusAction` (Haste), `Reaction` (reaction spells, §7.13). |
+| Energy cost | Mana, plus kinetic for the Kinetic school (§4); the turn resource is paid in addition. |
 | `CasterThermal` | Consequence on the caster's thermal after the spell, hit or miss (§4.1); 0 for none. |
 | Attack roll | Against an enemy: `d20 + Finesse` vs AC (§5.1). |
-| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5). |
-| `ThermalAtMost` | Requirement: the caster's thermal must be at most this (Ice Wall −4, §4.2); none for most spells. |
-| `TargetRule` | Any ability target rule; spells use `Enemy`, `OtherUnit` (any unit but the caster) or `Cell` (Ice Wall). |
+| `Effects` | Ordered list applied on success: **Damage** (dice), **Thermal** (target thermal shift), **Push** (§7.1), **Wall** (raise an Ice Wall, §7.5), **Haste** (§7.7), **Momentum Strike** (§7.8), **Condition** (Arrest, Ice Armor), **Thermal Transfer** (§7.14), **Remove condition** (Detonate, Shatter), **Healing** (Cauterize). A reaction spell has exactly one **reaction effect** instead: **Accelerate** (§7.9), **Deflect** (§7.10), **Absorb** (§7.11), **Heat Arrows** (§7.15), **Cold Snap** (§7.20). |
+| `ThermalAtMost` / `ThermalAtLeast` | Requirements on the caster's thermal (Ice Wall ≤ −4, Ice Armor ≤ −2, Cauterize ≥ +2, §4.2); none for most spells. |
+| `TargetCondition` | The target must have this condition (Detonate: Overheated; Shatter: Frostbite, §4.2). |
+| `Area` | Area of effect (Fireball: radius 1; Cone of Cold: cone 3, §7.21): the spell targets a cell and hits every unit in the area. |
+| `TargetRule` | Any ability target rule; spells use `Enemy`, `OtherUnit` (any unit but the caster), `Cell` (Ice Wall), `Self` (Haste, Absorb Impact) or `SelfOrAlly` (Accelerate Shot, Deflect). |
 | Range / LOS | Octagonal range; line of sight with the ranged rule (permissive corners). |
 | `Delivery` | **Melee** (touch) or **Ranged** (missile): the defense used against it and the melee / ranged rules that apply. |
 
@@ -427,6 +448,247 @@ U W   ← clicked (facing right; up / down / left are the same rotated)
 | Events | in order |
 | Log / floating text | examples |
 
+### 7.7 Haste — Kinetic, bonus action
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | **Bonus action** + `ResourceAndManaCost(Kinetic, 2, 1)` → **2 kinetic and 1 mana** |
+| Range / target | 0, `Self` (click your own cell) |
+| Effect | **+2 movement points** this turn (`MovePointsGained`) |
+
+- **No loop:** the extra points are **spent after** the unit's own, and steps paid with them **give no kinetic**
+  (`TurnResources.SpellMovePoints`). A diagonal step that needs one own point and one hasted point gives none.
+- Unused points are lost at turn end. The extra steps are a voluntary walk: they **provoke opportunity attacks**.
+- Example: walk 2 (2 kinetic) → Haste (0 kinetic, 6 points left, 2 of them hasted) → walk 6 → 4 kinetic.
+- **Floating text:** "Haste +2". **Log:** "Fighter gains 2 movement (6 left)".
+
+### 7.8 Momentum Strike — Kinetic, melee
+
+The caster releases all its stored momentum into one weapon blow: it rewards running in before you hit.
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | Action + `AllKineticAndManaCost(2, 1)` → **all the kinetic (at least 2) and 1 mana**, hit or miss |
+| Requires | A melee weapon or innate melee attack: the first one, as for opportunity attacks. Otherwise `NoMeleeAttack` ("Needs a melee weapon") |
+| Range / target | 1, `Enemy` |
+| Attack roll | `d20 + Finesse` vs melee AC |
+| Effect on hit | That attack's damage dice (and damage type) + Might + **1 per 2 kinetic spent** (flat, not doubled on a critical; an odd point is lost) |
+
+- **No kinetic from the hit** (§3). Overheated halves the whole hit (melee). The target may Absorb Impact.
+- Examples: 6 kinetic → Longsword `1d8` + Might + 3; 7 kinetic → still +3, all 7 spent.
+- Preview: the damage range includes the bonus for the kinetic the unit has now.
+
+### 7.9 Accelerate Shot — Kinetic, reaction
+
+The caster adds speed to a projectile mid-air.
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | **Reaction** + **2 kinetic and 1 mana** |
+| Range / target | 0–6 from the caster to the **shooter**, line of sight; `SelfOrAlly` |
+| Trigger | The caster or an ally makes a **physical projectile** attack (§7.13): **before the d20** |
+| Effect | That attack: **+2 to hit** and **+`1d4` damage** (in the same roll, doubled on a critical, like an Iron Ball) |
+
+- Offered on every qualifying attack: the choice is blind (the d20 isn't rolled yet). A natural 1 still misses.
+- Self: the Fighter Flings and accelerates its own shot; its reaction is then gone until its next turn.
+- Ally: the Archer shoots on its turn, the Mage reacts.
+- Events: `AbilityUsed` → `ItemConsumed` → `ReactionUsed` → `ResourceChanged(Cost)` → `DiceRolled(Attack, +2 in the
+  modifier)` → `AttackRolled` → `DamageDealt` (with the `1d4`)…
+- **Floating text:** "Accelerate Shot!" on the caster. **Log:** "Mage reacts: Accelerate Shot (Archer's shot)".
+
+### 7.10 Deflect — Kinetic, reaction
+
+The caster slows an incoming projectile just enough to make it miss.
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | **Reaction** + **2 kinetic and 1 mana** |
+| Range / target | 0–1 from the caster to the **target** (itself or an adjacent ally); `SelfOrAlly` |
+| Trigger | A **physical projectile hits** the target: after the d20, before damage |
+| Effect | **+4 AC against that attack**: the hit becomes a miss |
+
+- **Offered only when the +4 turns the hit into a miss** — never against a natural 20 (always hits), melee attacks or
+  spell missiles. Ammunition is still spent.
+- Events: `DiceRolled(Attack)` (hit) → `ReactionUsed` → `ResourceChanged(Cost)` → `AttackDeflected` → `AttackRolled`
+  (miss, against AC + 4).
+- **Floating text:** "Deflected" on the target. **Log:** "Fighter deflects the shot (+4 AC)" · "d20 10 + 4 = 14 vs AC 16:
+  miss".
+
+### 7.11 Absorb Impact — Kinetic, reaction
+
+The caster rolls with the blow and turns it into kinetic energy.
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | **Reaction** + `ManaCost(1)` → **1 mana** (no kinetic: it produces kinetic, §4) |
+| Range / target | 0, `Self` |
+| Trigger | The caster is about to take damage from a **melee attack** (weapon, innate, melee spell, Momentum Strike) or a **collision** (Push) |
+| Effect | The damage drops by **`1d4`** (to 0 at least); the caster **gains kinetic equal to the damage prevented** |
+
+- Applied after the attacker's conditions. The prompt shows the damage about to be taken.
+- Events: `DiceRolled(Damage)` → `ReactionUsed` → `ResourceChanged(Cost: mana)` → `DiceRolled(Absorb)` →
+  `DamageAbsorbed` → `DamageDealt` (reduced) → `ResourceChanged(Kinetic, Gain)`.
+- **Floating text:** "Absorbed 4", "+4 kin". **Log:** "Fighter absorbs 4 of 7".
+
+### 7.12 Arrest — Kinetic, melee
+
+The caster drains the momentum out of an enemy's body.
+
+| | |
+|---|---|
+| School | Kinetic |
+| Cost | Action + **3 kinetic and 1 mana** |
+| Range / target | 1, `Enemy` |
+| Attack roll | `d20 + Finesse` vs melee AC |
+| Effect on hit | **Arrested** (condition, PROJECT_SPEC §3.14) for 1 own turn + the caster's Intellect / 2: **Speed halved** (rounded down) at its turn start and **no reactions** |
+
+- The target can't react **at once**: the caster can walk away without an opportunity attack. Mass doesn't matter.
+- Being Arrested again refreshes it.
+
+### 7.13 Reactions
+
+Reaction spells (Accelerate Shot, Deflect, Absorb Impact) and opportunity attacks (PROJECT_SPEC §3.9) share the unit's
+**one reaction per round**, and every one of them is a **choice**.
+
+- **Physical projectile:** an attack that spends ammunition (Shoot, Fling) or throws its weapon (Throw). Spell missiles
+  like Fire Bolt are not physical.
+- **When one is offered:** at its trigger, to every unit that **may** react: alive, reaction left, not Arrested, able to
+  pay, and (Deflect) when it would change the outcome. Nobody qualifies → no pause.
+- **Order:** Accelerate Shot, then Heat Arrows — the shooter, then its allies in initiative order; Deflect — the
+  target, then its allies; Absorb Impact (before melee damage) and Cold Snap (after a melee hit) — the unit hit. The first taken applies; after a Deflect, nobody else is asked about that attack.
+  Opportunity attacks keep the path order.
+- **Taking** one spends the reaction (`ReactionUsed`) and pays its cost; **declining keeps it** for a later trigger.
+- **Who answers:** the command stops with a `PendingReaction` and a `ReactCommand` answers it; no other command is
+  accepted meanwhile. A `ReactionPolicy` given to the engine answers at once when it can: the game answers for AI units
+  (§10) and asks the player for player units (§9).
+- A reaction spell can't be used as a command (`ReactionOnly`). Its thermal consequence is paid when it is taken (it
+  may overload the reactor).
+
+### 7.14 Thermal Transfer — Thermal, touch
+
+Move your own heat (or cold) into another body.
+
+| | |
+|---|---|
+| Cost | Action + **1 mana** |
+| Range / target | 1, `OtherUnit` (ally or enemy) |
+| Attack roll | Against an enemy: `d20 + Finesse` vs melee AC; ally: none |
+| Effect | N = the smaller of 3 and \|your thermal\|, in the direction you lean: hot → target **+N**, you **−N**; cold → target **−N**, you **+N** |
+| Refused | At thermal 0 (`NoThermalToMove`, "No heat or cold to move") |
+
+- **The caster always pays:** on a miss the target gets nothing, and you still move N toward 0. You can't overload
+  yourself with it; the target can overload.
+
+### 7.15 Heat Arrows — Thermal, reaction
+
+| | |
+|---|---|
+| Cost | **Reaction** + **1 mana**; consequence **−2** when you react, hit or miss |
+| Range / target | 0–6 from you to the **shooter**, line of sight; `SelfOrAlly` |
+| Trigger | You or an ally make a **physical projectile** attack: **before the d20** (same moment as Accelerate Shot) |
+| Effect | On a hit, after the damage (and the ammunition's own heat): target **+2 heat** (may overload) |
+
+- Offered after Accelerate Shot, to the same side (the shooter, then its allies). Different units can add both to one
+  shot; a Fire Arrow's +3 stacks.
+
+### 7.16 Detonate — Thermal, ranged
+
+| | |
+|---|---|
+| Cost | Action + **2 mana**; no consequence (it gives no heat) |
+| Range / target | 2–6, `Enemy`, line of sight |
+| Requires | The target is **Overheated** (`TargetLacksCondition` otherwise) |
+| Attack roll | `d20 + Finesse` vs ranged AC |
+| Effect on hit | **3d6 + Might** damage, then the target's **Overheated ends** (`ConditionRemoved`) |
+
+### 7.17 Cauterize — Thermal, touch
+
+| | |
+|---|---|
+| Cost | Action + **2 mana**; consequence **−2** |
+| Range / target | 0–1, `SelfOrAlly` (no roll) |
+| Requires | **Your thermal ≥ +2** (`TooCold`, "Too cold") |
+| Effect | Heals **1d4 + Might** (`UnitHealed`, up to max HP), then target **+2 heat** |
+
+- On yourself the +2 and the −2 cancel.
+
+### 7.18 Ice Armor — Thermal, bonus action
+
+| | |
+|---|---|
+| Cost | **Bonus action** + **1 mana**; consequence **+2** |
+| Range / target | 0, `Self` |
+| Requires | **Your thermal ≤ −2** |
+| Effect | **Ice Armor** condition (PROJECT_SPEC §3.14): **+2 AC against melee** for 1 own turn + your Intellect / 2 |
+
+- Cast on your own turn, that turn doesn't count: it lasts until the end of your next turn (the Mage: 3 turns).
+  Recasting refreshes it.
+
+### 7.19 Shatter — Thermal, melee
+
+| | |
+|---|---|
+| Cost | Action + **2 mana**; no consequence |
+| Range / target | 1, `Enemy` |
+| Requires | The target is **Frostbitten** |
+| Attack roll | `d20 + Finesse` vs melee AC |
+| Effect on hit | **3d6 + Might** damage, then the target's **Frostbite ends** |
+
+- A melee hit: the target may Absorb Impact or Cold Snap.
+
+### 7.20 Cold Snap — Thermal, reaction
+
+| | |
+|---|---|
+| Cost | **Reaction** + **1 mana**; consequence **+3** when you react |
+| Range / target | 0, `Self` |
+| Trigger | An enemy **hits you in melee** (weapon, innate, melee spell, Momentum Strike) and its damage is dealt, you still standing (`MeleeHit`) |
+| Effect | The attacker's thermal **−3** (may overload into Frostbite) |
+
+- Absorb Impact is asked before the damage and Cold Snap after it; one reaction covers only one of them.
+
+### 7.21 Areas of effect and Fireball — Thermal, ranged area
+
+An **area spell** targets a **cell** (`TargetRule.Cell`, range and line of sight to that cell) and hits every living
+unit on its area's cells (`SpellDefinition.Area`):
+
+- **Shapes:** `RadiusArea(r)` — every cell within octagonal distance r of the clicked cell; `ConeArea(length)` — from
+  the caster toward the clicked cell (snapped to the 8 directions), widening 1, 3, 5… cells per step; diagonal cones
+  are the same shape turned 45°.
+- **Walls shelter:** a cell is hit only if it is in sight of the area's origin (the clicked cell for a radius, the
+  caster for a cone). An Ice Wall in the area is hit itself (no roll).
+- **Each unit** in the area (row by row) is resolved like a single target: a `d20 + Finesse` roll against each
+  **enemy**; **allies and objects are always hit** (friendly fire). Damage from an area is never a melee hit (no Absorb
+  Impact, no Cold Snap).
+- **Consequence:** the caster pays `CasterThermal` **once per unit in the area**, hit or miss (conservation); an empty
+  area costs only the mana.
+- Preview: hovering a target cell tints the area and lists who is caught, with hit chances and your thermal afterwards.
+
+**Fireball**
+
+| | |
+|---|---|
+| Cost | Action + **4 mana**; consequence **−2 per unit** in the area |
+| Range / target | 3–8 to a cell, line of sight; area `RadiusArea(1)` (the cell and its 8 neighbours) |
+| Requires | **Your thermal ≥ +4** |
+| Effect | **2d6 + Might** damage and **+2 heat** to each unit hit |
+
+- At +4, a Fireball that catches 3 units leaves you at −2; one that catches 5 leaves you at −6.
+
+### 7.22 Cone of Cold — Thermal, short area
+
+| | |
+|---|---|
+| Cost | Action + **4 mana**; consequence **+2 per unit** in the area |
+| Range / target | 1–3 to a cell (it sets the direction); area `ConeArea(3)` — 1 + 3 + 5 = 9 cells; melee delivery (melee AC) |
+| Requires | **Your thermal ≤ −4** |
+| Effect | **2d6 + Might** damage and **−2 thermal** to each unit hit |
+
 ---
 
 ## 8. Configuration
@@ -447,10 +709,24 @@ U W   ← clicked (facing right; up / down / left are the same rotated)
 | Fire Bolt: cost / damage / range / target / caster | 2 mana / `1d6` + Might / 2–6 / +2 / −2 | `fire_bolt.tres` |
 | Ice Grasp: cost / damage / range / target / caster | 2 mana / `2d6` + Might / 1 / −2 / +2 | `ice_grasp.tres` |
 | Ice Wall: requirement / cost / caster / wall HP / wall thermal / per round / melts at | ≤ −4 / 4 mana / +4 / 20 / −4 / +1 / 0 | `ice_wall.tres` (`WallEffectResource`) |
+| Haste: cost / extra movement | bonus action + 2 kinetic + 1 mana / +2 (no kinetic) | `haste.tres` (`HasteEffectResource`) |
+| Momentum Strike: cost / bonus | all kinetic (≥ 2) + 1 mana / +1 per 2 kinetic | `momentum_strike.tres` (`SpendAllKinetic`, `MomentumStrikeEffectResource`) |
+| Accelerate Shot: cost / range / bonus | reaction + 2 kinetic + 1 mana / 0–6 / +2 to hit, +`1d4` | `accelerate_shot.tres` (`AccelerateEffectResource`) |
+| Deflect: cost / range / bonus | reaction + 2 kinetic + 1 mana / 0–1 / +4 AC | `deflect.tres` (`DeflectEffectResource`) |
+| Absorb Impact: cost / reduction | reaction + 1 mana / `1d4` (→ kinetic) | `absorb_impact.tres` (`AbsorbEffectResource`) |
+| Arrest: cost / condition | 3 kinetic + 1 mana / Arrested: Speed × ½, no reactions, 1 own turn | `arrest.tres`; `RulesConfig.Conditions.Arrested` |
+| Thermal Transfer: cost / most moved | 1 mana / 3 | `thermal_transfer.tres` (`ThermalTransferEffectResource`) |
+| Heat Arrows: cost / target / caster | reaction + 1 mana / +2 on hit / −2 | `heat_arrows.tres` (`HeatArrowsEffectResource`) |
+| Detonate / Shatter: cost / damage / needs | 2 mana / `3d6` + Might / Overheated · Frostbite | `detonate.tres`, `shatter.tres` (`TargetCondition`, `RemoveConditionEffectResource`) |
+| Cauterize: requirement / cost / heal / target / caster | ≥ +2 / 2 mana / `1d4` + Might / +2 / −2 | `cauterize.tres` (`HealingEffectResource`) |
+| Ice Armor: requirement / cost / AC / caster | ≤ −2 / bonus action + 1 mana / +2 vs melee, 1 own turn / +2 | `ice_armor.tres`; `RulesConfig.Conditions.IceArmor` |
+| Cold Snap: cost / attacker / caster | reaction + 1 mana / −3 / +3 | `cold_snap.tres` (`ColdSnapEffectResource`) |
+| Fireball: requirement / cost / range / area / damage / target / caster | ≥ +4 / 4 mana / 3–8 / radius 1 / `2d6` + Might / +2 / −2 per unit | `fireball.tres` (`AreaShape = Radius`, `AreaSize = 1`) |
+| Cone of Cold: requirement / cost / range / area / damage / target / caster | ≤ −4 / 4 mana / 1–3 / cone 3 / `2d6` + Might / −2 / +2 per unit | `cone_of_cold.tres` (`AreaShape = Cone`, `AreaSize = 3`) |
 | Spell attack roll | `d20 + Finesse` vs AC for the delivery | attributes |
 | Critical damage | dice × 2, bonus once | `RulesConfig.CriticalDiceMultiplier` |
 | Unit mass | Fighter 3, others 2 | unit content |
-| Spells known | Fighter: Kinetic (Push, Fling); Archer and Goblin Thermal Mage: Thermal (Fire Bolt, Ice Grasp); Mage: all | unit content (`UnitResource.Spells`) |
+| Spells known | Fighter: every Kinetic spell (Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact); Archer and Goblin Thermal Mage: every Thermal spell but Ice Wall (Fire Bolt, Ice Grasp, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold); Mage: all (Momentum Strike needs a melee weapon, which it doesn't carry) | unit content (`UnitResource.Spells`) |
 
 ---
 
@@ -471,12 +747,24 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
                                             1d8+3 · range 1   4 kin + 1 mana   2 kin + 1 mana · Scraps ×10   2 mana      2 mana
 ```
 
+- **Reactions button** (left of the bag; the reaction diamond, dark when spent): it opens a panel above it with the
+  opportunity attack (when the unit has a melee attack) and the reaction spells stacked as icon toggles — **on** (default): the prompt asks; **off** (red, dim): declined without asking (a UI
+  preference per unit; AI units always react). An on reaction that can't be used now (reaction spent, cost short) is
+  dimmed. Reaction spells are not in the Kinetic group. Spell tooltips name the turn resource (Action, Bonus action,
+  Reaction).
+- **Area spells:** while targeting, hovering a cell tints the cells it would hit (gold) and the tooltip lists who is
+  caught — "Fireball hits 2: Goblin (55 %), Fighter (ally!) · 2d6 + Might" / "Your thermal +4 → 0".
+- **Reaction prompt** (§7.13): when a player unit may react, the battle pauses after the events so far and a panel
+  below the screen center asks, with the reaction's icon — "Fighter can react" · "Goblin is leaving Fighter's reach." · [Opportunity attack
+  (Slash, 65 %)] [Don't react]; spells show their cost and effect ("Deflect: 2 kin + 1 mana → the shot misses"). One
+  click resumes; there is no timer. The action bar is hidden meanwhile.
 - **Rejection texts:** "Out of range", "No line of sight", "Not a valid target", "No action left",
-  "Not enough resources", "No ammunition", "Too warm".
+  "Not enough resources", "No ammunition", "Too warm", "Needs a melee weapon".
 - **Round-end summary:** when the round's end is over, each unit whose thermal changed then (an Ice Wall's warming,
   the chill it gives its neighbours) floats **one net result** ("−1 heat"); changes that cancel out show nothing.
   Defeated units and melted walls show nothing. Turn-end decay floats no text (the bars and tint show it).
 - **Floating text:** spell costs, transfers and consequences ("−2 mana", "−4 kin", "+2 heat", "−2 heat"), "Pushed N",
+  reactions ("Deflect!", "Deflected", "Absorbed 4"), "Haste +2",
   gained and expired conditions ("Overheated!", "Overheated ends"), "Melts!" on a melting Ice Wall.
 - **Tints:** negative thermal tints a unit blue, positive red, stronger as |value| grows; updated from
   `ResourceChanged` events.
@@ -498,7 +786,18 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
   further the way it already leans, **+0.5** per point of average damage, **−8** if its consequence would overload the
   caster, otherwise **−0.5** per point of the caster's own thermal away from 0 afterwards; ties → lowest-HP target,
   nearest, spell order. Fire Bolt reaches 2–6 and Ice Grasp 1, so in practice it bolts at range and grasps up close.
+- The caster brain also uses **Detonate**, **Shatter** (valid only against Overheated / Frostbitten enemies) and
+  **Thermal Transfer** on enemies (scored like a thermal effect of the shift; the caster's consequence is the inverse).
+- **The Archer casts too:** its ranged brain compares its best shot (+0.5 per point of average dice damage, plus the
+  arrow's on-hit heat scored like a thermal effect) with its best cast (the score above) and casts when the cast
+  scores higher, or when it has no shot (no arrows, an enemy adjacent); ties shoot.
+- **Areas:** Fireball and Cone of Cold are cast at the target cell whose area catches the most value in enemies (each
+  scored like a single cast) and **no ally**; the caster's thermal cost is counted per unit caught. An area cast is
+  chosen only when it scores strictly higher than the best single-target cast.
 - No valid cast → move to the cheapest casting cell (range + LOS), like the ranged brain. Out of mana → melee brain.
+- **Reactions** (`ReactionBrain`): AI units take every reaction offered (opportunity attacks, Accelerate Shot, Deflect,
+  Absorb Impact, Heat Arrows, Cold Snap), with no prompt; so do player units under `PlayersAreAi`. No brain casts
+  Haste, Momentum Strike, Arrest, Cauterize or Ice Armor yet.
 
 ---
 
@@ -511,5 +810,8 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
 - **Thermal states on targets:** effects from being hot or cold short of overload (e.g. cold slows).
 - **Mana recovery:** rest, items or spells that restore mana.
 - **Spell damage types** (fire, cold, force) and resistances.
-- **AI:** casting Push; avoiding its own overload by moving to use the other spell; spells by weapon users.
+- **More areas:** lines, walls of fire, areas on the Kinetic school; AI moving to set up an area cast.
+- **AI:** casting Push, Haste, Momentum Strike, Arrest, Cauterize and Ice Armor; avoiding its own overload by moving to use the other spell; spells by weapon users.
+- **Reactions:** an "always take" setting per reaction (today a toggle can only switch one off); the camera centering
+  on the unit asked.
 - **Presentation:** a dedicated cast animation and per-spell VFX beyond the bolt projectile and the grasp burst.

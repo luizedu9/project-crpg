@@ -8,19 +8,26 @@
 ## Files
 
 ### `BattleEngine.cs` — class `BattleEngine` (the contract, §6.3)
-- `BattleEngine(BattleSetup setup, IDiceRoller dice)` — throws `ArgumentException` on a malformed setup.
+- `BattleEngine(BattleSetup setup, IDiceRoller dice, ReactionPolicy? reactions = null)` — throws `ArgumentException`
+  on a malformed setup; `reactions` answers reactions without pausing (null = every reaction is asked).
 - `IReadOnlyBattleState State`
+- `PendingReaction? PendingReaction` — the reaction the last command stopped at (spec §3.9); while set, only its
+  `ReactCommand` is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
 - `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
 - `IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)` — opportunity attacks the move would
   provoke now (empty if unreachable); `GetOpportunityThreats(UnitId unit, IReadOnlyList<GridPos> path)` — the same for
   any path (AI).
+- `AbilityDefinition? GetOpportunityAttack(UnitId unit)` — the attack it makes opportunity attacks with now; null = none.
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
+- `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
+  hit from the unit's cell (empty for other spells or its own cell).
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target)`
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
 - `ValidationResult Validate(ICommand command)`
-- `CommandResult Execute(ICommand command)`
+- `CommandResult Execute(ICommand command)` — may stop at a reaction (`CommandResult.Pending`); a `ReactCommand`
+  continues it and returns the events after the stop.
 
 ### `IReadOnlyBattleState.cs` — interface `IReadOnlyBattleState`
 - `GridMap Map` — the terrain **as it is now**: cells of living ambient objects (Ice Walls) are walls (not walkable,
@@ -44,7 +51,10 @@ Null rules ⇒ `RulesConfig.Default`.
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
   non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
-  attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange`, weapon abilities not marked `Weapon` or innate ones not marked `Innate`.
+  attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange` (reaction spells excepted), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
+  a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a reaction spell
+  without exactly one effect that is a reaction effect, a reaction effect on another spell, or an area spell that
+  doesn't target a cell (or is a reaction).
 
 ### `BattlePhase.cs` — `enum BattlePhase`
 `NotStarted`, `InProgress`, `Ended`.
@@ -59,8 +69,35 @@ Rolls that also record `DiceRolled` (same dice order as the plain rolls): `Attac
 (`AttackResolver.RollDamage` + the roller's Might; `Damage` / `CollisionDamage`), `Roll` (an expression: healing, mana,
 overload damage). Every rule roll goes through it (or `TurnOrder`), so the dice HUD sees all of them.
 
-### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events)`
-- `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>)`
+### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events, PendingReaction? Pending = null)`
+- `static Rejected(ValidationReason)`, `static Accepted(IReadOnlyList<IBattleEvent>, PendingReaction? pending = null)`
+- `Pending` set = the command stopped there; `Events` are those so far.
+
+### `PendingReaction.cs` — `sealed record PendingReaction(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target, int Amount = 0)`
+A reaction waiting for an answer: the reactor and its opportunity attack or reaction spell, the unit that caused it
+(walker, shooter, attacker) and the one it is about; `Amount` = the attack total (Deflect) or the incoming damage
+(Absorb Impact).
+
+### `ReactionTrigger.cs` — `enum ReactionTrigger`
+`OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
+`MeleeDamage` (Absorb Impact), `MeleeHit` (Cold Snap, after a melee hit's damage).
+
+### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
+true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
+
+### `Reactions.cs` — internal sealed class `Reactions` (+ internal `AttackResult`: `Roll`, `ExtraDice`)
+Offers reactions at their triggers and applies the ones taken (spec §3.9, MAGIC_SPEC §7.13). Iterators that yield a
+`PendingReaction` when an answer is needed: `Ask(offer)` (the `Policy` may answer at once; `Answer` holds the choice),
+`RollAttack(attacker, target, ability, armor, result, events)` — the d20 and `AttackRolled`; physical projectiles first
+offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20, dice to the damage) and Heat
+Arrows (same side; heat for the target on a hit, `AttackResult.OnHitThermal`), then after a
+non-critical hit Deflect (target, then its allies) when the AC bonus would make it miss (`AttackDeflected`, the roll
+becomes a miss); `TakeDamage(source, target, amount, type, absorbable, events)` — Absorb Impact for melee / collision
+damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
+`meleeHit`, Cold Snap (the attacker's thermal shifts; its defeat is resolved); `ApplyOnHit(result, target, events)` —
+the hit's reaction heat after the damage. An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
+taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
+reactor).
 
 ### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
 `HitChance` is 0 when no unit stands on the target cell, 1 for a spell on an ally (no roll). Spells preview the damage
@@ -70,9 +107,13 @@ effect's dice (or Push's collision dice) and their `Cost`.
 Targeting highlight data (§4): in range with LOS, in range without LOS, valid targets now (same validator as execution).
 
 ### `CommandExecutor.cs` — internal class `CommandExecutor`
-Applies validated commands and records events: `Start()`, `Execute(ICommand)`. Moves gain kinetic per step and are
-split by opportunity attacks (spec §3.9: walk so far → attack → rest; a defeated mover stops); a unit defeated on its own
-turn ends it (`TurnEnded` → next turn). Turn start refreshes the Action, bonus action and reaction. Abilities pay the
+Applies validated commands and records events: `Start()`, `Execute(ICommand)` → (events since the last stop, pending
+reaction). Each command runs as an iterator that stops at a reaction; a `ReactCommand` sets the answer and resumes it;
+`Policy` answers without stopping. Moves gain kinetic per step paid with the unit's own points (not Haste's) and are
+split by opportunity attacks (spec §3.9: walk so far → the reactor is asked → attack → rest; a defeated mover stops;
+a declined one walks on); a unit defeated on its own
+turn ends it (`TurnEnded` → next turn). Turn start refreshes the Action, bonus action and reaction (movement points
+after the unit's speed conditions: Arrested halves them). Abilities pay the
 Action or bonus action (`AbilityCost`), weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
 and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
@@ -85,8 +126,8 @@ An opportunity attack a walk provokes: the reactor, its attack, the cell being l
 
 ### `OpportunityAttacks.cs` — internal static class `OpportunityAttacks`
 Spec §3.9. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
-ammunition), null = can't react; `Along(state, mover, path)` — the threats of a walk in path order: hostile, living, with
-the reaction, reach (range + LOS) holds the cell left but not the next; each reactor once.
+ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, mover, path)` — the threats of a walk in
+path order: hostile, living, able to react (`CanReact`), reach (range + LOS) holds the cell left but not the next; each reactor once.
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
@@ -98,7 +139,9 @@ ambient objects don't count for victory).
 - Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
   is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.
-- Opportunity attack during a move: `UnitMoved` → `OpportunityAttackMade` → `AbilityUsed` → `AttackRolled` → (`DamageDealt`
+- Reactions (spec §3.9): a command stops at each offer the policy doesn't answer (`PendingReaction`); `ReactCommand`
+  resumes it. Declining keeps the reaction. One reaction per round covers opportunity attacks and reaction spells.
+- Opportunity attack during a move: `UnitMoved` → (stop: the reactor is asked) → `OpportunityAttackMade` → `AbilityUsed` → `AttackRolled` → (`DamageDealt`
   → `UnitDefeated`) → `UnitMoved` (rest of the path, unless defeated).
 - Attack events: `AbilityUsed` → (`ItemConsumed` for a thrown weapon or a spent arrow) → `AttackRolled` →
   (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
