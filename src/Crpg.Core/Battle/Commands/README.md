@@ -32,8 +32,14 @@ crystal and potion).
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 
 ### `ReactCommand.cs` — `sealed record ReactCommand(UnitId Unit, bool Use) : ICommand`
-Answers the pending reaction (spec §3.9): `Use` spends the reaction on it, false declines (the reaction is kept).
-`Unit` is the reactor, not the active unit; the stopped command continues.
+Answers the pending reactions (spec §3.9). `IReadOnlyList<PendingReaction>? Taken` (init): the whole group's answer —
+the offers taken (`ReactionGroup.IsValidChoice`, else `InvalidReactionChoice`), the rest declined; `static Choose(answerer,
+taken)` builds it. Without `Taken`: `Use` takes `Unit`'s first offer, false declines; the group's other offers are
+declined. `Unit` is a reactor of the group (else `NotYourReaction`), not the active unit; the stopped command continues.
+
+### `ExploreMoveCommand.cs` — `ExploreMoveCommand(UnitId Unit, GridPos Destination)`
+Exploring only (EXPLORATION_SPEC §1.2): the unit leads the party to a free walkable cell it can reach (party members
+don't block); no movement points.
 
 ## Notes
 Validation rules per command: `Battle/Validation/README.md`.

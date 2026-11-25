@@ -14,7 +14,7 @@ public sealed class TurnFlow
 
     /// <summary>
     /// From <see cref="TurnFlowState.NextDecision"/>: Ended if the battle is over, AwaitingPlayerInput for a player
-    /// unit when players are human, otherwise AiThinking.
+    /// unit when players are human, otherwise AiThinking; Exploring outside combat (EXPLORATION_SPEC §1.2).
     /// </summary>
     public TurnFlowState Decide(IReadOnlyBattleState battle, bool playersAreAi)
     {
@@ -23,6 +23,11 @@ public sealed class TurnFlow
         if (battle.Phase == BattlePhase.Ended)
         {
             return State = TurnFlowState.Ended;
+        }
+
+        if (battle.Phase == BattlePhase.Exploring)
+        {
+            return State = TurnFlowState.Exploring;
         }
 
         var active = battle.GetUnit(battle.ActiveUnit ?? throw new InvalidOperationException("Battle has no active unit."));

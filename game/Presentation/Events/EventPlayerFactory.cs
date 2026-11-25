@@ -56,6 +56,12 @@ public static class EventPlayerFactory
         player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Register(new WaterChangedPresenter(board.Water));
         player.Register(new SteamChangedPresenter(board.Water, layout, feedback));
+        player.Register(new PartyMovedPresenter(units, layout));
+        var alarm = new CombatStartedPresenter(units, feedback, player.PauseAsync);
+        player.Register<CombatStarted>(alarm);
+        player.Register<CombatJoined>(alarm);
+        player.Ignore<ExplorationStarted>();
+        player.Ignore<CombatEnded>();
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();
         player.Ignore<ItemUsed>();

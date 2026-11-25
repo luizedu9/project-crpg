@@ -288,7 +288,7 @@ internal static class SpellExecutor
                     yield return pending; // Quench (MAGIC_SPEC §7.31) may cancel the heat
                 }
 
-                if (!cast.Reactions.Answer || cast.Reactions.QuenchedLast is null)
+                if (cast.Reactions.QuenchedLast is null)
                 {
                     Water.ThermalHit(
                         state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);

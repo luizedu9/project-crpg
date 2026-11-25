@@ -65,5 +65,12 @@
 - `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
   the fade plays on the following `UnitDefeated`.
 
+### `PartyMovedPresenter.cs` — `PartyMovedPresenter(UnitViewRegistry, GridLayout) : IEventPresenter<PartyMoved>`
+Every party member plays its lockstep path at the same time (a repeated cell is a step spent waiting; trailing waits dropped).
+
+### `CombatStartedPresenter.cs` — `CombatStartedPresenter(UnitViewRegistry, FeedbackLayer, Func<double, Task> pause) : IEventPresenter<CombatStarted>, IEventPresenter<CombatJoined>`
+Floats "!" over the spotter (or each joiner), then pauses `AlarmSeconds` (0.6).
+
 ## Notes
+- `ExplorationStarted` and `CombatEnded` have nothing to animate (ignored; the HUD logs them).
 New event types fail loudly in `PlayAsync` until they are registered or ignored in the factory.

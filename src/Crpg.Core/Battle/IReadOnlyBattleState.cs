@@ -54,4 +54,13 @@ public interface IReadOnlyBattleState
 
     /// <summary>Whether <paramref name="cell"/> is wet (MAGIC_SPEC §7.29).</summary>
     bool IsWet(GridPos cell);
+
+    /// <summary>A plain battle or an exploration encounter (EXPLORATION_SPEC §1.1).</summary>
+    BattleMode Mode { get; }
+
+    /// <summary>
+    /// Whether the unit fights now: always in a battle; in exploration only the units of the running combat
+    /// (EXPLORATION_SPEC §1.4).
+    /// </summary>
+    bool IsCombatant(UnitId id);
 }

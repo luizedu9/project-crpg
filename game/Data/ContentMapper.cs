@@ -71,7 +71,8 @@ public static class ContentMapper
             var unit = spawn!.Unit;
             counters[unit.Id] = counters.GetValueOrDefault(unit.Id) + 1;
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
-            placements.Add(new UnitPlacement(id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y)));
+            placements.Add(new UnitPlacement(
+                id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
             foreach (var stack in unit.Items)
@@ -102,7 +103,8 @@ public static class ContentMapper
         }
 
         var water = encounter.Water.Select(c => new GridPos(c.X, c.Y)).ToList();
-        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water);
+        var mode = encounter.Exploration ? BattleMode.Exploration : BattleMode.Battle;
+        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water, mode);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>

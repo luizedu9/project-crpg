@@ -45,6 +45,17 @@ internal sealed class CommandExecutor
     internal IReadOnlyList<IBattleEvent> Start()
     {
         var events = new List<IBattleEvent>();
+        if (_state.Mode == BattleMode.Exploration)
+        {
+            foreach (var enemy in _state.Units.Where(u => u.Faction != Faction.Player))
+            {
+                enemy.HasReaction = false; // unaware: no reactions until they join a combat
+            }
+
+            StartExploring(events);
+            return events;
+        }
+
         var order = TurnOrder.Roll(_state.Units, _dice, _state.Rules, events);
         _state.SetInitiative(order);
         _state.Phase = BattlePhase.InProgress;
@@ -64,7 +75,7 @@ internal sealed class CommandExecutor
     {
         if (command is ReactCommand react)
         {
-            _reactions.Answer = react.Use;
+            _reactions.SetAnswer(react);
         }
         else
         {
@@ -82,6 +93,7 @@ internal sealed class CommandExecutor
         }
 
         _state.Pending = pending;
+        _state.PendingGroup = pending is null ? null : _reactions.Waiting;
         var events = _events.Skip(_reported).ToList();
         _reported = _events.Count;
         return (events, pending);
@@ -123,6 +135,9 @@ internal sealed class CommandExecutor
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
                 break;
+            case ExploreMoveCommand explore:
+                ExploreMove(unit, explore.Destination, events);
+                break;
             default:
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
         }
@@ -133,6 +148,179 @@ internal sealed class CommandExecutor
             events.Add(new TurnEnded(unit.Id)); // defeated on its own turn (an opportunity attack): the turn ends
             AdvanceTurn(events);
         }
+
+        EndCombatIfWon(events);
+    }
+
+    /// <summary>
+    /// Exploring (EXPLORATION_SPEC §1.2): the party walks in lockstep ticks behind <paramref name="leader"/>, without
+    /// points or gains; after each tick an enemy that sees a party member stops the walk and starts a combat.
+    /// </summary>
+    private void ExploreMove(Unit leader, GridPos destination, List<IBattleEvent> events)
+    {
+        var path = ExplorationSteps.Reachable(_state, leader).PathTo(destination).Cells;
+        var party = ExplorationSteps.Party(_state, leader);
+        var tracks = party.Select(u => new List<GridPos> { u.Position }).ToList();
+        var trail = new List<GridPos> { leader.Position }; // the leader's cells: the line walks them
+        (Unit Spotter, Unit Seen)? spotted = null;
+        var catchUp = _state.Rules.Exploration.FollowerCatchUpTicks;
+        for (var tick = 1; tick < path.Count || catchUp-- > 0; tick++)
+        {
+            if (!ExplorationSteps.Tick(_state, party, tick < path.Count ? path[tick] : null, trail))
+            {
+                break;
+            }
+
+            for (var i = 0; i < party.Count; i++)
+            {
+                var track = tracks[i];
+                if (party[i].Position != track[^1])
+                {
+                    party[i].Facing = FacingSteps.Toward(track[^1], party[i].Position);
+                }
+
+                track.Add(party[i].Position);
+            }
+
+            if ((spotted = ExplorationSteps.FindSpotter(_state)) is not null)
+            {
+                break;
+            }
+        }
+
+        if (tracks[0].Count > 1)
+        {
+            events.Add(new PartyMoved(party.Select((u, i) => new UnitPath(u.Id, tracks[i])).ToList()));
+        }
+
+        if (spotted is { } found)
+        {
+            StartCombat(found.Spotter, found.Seen, events);
+        }
+    }
+
+    /// <summary>Enters exploring (EXPLORATION_SPEC §1.1) and starts a combat at once if an enemy already sees the party.</summary>
+    private void StartExploring(List<IBattleEvent> events)
+    {
+        _state.Phase = BattlePhase.Exploring;
+        _state.Round = 0;
+        _state.ActiveIndex = 0;
+        _state.SetInitiative([]);
+        _state.SetCombatants([]);
+        _state.BystanderHp.Clear();
+        events.Add(new ExplorationStarted());
+        if (ExplorationSteps.FindSpotter(_state) is { } found)
+        {
+            StartCombat(found.Spotter, found.Seen, events);
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="spotter"/> saw <paramref name="seen"/> (EXPLORATION_SPEC §1.4): the party, the spotter and the enemies
+    /// near it roll initiative (no surprise) and round 1 starts; the others stay out, their HP noted.
+    /// </summary>
+    private void StartCombat(Unit spotter, Unit seen, List<IBattleEvent> events)
+    {
+        var combatants = ExplorationSteps.Combatants(_state, spotter);
+        _state.SetCombatants(combatants.Select(u => u.Id));
+        events.Add(new CombatStarted(spotter.Id, seen.Id, combatants.Select(u => u.Id).ToList()));
+        _state.BystanderHp.Clear();
+        foreach (var bystander in ExplorationSteps.Bystanders(_state))
+        {
+            _state.BystanderHp[bystander.Id] = bystander.Hp;
+        }
+
+        foreach (var unit in combatants)
+        {
+            unit.HasReaction = true;
+        }
+
+        var order = TurnOrder.Roll(combatants, _dice, _state.Rules, events);
+        _state.SetInitiative(order);
+        _state.Phase = BattlePhase.InProgress;
+        _state.Round = 1;
+        _state.ActiveIndex = 0;
+        events.Add(new BattleStarted(order));
+        events.Add(new RoundStarted(1));
+        StartTurn(events);
+    }
+
+    /// <summary>
+    /// Bystanders that see a party member or were hurt join the combat (EXPLORATION_SPEC §1.4): they roll initiative and
+    /// act last, in their rolled order. Returns whether anyone joined.
+    /// </summary>
+    private bool JoinCombat(List<IBattleEvent> events)
+    {
+        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress)
+        {
+            return false;
+        }
+
+        var joiners = ExplorationSteps.Joiners(_state);
+        if (joiners.Count == 0)
+        {
+            return false;
+        }
+
+        _state.AddCombatants(joiners.Select(u => u.Id));
+        foreach (var unit in joiners)
+        {
+            unit.HasReaction = true;
+            _state.BystanderHp.Remove(unit.Id);
+        }
+
+        var rolled = TurnOrder.Roll(joiners, _dice, _state.Rules, events);
+        _state.SetInitiative([.. _state.Initiative, .. rolled]);
+        events.Add(new CombatJoined(rolled, _state.TurnOrder));
+        return true;
+    }
+
+    /// <summary>
+    /// After each command of an exploration encounter: when no enemy in the combat stands (and nobody joins it now) but
+    /// the map still has enemies, the combat ends (EXPLORATION_SPEC §1.5) — the turn stops, per-turn resources clear,
+    /// kinetic and thermal go to 0, conditions end, steam clears and Ice Walls melt away; then the party explores again.
+    /// </summary>
+    private void EndCombatIfWon(List<IBattleEvent> events)
+    {
+        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress
+            || _state.Units.Any(u => u.IsAlive && !u.IsObject && u.Faction != Faction.Player && _state.IsCombatant(u.Id))
+            || JoinCombat(events))
+        {
+            return;
+        }
+
+        if (_state.ActiveUnit is { } active && _state.GetUnit(active).IsAlive)
+        {
+            events.Add(new TurnEnded(active));
+        }
+
+        events.Add(new CombatEnded());
+        foreach (var wall in _state.Units.Where(u => u.IsObject && u.IsAlive).ToList())
+        {
+            events.Add(new ObjectMelted(wall.Id));
+            wall.Hp = 0;
+            events.Add(new UnitDefeated(wall.Id));
+        }
+
+        if (_state.ClearSteam() is { Count: > 0 } steam)
+        {
+            events.Add(new SteamChanged([], steam));
+        }
+
+        foreach (var unit in _state.Units.Where(u => u.IsAlive && !u.IsObject))
+        {
+            unit.Resources = TurnResources.None;
+            unit.HasReaction = unit.Faction == Faction.Player;
+            StateOps.SetPool(unit, PoolKind.Kinetic, unit.Kinetic.WithValue(0), ResourceChangeCause.Decay, events);
+            StateOps.SetPool(unit, PoolKind.Thermal, unit.Thermal.WithValue(0), ResourceChangeCause.Decay, events);
+            foreach (var condition in unit.Conditions.ToList())
+            {
+                unit.RemoveCondition(condition.Definition.Id);
+                events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
+            }
+        }
+
+        StartExploring(events);
     }
 
     /// <summary>
@@ -144,35 +332,45 @@ internal sealed class CommandExecutor
     {
         var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
         var start = 0;
-        foreach (var threat in OpportunityAttacks.Along(_state, unit, cells))
+        foreach (var cell in OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step))
         {
-            var reactor = _state.GetUnit(threat.Reactor);
-            if (!reactor.IsAlive || !reactor.CanReact || reactor.FindAbility(threat.Ability) is not { } ability)
-            {
-                continue; // it reacted to something else on the way (Absorb Impact) or fell
-            }
-
-            Walk(unit, cells, start, threat.Step, events);
-            start = threat.Step;
-            foreach (var pending in _reactions.Ask(new PendingReaction(
-                reactor.Id, ability.Id, ReactionTrigger.OpportunityAttack, unit.Id, unit.Id)))
-            {
-                yield return pending;
-            }
-
-            if (!_reactions.Answer)
+            // every reactor provoked by leaving this cell is asked at once (one group, each may strike)
+            var offers = cell
+                .Select(t => _state.GetUnit(t.Reactor) is { IsAlive: true, CanReact: true } reactor
+                    && reactor.FindAbility(t.Ability) is not null
+                        ? new PendingReaction(reactor.Id, t.Ability, ReactionTrigger.OpportunityAttack, unit.Id, unit.Id)
+                        : null) // it reacted to something else on the way (Absorb Impact) or fell
+                .OfType<PendingReaction>()
+                .ToList();
+            if (offers.Count == 0)
             {
                 continue;
             }
 
-            foreach (var pending in OpportunityAttack(reactor, unit, ability, events))
+            Walk(unit, cells, start, cell.Key, events);
+            start = cell.Key;
+            foreach (var pending in _reactions.AskGroup(offers, oneEachAbility: false))
             {
                 yield return pending;
             }
 
-            if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
+            foreach (var offer in _reactions.Taken.ToList())
             {
-                yield break;
+                var reactor = _state.GetUnit(offer.Reactor);
+                if (!reactor.IsAlive || !reactor.CanReact || reactor.FindAbility(offer.Ability) is not { } ability)
+                {
+                    continue;
+                }
+
+                foreach (var pending in OpportunityAttack(reactor, unit, ability, events))
+                {
+                    yield return pending;
+                }
+
+                if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
+                {
+                    yield break;
+                }
             }
         }
 
@@ -204,6 +402,7 @@ internal sealed class CommandExecutor
         }
 
         unit.Position = cells[to];
+        unit.Facing = FacingSteps.Toward(cells[to - 1], cells[to]);
         unit.Resources = unit.Resources with
         {
             MovePoints = unit.Resources.MovePoints - cost,
@@ -310,7 +509,8 @@ internal sealed class CommandExecutor
         }
     }
 
-    private void PayEquipCost(Unit unit) => unit.Resources = unit.Resources with
+    /// <summary>Pays the equip cost (spec §3.12); free while exploring (EXPLORATION_SPEC §1.2).</summary>
+    private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring ? unit.Resources : unit.Resources with
     {
         Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
         MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
@@ -483,6 +683,7 @@ internal sealed class CommandExecutor
                 }
 
                 _state.Round++;
+                JoinCombat(events); // enemies outside the combat that see it or were hurt (EXPLORATION_SPEC §1.4)
                 events.Add(new RoundStarted(_state.Round));
             }
 

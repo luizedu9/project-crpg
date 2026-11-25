@@ -19,7 +19,7 @@
    how agents work here.
 2. Before touching code, read [`CODEMAP.md`](CODEMAP.md), then the `README.md` of the folder you will work in (§9).
    **Open a `.cs` file only if you are going to change it or the README is insufficient.**
-3. The rules in §3 (and in MAGIC_SPEC) are **exact**. If the code disagrees with them, the code is wrong — or the
+3. The rules in §3 (and in MAGIC_SPEC and EXPLORATION_SPEC — play outside combat) are **exact**. If the code disagrees with them, the code is wrong — or the
    document is updated first, then the code.
 4. A rule change is a document change: update this file (or MAGIC_SPEC) in the same task as the code — only the
    affected lines.
@@ -50,7 +50,7 @@ attack or a reaction spell — always the player's choice). Distances use an **o
 
 | In the game | Not yet (see §12) |
 |---|---|
-| Hand-made encounters on tile maps | Campaign, world map, story, dialogue |
+| Hand-made encounters on tile maps; exploration out of combat (vision cones, party following a leader, combats with the nearby enemies; EXPLORATION_SPEC) | Campaign, world map, story, dialogue; patrols, sneaking |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
 | Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Readied actions |
 | Magic: mana / kinetic / thermal resources, areas of effect; Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact, Fire Bolt, Ice Grasp, Ice Wall, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold; AI casting of thermal spells | More area shapes, more spells, AI Push / Haste / Arrest |
@@ -236,9 +236,12 @@ Battle end: one faction has no living units → Victory / Defeat
 - **Reaction** (`Unit.HasReaction`): one per round — available at battle start, refreshed at the start of the unit's
   own turn, kept through other units' turns. It is spent by an **opportunity attack** or a **reaction spell**
   (MAGIC_SPEC §7.13). An Arrested unit can't react.
-- **Reactions are a choice.** At a trigger the command stops with a **pending reaction** (`BattleEngine.PendingReaction`)
-  and only a `ReactCommand` from that reactor is accepted (`ReactionPending` otherwise): yes spends the reaction, no
-  keeps it, and the command goes on. A `ReactionPolicy` given to the engine answers without stopping: the game answers
+- **Reactions are a choice.** At a trigger the command stops with every reaction offered at that moment as one
+  **group** (`BattleEngine.PendingReactions`: a shot about to fly offers the shooter's side Accelerate Shot, Heat
+  Arrows and Charged Shot together; one cell being left offers every provoked unit's opportunity attack). Only a
+  `ReactCommand` from one of its reactors is accepted (`ReactionPending` otherwise); it takes **at most one reaction per
+  unit**, and a reaction spell **once** per group (two heroes can't both Accelerate one shot). Taken ones spend the
+  reaction and apply in order; declined ones keep it, and the command goes on. A `ReactionPolicy` given to the engine answers without stopping: the game answers
   for AI units (they always react) and asks the player for player units with a prompt — unless the player switched
   that reaction off in the action bar's reactions panel (then it is declined without asking). The **opportunity attack**:
   - A unit **walking** (a Move command; a Push never provokes) from a cell inside a hostile unit's melee reach to one
@@ -249,7 +252,8 @@ Battle end: one faction has no living units → Victory / Defeat
   - The reactor is asked as the mover leaves the cell; if it strikes, the attack is rolled like any weapon attack
     (§3.7). Events: `UnitMoved` (the walk so far) → (the stop) → `OpportunityAttackMade` → `AbilityUsed` → the attack's events → `UnitMoved` (the
     rest). A mover defeated by it stops on that cell; otherwise it walks on and pays only the cells it walked.
-  - Each reactor strikes once; several reactors along one path strike in path order.
+  - Each reactor strikes once; several reactors along one path strike in path order (those provoked by the same cell
+    are asked together and strike in initiative order).
   - `BattleEngine.PreviewMove(unit, cell)` lists the attacks a move would provoke (path warning, AI).
 - A command is legal only if it's the unit's turn, the unit is alive, it has the resources, and the command-specific
   checks pass. **One validator** decides, for previews and execution alike (§6.3).
@@ -738,6 +742,7 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | M19 | Thermal spells (phase 1) | Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor (condition), Shatter, Cold Snap; thermal conservation; "thermal at least" and target-condition requirements; the Archer casts when it beats its shot. |
 | M18 | Kinetic spells & reaction choice | Reactions are asked (prompt; AI always reacts); Haste, Momentum Strike, Arrest (Arrested condition), Accelerate Shot, Deflect, Absorb Impact; kinetic spells don't feed kinetic. |
 | M21 | Electric school | Charged condition (Spark, Magnetic Aura, Charged Shot, full kinetic); Chain Lightning (unlimited jumps, allies conduct), Arc and Lodestone (two targets); Goblin Storm Caller in `storm_ambush`. |
+| M22 | Exploration | Out-of-combat mode: click-to-move party with a leader and followers, enemy vision cones, combats with the enemies near the spotter (hurt or watching ones join), back to exploring after a win; ruined village map with placeholder village tiles. |
 | M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet

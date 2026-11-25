@@ -404,6 +404,10 @@ public static class TooltipText
         ValidationReason.NoThermalToMove => "No heat or cold to move",
         ValidationReason.SecondTargetMissing => "Pick the second target",
         ValidationReason.TargetsOutOfSight => "The targets can't see each other",
+        ValidationReason.InvalidReactionChoice => "One reaction per hero, each spell once",
+        ValidationReason.NotInCombat => "Only in combat",
+        ValidationReason.InCombat => "Not during combat",
+        ValidationReason.NotInParty => "Not a party member",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

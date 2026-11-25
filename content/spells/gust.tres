@@ -1,19 +1,16 @@
-[gd_resource type="Resource" script_class="SpellResource" format=3]
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://curmp2itgt86q"]
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/ClearSteamEffectResource.cs" id="e_clear_steam"]
-[ext_resource type="Script" path="res://game/Data/SlideEffectResource.cs" id="e_slide"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/gust.png" id="icon"]
+[ext_resource type="Script" uid="uid://bcb2m8dar7a8x" path="res://game/Data/ClearSteamEffectResource.cs" id="e_clear_steam"]
+[ext_resource type="Script" uid="uid://dnmpu6khal5g0" path="res://game/Data/SlideEffectResource.cs" id="e_slide"]
+[ext_resource type="Texture2D" uid="uid://cmmujt3k14gc2" path="res://assets/placeholder/abilities/gust.png" id="icon"]
 
 [sub_resource type="Resource" id="Resource_0"]
 script = ExtResource("e_clear_steam")
 
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("e_slide")
-Cells = 1
-CollisionDamage = "1d4"
-AddsMight = false
 
 [resource]
 script = ExtResource("1_spell")

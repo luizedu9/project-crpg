@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://vvtitq0q0jdy" path="res://game/Battle/BattleController.cs" id="4_controller"]
 [ext_resource type="Resource" uid="uid://8w82qi8s4gx" path="res://content/settings/battle_settings.tres" id="5_settings"]
 [ext_resource type="Script" uid="uid://d0s27tf5vxs3m" path="res://game/Presentation/Board/HighlightLayer.cs" id="6_highlights"]
-[ext_resource type="Resource" path="res://content/themes/HighlightStyles.tres" id="7_styles"]
+[ext_resource type="Resource" uid="uid://tdgqtkfkhy7x" path="res://content/themes/HighlightStyles.tres" id="7_styles"]
 [ext_resource type="Script" uid="uid://cit3nhcm6j0dm" path="res://game/Presentation/Board/BoardCamera.cs" id="8_camera"]
 [ext_resource type="Script" uid="uid://bp63ysgkt66qv" path="res://game/Input/BattleInput.cs" id="9_input"]
 [ext_resource type="PackedScene" path="res://game/UI/Hud.tscn" id="10_hud"]

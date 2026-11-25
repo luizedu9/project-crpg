@@ -122,4 +122,18 @@ public enum ValidationReason
 
     /// <summary>A two-target spell's targets can't see each other (a wall between them).</summary>
     TargetsOutOfSight,
+
+    /// <summary>
+    /// A grouped reaction answer that takes an offer not in the group, two for one reactor, or one spell twice (spec §3.9).
+    /// </summary>
+    InvalidReactionChoice,
+
+    /// <summary>Outside combat (EXPLORATION_SPEC §1.2): turns, abilities, consumables and reactions wait for a combat.</summary>
+    NotInCombat,
+
+    /// <summary>An exploration move during a combat.</summary>
+    InCombat,
+
+    /// <summary>Only a living party member can lead or use the inventory outside combat.</summary>
+    NotInParty,
 }

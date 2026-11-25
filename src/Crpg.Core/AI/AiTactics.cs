@@ -16,9 +16,10 @@ internal static class AiTactics
     internal static int PenalizedCost(AiContext context, ReachableArea area, GridPos cell) =>
         area.CostTo(cell) + (ProvocationPenalty * context.Provocations(area.PathTo(cell).Cells));
 
-    /// <summary>Living units hostile to <paramref name="self"/>.</summary>
+    /// <summary>Living units hostile to <paramref name="self"/> in the combat (enemies outside it are left alone).</summary>
     internal static IEnumerable<Unit> Enemies(AiContext context, Unit self) =>
-        context.State.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction != self.Faction);
+        context.State.Units.Where(u =>
+            u.IsAlive && !u.IsObject && u.Faction != self.Faction && context.State.IsCombatant(u.Id));
 
     /// <summary>
     /// A valid attack now with a usable ability matching <paramref name="filter"/>: target with the lowest HP, then the

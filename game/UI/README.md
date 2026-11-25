@@ -16,8 +16,9 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
-- `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<bool> AskReactionAsync(PendingReaction)` —
-  hides the action bar and asks (spec §3.9) with the reaction's icon (the spell's, or `ActionBar.OpportunityAttackIcon`); true = react.
+- `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
+  AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (spec §3.9),
+  each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
 **Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
@@ -63,12 +64,16 @@ The action bar shows water as `water N`.
 (which must stay non-empty for any tooltip to show).
 
 ### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
-The reaction question, below the screen center: the reaction's icon (64 px), who may react, what happened, a button
-that takes the reaction (with the icon) and "Don't react". Click only.
-- `static ReactionPrompt Create()` (hidden), `bool IsAsking`, `Task<bool> AskAsync(string title, string trigger, string useLabel, Texture2D? icon = null)`.
+The reaction question, below the screen center: who may react, what happened, then one column per hero with a radio
+choice of its reactions (icon + `ReactionText.Use`) and "None" (default); with `OneEachAbility` a spell picked by one
+hero is greyed out for the others; Confirm answers. Click only.
+- `static ReactionPrompt Create()` (hidden), `bool IsAsking`, `Task<IReadOnlyList<PendingReaction>> AskAsync(string title,
+  string trigger, ReactionGroup group, Func<UnitId, string> nameOf, Func<PendingReaction, string> labelOf,
+  Func<PendingReaction, Texture2D?> iconOf)` — the offers picked, in group order (empty = nobody reacts).
 
 ### `ReactionText.cs` — static class `ReactionText`
-Prompt text for a `PendingReaction`: `Title` (`Fighter can react`), `Trigger` (`Goblin is leaving Fighter's reach.`,
+Prompt text for a `ReactionGroup` — `Title` (`Mage and Archer can react`), `Trigger` (the first offer's; a walk leaving
+several reaches: `Goblin is leaving the reach of Fighter and Mage.`) — and for a `PendingReaction`: `Title` (`Fighter can react`), `Trigger` (`Goblin is leaving Fighter's reach.`,
 `Goblin Archer's shot hits Archer (14 vs AC 13).`, `Goblin's blow deals 7 to Fighter.`), `Use`
 (`Opportunity attack (Slash, 65 %)`, `Deflect: 2 kin + 1 mana → the shot misses`).
 
@@ -81,6 +86,9 @@ Follows the mouse; ignores mouse input.
 Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's frame gold and `ActiveScale` larger.
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
 - `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
+- `event Action<UnitId> PortraitClicked` — left click on a portrait (exploration: that member leads).
+- `void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)` — exploring: the party, the leader's frame gold. Rebuilt on
+  `BattleStarted` and `CombatJoined` (the acting frame kept); cleared on `ExplorationStarted`.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
   (`HpAfter`), reaction dot off on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.

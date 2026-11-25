@@ -24,10 +24,10 @@
   `IceWallVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
-- `void Initialize(GridMap map)` — builds `Layout`, adds the `Water` layer above the map, initializes highlights,
-  centers the camera. `WaterLayer Water` — after `Initialize`.
+- `void Initialize(GridMap map)` — builds `Layout`, adds the `Water` layer above the map and the `Vision` layer above it,
+  initializes highlights, centers the camera. `WaterLayer Water`, `VisionLayer Vision` — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
-  — one `UnitView` per unit at its cell, with its visual scene (null = default) and its equipped weapon's sprite.
+  — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
   view of an object raised mid-battle (Ice Wall) at its first cell, covering `cells`.
 
@@ -49,12 +49,20 @@ Draws highlights from Core query results (spec §4); computes no rules.
   cells (leaving them provokes an opportunity attack) get a red ring; `void ShowHover(GridPos? cell)`; `void Clear()`
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
-Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `RangeFill`, `RangeBlockedFill`,
+Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `PathShadowColor` (dark outline under the path), `PathCellFill` (tint of the path cells, doubled on the destination), `RangeFill`, `RangeBlockedFill`,
 `TargetOutline`, `HoverOutline`, `AreaFill`, `WaterSourceOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
-- `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default).
+- `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default),
+  `FollowSharpness` (6).
+- `void Follow(Node2D? target)`, `Node2D? Following` — eases toward the target each frame (exploration: the leader);
+  panning by keys or middle-mouse drag stops following.
+
+### `VisionLayer.cs` — `partial class VisionLayer : Node2D`
+Vision cones of the enemies outside combat (EXPLORATION_SPEC §1.3): a translucent tile per seen cell (`ConeColor`),
+drawn by code above the water, under the highlights.
+- `void Initialize(GridLayout layout)`; `void SetCones(IEnumerable<GridPos> cells)` — shows exactly those cells.
 
 ## Notes
 The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start

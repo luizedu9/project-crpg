@@ -1,3 +1,4 @@
+using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Godot;
 
@@ -15,6 +16,9 @@ public partial class UnitSpawnResource : Resource
 
     /// <summary>Starting cell (must be walkable and free).</summary>
     [Export] public Vector2I Cell { get; set; }
+
+    /// <summary>Where the unit looks at the start (its vision cone in exploration, EXPLORATION_SPEC §1.3).</summary>
+    [Export] public Facing Facing { get; set; } = Facing.East;
 
     /// <summary>Battle id; empty generates <c>&lt;unit id&gt;-&lt;n&gt;</c>.</summary>
     [Export] public string Id { get; set; } = "";

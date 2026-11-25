@@ -63,6 +63,11 @@ Supercover line of sight between cell centers (§3.6).
 ### `SearchState.cs` — internal `readonly record struct SearchState(GridPos Pos, int Parity)`
 Pathfinding node; used only by `Pathfinder` and `ReachableArea`.
 
+### `Facing.cs` — `enum Facing` + static class `FacingSteps`
+The 8 directions a unit faces (EXPLORATION_SPEC §1.3): `North`, `NorthEast`, `East`, `SouthEast`, `South`, `SouthWest`,
+`West`, `NorthWest` (North = −Y). `(int Dx, int Dy) Step(this Facing)`; `Facing Toward(GridPos from, GridPos to)` — the
+closest 8-direction (`GridDirection.Snap`).
+
 ## Notes
 - `isBlocked` is for occupied cells (units): they can be neither entered nor passed through. Corner cutting
   checks **terrain only**; a unit beside a diagonal does not block it.

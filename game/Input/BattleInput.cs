@@ -24,6 +24,9 @@ public partial class BattleInput : Node2D
     /// <summary>Space pressed.</summary>
     [Signal] public delegate void EndTurnRequestedEventHandler();
 
+    /// <summary>Tab pressed (exploration: the next party member leads).</summary>
+    [Signal] public delegate void LeaderCycleRequestedEventHandler();
+
     /// <summary>I pressed (open/close the inventory).</summary>
     [Signal] public delegate void InventoryToggledEventHandler();
 
@@ -77,6 +80,9 @@ public partial class BattleInput : Node2D
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space }:
                 EmitSignal(SignalName.EndTurnRequested);
+                return true;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Tab }:
+                EmitSignal(SignalName.LeaderCycleRequested);
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }:
                 EmitSignal(SignalName.InventoryToggled);

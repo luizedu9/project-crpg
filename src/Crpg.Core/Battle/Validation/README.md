@@ -31,6 +31,12 @@ can't see each other)
 - `ReachableArea Reachable(Unit unit)` — remaining move points and parity, on the current map (Ice Walls are walls);
   other living units block.
 
+### Exploration (EXPLORATION_SPEC §1.2)
+While exploring, turn commands (move, abilities, consumables, End Turn) fail with `NotInCombat`; equip / unequip are
+accepted for any living party member and cost nothing; `ExploreMoveCommand` fails with `InCombat` during a combat,
+`NotInParty` for a non-player unit, then the move checks (`OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`,
+`Unreachable`).
+
 ## Notes
 Check order (first failure wins):
 - **React:** `NoReactionPending`, `NotYourReaction` — nothing else (the reactor acts outside its turn).

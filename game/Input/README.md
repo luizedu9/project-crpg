@@ -10,7 +10,7 @@
 
 ### `BattleInput.cs` — `partial class BattleInput : Node2D`
 - Signals: `CellHovered(Vector2I cell)`, `CellClicked(Vector2I cell)` (left click),
-  `CancelRequested()` (right click / Esc), `EndTurnRequested()` (Space), `InventoryToggled()` (I).
+  `CancelRequested()` (right click / Esc), `EndTurnRequested()` (Space), `InventoryToggled()` (I), `LeaderCycleRequested()` (Tab; exploration).
 - No ability hotkeys (MAGIC_SPEC §9): abilities and spells are chosen by clicking the action bar.
 - `GridPos? HoveredCell` — cell under the mouse (tracked every frame, so camera moves update it).
 - `void Initialize(GridLayout layout)` — starts tracking; nothing is emitted before this.

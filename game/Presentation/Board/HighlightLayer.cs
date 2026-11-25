@@ -138,7 +138,16 @@ public partial class HighlightLayer : Node2D
             return;
         }
 
+        FillCells(_path.Skip(1).ToList(), Styles.PathCellFill);
+        FillCells([_path[^1]], Styles.PathCellFill); // the destination reads stronger
         var points = _path.Select(c => ToLocal(_layout!.CellCenter(c))).ToArray();
+        const float shadow = 2f;
+        DrawPolyline(points, Styles.PathShadowColor, Styles.PathWidth + (2 * shadow), antialiased: true);
+        foreach (var point in points.Skip(1))
+        {
+            DrawCircle(point, Styles.PathDotRadius + shadow, Styles.PathShadowColor);
+        }
+
         DrawPolyline(points, Styles.PathColor, Styles.PathWidth, antialiased: true);
         foreach (var point in points.Skip(1))
         {

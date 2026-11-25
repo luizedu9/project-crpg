@@ -73,22 +73,24 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>
-    /// Asks the player whether <paramref name="reaction"/>'s unit reacts (spec §3.9); true = react. The action bar is hidden
-    /// meanwhile (no command is being requested).
+    /// Asks the player which heroes react to the moment <paramref name="group"/> offers (spec §3.9): one column per hero,
+    /// at most one reaction each; completes with the offers taken (empty = none). The action bar is hidden meanwhile (no
+    /// command is being requested).
     /// </summary>
-    public Task<bool> AskReactionAsync(PendingReaction reaction)
+    public Task<IReadOnlyList<PendingReaction>> AskReactionsAsync(ReactionGroup group)
     {
-        ArgumentNullException.ThrowIfNull(reaction);
+        ArgumentNullException.ThrowIfNull(group);
         ActionBar.SetInteractive(false);
         Tooltip.HideText();
-        var icon = reaction.Trigger == ReactionTrigger.OpportunityAttack
-            ? ActionBar.OpportunityAttackIcon
-            : _abilityIcons.GetValueOrDefault(reaction.Ability.Value);
         return ReactionPrompt.AskAsync(
-            ReactionText.Title(reaction, _state),
-            ReactionText.Trigger(reaction, _state),
-            ReactionText.Use(reaction, _state),
-            icon);
+            ReactionText.Title(group, _state),
+            ReactionText.Trigger(group, _state),
+            group,
+            id => _state.GetUnit(id).Definition.Name,
+            offer => ReactionText.Use(offer, _state),
+            offer => offer.Trigger == ReactionTrigger.OpportunityAttack
+                ? ActionBar.OpportunityAttackIcon
+                : _abilityIcons.GetValueOrDefault(offer.Ability.Value));
     }
 
     /// <summary>Refreshes the hovered unit's popup after a presentation finishes.</summary>

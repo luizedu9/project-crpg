@@ -28,6 +28,7 @@ internal sealed class CommandValidator
         UnequipItemCommand unequip => ValidateUnequip(unequip),
         UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
+        ExploreMoveCommand explore => ValidateExploreMove(explore),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
@@ -65,13 +66,69 @@ internal sealed class CommandValidator
             return ValidationResult.Fail(ValidationReason.UnitDefeated);
         }
 
+        if (_state.Phase == BattlePhase.Exploring)
+        {
+            return ValidationResult.Fail(ValidationReason.NotInCombat);
+        }
+
         return _state.ActiveUnit == id ? ValidationResult.Ok : ValidationResult.Fail(ValidationReason.NotYourTurn);
+    }
+
+    /// <summary>
+    /// The actor of an equip / unequip: on its turn in combat, or any living party member while exploring (free then,
+    /// EXPLORATION_SPEC §1.2).
+    /// </summary>
+    private ValidationResult ValidateItemActor(UnitId id, out Unit unit)
+    {
+        var actor = ValidateActor(id, out unit);
+        return actor.Reason != ValidationReason.NotInCombat ? actor
+            : unit.Faction == Faction.Player ? ValidationResult.Ok
+            : ValidationResult.Fail(ValidationReason.NotInParty);
+    }
+
+    /// <summary>Whether the cost checks apply: not while exploring, where equipping is free.</summary>
+    private bool PaysCosts => _state.Phase != BattlePhase.Exploring;
+
+    /// <summary>
+    /// An exploration move (EXPLORATION_SPEC §1.2): only while exploring, by a living party member, to a free walkable
+    /// cell it can reach (party members don't block it).
+    /// </summary>
+    private ValidationResult ValidateExploreMove(ExploreMoveCommand move)
+    {
+        var reason = _state.Phase switch
+        {
+            BattlePhase.NotStarted => ValidationReason.BattleNotStarted,
+            BattlePhase.Ended => ValidationReason.BattleOver,
+            BattlePhase.InProgress => ValidationReason.InCombat,
+            _ => ValidationReason.None,
+        };
+        if (reason != ValidationReason.None)
+        {
+            return ValidationResult.Fail(reason);
+        }
+
+        if (_state.FindUnit(move.Unit) is not { } unit)
+        {
+            return ValidationResult.Fail(ValidationReason.UnknownUnit);
+        }
+
+        var destination = move.Destination;
+        reason = !unit.IsAlive ? ValidationReason.UnitDefeated
+            : unit.Faction != Faction.Player || unit.IsObject ? ValidationReason.NotInParty
+            : !_state.Map.Contains(destination) ? ValidationReason.OutsideMap
+            : destination == unit.Position ? ValidationReason.AlreadyThere
+            : !_state.Map.IsWalkable(destination) ? ValidationReason.NotWalkable
+            : _state.UnitAt(destination) is not null ? ValidationReason.Occupied
+            : !ExplorationSteps.Reachable(_state, unit).CanReach(destination) ? ValidationReason.Unreachable
+            : ValidationReason.None;
+        return new ValidationResult(reason);
     }
 
     /// <summary>A reaction answer: only while one is pending, and only from its reactor (spec §3.9).</summary>
     private ValidationResult ValidateReact(ReactCommand react) =>
-        _state.Pending is not { } pending ? ValidationResult.Fail(ValidationReason.NoReactionPending)
-        : pending.Reactor != react.Unit ? ValidationResult.Fail(ValidationReason.NotYourReaction)
+        _state.PendingGroup is not { } group ? ValidationResult.Fail(ValidationReason.NoReactionPending)
+        : !group.Reactors.Contains(react.Unit) ? ValidationResult.Fail(ValidationReason.NotYourReaction)
+        : react.Taken is { } taken && !group.IsValidChoice(taken) ? ValidationResult.Fail(ValidationReason.InvalidReactionChoice)
         : ValidationResult.Ok;
 
     private ValidationResult ValidateMove(MoveCommand move)
@@ -167,7 +224,7 @@ internal sealed class CommandValidator
 
     private ValidationResult ValidateEquip(EquipItemCommand equip)
     {
-        var actor = ValidateActor(equip.Unit, out var unit);
+        var actor = ValidateItemActor(equip.Unit, out var unit);
         if (!actor.IsValid)
         {
             return actor;
@@ -190,7 +247,7 @@ internal sealed class CommandValidator
 
     private ValidationResult ValidateUnequip(UnequipItemCommand unequip)
     {
-        var actor = ValidateActor(unequip.Unit, out var unit);
+        var actor = ValidateItemActor(unequip.Unit, out var unit);
         if (!actor.IsValid)
         {
             return actor;
@@ -235,7 +292,8 @@ internal sealed class CommandValidator
     private ValidationReason EquipCostReason(Unit unit)
     {
         var rules = _state.Rules;
-        return unit.Resources.BonusActions < rules.EquipBonusActionCost ? ValidationReason.NoBonusActionLeft
+        return !PaysCosts ? ValidationReason.None
+            : unit.Resources.BonusActions < rules.EquipBonusActionCost ? ValidationReason.NoBonusActionLeft
             : unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
             : unit.Resources.MovePoints < rules.EquipMoveCost ? ValidationReason.NoMovementLeft
             : ValidationReason.None;

@@ -1,4 +1,5 @@
 using Crpg.Core.Conditions;
+using Crpg.Core.Exploration;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -60,4 +61,7 @@ public sealed record RulesConfig
 
     /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>
     public ConditionCatalog Conditions { get; init; } = ConditionCatalog.Default;
+
+    /// <summary>Vision, joining and following outside combat (EXPLORATION_SPEC).</summary>
+    public ExplorationRules Exploration { get; init; } = ExplorationRules.Default;
 }

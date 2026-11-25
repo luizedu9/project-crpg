@@ -8,5 +8,10 @@ namespace Crpg.Core.Battle;
 /// <param name="Units">Units in placement order.</param>
 /// <param name="Rules">Rule numbers; null means <see cref="RulesConfig.Default"/>.</param>
 /// <param name="Water">Cells that start wet (MAGIC_SPEC §7.29); each must be walkable. Null means none.</param>
+/// <param name="Mode">A plain battle, or exploration with combats (EXPLORATION_SPEC §1.1).</param>
 public sealed record BattleSetup(
-    GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null);
+    GridMap Map,
+    IReadOnlyList<UnitPlacement> Units,
+    RulesConfig? Rules = null,
+    IReadOnlyList<GridPos>? Water = null,
+    BattleMode Mode = BattleMode.Battle);

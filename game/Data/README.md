@@ -78,16 +78,18 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 Each throws on malformed values (non-positive numbers, unparsable dice, empty id).
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
-`UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `string Id` (empty → generated `<unit id>-<n>`).
+`UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `Facing Facing` (East; the vision cone in exploration), `string Id`
+(empty → generated `<unit id>-<n>`).
 
 ### `EncounterResource.cs` — `[GlobalClass] partial class EncounterResource : Resource` (`content/encounters/*.tres`)
-`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `Array<Vector2I> Water` (cells
+`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `bool Exploration` (the party
+starts out of combat, EXPLORATION_SPEC; `ruined_village.tres`), `Array<Vector2I> Water` (cells
 that start wet, MAGIC_SPEC §7.29; each must be walkable), `Array<UnitSpawnResource> Spawns` (placement order = final
 initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Wolf swapped for the Goblin Flow Mage
 (`content/units/goblin_flow_mage.tres`: Water Lash, Gust, Draw Water, Quench; the Storm Caller's numbers, visual and
 portrait as placeholders) and a stream down column 9 plus four pools.
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode)`
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ContentMapper.cs` — static class `ContentMapper`

@@ -41,6 +41,13 @@ public sealed class BattleEngine
     /// </summary>
     public PendingReaction? PendingReaction => _state.Pending;
 
+    /// <summary>
+    /// Every reaction offered at the moment the last command stopped at (spec §3.9) — <see cref="PendingReaction"/> is its
+    /// first — or null. Answer the whole group with <see cref="ReactCommand.Choose"/>: at most one per reactor, each
+    /// spell once when <see cref="ReactionGroup.OneEachAbility"/>.
+    /// </summary>
+    public ReactionGroup? PendingReactions => _state.PendingGroup;
+
     /// <summary>Rolls initiative and starts the first turn; throws if already started.</summary>
     public IReadOnlyList<IBattleEvent> Start()
     {
@@ -54,6 +61,22 @@ public sealed class BattleEngine
 
     /// <summary>Cells <paramref name="unit"/> can walk to with its remaining movement, with costs and paths.</summary>
     public ReachableArea GetReachable(UnitId unit) => _validator.Reachable(_state.GetUnit(unit));
+
+    /// <summary>
+    /// Exploring (EXPLORATION_SPEC §1.2): every cell <paramref name="unit"/> could lead the party to, with paths — no
+    /// movement limit; party members don't block.
+    /// </summary>
+    public ReachableArea GetExploreReachable(UnitId unit) => ExplorationSteps.Reachable(_state, _state.GetUnit(unit));
+
+    /// <summary>
+    /// The cells <paramref name="unit"/> sees now (EXPLORATION_SPEC §1.3: its cone along its facing, cut by line of
+    /// sight), row by row; cells that block sight are left out.
+    /// </summary>
+    public IReadOnlyList<GridPos> GetVisionCells(UnitId unit)
+    {
+        var eye = _state.GetUnit(unit);
+        return Exploration.VisionCone.Cells(_state.Map, eye.Position, eye.Facing, _state.Rules.Exploration);
+    }
 
     /// <summary>
     /// Opportunity attacks moving <paramref name="unit"/> to <paramref name="destination"/> would provoke now, along the

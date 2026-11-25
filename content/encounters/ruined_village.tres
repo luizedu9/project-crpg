@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="EncounterResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/maps/ruined_village.tscn" id="1_map"]
+[ext_resource type="Script" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Script" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
+[ext_resource type="Resource" path="res://content/units/archer.tres" id="u_archer"]
+[ext_resource type="Resource" path="res://content/units/fighter.tres" id="u_fighter"]
+[ext_resource type="Resource" path="res://content/units/goblin.tres" id="u_goblin"]
+[ext_resource type="Resource" path="res://content/units/goblin_archer.tres" id="u_goblin_archer"]
+[ext_resource type="Resource" path="res://content/units/goblin_flow_mage.tres" id="u_goblin_flow_mage"]
+[ext_resource type="Resource" path="res://content/units/goblin_storm_caller.tres" id="u_goblin_storm_caller"]
+[ext_resource type="Resource" path="res://content/units/goblin_thermal_mage.tres" id="u_goblin_thermal_mage"]
+[ext_resource type="Resource" path="res://content/units/mage.tres" id="u_mage"]
+[ext_resource type="Resource" path="res://content/units/wolf.tres" id="u_wolf"]
+
+[sub_resource type="Resource" id="Spawn_0"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_fighter")
+Cell = Vector2i(3, 19)
+
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_archer")
+Cell = Vector2i(2, 18)
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_mage")
+Cell = Vector2i(2, 20)
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin")
+Faction = 1
+Cell = Vector2i(16, 18)
+Facing = 6
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin_archer")
+Faction = 1
+Cell = Vector2i(15, 21)
+Facing = 6
+
+[sub_resource type="Resource" id="Spawn_5"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin")
+Faction = 1
+Cell = Vector2i(32, 22)
+Facing = 4
+
+[sub_resource type="Resource" id="Spawn_6"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin_thermal_mage")
+Faction = 1
+Cell = Vector2i(37, 17)
+Facing = 6
+
+[sub_resource type="Resource" id="Spawn_7"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_wolf")
+Faction = 1
+Cell = Vector2i(36, 24)
+Facing = 0
+
+[sub_resource type="Resource" id="Spawn_8"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin_archer")
+Faction = 1
+Cell = Vector2i(49, 9)
+Facing = 4
+
+[sub_resource type="Resource" id="Spawn_9"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin_flow_mage")
+Faction = 1
+Cell = Vector2i(51, 10)
+Facing = 6
+
+[sub_resource type="Resource" id="Spawn_10"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin")
+Faction = 1
+Cell = Vector2i(50, 28)
+Facing = 7
+
+[sub_resource type="Resource" id="Spawn_11"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_goblin_storm_caller")
+Faction = 1
+Cell = Vector2i(54, 30)
+Facing = 6
+
+[resource]
+script = ExtResource("3_encounter")
+Name = "Ruined Village"
+Map = ExtResource("1_map")
+Exploration = true
+Water = Array[Vector2i]([Vector2i(33, 18), Vector2i(34, 18), Vector2i(35, 18), Vector2i(36, 18), Vector2i(33, 19), Vector2i(36, 19), Vector2i(33, 20), Vector2i(36, 20), Vector2i(33, 21), Vector2i(34, 21), Vector2i(35, 21), Vector2i(36, 21)])
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8"), SubResource("Spawn_9"), SubResource("Spawn_10"), SubResource("Spawn_11")])

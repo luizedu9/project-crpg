@@ -1,6 +1,7 @@
 [gd_resource type="TileSet" format=3 uid="uid://ffyknu40tv4h"]
 
 [ext_resource type="Texture2D" uid="uid://b6cjke7dtb4ho" path="res://assets/placeholder/terrain_atlas.png" id="1_ot86a"]
+[ext_resource type="Texture2D" uid="uid://cclkegu2jflta" path="res://assets/placeholder/village_atlas.png" id="2_village"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_e8edn"]
 texture = ExtResource("1_ot86a")
@@ -11,6 +12,19 @@ texture_region_size = Vector2i(64, 64)
 1:0/0/custom_data_1 = true
 2:0/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_village"]
+texture = ExtResource("2_village")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+0:0/0/custom_data_0 = true
+1:0/0 = 0
+1:0/0/custom_data_0 = true
+2:0/0 = 0
+2:0/0/custom_data_0 = true
+3:0/0 = 0
+4:0/0 = 0
+4:0/0/custom_data_1 = true
+
 [resource]
 tile_size = Vector2i(64, 64)
 custom_data_layer_0/name = "walkable"
@@ -18,3 +32,4 @@ custom_data_layer_0/type = 1
 custom_data_layer_1/name = "blocks_sight"
 custom_data_layer_1/type = 1
 sources/0 = SubResource("TileSetAtlasSource_e8edn")
+sources/1 = SubResource("TileSetAtlasSource_village")

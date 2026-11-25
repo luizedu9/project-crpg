@@ -54,6 +54,11 @@ public sealed class Unit
     /// <summary>Side the unit fights for.</summary>
     public Faction Faction { get; }
 
+    /// <summary>
+    /// Where the unit looks (EXPLORATION_SPEC §1.3): set at placement, then the direction of its last walking step.
+    /// </summary>
+    public Facing Facing { get; internal set; } = Facing.East;
+
     /// <summary>Current cell (the single source of truth for the unit's location).</summary>
     public GridPos Position { get; internal set; }
 

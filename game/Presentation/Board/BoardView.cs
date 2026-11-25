@@ -1,4 +1,5 @@
 using Crpg.Core.Battle;
+using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
@@ -49,6 +50,9 @@ public partial class BoardView : Node2D
     /// <summary>Wet cells (and steam) drawn over the terrain, under the highlights; available after <see cref="Initialize"/>.</summary>
     public WaterLayer Water { get; private set; } = null!;
 
+    /// <summary>Vision cones of enemies outside combat, above the water; available after <see cref="Initialize"/>.</summary>
+    public VisionLayer Vision { get; private set; } = null!;
+
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
@@ -65,7 +69,7 @@ public partial class BoardView : Node2D
     }
 
     /// <summary>
-    /// Builds the layout from the terrain, adds the water layer above the map, prepares highlights and centers the camera
+    /// Builds the layout from the terrain, adds the water and vision layers above the map, prepares highlights and centers the camera
     /// on <paramref name="map"/>.
     /// </summary>
     public void Initialize(GridMap map)
@@ -75,6 +79,10 @@ public partial class BoardView : Node2D
         AddChild(Water);
         MoveChild(Water, Terrain.GetParent().GetIndex() + 1);
         Water.Initialize(Layout);
+        Vision = new VisionLayer { Name = "Vision" };
+        AddChild(Vision);
+        MoveChild(Vision, Water.GetIndex() + 1);
+        Vision.Initialize(Layout);
         Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }
@@ -94,6 +102,8 @@ public partial class BoardView : Node2D
             view.Setup(unit.Id, unit.Faction, unit.Definition.Name, unit.Hp, unit.MaxHp, position,
                 visuals.GetValueOrDefault(unit.Id));
             view.Visual.SetWeapon(itemSprites.For(unit.EquippedWeapon?.Id));
+            var (dx, dy) = unit.Facing.Step();
+            view.Visual.SetFacing(new Vector2(dx, dy));
             Units.Add(view);
         }
     }

@@ -1,4 +1,5 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Magic;
@@ -23,14 +24,16 @@ internal sealed class AttackResult
 }
 
 /// <summary>
-/// Reactions (spec §3.9, MAGIC_SPEC §7.13): offers them at their triggers and applies the ones taken. Every method that may
-/// offer one is an iterator: it yields a <see cref="PendingReaction"/> when the battle must wait for an answer, and reads
-/// <see cref="Answer"/> once resumed. The <see cref="Policy"/> answers without waiting when it can.
+/// Reactions (spec §3.9, MAGIC_SPEC §7.13): offers them at their triggers and applies the ones taken. Every reaction
+/// offered at one moment forms one group (<see cref="AskGroup"/>): the <see cref="Policy"/> answers what it can (AI
+/// units), the rest waits for one answer (<see cref="Waiting"/>, a <see cref="ReactCommand"/>). Every method that may
+/// offer is an iterator: it yields the group's first <see cref="PendingReaction"/> while waiting.
 /// </summary>
 internal sealed class Reactions
 {
     private readonly BattleState _state;
     private readonly IDiceRoller _dice;
+    private IReadOnlyList<PendingReaction> _answered = [];
 
     internal Reactions(BattleState state, IDiceRoller dice)
     {
@@ -41,29 +44,96 @@ internal sealed class Reactions
     /// <summary>Answers offers without pausing when it returns a value (AI units); null = ask.</summary>
     internal ReactionPolicy? Policy { get; set; }
 
-    /// <summary>The answer to the last offer: set by the policy, or by a <c>ReactCommand</c> before resuming.</summary>
-    internal bool Answer { get; set; }
+    /// <summary>The group waiting for the player's answer; null when none.</summary>
+    internal ReactionGroup? Waiting { get; private set; }
+
+    /// <summary>The offers taken in the last group, in offer order.</summary>
+    internal IReadOnlyList<PendingReaction> Taken { get; private set; } = [];
 
     /// <summary>The unit the last <see cref="OfferQuench"/> protected; null when nobody quenched.</summary>
     internal Unit? QuenchedLast { get; private set; }
 
-    /// <summary>Offers <paramref name="offer"/>: yields it unless the policy answers; afterwards <see cref="Answer"/> holds the choice.</summary>
-    internal IEnumerable<PendingReaction> Ask(PendingReaction offer)
+    /// <summary>Records the player's answer to <see cref="Waiting"/> (already validated) before the command resumes.</summary>
+    internal void SetAnswer(ReactCommand react)
     {
-        if (Policy?.Invoke(offer) is { } answer)
+        var group = Waiting ?? throw new InvalidOperationException("No reactions are waiting for an answer.");
+        _answered = react.Taken ?? (react.Use ? group.OffersOf(react.Unit).Take(1).ToList() : []);
+    }
+
+    /// <summary>
+    /// Offers <paramref name="offers"/> (one moment) in order: the policy takes or declines what it can — each reactor
+    /// once, each ability once with <paramref name="oneEachAbility"/> — and the offers left to ask that still fit wait as
+    /// one <see cref="ReactionGroup"/>. Afterwards <see cref="Taken"/> holds every offer taken, in offer order.
+    /// </summary>
+    internal IEnumerable<PendingReaction> AskGroup(IReadOnlyList<PendingReaction> offers, bool oneEachAbility)
+    {
+        var rules = new ReactionGroup(offers, oneEachAbility);
+        var taken = new List<PendingReaction>();
+        var ask = new List<PendingReaction>();
+        foreach (var offer in offers)
         {
-            Answer = answer;
+            if (!rules.CanAdd(taken, offer))
+            {
+                continue;
+            }
+
+            switch (Policy?.Invoke(offer))
+            {
+                case true:
+                    taken.Add(offer);
+                    break;
+                case null:
+                    ask.Add(offer);
+                    break;
+            }
+        }
+
+        ask = ask.Where(o => rules.CanAdd(taken, o)).ToList();
+        if (ask.Count > 0)
+        {
+            Waiting = new ReactionGroup(ask, oneEachAbility);
+            _answered = [];
+            yield return ask[0];
+            Waiting = null;
+            taken.AddRange(_answered);
+        }
+
+        Taken = offers.Where(taken.Contains).ToList();
+    }
+
+    /// <summary>
+    /// <see cref="AskGroup"/>, then applies each offer taken in order with its action — if its reactor can still react
+    /// and pay (an earlier one may have overloaded it).
+    /// </summary>
+    private IEnumerable<PendingReaction> OfferAndApply(
+        List<(PendingReaction Offer, Action Apply)> offers, bool oneEachAbility)
+    {
+        if (offers.Count == 0)
+        {
             yield break;
         }
 
-        yield return offer;
+        foreach (var pending in AskGroup(offers.Select(o => o.Offer).ToList(), oneEachAbility))
+        {
+            yield return pending;
+        }
+
+        foreach (var offer in Taken.ToList())
+        {
+            var reactor = _state.GetUnit(offer.Reactor);
+            if (reactor.IsAlive && reactor.CanReact && reactor.FindAbility(offer.Ability) is { } ability
+                && (ability.Spell?.Cost.Plan(reactor, _state).IsAffordable ?? true))
+            {
+                offers.First(o => o.Offer == offer).Apply();
+            }
+        }
     }
 
     /// <summary>
     /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/>,
-    /// recorded as <see cref="AttackRolled"/>. A physical projectile first offers Accelerate Shot (the shooter's side:
-    /// itself, then allies in initiative order; the first taken applies) and, after a hit that isn't critical, Deflect
-    /// (the target's side: itself, then allies in initiative order) when the bonus would turn it into a miss.
+    /// recorded as <see cref="AttackRolled"/>. A physical projectile first offers, as one group, the shooter's side's
+    /// Accelerate Shot, Heat Arrows and Charged Shot (itself, then allies in initiative order; each spell once) and, after
+    /// a hit that isn't critical, Deflect (the target's side, once) when the bonus would turn it into a miss.
     /// </summary>
     internal IEnumerable<PendingReaction> RollAttack(
         Unit attacker, Unit target, AbilityDefinition ability, int armor, AttackResult result, List<IBattleEvent> events)
@@ -72,80 +142,53 @@ internal sealed class Reactions
         var bonus = 0;
         if (physical)
         {
+            var offers = new List<(PendingReaction Offer, Action Apply)>();
             foreach (var (reactor, spell, accelerate) in Offers<AccelerateEffect>(attacker))
             {
-                if (!AbilityTargeting.IsInRange(spell, reactor.Position, attacker.Position)
-                    || (spell.RequiresLineOfSight
-                        && !Grid.LineOfSight.HasLineOfSight(_state.Map, reactor.Position, attacker.Position)))
+                if (Reaches(reactor, spell, attacker))
                 {
-                    continue;
-                }
-
-                var offer = new PendingReaction(
-                    reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
-                foreach (var pending in Ask(offer))
-                {
-                    yield return pending;
-                }
-
-                if (Answer)
-                {
-                    Spend(reactor, spell, offer, events);
-                    bonus += accelerate.AttackBonus;
-                    result.ExtraDice.Add(accelerate.BonusDamage);
-                    break;
+                    var offer = new PendingReaction(
+                        reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
+                    offers.Add((offer, () =>
+                    {
+                        Spend(reactor, spell, offer, events);
+                        bonus += accelerate.AttackBonus;
+                        result.ExtraDice.Add(accelerate.BonusDamage);
+                    }));
                 }
             }
-        }
 
-        if (physical)
-        {
             foreach (var (reactor, spell, heat) in Offers<HeatArrowsEffect>(attacker))
             {
-                if (!AbilityTargeting.IsInRange(spell, reactor.Position, attacker.Position)
-                    || (spell.RequiresLineOfSight
-                        && !Grid.LineOfSight.HasLineOfSight(_state.Map, reactor.Position, attacker.Position)))
+                if (Reaches(reactor, spell, attacker))
                 {
-                    continue;
-                }
-
-                var offer = new PendingReaction(
-                    reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
-                foreach (var pending in Ask(offer))
-                {
-                    yield return pending;
-                }
-
-                if (Answer)
-                {
-                    Spend(reactor, spell, offer, events);
-                    result.OnHitThermal.Add((reactor, heat.TargetHeat));
-                    break;
+                    var offer = new PendingReaction(
+                        reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
+                    offers.Add((offer, () =>
+                    {
+                        Spend(reactor, spell, offer, events);
+                        result.OnHitThermal.Add((reactor, heat.TargetHeat));
+                    }));
                 }
             }
 
             foreach (var (reactor, spell, charge) in Offers<ChargedShotEffect>(attacker))
             {
-                if (!AbilityTargeting.IsInRange(spell, reactor.Position, attacker.Position)
-                    || (spell.RequiresLineOfSight
-                        && !Grid.LineOfSight.HasLineOfSight(_state.Map, reactor.Position, attacker.Position)))
+                if (Reaches(reactor, spell, attacker))
                 {
-                    continue;
+                    var offer = new PendingReaction(
+                        reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
+                    offers.Add((offer, () =>
+                    {
+                        Spend(reactor, spell, offer, events);
+                        result.OnHitConditions.Add((reactor, charge.ConditionId));
+                    }));
                 }
+            }
 
-                var offer = new PendingReaction(
-                    reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
-                foreach (var pending in Ask(offer))
-                {
-                    yield return pending;
-                }
-
-                if (Answer)
-                {
-                    Spend(reactor, spell, offer, events);
-                    result.OnHitConditions.Add((reactor, charge.ConditionId));
-                    break;
-                }
+            foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+            {
+                yield return pending;
             }
         }
 
@@ -158,6 +201,8 @@ internal sealed class Reactions
         var roll = RollEvents.Attack(attacker, target, armor, _dice, _state.Rules, events, bonus);
         if (physical && roll.Hit && !roll.Critical)
         {
+            var offers = new List<(PendingReaction Offer, Action Apply)>();
+            var deflected = false;
             foreach (var (reactor, spell, deflect) in Offers<DeflectEffect>(target))
             {
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
@@ -168,19 +213,28 @@ internal sealed class Reactions
 
                 var offer = new PendingReaction(
                     reactor.Id, spell.Id, ReactionTrigger.ProjectileHit, attacker.Id, target.Id, roll.Total);
-                foreach (var pending in Ask(offer))
+                offers.Add((offer, () =>
                 {
-                    yield return pending;
-                }
+                    if (deflected)
+                    {
+                        return; // one Deflect turns the hit into a miss; a second has nothing to do
+                    }
 
-                if (Answer)
-                {
                     Spend(reactor, spell, offer, events);
                     events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.ArmorBonus));
                     armor += deflect.ArmorBonus;
-                    roll = roll with { Hit = false };
-                    break;
-                }
+                    deflected = true;
+                }));
+            }
+
+            foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+            {
+                yield return pending;
+            }
+
+            if (deflected)
+            {
+                roll = roll with { Hit = false };
             }
         }
 
@@ -207,24 +261,29 @@ internal sealed class Reactions
         var prevented = 0;
         if (absorbable && amount > 0 && target.IsAlive && !target.IsObject)
         {
+            var offers = new List<(PendingReaction Offer, Action Apply)>();
             foreach (var (reactor, spell, absorb) in Offers<AbsorbEffect>(target, sideToo: false))
             {
                 var offer = new PendingReaction(
                     reactor.Id, spell.Id, ReactionTrigger.MeleeDamage, source.Id, target.Id, amount);
-                foreach (var pending in Ask(offer))
+                offers.Add((offer, () =>
                 {
-                    yield return pending;
-                }
+                    if (prevented > 0)
+                    {
+                        return;
+                    }
 
-                if (Answer)
-                {
                     Spend(reactor, spell, offer, events);
                     var roll = RollEvents.Roll(target.Id, RollPurpose.Absorb, absorb.Reduction, _dice, events);
                     prevented = Math.Min(amount, Math.Max(0, roll));
                     events.Add(new DamageAbsorbed(target.Id, amount, prevented));
                     amount -= prevented;
-                    break;
-                }
+                }));
+            }
+
+            foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+            {
+                yield return pending;
             }
         }
 
@@ -239,15 +298,11 @@ internal sealed class Reactions
             yield break;
         }
 
+        var snaps = new List<(PendingReaction Offer, Action Apply)>();
         foreach (var (reactor, spell, snap) in Offers<ColdSnapEffect>(target, sideToo: false))
         {
             var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.MeleeHit, source.Id, target.Id, amount);
-            foreach (var pending in Ask(offer))
-            {
-                yield return pending;
-            }
-
-            if (Answer)
+            snaps.Add((offer, () =>
             {
                 Spend(reactor, spell, offer, events);
                 if (source.IsAlive && _state.Phase != BattlePhase.Ended)
@@ -256,22 +311,25 @@ internal sealed class Reactions
                         _state, source, snap.AttackerDelta, ResourceChangeCause.Transfer, reactor, _dice, events);
                     StateOps.ResolveDefeats(_state, [source], events);
                 }
+            }));
+        }
 
-                break;
-            }
+        foreach (var pending in OfferAndApply(snaps, oneEachAbility: true))
+        {
+            yield return pending;
         }
     }
 
     /// <summary>
     /// Quench (MAGIC_SPEC §7.31): a heating spell effect from <paramref name="source"/> is about to hit
-    /// <paramref name="target"/> — <paramref name="target"/>, then its allies in initiative order, within the spell's range
-    /// of it, may react. Taken: the cost (water near the reactor, mana), then <paramref name="target"/> becomes Wet and the
-    /// water lands on its cell; <see cref="QuenchedLast"/> is set and the caller skips the heat.
+    /// <paramref name="target"/> — <paramref name="target"/> and its allies within the spell's range of it are offered it
+    /// as one group (one may take it). Taken: the cost (water near the reactor, mana), then <paramref name="target"/>
+    /// becomes Wet and the water lands on its cell; <see cref="QuenchedLast"/> is set and the caller skips the heat.
     /// </summary>
     internal IEnumerable<PendingReaction> OfferQuench(Unit source, Unit target, List<IBattleEvent> events)
     {
         QuenchedLast = null;
-        Answer = false;
+        var offers = new List<(PendingReaction Offer, Action Apply)>();
         foreach (var (reactor, spell, _) in Offers<QuenchEffect>(target))
         {
             var distance = Grid.Octagonal.Distance(reactor.Position, target.Position);
@@ -281,19 +339,23 @@ internal sealed class Reactions
             }
 
             var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.Heat, source.Id, target.Id);
-            foreach (var pending in Ask(offer))
+            offers.Add((offer, () =>
             {
-                yield return pending;
-            }
+                if (QuenchedLast is not null)
+                {
+                    return;
+                }
 
-            if (Answer)
-            {
                 var plan = Spend(reactor, spell, offer, events);
                 Water.Soak(_state, target, reactor.ConditionTurnBonus, events);
                 Water.Land(_state, [target.Position], plan.WaterCells.Count, events);
                 QuenchedLast = target;
-                yield break;
-            }
+            }));
+        }
+
+        foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+        {
+            yield return pending;
         }
     }
 
@@ -325,10 +387,16 @@ internal sealed class Reactions
         }
     }
 
+    /// <summary>Whether a shooter-side reaction spell reaches the shooter: in range, with line of sight if it needs it.</summary>
+    private bool Reaches(Unit reactor, AbilityDefinition spell, Unit attacker) =>
+        AbilityTargeting.IsInRange(spell, reactor.Position, attacker.Position)
+        && (!spell.RequiresLineOfSight
+            || Grid.LineOfSight.HasLineOfSight(_state.Map, reactor.Position, attacker.Position));
+
     /// <summary>
     /// The reaction spells with a <typeparamref name="TEffect"/> that can be offered now: <paramref name="first"/>'s,
     /// then (with <paramref name="sideToo"/>) those of its living allies in initiative order — each unit able to react
-    /// (reaction left, not Arrested) and to pay. Checked lazily, so a reaction taken earlier counts.
+    /// (reaction left, not Arrested) and to pay.
     /// </summary>
     private IEnumerable<(Unit Reactor, AbilityDefinition Spell, TEffect Effect)> Offers<TEffect>(
         Unit first, bool sideToo = true)

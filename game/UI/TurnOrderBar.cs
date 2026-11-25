@@ -21,6 +21,9 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>Raised with the hovered portrait (its unit and control), and with null when the mouse leaves it.</summary>
     public event Action<UnitId?, Control?>? PortraitHovered;
 
+    /// <summary>Raised with the portrait's unit on a left click (exploration: that party member leads).</summary>
+    public event Action<UnitId>? PortraitClicked;
+
     /// <summary>Container the portraits are created in.</summary>
     [Export] public HBoxContainer Row { get; set; } = null!;
 
@@ -60,6 +63,19 @@ public partial class TurnOrderBar : PanelContainer
             case BattleStarted started:
                 Build(started.TurnOrder);
                 break;
+            case CombatJoined joined:
+                var active = _active;
+                Build(joined.TurnOrder);
+                _active = active;
+                foreach (var (id, portrait) in _entries)
+                {
+                    Highlight(id, portrait);
+                }
+
+                break;
+            case ExplorationStarted:
+                Build([]); // the exploration controller shows the party (ShowParty)
+                break;
             case OpportunityAttackMade made when _entries.TryGetValue(made.Attacker, out var reacted):
                 reacted.SetReaction(false);
                 break;
@@ -97,6 +113,25 @@ public partial class TurnOrderBar : PanelContainer
         }
     }
 
+    /// <summary>
+    /// Exploring (EXPLORATION_SPEC §1.2): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
+    /// on a portrait raises <see cref="PortraitClicked"/>.
+    /// </summary>
+    public void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        if (!_entries.Keys.SequenceEqual(party))
+        {
+            Build(party);
+        }
+
+        _active = leader;
+        foreach (var (id, portrait) in _entries)
+        {
+            Highlight(id, portrait);
+        }
+    }
+
     private void Build(IReadOnlyList<UnitId> order)
     {
         foreach (var portrait in _entries.Values)
@@ -114,6 +149,13 @@ public partial class TurnOrderBar : PanelContainer
                 id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
             portrait.MouseEntered += () => Hover(id, portrait);
             portrait.MouseExited += () => Unhover(id);
+            portrait.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    PortraitClicked?.Invoke(id);
+                }
+            };
             Highlight(id, portrait);
             Row.AddChild(portrait);
             _entries[id] = portrait;

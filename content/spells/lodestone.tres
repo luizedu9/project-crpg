@@ -2,13 +2,11 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://gx6ru4cx6ryjr" path="res://game/Data/LodestoneEffectResource.cs" id="3_lodestone"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/lodestone.png" id="icon_lodestone"]
+[ext_resource type="Script" uid="uid://c3rwa2fpmk3r0" path="res://game/Data/LodestoneEffectResource.cs" id="3_lodestone"]
+[ext_resource type="Texture2D" uid="uid://u2op52ko1f2s" path="res://assets/placeholder/abilities/lodestone.png" id="icon_lodestone"]
 
 [sub_resource type="Resource" id="Resource_0"]
 script = ExtResource("3_lodestone")
-Cells = 3
-CollisionDamage = "2d6"
 
 [resource]
 script = ExtResource("1_spell")

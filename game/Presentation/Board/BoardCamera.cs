@@ -20,13 +20,28 @@ public partial class BoardCamera : Camera2D
     /// <summary>Screen-edge pan band in pixels; 0 disables edge panning.</summary>
     [Export] public float EdgePanMargin { get; set; }
 
+    /// <summary>How fast the camera catches up with a followed node (fraction of the gap closed per second, ~1/s²).</summary>
+    [Export] public float FollowSharpness { get; set; } = 6f;
+
+    /// <summary>The node the camera follows (exploration: the leader), or null. Panning by hand stops following.</summary>
+    public Node2D? Following { get; private set; }
+
+    /// <summary>Follows <paramref name="target"/> smoothly until the player pans; null stops following.</summary>
+    public void Follow(Node2D? target) => Following = target;
+
     /// <inheritdoc />
     public override void _Process(double delta)
     {
         var direction = KeyboardDirection() + EdgeDirection();
         if (direction != Vector2.Zero)
         {
+            Following = null;
             Position += direction.Normalized() * PanSpeed * (float)delta / Zoom.X;
+        }
+        else if (Following is { } target && IsInstanceValid(target))
+        {
+            var weight = 1f - Mathf.Exp(-FollowSharpness * (float)delta);
+            Position = Position.Lerp(target.GlobalPosition, weight);
         }
     }
 
@@ -42,6 +57,7 @@ public partial class BoardCamera : Camera2D
                 SetZoomLevel(Zoom.X - ZoomStep);
                 break;
             case InputEventMouseMotion motion when motion.ButtonMask.HasFlag(MouseButtonMask.Middle):
+                Following = null;
                 Position -= motion.Relative / Zoom.X;
                 break;
             default:

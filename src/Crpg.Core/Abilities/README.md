@@ -40,6 +40,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 
 ### `RulesConfig.cs` — `sealed record RulesConfig`
 - `static RulesConfig Default` — the spec's rules.
+- `ExplorationRules Exploration` — vision, joining and following outside combat (`Exploration/`).
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `MinHitChance` (0.05), `MaxHitChance` (0.95), `ActionsPerTurn` (1),
   `BonusActionsPerTurn` (1), `RangedMinRange` (2), `EquipBonusActionCost` (1), `EquipActionCost` (0), `EquipMoveCost` (0), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).

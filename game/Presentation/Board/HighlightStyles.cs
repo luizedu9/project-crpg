@@ -12,6 +12,12 @@ public partial class HighlightStyles : Resource
     /// <summary>Hovered path line and dots.</summary>
     [Export] public Color PathColor { get; set; } = new(1f, 1f, 1f, 0.85f);
 
+    /// <summary>Dark outline under the path line and dots, so the path reads on busy ground.</summary>
+    [Export] public Color PathShadowColor { get; set; } = new(0f, 0f, 0f, 0.6f);
+
+    /// <summary>Tint of the cells along the hovered path; the destination cell gets it twice.</summary>
+    [Export] public Color PathCellFill { get; set; } = new(1f, 1f, 1f, 0.18f);
+
     /// <summary>Warning ring on path cells where leaving provokes an opportunity attack.</summary>
     [Export] public Color ProvokeColor { get; set; } = new(1f, 0.25f, 0.2f, 0.95f);
 

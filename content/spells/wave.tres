@@ -1,10 +1,10 @@
-[gd_resource type="Resource" script_class="SpellResource" format=3]
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://cls0dayr3dixn"]
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
-[ext_resource type="Script" path="res://game/Data/SlideEffectResource.cs" id="e_slide"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/wave.png" id="icon"]
+[ext_resource type="Script" uid="uid://dnmpu6khal5g0" path="res://game/Data/SlideEffectResource.cs" id="e_slide"]
+[ext_resource type="Texture2D" uid="uid://b0niayuplygo1" path="res://assets/placeholder/abilities/wave.png" id="icon"]
 
 [sub_resource type="Resource" id="Resource_0"]
 script = ExtResource("e_condition")

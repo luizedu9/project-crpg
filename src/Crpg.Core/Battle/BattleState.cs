@@ -17,6 +17,7 @@ internal sealed class BattleState : IReadOnlyBattleState
     private List<UnitId> _initiative = [];
     private GridMap _map;
     private string _mapKey = "";
+    private HashSet<UnitId> _combatants = [];
 
     internal BattleState(BattleSetup setup)
     {
@@ -25,10 +26,31 @@ internal sealed class BattleState : IReadOnlyBattleState
         _map = setup.Map;
         _meleeMap = setup.Map;
         Rules = setup.Rules ?? RulesConfig.Default;
-        _units = setup.Units.Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules)).ToList();
+        Mode = setup.Mode;
+        _units = setup.Units
+            .Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules) { Facing = p.Facing })
+            .ToList();
         _byId = _units.ToDictionary(u => u.Id);
         _water = [.. setup.Water ?? []];
     }
+
+    public BattleMode Mode { get; }
+
+    /// <summary>
+    /// A battle: every unit fights. Exploration (EXPLORATION_SPEC §1.4): only the units of the running combat; nobody
+    /// while exploring.
+    /// </summary>
+    public bool IsCombatant(UnitId id) => Mode == BattleMode.Battle || _combatants.Contains(id);
+
+    /// <summary>
+    /// HP of the enemies left out of the running combat, at its start or when they last stayed out: one that lost HP
+    /// since then joins (EXPLORATION_SPEC §1.4).
+    /// </summary>
+    internal Dictionary<UnitId, int> BystanderHp { get; } = [];
+
+    internal void SetCombatants(IEnumerable<UnitId> ids) => _combatants = [.. ids];
+
+    internal void AddCombatants(IEnumerable<UnitId> ids) => _combatants.UnionWith(ids);
 
     /// <summary>
     /// The map as it is now: the terrain, with every cell of a living ambient object (an Ice Wall) turned into a wall
@@ -93,6 +115,9 @@ internal sealed class BattleState : IReadOnlyBattleState
     /// <summary>The reaction the running command waits on (spec §3.9); null when no command is stopped.</summary>
     internal PendingReaction? Pending { get; set; }
 
+    /// <summary>Every reaction offered at the moment the running command waits on (spec §3.9); null when none.</summary>
+    internal ReactionGroup? PendingGroup { get; set; }
+
     /// <summary>Full initiative order including defeated units (defeated ones are skipped when advancing).</summary>
     internal IReadOnlyList<UnitId> Initiative => _initiative;
 
@@ -146,6 +171,14 @@ internal sealed class BattleState : IReadOnlyBattleState
     }
 
     internal void SetInitiative(IReadOnlyList<UnitId> order) => _initiative = order.ToList();
+
+    /// <summary>Removes every steam cell (a combat ended); returns them row by row.</summary>
+    internal IReadOnlyList<GridPos> ClearSteam()
+    {
+        var gone = Steam;
+        _steam.Clear();
+        return gone;
+    }
 
     /// <summary>Adds an ambient object created during the battle; it never joins the initiative.</summary>
     internal void AddObject(Unit unit)

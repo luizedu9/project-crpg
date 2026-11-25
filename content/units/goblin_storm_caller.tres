@@ -1,18 +1,18 @@
-[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://lx47cwesebwec"]
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://xpn784rf8dl8"]
 
 [ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_o48iw"]
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
-[ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
-[ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/chain_lightning.tres" id="e_chain_lightning"]
-[ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/charged_shot.tres" id="e_charged_shot"]
 [ext_resource type="PackedScene" path="res://content/visuals/goblin_storm_caller_visual.tscn" id="5_visual"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/goblin_storm_caller.png" id="20_portrait"]
+[ext_resource type="Texture2D" uid="uid://brafaslpqstlc" path="res://assets/placeholder/portraits/goblin_storm_caller.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_crystal_small.tres" id="91_crystal"]
 [ext_resource type="Resource" uid="uid://dp731w3igpquh" path="res://content/consumables/mana_crystal_medium.tres" id="92_crystal"]
 [ext_resource type="Resource" uid="uid://xa6n3vytj30n" path="res://content/consumables/mana_crystal_large.tres" id="93_crystal"]
 [ext_resource type="Resource" path="res://content/consumables/healing_potion_small.tres" id="95_potion"]
+[ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/chain_lightning.tres" id="e_chain_lightning"]
+[ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/charged_shot.tres" id="e_charged_shot"]
+[ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")

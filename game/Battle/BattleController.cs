@@ -66,7 +66,7 @@ public partial class BattleController : Node
         BattleEngine engine = null!;
         var toggles = new ReactionToggles();
         engine = new BattleEngine(
-            new BattleSetup(map, content.Placements, Water: content.Water),
+            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode),
             new SeededDiceRoller(seed),
             toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
         var itemSprites = new ItemSprites(content.ItemSprites);
@@ -81,6 +81,7 @@ public partial class BattleController : Node
         player.EventStarting += Hud.OnBattleEvent;
         var playerTurn = new PlayerTurnController(
             engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons, toggles);
+        var exploration = new ExplorationController(engine, PlayerInput, Board, Hud, itemSprites);
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();
@@ -89,11 +90,12 @@ public partial class BattleController : Node
             _flow.BeginPresenting();
             await player.PlayAsync(events);
             Hud.RefreshUnitInfo();
-            if (engine.PendingReaction is { } reaction)
+            ShowVision(engine);
+            if (engine.PendingReactions is { } group)
             {
-                // a player unit may react (spec §3.9): the command waits until the player answers
-                var use = await Hud.AskReactionAsync(reaction);
-                events = Execute(engine, new ReactCommand(reaction.Reactor, use));
+                // player units may react (spec §3.9): every reaction of this moment at once; the command waits
+                var taken = await Hud.AskReactionsAsync(group);
+                events = Execute(engine, ReactCommand.Choose(group.Reactors[0], taken));
                 continue;
             }
 
@@ -104,10 +106,25 @@ public partial class BattleController : Node
                     GD.Print($"Battle over in round {engine.State.Round}: {engine.State.Winner} wins.");
                     Hud.ShowResult(engine.State.Winner == Faction.Player, engine.State.Round);
                     return;
+                case TurnFlowState.Exploring when playersAreAi:
+                    if (ExplorationBrain.ChooseNext(engine) is not { } walk)
+                    {
+                        GD.Print("Exploring: the AI party has nowhere closer to go; stopping.");
+                        return;
+                    }
+
+                    await player.PauseAsync(Settings.AiThinkSeconds);
+                    command = walk;
+                    break;
+                case TurnFlowState.Exploring:
+                    command = await exploration.RequestCommandAsync();
+                    break;
                 case TurnFlowState.AwaitingPlayerInput:
+                    StopFollowing();
                     command = await playerTurn.RequestCommandAsync(engine.State.ActiveUnit!.Value);
                     break;
                 default:
+                    StopFollowing();
                     await player.PauseAsync(Settings.AiThinkSeconds);
                     command = BrainSelector.For(context.Self).ChooseNext(context);
                     break;
@@ -118,6 +135,17 @@ public partial class BattleController : Node
     }
 
     private void Restart() => GetTree().ReloadCurrentScene();
+
+    /// <summary>The vision cones of the enemies outside combat (EXPLORATION_SPEC §1.3); none in a plain battle.</summary>
+    private void ShowVision(BattleEngine engine)
+    {
+        var state = engine.State;
+        Board.Vision.SetCones(state.Mode != BattleMode.Exploration ? [] : state.Units
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && !state.IsCombatant(u.Id))
+            .SelectMany(u => engine.GetVisionCells(u.Id)));
+    }
+
+    private void StopFollowing() => (Board.Camera as BoardCamera)?.Follow(null);
 
     private static IReadOnlyList<IBattleEvent> Execute(BattleEngine engine, ICommand command)
     {

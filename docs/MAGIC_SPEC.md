@@ -579,8 +579,10 @@ Reaction spells (Accelerate Shot, Deflect, Absorb Impact) and opportunity attack
   like Fire Bolt are not physical.
 - **When one is offered:** at its trigger, to every unit that **may** react: alive, reaction left, not Arrested, able to
   pay, and (Deflect) when it would change the outcome. Nobody qualifies → no pause.
-- **Order:** Accelerate Shot, then Heat Arrows — the shooter, then its allies in initiative order; Deflect — the
-  target, then its allies; Absorb Impact (before melee damage) and Cold Snap (after a melee hit) — the unit hit. The first taken applies; after a Deflect, nobody else is asked about that attack.
+- **Order:** before a shot, Accelerate Shot, Heat Arrows and Charged Shot are offered together as one group (the
+  shooter, then its allies in initiative order); after the roll, Deflect (the target, then its allies); Absorb Impact
+  (before melee damage) and Cold Snap (after a melee hit) — the unit hit. Each group takes at most one reaction per unit
+  and each spell once (spec §3.9); taken ones apply in that order; after a Deflect, nobody else is asked about that attack.
   Opportunity attacks keep the path order.
 - **Taking** one spends the reaction (`ReactionUsed`) and pays its cost; **declining keeps it** for a later trigger.
 - **Who answers:** the command stops with a `PendingReaction` and a `ReactCommand` answers it; no other command is

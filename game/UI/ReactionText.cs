@@ -1,12 +1,41 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Magic;
+using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
 
 /// <summary>Player-facing text of a pending reaction for the <see cref="ReactionPrompt"/> (spec §3.9, MAGIC_SPEC §9).</summary>
 public static class ReactionText
 {
+    /// <summary>Who may react to a group: <c>Fighter can react</c>, or <c>Mage and Archer can react</c>.</summary>
+    public static string Title(ReactionGroup group, IReadOnlyBattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(state);
+        return $"{Names(group.Reactors, state)} can react";
+    }
+
+    /// <summary>
+    /// What happened, for a group: like <see cref="Trigger(PendingReaction, IReadOnlyBattleState)"/> for its first offer; a
+    /// walk leaving several reaches names them all (<c>Goblin is leaving the reach of Fighter and Mage.</c>).
+    /// </summary>
+    public static string Trigger(ReactionGroup group, IReadOnlyBattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(state);
+        var first = group.Offers[0];
+        return first.Trigger == ReactionTrigger.OpportunityAttack && group.Reactors.Count > 1
+            ? $"{state.GetUnit(first.Source).Definition.Name} is leaving the reach of {Names(group.Reactors, state)}."
+            : Trigger(first, state);
+    }
+
+    private static string Names(IReadOnlyList<UnitId> ids, IReadOnlyBattleState state)
+    {
+        var names = ids.Select(id => state.GetUnit(id).Definition.Name).ToList();
+        return names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+    }
+
     /// <summary>Who may react, e.g. <c>Fighter can react</c>.</summary>
     public static string Title(PendingReaction reaction, IReadOnlyBattleState state)
     {
