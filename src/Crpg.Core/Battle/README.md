@@ -27,6 +27,8 @@
   hit from the unit's cell (empty for other spells or its own cell).
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets;
   a Blind unit's ranged ability has every range cell blocked.
+- `GridPos? GetSightBlocker(UnitId unit, AbilityId ability, GridPos target)` — the first cell blocking the line of sight
+  to the target (`LineOfSight.FirstBlocker` on the delivery's map); null = clear, no LOS needed or off the map.
   A two-target spell's first targets count as valid when only the second is missing (and the cost is affordable).
 - `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now.
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain

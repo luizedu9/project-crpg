@@ -72,7 +72,7 @@ Reactions the player switched off, per unit (a UI preference; Core never sees it
 ### `BattleSettings.cs` — `[GlobalClass] partial class BattleSettings : Resource`
 - `[Export] EncounterResource Encounter`, `[Export] int Seed` (0 = random; printed at start),
   `[Export] double AiThinkSeconds`, `[Export] double WorldTickSeconds` (0.25; the world clock outside combat), `[Export] bool ShowCombatRange` (debug,
-  on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
+  off by default; when on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
   `[Export] bool PlayersAreAi`.
 - Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`goblin_ambush`, `ruined_village` (exploration), `first_encounter`,
   `training_ground`).

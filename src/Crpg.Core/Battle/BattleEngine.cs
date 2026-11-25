@@ -128,7 +128,21 @@ public sealed class BattleEngine
     /// Range cells split by line of sight, plus the cells that are valid targets right now. A Blind unit's ranged ability
     /// has every range cell blocked (MAGIC_SPEC §7.29).
     /// </summary>
-    public TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)
+    public TargetingArea GetTargetingArea(UnitId unit, AbilityId ability) => TargetingAreaFor(unit, ability);
+
+    /// <summary>
+    /// The first cell blocking the unit's line of sight to <paramref name="target"/> for this ability (on the map its
+    /// delivery uses), or null when the line is clear, the ability needs no line of sight or the target is off the map.
+    /// </summary>
+    public GridPos? GetSightBlocker(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        var definition = RequireAbility(user, ability);
+        return !definition.RequiresLineOfSight || !_state.Map.Contains(target) ? null
+            : LineOfSight.FirstBlocker(_state.MapFor(definition.Delivery), user.Position, target);
+    }
+
+    private TargetingArea TargetingAreaFor(UnitId unit, AbilityId ability)
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);

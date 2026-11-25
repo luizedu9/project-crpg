@@ -34,7 +34,14 @@ public static class LineOfSight
     /// cell blocks it, and no corner the line passes through has <b>both</b> side cells blocking it. Both cells must be
     /// inside the map.
     /// </summary>
-    public static bool HasLineOfSight(GridMap map, GridPos from, GridPos to)
+    public static bool HasLineOfSight(GridMap map, GridPos from, GridPos to) => FirstBlocker(map, from, to) is null;
+
+    /// <summary>
+    /// The first cell from <paramref name="from"/> that blocks the sight line to <paramref name="to"/>, or null when it
+    /// is clear (same rule as <see cref="HasLineOfSight"/>). A blocked corner returns its first side cell: the line
+    /// touches it exactly at that corner. Both cells must be inside the map.
+    /// </summary>
+    public static GridPos? FirstBlocker(GridMap map, GridPos from, GridPos to)
     {
         ArgumentNullException.ThrowIfNull(map);
         if (!map.Contains(from) || !map.Contains(to))
@@ -46,16 +53,16 @@ public static class LineOfSight
         {
             if (step.Corner is { } corner && map.BlocksSight(corner.A) && map.BlocksSight(corner.B))
             {
-                return false;
+                return corner.A;
             }
 
             if (step.Cell != to && map.BlocksSight(step.Cell))
             {
-                return false;
+                return step.Cell;
             }
         }
 
-        return true;
+        return null;
     }
 
     /// <summary>

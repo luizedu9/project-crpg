@@ -55,6 +55,8 @@ Supercover line of sight between cell centers (§3.6).
 - `IReadOnlyList<GridPos> SupercoverLine(GridPos from, GridPos to)` — all touched cells, both ends included.
 - `bool HasLineOfSight(GridMap map, GridPos from, GridPos to)` — no crossed cell strictly between blocks sight, and no
   corner the line passes through has both side cells blocking; throws if either cell is outside the map.
+- `GridPos? FirstBlocker(GridMap map, GridPos from, GridPos to)` — the first cell blocking that line (a blocked corner:
+  its first side cell, touched at the corner), null when clear; same throws.
 
 ### `GridDirection.cs` — static class `GridDirection` (push line, MAGIC_SPEC §7.1)
 - `(int Dx, int Dy) Snap(GridPos from, GridPos to)` — nearest of the 8 directions (exact for neighbours); throws for `from == to`.

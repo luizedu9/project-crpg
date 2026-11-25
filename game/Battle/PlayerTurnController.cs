@@ -411,11 +411,13 @@ public sealed class PlayerTurnController
         _highlights.ShowHover(IsActive ? cell : null);
         _highlights.ShowPath([]);
         _highlights.ShowArea([]);
+        _highlights.ShowSightLine(null, null);
         _tooltip.HideText();
         if (!IsActive || cell is not { } hovered)
         {
             return;
         }
+
 
         var unitThere = _engine.State.UnitAt(hovered);
         if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -458,6 +460,37 @@ public sealed class PlayerTurnController
         else if (unitThere is not null)
         {
             _tooltip.ShowText(TooltipText.ForUnit(unitThere));
+        }
+
+        ShowSightLine(hovered);
+    }
+
+    /// <summary>
+    /// Targeting a ranged ability that needs line of sight (spec §4): a line from the unit to <paramref name="hovered"/>
+    /// when it is a valid target; for an in-range cell without line of sight, a red line that stops at the blocker and
+    /// "No direct line of sight" (unless a preview already explains it). Two-target spells keep their own preview.
+    /// </summary>
+    private void ShowSightLine(GridPos hovered)
+    {
+        if (Mode != InputMode.Targeting
+            || SelectedAbility is not { Delivery: Delivery.Ranged, RequiresLineOfSight: true } ability
+            || ability.Spell?.SecondTarget == true)
+        {
+            return;
+        }
+
+        if (_engine.Validate(new UseAbilityCommand(_unit, ability.Id, hovered)).IsValid)
+        {
+            _highlights.ShowSightLine(Self.Position, hovered);
+        }
+        else if (_engine.GetAbilityRangeCells(_unit, ability.Id).Contains(hovered)
+            && _engine.GetSightBlocker(_unit, ability.Id, hovered) is { } blocker)
+        {
+            _highlights.ShowSightLine(Self.Position, hovered, blocker);
+            if (!_tooltip.Visible)
+            {
+                _tooltip.ShowText(TooltipText.ForReason(ValidationReason.NoLineOfSight));
+            }
         }
     }
 

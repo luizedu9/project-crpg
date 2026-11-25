@@ -24,7 +24,7 @@ public partial class BattleSettings : Resource
     /// <summary>
     /// Debug: draws a running fight's combat range — the area where units outside it must join (PROJECT_SPEC §3.15.4).
     /// </summary>
-    [Export] public bool ShowCombatRange { get; set; } = true;
+    [Export] public bool ShowCombatRange { get; set; } = false;
 
     /// <summary>When true, the AI also plays the player's units (AI-vs-AI demo / soak runs).</summary>
     [Export] public bool PlayersAreAi { get; set; }

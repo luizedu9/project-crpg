@@ -548,8 +548,8 @@ All highlight data comes from **Core queries** (§6.3), so visuals never disagre
 | Mode | What is shown |
 |---|---|
 | **Idle (my turn)** | Active unit marked. Hovering a unit shows its tooltip (HP, AC, thermal, conditions). |
-| **Move** (default while movement remains) | Tint on every reachable cell. Hovering one shows the **real path** and its cost ("4 / 6"). |
-| **Targeting** (ability or spell selected) | Tint on every cell in range; cells **without LOS** dimmed; **valid targets** outlined. Hovering a target: hit chance (or "No roll" for allies), damage range, spell cost to pay, or why it is not allowed. |
+| **Move** (default while movement remains) | Border around the reachable area. Hovering one shows the **real path** and its cost ("4 / 6"). |
+| **Targeting** (ability or spell selected) | Border around the cells in range (with or without LOS); **valid targets** outlined; for a ranged ability that needs LOS, a line from the unit to the hovered valid target — on an in-range cell without LOS the line is red, stops at the first blocking cell and the tooltip says "No direct line of sight". Hovering a target: hit chance (or "No roll" for allies), damage range, spell cost to pay, or why it is not allowed. |
 | **Enemy turn** | Input disabled. The active enemy is marked; its moves and attacks are animated. |
 
 **Controls**

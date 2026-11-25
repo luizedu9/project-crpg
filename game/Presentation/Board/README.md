@@ -40,17 +40,25 @@ Wet cells (Flow, MAGIC_SPEC §7.29): a translucent blue tile with a slow ripple 
 Draws highlights from Core query results (spec §4); computes no rules.
 - `[Export] HighlightStyles Styles`
 - `void Initialize(GridLayout layout)`
+Areas (reachable, range with or without LOS, area spell) are drawn as a border on their outside edges, inside the edge cells
+over a dark shadow strip — no fill, so textured ground stays readable. Reachable borders show only the outer edge (holes
+such as the unit's own cell or occupied cells are filled first); range borders fill only the unit's own cell, so a
+minimum range of 2+ keeps its inner border.
 - `void ShowReachable(IReadOnlyList<GridPos> cells)` — clears targeting.
-- `void ShowTargeting(TargetingArea area)` — visible / no-LOS tints and valid-target outlines; clears reachable and path.
-- `void ShowArea(IReadOnlyList<GridPos> cells)` — tints the cells an area spell would hit (empty hides; `Clear` too).
+- `void ShowTargeting(TargetingArea area)` — one border around every range cell (LOS or not) and valid-target outlines;
+  clears reachable and path.
+- `void ShowArea(IReadOnlyList<GridPos> cells)` — borders the cells an area spell would hit (empty hides; `Clear` too).
+- `void ShowSightLine(GridPos? from, GridPos? to, GridPos? blocker = null)` — line from the attacker to the hovered cell
+  (nulls hide; `Clear` too); with a blocker it is red and stops where it enters that cell. The caller decides when
+  (ranged abilities that need LOS).
 - `void ShowWaterSources(IReadOnlyList<GridPos> cells)` — outlines the wet cells a selected Flow water spell would draw
   from (`WaterSourceOutline`; hidden by `ShowReachable` / `Clear`).
 - `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`
   cells (leaving them provokes an opportunity attack) get a red ring; `void ShowHover(GridPos? cell)`; `void Clear()`
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
-Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableFill`, `PathColor`, `PathShadowColor` (dark outline under the path), `PathCellFill` (tint of the path cells, doubled on the destination), `RangeFill`, `RangeBlockedFill`,
-`TargetOutline`, `HoverOutline`, `AreaFill`, `WaterSourceOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableBorder`, `PathColor`, `PathShadowColor` (dark outline under the path and sight line), `PathCellFill` (tint of the path cells, doubled on the destination), `RangeBorder`,
+`TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `WaterSourceOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.

@@ -997,7 +997,7 @@ Mana 14 · Kinetic 4 · Thermal 0             [Slash]           [Push]          
   below the screen center asks, with the reaction's icon — "Fighter can react" · "Goblin is leaving Fighter's reach." · [Opportunity attack
   (Slash, 65 %)] [Don't react]; spells show their cost and effect ("Deflect: 2 kin + 1 mana → the shot misses"). One
   click resumes; there is no timer. The action bar is hidden meanwhile.
-- **Rejection texts:** "Out of range", "No line of sight", "Not a valid target", "No action left",
+- **Rejection texts:** "Out of range", "No direct line of sight", "Not a valid target", "No action left",
   "Not enough resources", "No ammunition", "Too warm", "Needs a melee weapon", "Pick the second target", "The targets
   can't see each other".
 - **Round-end summary:** when the round's end is over, each unit whose thermal changed then (an Ice Wall's warming,

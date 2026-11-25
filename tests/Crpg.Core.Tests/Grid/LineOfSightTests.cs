@@ -161,6 +161,33 @@ public sealed class LineOfSightTests
     }
 
     [Fact]
+    public void FirstBlocker_WallsBetween_IsTheNearestWall()
+    {
+        var parsed = TestMap.Parse("A.#.#B");
+
+        Assert.Equal(new GridPos(2, 0), LineOfSight.FirstBlocker(parsed.Map, parsed.At('A'), parsed.At('B')));
+        Assert.Equal(new GridPos(4, 0), LineOfSight.FirstBlocker(parsed.Map, parsed.At('B'), parsed.At('A')));
+    }
+
+    [Fact]
+    public void FirstBlocker_ClearLine_IsNull()
+    {
+        var parsed = TestMap.Parse("A.~.B");
+
+        Assert.Null(LineOfSight.FirstBlocker(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
+    public void FirstBlocker_BlockedCorner_IsASideCell()
+    {
+        var parsed = TestMap.Parse(
+            "A#",
+            "#B");
+
+        Assert.Equal(new GridPos(1, 0), LineOfSight.FirstBlocker(parsed.Map, parsed.At('A'), parsed.At('B')));
+    }
+
+    [Fact]
     public void Los_CellOutsideMap_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(

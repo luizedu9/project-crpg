@@ -381,7 +381,7 @@ public static class TooltipText
         ValidationReason.NoBonusActionLeft => "No bonus action left",
         ValidationReason.OutOfRange => "Out of range",
         ValidationReason.InvalidTarget => "Not a valid target",
-        ValidationReason.NoLineOfSight => "No line of sight",
+        ValidationReason.NoLineOfSight => "No direct line of sight",
         ValidationReason.ItemNotCarried => "Not in the bag",
         ValidationReason.AlreadyEquipped => "Already equipped",
         ValidationReason.WrongSlot => "Doesn't fit that slot",
