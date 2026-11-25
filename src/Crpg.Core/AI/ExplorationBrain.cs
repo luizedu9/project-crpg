@@ -6,32 +6,41 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// The party's walk when players are AI (demo / headless runs, EXPLORATION_SPEC §2): the first living party member leads
+/// The party's walk when players are AI (demo / headless runs, PROJECT_SPEC §3.15.8): the first living party member leads
 /// toward the nearest living enemy, so a combat starts sooner or later.
 /// </summary>
 public static class ExplorationBrain
 {
     /// <summary>
-    /// An <see cref="ExploreMoveCommand"/> to the free reachable cell nearest the nearest enemy (then cheapest, then row by
-    /// row); null when not exploring or when no cell gets closer than the leader is.
+    /// The next <see cref="WorldTickCommand"/>: the first living hero outside combat leads toward the free reachable cell
+    /// nearest the nearest enemy — during a combat, the nearest enemy fighting (PROJECT_SPEC §3.15.7) — then cheapest,
+    /// then row by row; standing (no destination) when no cell gets closer. During a combat with every hero in it: a
+    /// patrol-only tick. Null outside an exploration encounter's play.
     /// </summary>
-    public static ExploreMoveCommand? ChooseNext(BattleEngine engine)
+    public static WorldTickCommand? ChooseNext(BattleEngine engine)
     {
         ArgumentNullException.ThrowIfNull(engine);
         var state = engine.State;
-        if (state.Phase != BattlePhase.Exploring
-            || state.Units.FirstOrDefault(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player) is not { } leader)
+        var fighting = state.Phase == BattlePhase.InProgress;
+        if (state.Mode != BattleMode.Exploration || (state.Phase != BattlePhase.Exploring && !fighting)
+            || state.Units.FirstOrDefault(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player) is not { } hero)
         {
             return null;
         }
 
+        if (state.Units.FirstOrDefault(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player
+                && !state.IsCombatant(u.Id)) is not { } leader)
+        {
+            return new WorldTickCommand(hero.Id); // everyone fights: the clock only moves the patrols
+        }
+
         var target = state.Units
-            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy)
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && (!fighting || state.IsCombatant(u.Id)))
             .OrderBy(u => Octagonal.Distance(u.Position, leader.Position))
             .FirstOrDefault();
         if (target is null)
         {
-            return null;
+            return new WorldTickCommand(leader.Id);
         }
 
         var area = engine.GetExploreReachable(leader.Id);
@@ -45,7 +54,7 @@ public static class ExplorationBrain
             .FirstOrDefault();
         return best is { } cell
             && Octagonal.Distance(cell, target.Position) < Octagonal.Distance(leader.Position, target.Position)
-                ? new ExploreMoveCommand(leader.Id, cell)
-                : null;
+                ? new WorldTickCommand(leader.Id, cell)
+                : new WorldTickCommand(leader.Id);
     }
 }

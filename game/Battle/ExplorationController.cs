@@ -7,13 +7,17 @@ using Crpg.Game.Input;
 using Crpg.Game.Presentation.Board;
 using Crpg.Game.Presentation.Units;
 using Crpg.Game.UI;
+using Godot;
 
 namespace Crpg.Game.Battle;
 
 /// <summary>
-/// Routes player intents outside combat (EXPLORATION_SPEC §1.2): click a cell to lead the party there, Tab or a portrait
-/// click to change the leader, I for the leader's inventory (equipping is free). The action bar stays hidden. Only
-/// commands Core validates are returned.
+/// Routes player intents for heroes outside combat while the world runs on a real-time clock (PROJECT_SPEC §3.15.2,
+/// §1.6, §1.7). Exploring: a click sets where the party leader walks (one step per world tick, changeable any time), Tab
+/// or a portrait click changes the leader, I opens the leader's inventory (equipping is free). During a combat, heroes
+/// left out of it are listed in the turn-order bar's Exploring strip: clicking one takes the board for it (clicks walk
+/// it in real time, Esc or a fighter's portrait gives the board back to the combat). The action bar stays hidden while
+/// exploring. Only commands Core validates are returned.
 /// </summary>
 public sealed class ExplorationController
 {
@@ -23,14 +27,30 @@ public sealed class ExplorationController
     private readonly Hud _hud;
     private readonly BoardView _board;
     private readonly ItemSprites _itemSprites;
-    private TaskCompletionSource<ICommand>? _pending;
+    private readonly Func<double, Task> _pause;
+    private readonly double _tickSeconds;
+    private TaskCompletionSource? _wake;
+    private ICommand? _queued;
     private ReachableArea? _reachable;
+    private bool _exploring;
     private bool _reopenInventory;
     private UnitId? _leader;
+    private UnitId? _outside;
+    private GridPos? _destination;
+    private ulong _lastTick;
 
-    /// <summary>Subscribes to input, inventory and portrait intents; they are ignored while no command is requested.</summary>
+    /// <summary>
+    /// Subscribes to input, inventory and portrait intents (ignored when no hero outside combat is controlled).
+    /// <paramref name="pause"/> waits game time; <paramref name="tickSeconds"/> is the world clock's period.
+    /// </summary>
     public ExplorationController(
-        BattleEngine engine, BattleInput input, BoardView board, Hud hud, ItemSprites itemSprites)
+        BattleEngine engine,
+        BattleInput input,
+        BoardView board,
+        Hud hud,
+        ItemSprites itemSprites,
+        Func<double, Task> pause,
+        double tickSeconds)
     {
         _engine = engine;
         _input = input;
@@ -38,70 +58,237 @@ public sealed class ExplorationController
         _highlights = board.Highlights;
         _hud = hud;
         _itemSprites = itemSprites;
+        _pause = pause;
+        _tickSeconds = tickSeconds;
         input.CellHovered += _ => UpdateHover();
         input.CellClicked += cell => OnCellClicked(BattleInput.ToGridPos(cell));
         input.LeaderCycleRequested += CycleLeader;
         input.InventoryToggled += ToggleInventory;
-        input.CancelRequested += () =>
-        {
-            if (IsActive)
-            {
-                _hud.Inventory.Close();
-            }
-        };
-        hud.TurnOrderBar.PortraitClicked += SetLeader;
-        hud.Inventory.ItemSelected += id => CompleteFromInventory(new EquipItemCommand(Leader, id));
-        hud.Inventory.SlotSelected += slot => CompleteFromInventory(new UnequipItemCommand(Leader, (EquipmentSlot)slot));
+        input.CancelRequested += OnCancel;
+        hud.TurnOrderBar.PortraitClicked += OnPortraitClicked;
+        hud.Inventory.ItemSelected += id => QueueFromInventory(new EquipItemCommand(Leader, id));
+        hud.Inventory.SlotSelected += slot => QueueFromInventory(new UnequipItemCommand(Leader, (EquipmentSlot)slot));
     }
 
-    /// <summary>The party member the others follow: the chosen one while it lives, else the first living party member.</summary>
-    public UnitId Leader => _leader is { } id && _engine.State.GetUnit(id).IsAlive
-        ? id
-        : Party.FirstOrDefault();
+    /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
+    public event Action? BoardReleased;
 
+    /// <summary>
+    /// True while this controller owns board clicks and hover: exploring, or a hero outside a running combat is
+    /// selected. The combat turn controller ignores the board meanwhile.
+    /// </summary>
+    public bool OwnsBoard => _exploring || OutsideSelected is not null;
+
+    /// <summary>
+    /// The hero that leads: exploring, the chosen party member while it lives (else the first living one); during a
+    /// combat — also in the moment it starts, before <see cref="Deactivate"/> — the selected hero outside it (else the
+    /// first hero outside it, else any living hero).
+    /// </summary>
+    public UnitId Leader => _exploring && _leader is { } id && _engine.State.GetUnit(id) is { IsAlive: true } chosen
+        && !_engine.State.IsCombatant(chosen.Id)
+            ? id
+            : OutsideSelected ?? Party.FirstOrDefault(Heroes.FirstOrDefault());
+
+    /// <summary>Where the leader is walking, or null when it stands.</summary>
+    public GridPos? Destination => _destination;
+
+    /// <summary>The hero outside the running combat whose walk the player controls now; null = the board is the combat's.</summary>
+    private UnitId? OutsideSelected => _outside is { } id && _engine.State.Phase == BattlePhase.InProgress
+        && _engine.State.GetUnit(id) is { IsAlive: true } hero && !_engine.State.IsCombatant(hero.Id)
+            ? id
+            : null;
+
+    /// <summary>Living heroes outside combat (all of them while exploring), in placement order.</summary>
     private IReadOnlyList<UnitId> Party => _engine.State.Units
+        .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player && !_engine.State.IsCombatant(u.Id))
+        .Select(u => u.Id)
+        .ToList();
+
+    private IReadOnlyList<UnitId> Heroes => _engine.State.Units
         .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player)
         .Select(u => u.Id)
         .ToList();
 
-    private bool IsActive => _pending is not null;
-
-    /// <summary>Enables exploring input and completes with the first valid command the player issues.</summary>
-    public Task<ICommand> RequestCommandAsync()
+    /// <summary>
+    /// The next command while exploring: an equip / unequip from the inventory as soon as it is picked, otherwise — once a
+    /// world tick has passed since the last one — a <see cref="WorldTickCommand"/> that walks the party one step toward
+    /// <see cref="Destination"/> (dropped when reached or no longer reachable).
+    /// </summary>
+    public async Task<ICommand> RequestCommandAsync()
     {
-        _leader = Leader;
-        _pending = new TaskCompletionSource<ICommand>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _hud.ActionBar.SetInteractive(false);
-        Refresh(followLeader: true);
+        if (!_exploring)
+        {
+            _exploring = true;
+            _outside = null;
+            _destination = null;
+            _hud.ActionBar.SetInteractive(false);
+            _hud.TurnOrderBar.ShowOutside([], null);
+            Refresh(followLeader: true);
+        }
+        else
+        {
+            Refresh(followLeader: false);
+        }
+
         if (_reopenInventory)
         {
+            _reopenInventory = false;
             _hud.Inventory.ShowInventory(_engine.State.GetUnit(Leader), _itemSprites.For);
         }
 
-        _reopenInventory = false;
-        return _pending.Task;
+        var elapsed = (Time.GetTicksMsec() - _lastTick) / 1000.0;
+        if (_queued is null && elapsed < _tickSeconds)
+        {
+            _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await Task.WhenAny(_pause(_tickSeconds - elapsed), _wake.Task);
+            _wake = null;
+        }
+
+        if (_queued is { } queued)
+        {
+            _queued = null;
+            return queued;
+        }
+
+        _lastTick = Time.GetTicksMsec();
+        return NextTick();
+    }
+
+    /// <summary>
+    /// The world clock's tick during a combat (PROJECT_SPEC §3.15.7): the selected hero outside it walks toward its
+    /// destination (the other outside heroes follow); without a selection the outside heroes stand and only the patrols
+    /// move. Also refreshes the Exploring strip.
+    /// </summary>
+    public WorldTickCommand CombatTick()
+    {
+        if (_outside is not null && OutsideSelected is null)
+        {
+            Deselect(); // it joined the fight or fell
+        }
+
+        _hud.TurnOrderBar.ShowOutside(Party, OutsideSelected);
+        if (OutsideSelected is null)
+        {
+            _destination = null;
+        }
+
+        var tick = NextTick();
+        if (OutsideSelected is not null)
+        {
+            _reachable = _engine.GetExploreReachable(Leader);
+            UpdateHover();
+        }
+
+        return tick;
+    }
+
+    /// <summary>Leaves exploration (a combat started): the board goes to the combat unless a hero outside it is selected.</summary>
+    public void Deactivate()
+    {
+        if (!_exploring)
+        {
+            return;
+        }
+
+        _exploring = false;
+        _destination = null;
+        _queued = null;
+        _highlights.Clear();
+        _hud.Tooltip.HideText();
+        _hud.Inventory.Close();
+        _hud.TurnOrderBar.ShowOutside(Party, null);
+    }
+
+    private WorldTickCommand NextTick()
+    {
+        var leader = Leader; // never empty while a hero lives (a fight that just started leaves no one outside)
+        if (_destination == _engine.State.GetUnit(leader).Position
+            || (_destination is { } goal && !_engine.Validate(new WorldTickCommand(leader, goal)).IsValid))
+        {
+            _destination = null; // arrived, or the way is gone (a patrol stepped in)
+        }
+
+        return new WorldTickCommand(leader, _destination);
     }
 
     private void Refresh(bool followLeader)
     {
         _reachable = _engine.GetExploreReachable(Leader);
         _hud.TurnOrderBar.ShowParty(Party, Leader);
-        if (followLeader && _board.Camera is BoardCamera camera)
+        if (followLeader)
         {
-            camera.Follow(_board.Units.Get(Leader));
+            Follow(Leader);
         }
 
         UpdateHover();
     }
 
+    private void Follow(UnitId unit)
+    {
+        if (_board.Camera is BoardCamera camera)
+        {
+            camera.Follow(_board.Units.Get(unit));
+        }
+    }
+
+    /// <summary>
+    /// A portrait click: exploring, that party member leads; in a combat, a hero outside it takes the board, a fighter
+    /// gives it back.
+    /// </summary>
+    private void OnPortraitClicked(UnitId id)
+    {
+        if (_exploring)
+        {
+            SetLeader(id);
+            return;
+        }
+
+        if (_engine.State.Phase != BattlePhase.InProgress)
+        {
+            return;
+        }
+
+        if (Party.Contains(id))
+        {
+            _outside = id;
+            _destination = null;
+            _highlights.Clear();
+            _reachable = _engine.GetExploreReachable(id);
+            _hud.TurnOrderBar.ShowOutside(Party, id);
+            Follow(id);
+            UpdateHover();
+        }
+        else if (_outside is not null)
+        {
+            Deselect();
+        }
+    }
+
+    private void Deselect()
+    {
+        _outside = null;
+        _destination = null;
+        _reachable = null;
+        _highlights.Clear();
+        _hud.Tooltip.HideText();
+        _hud.TurnOrderBar.ShowOutside(Party, null);
+        if (_board.Camera is BoardCamera camera)
+        {
+            camera.Follow(null);
+        }
+
+        BoardReleased?.Invoke();
+    }
+
     private void SetLeader(UnitId id)
     {
-        if (!IsActive || !Party.Contains(id))
+        if (!_exploring || !Party.Contains(id))
         {
             return;
         }
 
         _leader = id;
+        _destination = null;
         if (_hud.Inventory.IsOpen)
         {
             _hud.Inventory.ShowInventory(_engine.State.GetUnit(id), _itemSprites.For);
@@ -112,16 +299,25 @@ public sealed class ExplorationController
 
     private void CycleLeader()
     {
-        var party = Party;
-        if (IsActive && party.Count > 0)
+        var party = Party.ToList();
+        if (party.Count == 0)
         {
-            SetLeader(party[(party.ToList().IndexOf(Leader) + 1) % party.Count]);
+            return;
+        }
+
+        if (_exploring)
+        {
+            SetLeader(party[(party.IndexOf(Leader) + 1) % party.Count]);
+        }
+        else if (_engine.State.Phase == BattlePhase.InProgress)
+        {
+            OnPortraitClicked(party[(party.IndexOf(OutsideSelected ?? party[^1]) + 1) % party.Count]);
         }
     }
 
     private void ToggleInventory()
     {
-        if (!IsActive)
+        if (!_exploring)
         {
             return;
         }
@@ -136,22 +332,41 @@ public sealed class ExplorationController
         }
     }
 
+    /// <summary>Esc / right click: closes the inventory, else stops the walk; a hero outside a combat standing gives the board back.</summary>
+    private void OnCancel()
+    {
+        if (_exploring && _hud.Inventory.IsOpen)
+        {
+            _hud.Inventory.Close();
+        }
+        else if (OwnsBoard && _destination is not null)
+        {
+            _destination = null;
+        }
+        else if (OutsideSelected is not null)
+        {
+            Deselect();
+        }
+    }
+
+    /// <summary>A click sets where the leader walks (from the next tick on); a cell it can't reach is ignored.</summary>
     private void OnCellClicked(GridPos cell)
     {
-        if (IsActive)
+        if (OwnsBoard && cell != _engine.State.GetUnit(Leader).Position
+            && _engine.Validate(new WorldTickCommand(Leader, cell)).IsValid)
         {
-            Complete(new ExploreMoveCommand(Leader, cell));
+            _destination = cell;
+            Follow(Leader);
         }
     }
 
     /// <summary>
-    /// Hover while exploring: a unit shows its summary; a reachable cell shows the path the party leader will walk;
-    /// any other cell says why it can't be reached. Does nothing while no command is requested (combat hover belongs to
-    /// <see cref="PlayerTurnController"/>).
+    /// Hover while this controller owns the board: a unit shows its summary; a reachable cell shows the path the leader
+    /// will walk; any other cell says why it can't be reached. Otherwise hover belongs to <see cref="PlayerTurnController"/>.
     /// </summary>
     private void UpdateHover()
     {
-        if (!IsActive)
+        if (!OwnsBoard)
         {
             return;
         }
@@ -176,33 +391,20 @@ public sealed class ExplorationController
         }
         else
         {
-            var reason = _engine.Validate(new ExploreMoveCommand(Leader, hovered)).Reason;
+            var reason = _engine.Validate(new WorldTickCommand(Leader, hovered)).Reason;
             _hud.Tooltip.ShowText(TooltipText.ForReason(reason));
         }
     }
 
-    /// <summary>An equip / unequip from the inventory window: it reopens after the command is presented.</summary>
-    private void CompleteFromInventory(ICommand command)
+    /// <summary>An equip / unequip from the inventory window: sent at once; the window reopens after it is presented.</summary>
+    private void QueueFromInventory(ICommand command)
     {
-        if (IsActive && _engine.Validate(command).IsValid)
+        if (_exploring && _engine.Validate(command).IsValid)
         {
             _reopenInventory = true;
-            Complete(command);
+            _queued = command;
+            _hud.Inventory.Close();
+            _wake?.TrySetResult();
         }
-    }
-
-    private void Complete(ICommand command)
-    {
-        if (_pending is not { } pending || !_engine.Validate(command).IsValid)
-        {
-            return;
-        }
-
-        _pending = null;
-        _reachable = null;
-        _highlights.Clear();
-        _hud.Tooltip.HideText();
-        _hud.Inventory.Close();
-        pending.SetResult(command);
     }
 }

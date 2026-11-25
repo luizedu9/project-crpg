@@ -1,6 +1,6 @@
 namespace Crpg.Core.Battle;
 
-/// <summary>How an encounter plays (EXPLORATION_SPEC §1.1).</summary>
+/// <summary>How an encounter plays (PROJECT_SPEC §3.15.1).</summary>
 public enum BattleMode
 {
     /// <summary>Everyone fights from <c>Start()</c>; one combat, then the end.</summary>

@@ -53,6 +53,9 @@ public partial class BoardView : Node2D
     /// <summary>Vision cones of enemies outside combat, above the water; available after <see cref="Initialize"/>.</summary>
     public VisionLayer Vision { get; private set; } = null!;
 
+    /// <summary>Debug view of a fight's combat range, above the cones; available after <see cref="Initialize"/>.</summary>
+    public CombatRangeLayer CombatRange { get; private set; } = null!;
+
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
@@ -83,6 +86,10 @@ public partial class BoardView : Node2D
         AddChild(Vision);
         MoveChild(Vision, Water.GetIndex() + 1);
         Vision.Initialize(Layout);
+        CombatRange = new CombatRangeLayer { Name = "CombatRange" };
+        AddChild(CombatRange);
+        MoveChild(CombatRange, Vision.GetIndex() + 1);
+        CombatRange.Initialize(Layout);
         Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }

@@ -9,6 +9,7 @@ public static class EventText
     public static string Describe(IBattleEvent e) => e switch
     {
         BattleStarted s => $"BattleStarted [{string.Join(", ", s.TurnOrder)}]",
+        InitiativeRolling r => $"InitiativeRolling [{string.Join(", ", r.Rollers)}]",
         UnitMoved m => $"UnitMoved {m.Unit} [{string.Join(" ", m.Path)}] cost {m.CostSpent}",
         ObjectCreated o => $"ObjectCreated {o.Unit} {o.Name} [{string.Join(" ", o.Cells)}] hp {o.Hp} thermal {o.Thermal}",
         DiceRolled d => DescribeRoll(d),

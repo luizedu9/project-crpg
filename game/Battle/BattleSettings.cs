@@ -16,6 +16,16 @@ public partial class BattleSettings : Resource
     /// <summary>Pause before each AI command, for readability.</summary>
     [Export] public double AiThinkSeconds { get; set; } = 0.35;
 
+    /// <summary>
+    /// Period of the world clock outside combat (PROJECT_SPEC §3.15.6): one party step and one patrol tick each.
+    /// </summary>
+    [Export] public double WorldTickSeconds { get; set; } = 0.25;
+
+    /// <summary>
+    /// Debug: draws a running fight's combat range — the area where units outside it must join (PROJECT_SPEC §3.15.4).
+    /// </summary>
+    [Export] public bool ShowCombatRange { get; set; } = true;
+
     /// <summary>When true, the AI also plays the player's units (AI-vs-AI demo / soak runs).</summary>
     [Export] public bool PlayersAreAi { get; set; }
 }

@@ -59,7 +59,9 @@ public static class CombatLogText
         DiceRolled => null, // other rolls: shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
         ExplorationStarted => "— Exploring —",
-        PartyMoved => null,
+        UnitsWalked => null,
+        InitiativeRolling => null,
+        UnitTurned => null,
         CombatStarted e => $"{Name(state, e.Spotter)} spots {Name(state, e.Seen)}! "
             + $"{string.Join(", ", e.Combatants.Where(id => state.GetUnit(id).Faction != Faction.Player).Select(id => Name(state, id)))} attack",
         CombatJoined e => $"{string.Join(", ", e.Units.Select(id => Name(state, id)))} {(e.Units.Count == 1 ? "joins" : "join")} the fight!",

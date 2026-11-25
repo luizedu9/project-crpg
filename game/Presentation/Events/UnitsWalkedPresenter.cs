@@ -5,13 +5,13 @@ using Crpg.Game.Presentation.Units;
 namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
-/// Walks the whole party at once (EXPLORATION_SPEC §1.2): every unit plays its lockstep path together, so a repeated cell
-/// is a step spent waiting; cells after a unit's last step are dropped.
+/// Walks every unit of a world tick at once (PROJECT_SPEC §3.15.2, §1.6: the party and the patrols): all paths play
+/// together; a repeated cell is a step spent waiting, cells after a unit's last step are dropped.
 /// </summary>
-public sealed class PartyMovedPresenter(UnitViewRegistry units, GridLayout layout) : IEventPresenter<PartyMoved>
+public sealed class UnitsWalkedPresenter(UnitViewRegistry units, GridLayout layout) : IEventPresenter<UnitsWalked>
 {
     /// <inheritdoc />
-    public Task PresentAsync(PartyMoved battleEvent)
+    public Task PresentAsync(UnitsWalked battleEvent)
     {
         var walks = new List<Task>();
         foreach (var path in battleEvent.Paths)

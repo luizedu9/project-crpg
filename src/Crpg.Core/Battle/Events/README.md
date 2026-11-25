@@ -9,6 +9,7 @@
 
 ### `IBattleEvent.cs` — marker interface `IBattleEvent`
 
+### `InitiativeRolling.cs` — `InitiativeRolling(IReadOnlyList<UnitId> Rollers)` — initiative is about to be rolled by `Rollers` in this order (battle start, combat start, enemies joining); one `DiceRolled(Initiative)` per roller follows.
 ### `BattleStarted.cs` — `BattleStarted(IReadOnlyList<UnitId> TurnOrder)`
 ### `RoundStarted.cs` — `RoundStarted(int Round)` — first round is 1.
 ### `TurnStarted.cs` — `TurnStarted(UnitId Unit)`
@@ -49,8 +50,9 @@ value used (raised by the minimum damage on hit; before condition changes and th
 
 All are `sealed record … : IBattleEvent`.
 
-### `ExplorationStarted.cs` — `ExplorationStarted()` — the party explores (EXPLORATION_SPEC §1.1): at the start and after each won combat.
-### `PartyMoved.cs` — `PartyMoved(IReadOnlyList<UnitPath> Paths)` (+ `UnitPath(UnitId Unit, IReadOnlyList<GridPos> Cells)`) — the party's lockstep walk outside combat; all paths have the same length (start cell first), a repeated cell = a tick spent waiting.
+### `ExplorationStarted.cs` — `ExplorationStarted()` — the party explores (PROJECT_SPEC §3.15.1): at the start and after each won combat.
+### `UnitsWalked.cs` — `UnitsWalked(IReadOnlyList<UnitPath> Paths)` (+ `UnitPath(UnitId Unit, IReadOnlyList<GridPos> Cells)`) — the steps of one world tick outside combat (the party and the patrols, at once); each path is the start cell and the cell reached.
+### `UnitTurned.cs` — `UnitTurned(UnitId Unit, Facing Facing)` — a patrol turned its vision cone (PROJECT_SPEC §3.15.6).
 ### `CombatStarted.cs` — `CombatStarted(UnitId Spotter, UnitId Seen, IReadOnlyList<UnitId> Combatants)` — combatants in placement order; initiative and `BattleStarted` follow.
 ### `CombatJoined.cs` — `CombatJoined(IReadOnlyList<UnitId> Units, IReadOnlyList<UnitId> TurnOrder)` — bystanders joined at a round start (or when the last combatant fell), after their initiative rolls; `TurnOrder` is the whole order now.
 ### `CombatEnded.cs` — `CombatEnded()` — the combat is won but enemies remain; clean-up events and `ExplorationStarted` follow.

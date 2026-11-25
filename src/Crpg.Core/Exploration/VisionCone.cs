@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Exploration;
 
-/// <summary>What a unit sees outside combat (EXPLORATION_SPEC §1.3): a cone along its facing, cut by line of sight.</summary>
+/// <summary>What a unit sees outside combat (PROJECT_SPEC §3.15.3): a cone along its facing, cut by line of sight.</summary>
 public static class VisionCone
 {
     private const double Epsilon = 1e-9;

@@ -114,10 +114,12 @@ melee reach unless nothing else works; `Enemies`, `BestAttack(context, self, fil
 `MoveToFire(context, self, abilities)` (cheapest reachable firing cell, farthest from enemies; else approach),
 `MoveAlong(self, path)`, `ThenByCell`.
 
-### `ExplorationBrain.cs` — static class `ExplorationBrain` (EXPLORATION_SPEC §2)
+### `ExplorationBrain.cs` — static class `ExplorationBrain` (PROJECT_SPEC §3.15.8)
 The AI party's walk when players are AI (demo / headless runs).
-- `ExploreMoveCommand? ChooseNext(BattleEngine engine)` — the first living party member leads to the free reachable
-  cell nearest the nearest living enemy (then cheapest, then row by row); null when not exploring or nothing gets closer.
+- `WorldTickCommand? ChooseNext(BattleEngine engine)` — the next world tick: the first living hero outside combat heads
+  for the free reachable cell nearest the nearest living enemy — in a combat, the nearest enemy fighting (PROJECT_SPEC §3.15
+  §1.7) — then cheapest, then row by row; no destination (it stands) when nothing gets closer; a patrol-only tick when
+  every hero fights; null outside an exploration encounter's play.
 
 ## Notes
 - Goblin with Scimitar + Lance: closes in with the scimitar when it can strike this turn; otherwise equips the lance

@@ -65,8 +65,12 @@
 - `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
   the fade plays on the following `UnitDefeated`.
 
-### `PartyMovedPresenter.cs` — `PartyMovedPresenter(UnitViewRegistry, GridLayout) : IEventPresenter<PartyMoved>`
-Every party member plays its lockstep path at the same time (a repeated cell is a step spent waiting; trailing waits dropped).
+### `UnitsWalkedPresenter.cs` — `UnitsWalkedPresenter(UnitViewRegistry, GridLayout) : IEventPresenter<UnitsWalked>`
+Every walker of a world tick (party and patrols) plays its path at the same time (a repeated cell is a step spent
+waiting; trailing waits dropped).
+
+### `UnitTurnedPresenter.cs` — `UnitTurnedPresenter(UnitViewRegistry) : IEventPresenter<UnitTurned>`
+A patrol faces its new direction at once (the controller redraws the cones after).
 
 ### `CombatStartedPresenter.cs` — `CombatStartedPresenter(UnitViewRegistry, FeedbackLayer, Func<double, Task> pause) : IEventPresenter<CombatStarted>, IEventPresenter<CombatJoined>`
 Floats "!" over the spotter (or each joiner), then pauses `AlarmSeconds` (0.6).

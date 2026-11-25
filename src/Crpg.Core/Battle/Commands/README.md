@@ -37,9 +37,11 @@ the offers taken (`ReactionGroup.IsValidChoice`, else `InvalidReactionChoice`), 
 taken)` builds it. Without `Taken`: `Use` takes `Unit`'s first offer, false declines; the group's other offers are
 declined. `Unit` is a reactor of the group (else `NotYourReaction`), not the active unit; the stopped command continues.
 
-### `ExploreMoveCommand.cs` — `ExploreMoveCommand(UnitId Unit, GridPos Destination)`
-Exploring only (EXPLORATION_SPEC §1.2): the unit leads the party to a free walkable cell it can reach (party members
-don't block); no movement points.
+### `WorldTickCommand.cs` — `WorldTickCommand(UnitId Unit, GridPos? Destination = null)`
+One real-time tick of the world outside combat (PROJECT_SPEC §3.15.2, §1.6), sent by the game on a clock, from a living
+party member. Exploring: the party led by `Unit` takes one step toward `Destination` (null = stands; followers close
+up), then the patrols act, then the detection check. During a combat: only the patrols outside it act (a destination
+fails with `InCombat`).
 
 ## Notes
 Validation rules per command: `Battle/Validation/README.md`.

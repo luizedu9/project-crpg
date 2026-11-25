@@ -3,6 +3,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
+using Crpg.Core.Exploration;
 using Crpg.Core.Units;
 using Crpg.Game.Data;
 using Crpg.Game.Input;
@@ -81,10 +82,22 @@ public partial class BattleController : Node
         player.EventStarting += Hud.OnBattleEvent;
         var playerTurn = new PlayerTurnController(
             engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons, toggles);
-        var exploration = new ExplorationController(engine, PlayerInput, Board, Hud, itemSprites);
+        var exploration = new ExplorationController(
+            engine, PlayerInput, Board, Hud, itemSprites, player.PauseAsync, Settings.WorldTickSeconds);
+        playerTurn.BoardTaken = () => exploration.OwnsBoard; // a hero outside the fight is being walked
+        exploration.BoardReleased += playerTurn.Redraw;
         var context = new AiContext(engine);
 
         IReadOnlyList<IBattleEvent> events = engine.Start();
+        if (engine.State.Mode == BattleMode.Exploration)
+        {
+            var world = EventPlayerFactory.CreateDefault(this, Board, engine.State, itemSprites, Hud.DiceTray);
+            world.EventStarting += Hud.OnBattleEvent;
+            _ = RunWorldClockAsync(engine, world, () => playersAreAi
+                ? ExplorationBrain.ChooseNext(engine)
+                : exploration.CombatTick());
+        }
+
         while (true)
         {
             _flow.BeginPresenting();
@@ -107,23 +120,20 @@ public partial class BattleController : Node
                     Hud.ShowResult(engine.State.Winner == Faction.Player, engine.State.Round);
                     return;
                 case TurnFlowState.Exploring when playersAreAi:
-                    if (ExplorationBrain.ChooseNext(engine) is not { } walk)
-                    {
-                        GD.Print("Exploring: the AI party has nowhere closer to go; stopping.");
-                        return;
-                    }
-
-                    await player.PauseAsync(Settings.AiThinkSeconds);
-                    command = walk;
+                    await player.PauseAsync(Settings.WorldTickSeconds);
+                    command = ExplorationBrain.ChooseNext(engine)
+                        ?? throw new InvalidOperationException("Exploring without a world tick.");
                     break;
                 case TurnFlowState.Exploring:
-                    command = await exploration.RequestCommandAsync();
+                    command = await exploration.RequestCommandAsync(); // the world clock while exploring
                     break;
                 case TurnFlowState.AwaitingPlayerInput:
+                    exploration.Deactivate();
                     StopFollowing();
                     command = await playerTurn.RequestCommandAsync(engine.State.ActiveUnit!.Value);
                     break;
                 default:
+                    exploration.Deactivate();
                     StopFollowing();
                     await player.PauseAsync(Settings.AiThinkSeconds);
                     command = BrainSelector.For(context.Self).ChooseNext(context);
@@ -136,13 +146,57 @@ public partial class BattleController : Node
 
     private void Restart() => GetTree().ReloadCurrentScene();
 
-    /// <summary>The vision cones of the enemies outside combat (EXPLORATION_SPEC §1.3); none in a plain battle.</summary>
+    /// <summary>
+    /// The vision cones of the enemies outside combat (PROJECT_SPEC §3.15.3; none in a plain battle) and, with the
+    /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (§1.4).
+    /// </summary>
     private void ShowVision(BattleEngine engine)
     {
         var state = engine.State;
+        Board.CombatRange.SetArea(!Settings.ShowCombatRange || state.Mode != BattleMode.Exploration
+            || state.Phase != BattlePhase.InProgress
+                ? []
+                : CombatRange.Cells(
+                    state.Map,
+                    state.Units.Where(u => u.IsAlive && !u.IsObject && state.IsCombatant(u.Id)).Select(u => u.Position),
+                    state.Rules.Exploration.JoinRadius));
         Board.Vision.SetCones(state.Mode != BattleMode.Exploration ? [] : state.Units
             .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && !state.IsCombatant(u.Id))
             .SelectMany(u => engine.GetVisionCells(u.Id)));
+    }
+
+    /// <summary>
+    /// The world clock during combats (PROJECT_SPEC §3.15.6, §1.7): every <see cref="BattleSettings.WorldTickSeconds"/>,
+    /// while a combat runs (no reaction waiting), the tick from <paramref name="nextTick"/> walks the heroes outside it
+    /// and moves the patrols; it is played on <paramref name="world"/> beside the combat (a hero joining shows its
+    /// initiative dice there). Exploring ticks come from the main loop instead. Ends with the battle; a failing tick is
+    /// logged and the clock goes on.
+    /// </summary>
+    private async Task RunWorldClockAsync(BattleEngine engine, EventPlayer world, Func<WorldTickCommand?> nextTick)
+    {
+        while (IsInsideTree() && engine.State.Phase != BattlePhase.Ended)
+        {
+            try
+            {
+                await world.PauseAsync(Settings.WorldTickSeconds);
+                if (engine.State.Phase != BattlePhase.InProgress || engine.PendingReactions is not null
+                    || nextTick() is not { } tick || !engine.Validate(tick).IsValid)
+                {
+                    continue;
+                }
+
+                var result = engine.Execute(tick);
+                if (result.IsAccepted && result.Events.Count > 0)
+                {
+                    await world.PlayAsync(result.Events);
+                    ShowVision(engine);
+                }
+            }
+            catch (Exception ex)
+            {
+                GD.PushError($"World clock tick failed (the clock goes on): {ex}");
+            }
+        }
     }
 
     private void StopFollowing() => (Board.Camera as BoardCamera)?.Follow(null);

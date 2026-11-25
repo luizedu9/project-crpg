@@ -47,6 +47,7 @@ public sealed class TurnTests
         Assert.Equal(
             new[]
             {
+                "InitiativeRolling [A, c]",
                 "DiceRolled A Initiative [d20 20] +0 = 20",
                 "DiceRolled c Initiative [d20 1] +0 = 1",
                 "BattleStarted [A, c]",

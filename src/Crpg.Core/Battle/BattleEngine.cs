@@ -63,13 +63,13 @@ public sealed class BattleEngine
     public ReachableArea GetReachable(UnitId unit) => _validator.Reachable(_state.GetUnit(unit));
 
     /// <summary>
-    /// Exploring (EXPLORATION_SPEC §1.2): every cell <paramref name="unit"/> could lead the party to, with paths — no
+    /// Exploring (PROJECT_SPEC §3.15.2): every cell <paramref name="unit"/> could lead the party to, with paths — no
     /// movement limit; party members don't block.
     /// </summary>
     public ReachableArea GetExploreReachable(UnitId unit) => ExplorationSteps.Reachable(_state, _state.GetUnit(unit));
 
     /// <summary>
-    /// The cells <paramref name="unit"/> sees now (EXPLORATION_SPEC §1.3: its cone along its facing, cut by line of
+    /// The cells <paramref name="unit"/> sees now (PROJECT_SPEC §3.15.3: its cone along its facing, cut by line of
     /// sight), row by row; cells that block sight are left out.
     /// </summary>
     public IReadOnlyList<GridPos> GetVisionCells(UnitId unit)

@@ -9,7 +9,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.AI;
 
-/// <summary>The AI party's exploration walk (EXPLORATION_SPEC §2).</summary>
+/// <summary>The AI party's exploration walk (PROJECT_SPEC §3.15.8).</summary>
 public sealed class ExplorationBrainTests
 {
     [Fact]
@@ -28,12 +28,17 @@ public sealed class ExplorationBrainTests
             TestBattle.AlwaysReact);
         engine.Start();
 
-        var command = ExplorationBrain.ChooseNext(engine);
+        var events = new List<IBattleEvent>();
+        for (var i = 0; i < 40 && engine.State.Phase == BattlePhase.Exploring
+            && ExplorationBrain.ChooseNext(engine) is { } command; i++)
+        {
+            Assert.NotNull(command.Destination);
+            var result = engine.Execute(command);
+            Assert.True(result.IsAccepted, result.Reason.ToString());
+            events.AddRange(result.Events);
+        }
 
-        Assert.NotNull(command);
-        var result = engine.Execute(command);
-        Assert.True(result.IsAccepted);
-        Assert.Contains(result.Events, e => e is CombatStarted);
-        Assert.Null(ExplorationBrain.ChooseNext(engine)); // in combat now
+        Assert.Contains(events, e => e is CombatStarted);
+        Assert.Null(ExplorationBrain.ChooseNext(engine)?.Destination); // everyone fights now: patrol-only ticks
     }
 }

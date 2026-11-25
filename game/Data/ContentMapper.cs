@@ -72,7 +72,7 @@ public static class ContentMapper
             counters[unit.Id] = counters.GetValueOrDefault(unit.Id) + 1;
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
             placements.Add(new UnitPlacement(
-                id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing));
+                id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
             foreach (var stack in unit.Items)

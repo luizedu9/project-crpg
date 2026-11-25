@@ -77,6 +77,21 @@ public sealed class PlayerTurnController
     /// <summary>Current mode (Idle when no command is being requested).</summary>
     public InputMode Mode { get; private set; } = InputMode.Idle;
 
+    /// <summary>
+    /// True while another controller owns board clicks and hover (a hero outside the combat is being walked,
+    /// PROJECT_SPEC §3.15.7); the action bar and keys still work.
+    /// </summary>
+    public Func<bool> BoardTaken { get; set; } = () => false;
+
+    /// <summary>Redraws the turn's move highlights (the board came back from another controller); nothing when idle.</summary>
+    public void Redraw()
+    {
+        if (IsActive)
+        {
+            EnterDefaultMode();
+        }
+    }
+
     /// <summary>Enables input for <paramref name="unit"/> and completes with the first valid command the player issues.</summary>
     public Task<ICommand> RequestCommandAsync(UnitId unit)
     {
@@ -283,7 +298,7 @@ public sealed class PlayerTurnController
         _actionBar.SetSelected(null);
         Mode = Self.Resources.MovePoints > 0 ? InputMode.Move : InputMode.Idle;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
-        _highlights.ShowReachable(_reachable?.Cells.ToList() ?? []);
+        _highlights.ShowReachable(BoardTaken() ? [] : _reachable?.Cells.ToList() ?? []);
         UpdateHover();
     }
 
@@ -311,7 +326,7 @@ public sealed class PlayerTurnController
 
     private void OnCancel()
     {
-        if (!IsActive)
+        if (!IsActive || BoardTaken())
         {
             return;
         }
@@ -356,7 +371,7 @@ public sealed class PlayerTurnController
 
     private void OnCellClicked(GridPos cell)
     {
-        if (!IsActive)
+        if (!IsActive || BoardTaken())
         {
             return;
         }
@@ -387,6 +402,11 @@ public sealed class PlayerTurnController
 
     private void UpdateHover()
     {
+        if (BoardTaken())
+        {
+            return;
+        }
+
         var cell = _input.HoveredCell;
         _highlights.ShowHover(IsActive ? cell : null);
         _highlights.ShowPath([]);

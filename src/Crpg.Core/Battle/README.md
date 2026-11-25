@@ -16,7 +16,7 @@
   `ReactCommand` from one of its reactors is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
 - `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
-- `ReachableArea GetExploreReachable(UnitId unit)` — exploring (EXPLORATION_SPEC §1.2): no movement limit; only units
+- `ReachableArea GetExploreReachable(UnitId unit)` — exploring (PROJECT_SPEC §3.15.2): no movement limit; only units
   outside the party block. `IReadOnlyList<GridPos> GetVisionCells(UnitId unit)` — the cells it sees now (§1.3).
 - `IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)` — opportunity attacks the move would
   provoke now (empty if unreachable); `GetOpportunityThreats(UnitId unit, IReadOnlyList<GridPos> path)` — the same for
@@ -45,7 +45,7 @@
 - `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
 - `BattleMode Mode`; `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
-  combat (EXPLORATION_SPEC §1.4).
+  combat (PROJECT_SPEC §3.15.4).
 - `IReadOnlyList<GridPos> Water` (wet cells now, row by row), `bool IsWet(GridPos cell)` (MAGIC_SPEC §7.29),
   `IReadOnlyList<GridPos> Steam` (§7.29; `Map` already makes them block sight, still walkable), `GridMap MeleeMap` (`Map`
   without the steam), `GridMap MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and
@@ -55,13 +55,13 @@
 Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
 the initiative), `NextObjectId(contentId)` (`ice_wall_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
 `MagicRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `ClearSteam()` (a combat
-ended), `SetCombatants` / `AddCombatants`, `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `AgeSteam()` (a round
+ended), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `AgeSteam()` (a round
 end: the cells whose steam ran out, removed). `Map` is rebuilt from the terrain when the set of
 living object cells changes.
 
 ### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle)`
 Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (MAGIC_SPEC §7.29); null = none. `Mode`: a plain
-battle or an exploration encounter (EXPLORATION_SPEC §1.1).
+battle or an exploration encounter (PROJECT_SPEC §3.15.1).
 
 ### `BattleMode.cs` — `enum BattleMode`
 `Battle` (everyone fights from `Start()`), `Exploration` (combats come and go until one side is gone).
@@ -78,12 +78,14 @@ battle or an exploration encounter (EXPLORATION_SPEC §1.1).
   doesn't target a cell (or is a reaction).
 
 ### `BattlePhase.cs` — `enum BattlePhase`
-`NotStarted`, `InProgress` (a combat), `Exploring` (out of combat, EXPLORATION_SPEC §1.2), `Ended`.
+`NotStarted`, `InProgress` (a combat), `Exploring` (out of combat, PROJECT_SPEC §3.15.2), `Ended`.
 
 ### `TurnOrder.cs` — static class `TurnOrder`
 - `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules, ICollection<IBattleEvent>? events = null)`
-  — d20 + Finesse, descending; ties: higher Finesse, then Player, then list order (§3.9). Records one
+  — d20 + Finesse, descending; ties: higher Finesse, then Player, then list order (§3.9). Records `InitiativeRolling` (the rollers), then one
   `DiceRolled(Initiative)` per unit in `events` when given.
+- internal `RollScores(...)` — the same rolls as `InitiativeScore`s, unsorted; internal `record struct InitiativeScore(Unit,
+  Total, Finesse, Faction, Index)` with `Order` (the acting-order comparer).
 
 ### `RollEvents.cs` — internal static class `RollEvents`
 Rolls that also record `DiceRolled` (same dice order as the plain rolls): `Attack` (d20 vs AC, `RollCheck`), `Damage`
@@ -169,23 +171,26 @@ and Absorb Impact; reaching the max gives Charged, MAGIC_SPEC §3), `ChangePool`
 `Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`;
 ambient objects don't count for victory).
 
-### `ExplorationSteps.cs` — internal static class `ExplorationSteps` (EXPLORATION_SPEC §1.2–§1.4)
+### `ExplorationSteps.cs` — internal static class `ExplorationSteps` (PROJECT_SPEC §3.15.2–§3.15.4)
 Rule steps on the state; the executor records the events. `Party(state, leader)` (the leader, then the other living
-player units in placement order), `Bystanders(state)` (living enemies outside the combat), `SeenBy(state, eye)`,
-`FindSpotter(state)` (the first bystander that sees a player unit, placement order), `Combatants(state, spotter)` (every
-player unit + the spotter + bystanders within `JoinRadius` of it), `Joiners(state)` (bystanders that see a player unit
-or lost HP since they were left out), `Reachable(state, leader)` (no limit; only non-party units block),
-`Tick(state, party, leaderNext, trail)` (one lockstep step, a snake: the leader steps — swapping with a party member
+player units outside combat in placement order), `OutsideHeroes(state)`, `Bystanders(state)` (living enemies outside the combat), `SeenBy(state, eye)`,
+`FindSpotter(state)` (the first bystander that sees a player unit, placement order), `Combatants(state, spotter, seen)` (the
+spotter, the seen hero, then every unit within the combat range `JoinRadius` of one already in, spreading),
+`Joiners(state)` (units outside the fight within the combat range of a fighter — spreading through the joiners — plus
+heroes an enemy sees and enemies seeing a hero, §1.4), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
+`Patrol(state, dice, turns)` (PROJECT_SPEC §3.15.6: bystanders with a patrol radius count down, then walk a step within
+their radius of home — or back toward it when outside it — turn, recording `UnitTurned`, or wait), `Tick(state, party, leaderNext, trail)` (one lockstep step, a snake: the leader steps — swapping with a party member
 there — and its cell joins `trail`; each follower whose unit ahead moved steps into the cell it left (or toward it when
 out of line); one whose unit ahead stood still walks to its slot on the trail (i cells behind the leader) or closes up;
 false when nobody moved).
 
 ## Notes
-- Exploration (EXPLORATION_SPEC): `Start()` → `ExplorationStarted` (enemies' reactions off: they are unaware) → maybe a
-  combat at once. `ExploreMoveCommand` → `PartyMoved` (lockstep ticks; no points, no kinetic) → when an enemy sees a party
-  member after a tick the walk stops: `CombatStarted` → initiative `DiceRolled` → `BattleStarted` → `RoundStarted(1)` →
-  `TurnStarted`. At each round start bystanders that see a player unit or were hurt join (`CombatJoined`, they act
-  last). After every command, when no enemy combatant stands (and nobody can join) but enemies remain: `TurnEnded` →
+- Exploration (PROJECT_SPEC §3.15): `Start()` → `ExplorationStarted` (enemies' reactions off: they are unaware) → maybe a
+  combat at once. Each `WorldTickCommand` → `UnitsWalked` (the party's step and the patrols' steps; no points, no
+  kinetic) and `UnitTurned` (patrols) → when an enemy now sees a party member: `CombatStarted` → initiative `DiceRolled` → `BattleStarted` → `RoundStarted(1)` →
+  `TurnStarted`. After every command and world tick, units outside the fight within its combat range (or seen /
+  seeing) join at their initiative place (`InitiativeRolling` → rolls → `CombatJoined`; PROJECT_SPEC §3.15.4). After
+  that, when no hero fighter stands while others live, or no enemy combatant stands but enemies remain: `TurnEnded` →
   `CombatEnded` → Ice Walls melt (`ObjectMelted`, `UnitDefeated`), steam clears, kinetic and thermal to 0
   (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → `ExplorationStarted`. The last enemy falling is the
   usual `BattleEnded`.

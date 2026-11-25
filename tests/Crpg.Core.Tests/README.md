@@ -50,9 +50,11 @@ declines it, only the reactor may answer, policies answer at once, reaction spel
 choice that never catches an ally — MAGIC_SPEC §7.21–§7.22), `ThermalSpellTests.cs` (Thermal Transfer, Detonate, Shatter, Cauterize, Ice Armor, Heat Arrows, Cold Snap, the
 Archer's cast-or-shoot choice — MAGIC_SPEC §7.14–§7.20), `KineticSpellTests.cs` (Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact and their setup rules —
 MAGIC_SPEC §7.7–§7.12), `ElectricSpellTests.cs` (MAGIC_SPEC §7.23–§7.28), `FlowTests.cs` (the Flow school: water,
-Wet — MAGIC_SPEC §7.29; `,` is a wet cell in `TestMap`), `ExplorationTests.cs` (vision cones, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
-combatants by radius, free equipping, combats ending into exploration or victory, hurt bystanders joining, no
-opportunity attacks from bystanders — EXPLORATION_SPEC), `HeadlessBattleTests.cs`
+Wet — MAGIC_SPEC §7.29; `,` is a wet cell in `TestMap`), `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
+the combat range spreading at a fight's start, free equipping, combats ending into exploration or victory, a fighter
+walking within range pulling an enemy in at its initiative place, patrols staying within their radius, a patrol turning to spot the idle party,
+bystanders patrolling during a combat, heroes left out of a fight walking, joining at their initiative place this
+round or the next, a fight whose heroes all fell ending into exploration — PROJECT_SPEC §3.15), `HeadlessBattleTests.cs`
 (25 seeded full battles with the §3.10 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Fighter`, `Archer`, `Goblin`, `GoblinArcher`), weapons (`Longsword`,
   `Lance` with consumable Throw, `Scimitar`), abilities (`Strike`, `Bow`, `Javelin`), `Dummy(hp, ac, speed, finesse,

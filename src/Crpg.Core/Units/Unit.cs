@@ -41,6 +41,7 @@ public sealed class Unit
         Definition = definition;
         Faction = faction;
         Position = position;
+        Home = position;
         Hp = MaxHp;
         Inventory = new Inventory(definition.Items, definition.StartingEquipment);
     }
@@ -55,9 +56,18 @@ public sealed class Unit
     public Faction Faction { get; }
 
     /// <summary>
-    /// Where the unit looks (EXPLORATION_SPEC §1.3): set at placement, then the direction of its last walking step.
+    /// Where the unit looks (PROJECT_SPEC §3.15.3): set at placement, then the direction of its last walking step.
     /// </summary>
     public Facing Facing { get; internal set; } = Facing.East;
+
+    /// <summary>The cell it was placed on: a patrol never leaves <see cref="PatrolRadius"/> of it (PROJECT_SPEC §3.15.6).</summary>
+    public GridPos Home { get; }
+
+    /// <summary>How far (octagonal) it may wander from <see cref="Home"/> on patrol outside combat; 0 = stands still.</summary>
+    public int PatrolRadius { get; internal init; }
+
+    /// <summary>World ticks until its next patrol action; negative = not rolled yet.</summary>
+    internal int PatrolCountdown { get; set; } = -1;
 
     /// <summary>Current cell (the single source of truth for the unit's location).</summary>
     public GridPos Position { get; internal set; }

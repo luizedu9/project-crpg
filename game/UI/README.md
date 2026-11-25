@@ -87,6 +87,8 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
 - `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
 - `event Action<UnitId> PortraitClicked` — left click on a portrait (exploration: that member leads).
+- `void ShowOutside(IReadOnlyList<UnitId> heroes, UnitId? selected)` — during a combat, the heroes outside it after the
+  turn order behind an "Exploring:" label (the walked one gold); empty hides it; rebuilt only when it changes.
 - `void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)` — exploring: the party, the leader's frame gold. Rebuilt on
   `BattleStarted` and `CombatJoined` (the acting frame kept); cleared on `ExplorationStarted`.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
@@ -124,7 +126,7 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
 The dice HUD, screen center. Presents each `DiceRolled` as a `DiceCard` — tumble `RollSeconds`, land, hold `HoldSeconds` —
 and the event player waits (the board pauses). Initiative cards don't wait one by one: each starts tumbling at once and the
-last unit's roll (`Units[^1]`, Core's roll order) lands them all together, with one hold. Cards of one action line up left to right (to hit → damage); the row clears
+last roller announced by `InitiativeRolling` (battle start, combat start, enemies joining; `Units[^1]` without one) lands them all together, with one hold. Cards of one action line up left to right (to hit → damage); the row clears
 when an action starts (`AbilityUsed`, `ItemUsed`, `UnitMoved`, `TurnStarted`, equip/unequip, battle start/end) or fades
 `LingerSeconds` after the last card. Space during the tumble skips to the result (input consumed). `Advance`:
 `Automatic` (default) — moves on after `HoldSeconds`; `WaitForKey` — each landed card shows "Space ▸" and waits for Space.

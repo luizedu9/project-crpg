@@ -31,11 +31,11 @@ can't see each other)
 - `ReachableArea Reachable(Unit unit)` — remaining move points and parity, on the current map (Ice Walls are walls);
   other living units block.
 
-### Exploration (EXPLORATION_SPEC §1.2)
+### Exploration (PROJECT_SPEC §3.15.2)
 While exploring, turn commands (move, abilities, consumables, End Turn) fail with `NotInCombat`; equip / unequip are
-accepted for any living party member and cost nothing; `ExploreMoveCommand` fails with `InCombat` during a combat,
-`NotInParty` for a non-player unit, then the move checks (`OutsideMap`, `AlreadyThere`, `NotWalkable`, `Occupied`,
-`Unreachable`).
+accepted for any living party member and cost nothing. `WorldTickCommand`: from a living party member (`NotInParty`
+otherwise), any time between `Start()` and the end; a destination fails with `InCombat` during a combat, then the move
+checks (`OutsideMap`, `NotWalkable`, `Occupied`, `Unreachable`; its own cell is fine).
 
 ## Notes
 Check order (first failure wins):

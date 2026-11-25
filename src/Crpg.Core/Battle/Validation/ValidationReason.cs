@@ -128,7 +128,7 @@ public enum ValidationReason
     /// </summary>
     InvalidReactionChoice,
 
-    /// <summary>Outside combat (EXPLORATION_SPEC §1.2): turns, abilities, consumables and reactions wait for a combat.</summary>
+    /// <summary>Outside combat (PROJECT_SPEC §3.15.2): turns, abilities, consumables and reactions wait for a combat.</summary>
     NotInCombat,
 
     /// <summary>An exploration move during a combat.</summary>

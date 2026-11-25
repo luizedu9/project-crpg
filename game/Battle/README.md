@@ -20,7 +20,9 @@
   its Restart reloads the scene. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
-Routes player intents during a player unit's turn (spec §4).
+Routes player intents during a player unit's turn (spec §4). `Func<bool> BoardTaken` — while true, board clicks,
+hover and Esc are left to another controller (a hero outside the fight is walked) and no move tint is drawn;
+`void Redraw()` — redraws the turn's move highlights when the board comes back.
 - `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites,
   IReadOnlyDictionary<string, Texture2D?> abilityIcons, ReactionToggles toggles)` — action bar icons: each ability's `Icon` (weapon abilities by
   weapon + ability id; without one, the weapon's sprite); the status shows the right-hand weapon's sprite.
@@ -69,7 +71,9 @@ Reactions the player switched off, per unit (a UI preference; Core never sees it
 
 ### `BattleSettings.cs` — `[GlobalClass] partial class BattleSettings : Resource`
 - `[Export] EncounterResource Encounter`, `[Export] int Seed` (0 = random; printed at start),
-  `[Export] double AiThinkSeconds`, `[Export] bool PlayersAreAi`.
+  `[Export] double AiThinkSeconds`, `[Export] double WorldTickSeconds` (0.25; the world clock outside combat), `[Export] bool ShowCombatRange` (debug,
+  on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
+  `[Export] bool PlayersAreAi`.
 - Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`goblin_ambush`, `ruined_village` (exploration), `first_encounter`,
   `training_ground`).
 
@@ -80,22 +84,37 @@ Per-run overrides of `BattleSettings` from the command line after `--`: `--encou
 - `static RunOverrides Parse(IEnumerable<string> args)` (unknown arguments ignored), `static FromCommandLine()`.
 - `EncounterResource Encounter(BattleSettings settings)` — the override (loaded; throws if missing) or the setting's.
 
-### `ExplorationController.cs` — class `ExplorationController` (EXPLORATION_SPEC §1.2)
+### `ExplorationController.cs` — class `ExplorationController` (PROJECT_SPEC §3.15.2)
 Routes player intents outside combat; the action bar stays hidden.
-- `ExplorationController(BattleEngine engine, BattleInput input, BoardView board, Hud hud, ItemSprites itemSprites)` —
-  subscribes once; intents are ignored while no command is requested.
-- `UnitId Leader` — the chosen party member while it lives, else the first living one.
-- `Task<ICommand> RequestCommandAsync()` — shows the party in the turn-order bar (leader gold), makes the camera follow
-  the leader; hover on a unit shows its summary, on a reachable cell the path (`GetExploreReachable`) and "Walk N cells", else why
-  it can't be reached (inactive: hover is left to `PlayerTurnController`); a click issues
-  `ExploreMoveCommand`; Tab / a portrait click changes the leader; I opens the leader's inventory (equip / unequip free,
-  reopened after the command; Esc closes it).
+- `ExplorationController(BattleEngine engine, BattleInput input, BoardView board, Hud hud, ItemSprites itemSprites,
+  Func<double, Task> pause, double tickSeconds)` — subscribes once; intents are ignored unless it owns the board.
+- `bool OwnsBoard` — exploring, or a hero outside a running combat is selected (PROJECT_SPEC §3.15.7);
+  `event Action BoardReleased` — the board went back to the combat.
+- `UnitId Leader` — exploring: the chosen party member while it lives, else the first living one; in a combat: the
+  selected outside hero (else the first outside hero, else any hero). `GridPos? Destination`.
+- `Task<ICommand> RequestCommandAsync()` — the world clock while exploring (PROJECT_SPEC §3.15.6): an equip / unequip
+  picked in the inventory at once, otherwise — a tick after the last one — `WorldTickCommand(Leader, Destination)` (the
+  destination dropped when reached or no longer reachable). The first call shows the party in the turn-order bar
+  (leader gold) and makes the camera follow the leader. A click sets the destination at any time (the party walks one
+  step per tick); Esc closes the inventory, else stops; hover on a unit shows its summary, on a reachable cell the path
+  (`GetExploreReachable`) and "Walk N cells", else why it can't be reached; Tab / a portrait click changes the leader
+  (and stops); I opens the leader's inventory (equip / unequip free, reopened afterwards).
+- `WorldTickCommand CombatTick()` — the combat-time clock's tick: the selected outside hero walks toward its destination
+  (the others follow), else a patrol-only tick; refreshes the turn-order bar's Exploring strip and drops a selection
+  that joined or fell. In a combat a portrait click on an outside hero selects it (the board is its: clicks walk it,
+  the camera follows), on a fighter deselects; Tab cycles the outside heroes; Esc stops it, then deselects.
+- `void Deactivate()` — a combat started: clears its highlights and hands hover back to `PlayerTurnController`.
 
 ## Notes
 - Exploration encounters (`EncounterResource.Exploration`, e.g. `ruined_village`): while exploring, `BattleController`
-  asks `ExplorationController` (players-AI runs: `ExplorationBrain.ChooseNext`, stopping when it has nowhere to go) and
-  after every presentation draws the vision cones of the enemies outside combat (`BoardView.Vision`); the camera stops
-  following the leader once a combat turn is requested.
+  asks `ExplorationController` for each world tick (players-AI runs: `ExplorationBrain.ChooseNext` every
+  `WorldTickSeconds`) and after every presentation draws the vision cones of the enemies outside combat
+  (`BoardView.Vision`); the camera stops following the leader once a combat turn is requested. During combats a second
+  loop, `RunWorldClockAsync`, sends `ExplorationController.CombatTick()` (players-AI: `ExplorationBrain.ChooseNext`)
+  every `WorldTickSeconds` (skipped while a reaction waits; a failing tick is logged and the clock goes on) and plays it
+  on a second default `EventPlayer` beside the
+  combat (a joining hero's initiative dice show there). `PlayerTurnController.BoardTaken` is
+  `ExplorationController.OwnsBoard`; `BoardReleased` calls `PlayerTurnController.Redraw`.
 - `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
   loaded at runtime), `Input`, `Hud` and `Controller`.
 - Settings live in `content/settings/battle_settings.tres`; switch encounters there (`first_encounter`, `goblin_ambush`).

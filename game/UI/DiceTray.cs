@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Units;
 using Crpg.Game.Presentation.Events;
 using Godot;
 
@@ -18,6 +19,7 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     private const double FadeSeconds = 0.25;
 
     private IReadOnlyBattleState _state = null!;
+    private UnitId? _lastRoller;
     private HFlowContainer _row = null!;
     private bool _busy;
     private bool _skip;
@@ -56,6 +58,11 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
+        if (battleEvent is InitiativeRolling rolling)
+        {
+            _lastRoller = rolling.Rollers.Count > 0 ? rolling.Rollers[^1] : null;
+        }
+
         if (battleEvent is AbilityUsed or ItemUsed or UnitMoved or TurnStarted or ItemEquipped or ItemUnequipped
             or BattleStarted or BattleEnded)
         {
@@ -163,8 +170,13 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
         }
     }
 
-    /// <summary>Core rolls initiative once per unit in <c>Units</c> order (spec §3.9), so the last unit's roll ends the batch.</summary>
-    private bool IsLastInitiativeRoll(DiceRolled roll) => _state.Units.Count == 0 || _state.Units[^1].Id == roll.Roller;
+    /// <summary>
+    /// The last roller announced by <see cref="InitiativeRolling"/> ends the batch (a battle, a combat's start, enemies
+    /// joining); without one, the last unit in <c>Units</c> (spec §3.9).
+    /// </summary>
+    private bool IsLastInitiativeRoll(DiceRolled roll) => _lastRoller is { } last
+        ? last == roll.Roller
+        : _state.Units.Count == 0 || _state.Units[^1].Id == roll.Roller;
 
     /// <summary>Waiting for a key needs a player; headless runs always move on by themselves.</summary>
     private bool WaitsForKey => Advance == DiceAdvance.WaitForKey && DisplayServer.GetName() != "headless";

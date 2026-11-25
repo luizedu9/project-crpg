@@ -1,15 +1,24 @@
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Dice;
 using Crpg.Core.Exploration;
 using Crpg.Core.Grid;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Rule steps of exploration (EXPLORATION_SPEC §1.2–§1.4) on the state; the executor records the events.</summary>
+/// <summary>Rule steps of exploration (PROJECT_SPEC §3.15.2–§3.15.4) on the state; the executor records the events.</summary>
 internal static class ExplorationSteps
 {
-    /// <summary>The party in walking order: <paramref name="leader"/>, then the other living player units in placement order.</summary>
+    /// <summary>
+    /// The exploring party in walking order: <paramref name="leader"/>, then the other living player units outside combat
+    /// (all of them while exploring; the heroes left out of a running combat, PROJECT_SPEC §3.15.7) in placement order.
+    /// </summary>
     internal static IReadOnlyList<Unit> Party(BattleState state, Unit leader) =>
-        [leader, .. state.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player && u.Id != leader.Id)];
+        [leader, .. OutsideHeroes(state).Where(u => u.Id != leader.Id)];
+
+    /// <summary>Living player units outside the combat (all of them while exploring), in placement order.</summary>
+    internal static IEnumerable<Unit> OutsideHeroes(BattleState state) =>
+        state.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player && !state.IsCombatant(u.Id));
 
     /// <summary>Enemies outside the combat (all of them while exploring), living, in placement order.</summary>
     internal static IEnumerable<Unit> Bystanders(BattleState state) =>
@@ -35,26 +44,61 @@ internal static class ExplorationSteps
     }
 
     /// <summary>
-    /// Who fights when <paramref name="spotter"/> sees the party: every living player unit, the spotter and each
-    /// bystander within <see cref="ExplorationRules.JoinRadius"/> of it — in placement order.
+    /// Who fights when <paramref name="spotter"/> sees <paramref name="seen"/> (PROJECT_SPEC §3.15.4): the two of them, then
+    /// every unit — enemy or hero — within <see cref="ExplorationRules.JoinRadius"/> (the combat range) of one already in,
+    /// spreading until nobody else is in range; placement order. Units farther away keep exploring (§1.7).
     /// </summary>
-    internal static IReadOnlyList<Unit> Combatants(BattleState state, Unit spotter)
+    internal static IReadOnlyList<Unit> Combatants(BattleState state, Unit spotter, Unit seen) =>
+        InOrder(state, Spread(state, [spotter, seen], Outside(state).Where(u => u.Id != spotter.Id && u.Id != seen.Id)));
+
+    /// <summary>
+    /// Units outside the running combat that join it now (PROJECT_SPEC §3.15.7): each within the combat range of a unit
+    /// in it (spreading through the ones joining), each hero seen by any enemy and each enemy seeing a hero; placement
+    /// order.
+    /// </summary>
+    internal static IReadOnlyList<Unit> Joiners(BattleState state)
     {
-        var radius = state.Rules.Exploration.JoinRadius;
-        var near = Bystanders(state)
-            .Where(u => u.Id == spotter.Id || Octagonal.Distance(u.Position, spotter.Position) <= radius)
-            .Select(u => u.Id)
-            .ToHashSet();
-        return state.Units
-            .Where(u => u.IsAlive && !u.IsObject && (u.Faction == Faction.Player || near.Contains(u.Id)))
-            .ToList();
+        var rules = state.Rules.Exploration;
+        var outside = Outside(state).ToList();
+        var enemies = state.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy).ToList();
+        var seen = outside.Where(u =>
+            (u.Faction == Faction.Player
+                && enemies.Any(e => VisionCone.Sees(state.Map, e.Position, e.Facing, u.Position, rules)))
+            || (u.Faction == Faction.Enemy && SeenBy(state, u) is not null)).ToList();
+        var fighters = state.Units.Where(u => u.IsAlive && !u.IsObject && state.IsCombatant(u.Id));
+        var joining = Spread(state, [.. fighters, .. seen], outside.Except(seen)).Except(fighters).ToList();
+        return InOrder(state, joining);
     }
 
-    /// <summary>Bystanders that join the running combat now: they see a player unit or lost HP since they were left out.</summary>
-    internal static IReadOnlyList<Unit> Joiners(BattleState state) => Bystanders(state)
-        .Where(u => SeenBy(state, u) is not null
-            || (state.BystanderHp.TryGetValue(u.Id, out var hp) && u.Hp < hp))
-        .ToList();
+    /// <summary>Living heroes and enemies outside the combat (everyone while exploring).</summary>
+    private static IEnumerable<Unit> Outside(BattleState state) => state.Units.Where(u =>
+        u.IsAlive && !u.IsObject && (u.Faction is Faction.Player or Faction.Enemy) && !state.IsCombatant(u.Id));
+
+    /// <summary>
+    /// <paramref name="seeds"/>, plus every one of <paramref name="candidates"/> within the combat range of a unit already
+    /// in — repeated until nobody else is in range.
+    /// </summary>
+    private static List<Unit> Spread(BattleState state, IEnumerable<Unit> seeds, IEnumerable<Unit> candidates)
+    {
+        var radius = state.Rules.Exploration.JoinRadius;
+        var inside = seeds.Distinct().ToList();
+        var left = candidates.Except(inside).ToList();
+        for (var grew = true; grew;)
+        {
+            var reached = left.Where(u => inside.Any(f => Octagonal.Distance(f.Position, u.Position) <= radius)).ToList();
+            grew = reached.Count > 0;
+            inside.AddRange(reached);
+            left = left.Except(reached).ToList();
+        }
+
+        return inside;
+    }
+
+    private static IReadOnlyList<Unit> InOrder(BattleState state, IEnumerable<Unit> units)
+    {
+        var set = units.ToHashSet();
+        return state.Units.Where(set.Contains).ToList();
+    }
 
     /// <summary>
     /// The leader's exploration area: every cell it can walk to, with no movement limit; only units outside the party
@@ -63,10 +107,11 @@ internal static class ExplorationSteps
     internal static ReachableArea Reachable(BattleState state, Unit leader) => new Pathfinder(state.Map).FindReachable(
         leader.Position,
         state.Map.Width * state.Map.Height * 2,
-        cell => state.UnitAt(cell) is { } other && (other.Faction != Faction.Player || other.IsObject));
+        cell => state.UnitAt(cell) is { } other
+            && (other.Faction != Faction.Player || other.IsObject || state.IsCombatant(other.Id)));
 
     /// <summary>
-    /// One lockstep tick (EXPLORATION_SPEC §1.2), a snake: the leader steps to <paramref name="leaderNext"/> (null = it
+    /// One lockstep tick (PROJECT_SPEC §3.15.2), a snake: the leader steps to <paramref name="leaderNext"/> (null = it
     /// stopped; a party member there swaps into the leader's cell); then each follower whose unit ahead moved steps into
     /// the exact cell that unit left — so the line walks the leader's cells. A follower out of line (not one legal step
     /// from that cell, e.g. after a combat) walks the shortest free path toward it instead. When the unit ahead stood
@@ -126,6 +171,64 @@ internal static class ExplorationSteps
         }
 
         return moved.Count > 0;
+    }
+
+    /// <summary>
+    /// The patrols' turn on one world tick (PROJECT_SPEC §3.15.6): every bystander enemy with a patrol radius counts its
+    /// ticks down (rolled between <see cref="ExplorationRules.PatrolMinTicks"/> and <see cref="ExplorationRules.PatrolMaxTicks"/>);
+    /// at 0 it acts on a d6 — 1–3 walks one legal step to a free cell within its radius of <see cref="Unit.Home"/> (a
+    /// die picks among them; none: it turns instead), 4–5 turns to a d8 facing (its own facing: the next one clockwise,
+    /// <see cref="UnitTurned"/>), 6 waits — then rolls its next countdown. The caller records the steps.
+    /// </summary>
+    internal static void Patrol(BattleState state, IDiceRoller dice, List<IBattleEvent> turns)
+    {
+        var rules = state.Rules.Exploration;
+        foreach (var unit in Bystanders(state).Where(u => u.PatrolRadius > 0).ToList())
+        {
+            if (unit.PatrolCountdown < 0)
+            {
+                unit.PatrolCountdown = Countdown(dice, rules);
+            }
+
+            if (--unit.PatrolCountdown > 0)
+            {
+                continue;
+            }
+
+            var action = dice.Roll(6);
+            var steps = action <= 3 ? PatrolSteps(state, unit) : [];
+            if (steps.Count > 0)
+            {
+                unit.Position = steps[dice.Roll(steps.Count) - 1];
+            }
+            else if (action <= 5)
+            {
+                var facing = (Facing)(dice.Roll(8) - 1);
+                unit.Facing = facing == unit.Facing ? (Facing)(((int)facing + 1) % 8) : facing;
+                turns.Add(new UnitTurned(unit.Id, unit.Facing));
+            }
+
+            unit.PatrolCountdown = Countdown(dice, rules);
+        }
+    }
+
+    private static int Countdown(IDiceRoller dice, ExplorationRules rules) =>
+        rules.PatrolMinTicks + dice.Roll(Math.Max(1, rules.PatrolMaxTicks - rules.PatrolMinTicks + 1)) - 1;
+
+    /// <summary>
+    /// The free cells one legal step away that stay within the unit's patrol radius of its home, N first clockwise; a unit
+    /// outside its radius (it fought elsewhere) gets the steps that bring it closer to home instead.
+    /// </summary>
+    private static List<GridPos> PatrolSteps(BattleState state, Unit unit)
+    {
+        var away = Octagonal.Distance(unit.Home, unit.Position);
+        return Enum.GetValues<Facing>()
+            .Select(f => unit.Position.Offset(f.Step().Dx, f.Step().Dy))
+            .Where(c => IsStep(state, unit.Position, c) && state.UnitAt(c) is null
+                && (away > unit.PatrolRadius
+                    ? Octagonal.Distance(unit.Home, c) < away
+                    : Octagonal.Distance(unit.Home, c) <= unit.PatrolRadius))
+            .ToList();
     }
 
     /// <summary>Whether <paramref name="to"/> is one legal walking step from <paramref name="from"/> (spec §3.3).</summary>

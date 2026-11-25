@@ -13,6 +13,9 @@ namespace Crpg.Game.UI;
 public partial class TurnOrderBar : PanelContainer
 {
     private readonly Dictionary<UnitId, TurnPortrait> _entries = new();
+    private readonly List<Control> _outside = [];
+    private List<UnitId> _outsideIds = [];
+    private UnitId? _outsideSelected;
     private IReadOnlyBattleState _state = null!;
     private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
     private UnitId? _active;
@@ -108,13 +111,13 @@ public partial class TurnOrderBar : PanelContainer
                 }
 
                 gone.QueueFree();
-                Visible = _entries.Count > 0;
+                Visible = _entries.Count > 0 || _outside.Count > 0;
                 break;
         }
     }
 
     /// <summary>
-    /// Exploring (EXPLORATION_SPEC §1.2): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
+    /// Exploring (PROJECT_SPEC §3.15.2): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
     /// on a portrait raises <see cref="PortraitClicked"/>.
     /// </summary>
     public void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)
@@ -132,6 +135,45 @@ public partial class TurnOrderBar : PanelContainer
         }
     }
 
+    /// <summary>
+    /// During a combat (PROJECT_SPEC §3.15.7): the heroes outside it, after the turn order behind an "Exploring" label;
+    /// <paramref name="selected"/> (the one being walked) framed gold. Empty hides the strip. A click raises
+    /// <see cref="PortraitClicked"/>.
+    /// </summary>
+    public void ShowOutside(IReadOnlyList<UnitId> heroes, UnitId? selected)
+    {
+        ArgumentNullException.ThrowIfNull(heroes);
+        if (heroes.SequenceEqual(_outsideIds) && selected == _outsideSelected)
+        {
+            return;
+        }
+
+        foreach (var node in _outside)
+        {
+            node.QueueFree();
+        }
+
+        _outside.Clear();
+        _outsideIds = [.. heroes];
+        _outsideSelected = selected;
+        if (heroes.Count > 0)
+        {
+            var label = new Label { Text = "Exploring:", VerticalAlignment = VerticalAlignment.Center };
+            Row.AddChild(label);
+            _outside.Add(label);
+            foreach (var id in heroes)
+            {
+                var portrait = CreatePortrait(id);
+                var on = id == selected;
+                portrait.SetActive(on, on ? PortraitSize * ActiveScale : PortraitSize, ActiveColor);
+                Row.AddChild(portrait);
+                _outside.Add(portrait);
+            }
+        }
+
+        Visible = _entries.Count > 0 || _outside.Count > 0;
+    }
+
     private void Build(IReadOnlyList<UnitId> order)
     {
         foreach (var portrait in _entries.Values)
@@ -143,25 +185,36 @@ public partial class TurnOrderBar : PanelContainer
         _active = null;
         foreach (var id in order)
         {
-            var unit = _state.GetUnit(id);
-            var color = unit.Faction == Faction.Player ? PlayerColor : EnemyColor;
-            var portrait = TurnPortrait.Create(
-                id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
-            portrait.MouseEntered += () => Hover(id, portrait);
-            portrait.MouseExited += () => Unhover(id);
-            portrait.GuiInput += input =>
-            {
-                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                {
-                    PortraitClicked?.Invoke(id);
-                }
-            };
+            var portrait = CreatePortrait(id);
             Highlight(id, portrait);
             Row.AddChild(portrait);
             _entries[id] = portrait;
         }
 
-        Visible = _entries.Count > 0;
+        foreach (var node in _outside)
+        {
+            Row.MoveChild(node, -1); // the Exploring strip stays after the turn order
+        }
+
+        Visible = _entries.Count > 0 || _outside.Count > 0;
+    }
+
+    private TurnPortrait CreatePortrait(UnitId id)
+    {
+        var unit = _state.GetUnit(id);
+        var color = unit.Faction == Faction.Player ? PlayerColor : EnemyColor;
+        var portrait = TurnPortrait.Create(
+            id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
+        portrait.MouseEntered += () => Hover(id, portrait);
+        portrait.MouseExited += () => Unhover(id);
+        portrait.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                PortraitClicked?.Invoke(id);
+            }
+        };
+        return portrait;
     }
 
     private void Highlight(UnitId id, TurnPortrait portrait)

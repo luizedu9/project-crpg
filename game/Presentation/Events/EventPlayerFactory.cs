@@ -56,11 +56,13 @@ public static class EventPlayerFactory
         player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Register(new WaterChangedPresenter(board.Water));
         player.Register(new SteamChangedPresenter(board.Water, layout, feedback));
-        player.Register(new PartyMovedPresenter(units, layout));
+        player.Register(new UnitsWalkedPresenter(units, layout));
+        player.Register(new UnitTurnedPresenter(units));
         var alarm = new CombatStartedPresenter(units, feedback, player.PauseAsync);
         player.Register<CombatStarted>(alarm);
         player.Register<CombatJoined>(alarm);
         player.Ignore<ExplorationStarted>();
+        player.Ignore<InitiativeRolling>(); // the dice tray reads it through EventStarting
         player.Ignore<CombatEnded>();
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();

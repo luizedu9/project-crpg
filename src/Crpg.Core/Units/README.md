@@ -42,7 +42,8 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
-- `Facing Facing` — where it looks (EXPLORATION_SPEC §1.3): from its placement, then the direction of its last walking step.
+- `Facing Facing` — where it looks (PROJECT_SPEC §3.15.3): from its placement, then the direction of its last walking step.
+- `GridPos Home` (its placement cell), `int PatrolRadius` (§1.6; 0 = stands still) — a patrol never leaves the radius of home.
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
 - `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,

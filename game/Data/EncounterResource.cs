@@ -16,7 +16,7 @@ public partial class EncounterResource : Resource
     [Export] public Godot.Collections.Array<Vector2I> Water { get; set; } = [];
 
     /// <summary>
-    /// True: the party starts out of combat and explores until enemies see it (EXPLORATION_SPEC); false: a plain battle.
+    /// True: the party starts out of combat and explores until enemies see it (PROJECT_SPEC §3.15); false: a plain battle.
     /// </summary>
     [Export] public bool Exploration { get; set; }
 

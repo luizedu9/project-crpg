@@ -56,7 +56,7 @@ internal sealed class CommandExecutor
             return events;
         }
 
-        var order = TurnOrder.Roll(_state.Units, _dice, _state.Rules, events);
+        var order = Rank(TurnOrder.RollScores(_state.Units, _dice, _state.Rules, events));
         _state.SetInitiative(order);
         _state.Phase = BattlePhase.InProgress;
         _state.Round = 1;
@@ -135,8 +135,8 @@ internal sealed class CommandExecutor
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
                 break;
-            case ExploreMoveCommand explore:
-                ExploreMove(unit, explore.Destination, events);
+            case WorldTickCommand tick:
+                WorldTick(unit, tick.Destination, events);
                 break;
             default:
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
@@ -149,57 +149,118 @@ internal sealed class CommandExecutor
             AdvanceTurn(events);
         }
 
+        JoinUnits(events); // units outside the fight that came within its combat range (PROJECT_SPEC §3.15.7)
         EndCombatIfWon(events);
     }
 
-    /// <summary>
-    /// Exploring (EXPLORATION_SPEC §1.2): the party walks in lockstep ticks behind <paramref name="leader"/>, without
-    /// points or gains; after each tick an enemy that sees a party member stops the walk and starts a combat.
-    /// </summary>
-    private void ExploreMove(Unit leader, GridPos destination, List<IBattleEvent> events)
+    /// <summary>Remembers each score (for later insertions) and returns the acting order.</summary>
+    private IReadOnlyList<UnitId> Rank(IReadOnlyList<InitiativeScore> scores)
     {
-        var path = ExplorationSteps.Reachable(_state, leader).PathTo(destination).Cells;
-        var party = ExplorationSteps.Party(_state, leader);
-        var tracks = party.Select(u => new List<GridPos> { u.Position }).ToList();
-        var trail = new List<GridPos> { leader.Position }; // the leader's cells: the line walks them
-        (Unit Spotter, Unit Seen)? spotted = null;
-        var catchUp = _state.Rules.Exploration.FollowerCatchUpTicks;
-        for (var tick = 1; tick < path.Count || catchUp-- > 0; tick++)
+        foreach (var score in scores)
         {
-            if (!ExplorationSteps.Tick(_state, party, tick < path.Count ? path[tick] : null, trail))
+            _state.Scores[score.Unit] = score;
+        }
+
+        return scores.OrderBy(s => s, InitiativeScore.Order).Select(s => s.Unit).ToList();
+    }
+
+    /// <summary>
+    /// Units outside the running combat — heroes or enemies — join it now when within the combat range of a unit in it, or
+    /// seen / seeing (PROJECT_SPEC §3.15.7): they roll initiative and take their place in the order — one whose place is
+    /// still ahead this round acts in it, one whose place has passed acts from the next round (<see cref="CombatJoined"/>).
+    /// </summary>
+    private void JoinUnits(List<IBattleEvent> events)
+    {
+        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress)
+        {
+            return;
+        }
+
+        var joiners = ExplorationSteps.Joiners(_state);
+        if (joiners.Count == 0)
+        {
+            return;
+        }
+
+        _state.AddCombatants(joiners.Select(u => u.Id));
+        foreach (var unit in joiners)
+        {
+            unit.HasReaction = true;
+        }
+
+        var scores = TurnOrder.RollScores(joiners, _dice, _state.Rules, events);
+        foreach (var score in scores.OrderBy(s => s, InitiativeScore.Order))
+        {
+            _state.Scores[score.Unit] = score;
+            var order = _state.Initiative.ToList();
+            var at = order.FindIndex(id =>
+                _state.Scores.TryGetValue(id, out var other) && InitiativeScore.Order.Compare(score, other) < 0);
+            at = at < 0 ? order.Count : at;
+            order.Insert(at, score.Unit);
+            if (at <= _state.ActiveIndex)
             {
-                break;
+                _state.ActiveIndex++; // its place has passed this round: the active unit stays, it acts next round
             }
 
-            for (var i = 0; i < party.Count; i++)
-            {
-                var track = tracks[i];
-                if (party[i].Position != track[^1])
-                {
-                    party[i].Facing = FacingSteps.Toward(track[^1], party[i].Position);
-                }
+            _state.SetInitiative(order);
+        }
 
-                track.Add(party[i].Position);
+        events.Add(new CombatJoined(joiners.Select(u => u.Id).ToList(), _state.TurnOrder));
+    }
+
+    /// <summary>
+    /// One world tick (PROJECT_SPEC §3.15.2, §1.6). Exploring: the party led by <paramref name="leader"/> takes one
+    /// lockstep step toward <paramref name="destination"/> (path found again each tick; null = it stands while the
+    /// followers close up) — no points, no gains. Then the patrols outside combat act. Every unit that moved faces its
+    /// step (<see cref="UnitsWalked"/>, then any <see cref="UnitTurned"/>); while exploring, an enemy that now sees a party
+    /// member starts a combat.
+    /// </summary>
+    private void WorldTick(Unit leader, GridPos? destination, List<IBattleEvent> events)
+    {
+        var before = _state.Units.Where(u => u.IsAlive && !u.IsObject).ToDictionary(u => u.Id, u => u.Position);
+        if (_state.Mode == BattleMode.Exploration && !_state.IsCombatant(leader.Id))
+        {
+            var trail = _state.Trail; // exploring, or heroes left out of a combat walking (PROJECT_SPEC §3.15.7)
+            if (_state.TrailLeader != leader.Id || trail.Count == 0 || trail[^1] != leader.Position)
+            {
+                trail.Clear(); // a new leader, or the line was broken (a combat): a new trail from here
+                trail.Add(leader.Position);
+                _state.TrailLeader = leader.Id;
             }
 
-            if ((spotted = ExplorationSteps.FindSpotter(_state)) is not null)
+            var next = destination is { } goal && goal != leader.Position
+                && ExplorationSteps.Reachable(_state, leader).TryGetPath(goal) is { } path
+                    ? path.Cells[1]
+                    : (GridPos?)null;
+            ExplorationSteps.Tick(_state, ExplorationSteps.Party(_state, leader), next, trail);
+            if (trail.Count > 64)
             {
-                break;
+                trail.RemoveRange(0, trail.Count - 32); // the line only needs its last cells
             }
         }
 
-        if (tracks[0].Count > 1)
+        var turns = new List<IBattleEvent>();
+        ExplorationSteps.Patrol(_state, _dice, turns);
+        var walked = new List<UnitPath>();
+        foreach (var unit in _state.Units.Where(u => before.TryGetValue(u.Id, out var from) && from != u.Position))
         {
-            events.Add(new PartyMoved(party.Select((u, i) => new UnitPath(u.Id, tracks[i])).ToList()));
+            unit.Facing = FacingSteps.Toward(before[unit.Id], unit.Position);
+            walked.Add(new UnitPath(unit.Id, [before[unit.Id], unit.Position]));
         }
 
-        if (spotted is { } found)
+        if (walked.Count > 0)
+        {
+            events.Add(new UnitsWalked(walked));
+        }
+
+        events.AddRange(turns);
+        if (_state.Phase == BattlePhase.Exploring && ExplorationSteps.FindSpotter(_state) is { } found)
         {
             StartCombat(found.Spotter, found.Seen, events);
         }
     }
 
-    /// <summary>Enters exploring (EXPLORATION_SPEC §1.1) and starts a combat at once if an enemy already sees the party.</summary>
+    /// <summary>Enters exploring (PROJECT_SPEC §3.15.1) and starts a combat at once if an enemy already sees the party.</summary>
     private void StartExploring(List<IBattleEvent> events)
     {
         _state.Phase = BattlePhase.Exploring;
@@ -207,7 +268,6 @@ internal sealed class CommandExecutor
         _state.ActiveIndex = 0;
         _state.SetInitiative([]);
         _state.SetCombatants([]);
-        _state.BystanderHp.Clear();
         events.Add(new ExplorationStarted());
         if (ExplorationSteps.FindSpotter(_state) is { } found)
         {
@@ -216,26 +276,22 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// <paramref name="spotter"/> saw <paramref name="seen"/> (EXPLORATION_SPEC §1.4): the party, the spotter and the enemies
-    /// near it roll initiative (no surprise) and round 1 starts; the others stay out, their HP noted.
+    /// <paramref name="spotter"/> saw <paramref name="seen"/> (PROJECT_SPEC §3.15.4): the units its combat range check
+    /// reaches roll initiative (no surprise) and round 1 starts; the others stay out.
     /// </summary>
     private void StartCombat(Unit spotter, Unit seen, List<IBattleEvent> events)
     {
-        var combatants = ExplorationSteps.Combatants(_state, spotter);
+        var combatants = ExplorationSteps.Combatants(_state, spotter, seen);
         _state.SetCombatants(combatants.Select(u => u.Id));
         events.Add(new CombatStarted(spotter.Id, seen.Id, combatants.Select(u => u.Id).ToList()));
-        _state.BystanderHp.Clear();
-        foreach (var bystander in ExplorationSteps.Bystanders(_state))
-        {
-            _state.BystanderHp[bystander.Id] = bystander.Hp;
-        }
 
         foreach (var unit in combatants)
         {
             unit.HasReaction = true;
         }
 
-        var order = TurnOrder.Roll(combatants, _dice, _state.Rules, events);
+        _state.Scores.Clear();
+        var order = Rank(TurnOrder.RollScores(combatants, _dice, _state.Rules, events));
         _state.SetInitiative(order);
         _state.Phase = BattlePhase.InProgress;
         _state.Round = 1;
@@ -246,45 +302,22 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Bystanders that see a party member or were hurt join the combat (EXPLORATION_SPEC §1.4): they roll initiative and
-    /// act last, in their rolled order. Returns whether anyone joined.
-    /// </summary>
-    private bool JoinCombat(List<IBattleEvent> events)
-    {
-        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress)
-        {
-            return false;
-        }
-
-        var joiners = ExplorationSteps.Joiners(_state);
-        if (joiners.Count == 0)
-        {
-            return false;
-        }
-
-        _state.AddCombatants(joiners.Select(u => u.Id));
-        foreach (var unit in joiners)
-        {
-            unit.HasReaction = true;
-            _state.BystanderHp.Remove(unit.Id);
-        }
-
-        var rolled = TurnOrder.Roll(joiners, _dice, _state.Rules, events);
-        _state.SetInitiative([.. _state.Initiative, .. rolled]);
-        events.Add(new CombatJoined(rolled, _state.TurnOrder));
-        return true;
-    }
-
-    /// <summary>
-    /// After each command of an exploration encounter: when no enemy in the combat stands (and nobody joins it now) but
-    /// the map still has enemies, the combat ends (EXPLORATION_SPEC §1.5) — the turn stops, per-turn resources clear,
+    /// After each command of an exploration encounter (after the joins): when no enemy in the combat stands, or no hero in
+    /// it stands while heroes outside it live, and the battle isn't over, the combat ends (PROJECT_SPEC §3.15
+    /// §1.5, §1.7) — the turn stops, per-turn resources clear,
     /// kinetic and thermal go to 0, conditions end, steam clears and Ice Walls melt away; then the party explores again.
     /// </summary>
     private void EndCombatIfWon(List<IBattleEvent> events)
     {
-        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress
-            || _state.Units.Any(u => u.IsAlive && !u.IsObject && u.Faction != Faction.Player && _state.IsCombatant(u.Id))
-            || JoinCombat(events))
+        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.InProgress)
+        {
+            return;
+        }
+
+        bool Fighting(Faction side) => _state.Units.Any(u =>
+            u.IsAlive && !u.IsObject && (u.Faction == Faction.Player) == (side == Faction.Player)
+            && _state.IsCombatant(u.Id));
+        if (Fighting(Faction.Player) && Fighting(Faction.Enemy))
         {
             return;
         }
@@ -509,7 +542,7 @@ internal sealed class CommandExecutor
         }
     }
 
-    /// <summary>Pays the equip cost (spec §3.12); free while exploring (EXPLORATION_SPEC §1.2).</summary>
+    /// <summary>Pays the equip cost (spec §3.12); free while exploring (PROJECT_SPEC §3.15.2).</summary>
     private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring ? unit.Resources : unit.Resources with
     {
         Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
@@ -683,7 +716,6 @@ internal sealed class CommandExecutor
                 }
 
                 _state.Round++;
-                JoinCombat(events); // enemies outside the combat that see it or were hurt (EXPLORATION_SPEC §1.4)
                 events.Add(new RoundStarted(_state.Round));
             }
 

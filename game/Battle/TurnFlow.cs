@@ -14,7 +14,7 @@ public sealed class TurnFlow
 
     /// <summary>
     /// From <see cref="TurnFlowState.NextDecision"/>: Ended if the battle is over, AwaitingPlayerInput for a player
-    /// unit when players are human, otherwise AiThinking; Exploring outside combat (EXPLORATION_SPEC §1.2).
+    /// unit when players are human, otherwise AiThinking; Exploring outside combat (PROJECT_SPEC §3.15.2).
     /// </summary>
     public TurnFlowState Decide(IReadOnlyBattleState battle, bool playersAreAi)
     {

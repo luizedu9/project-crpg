@@ -19,6 +19,7 @@ internal static class SetupValidator
             Require(ids.Add(placement.Id), $"Duplicate unit id '{placement.Id}'.");
             Require(setup.Map.IsWalkable(placement.Position), $"Unit '{placement.Id}' starts on a non-walkable cell {placement.Position}.");
             Require(cells.Add(placement.Position), $"Two units start on {placement.Position}.");
+            Require(placement.PatrolRadius >= 0, $"Unit '{placement.Id}' has a negative patrol radius.");
             ValidateDefinition(placement, setup.Rules ?? Abilities.RulesConfig.Default);
         }
 

@@ -28,7 +28,11 @@ internal sealed class BattleState : IReadOnlyBattleState
         Rules = setup.Rules ?? RulesConfig.Default;
         Mode = setup.Mode;
         _units = setup.Units
-            .Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules) { Facing = p.Facing })
+            .Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules)
+            {
+                Facing = p.Facing,
+                PatrolRadius = p.PatrolRadius,
+            })
             .ToList();
         _byId = _units.ToDictionary(u => u.Id);
         _water = [.. setup.Water ?? []];
@@ -37,18 +41,21 @@ internal sealed class BattleState : IReadOnlyBattleState
     public BattleMode Mode { get; }
 
     /// <summary>
-    /// A battle: every unit fights. Exploration (EXPLORATION_SPEC §1.4): only the units of the running combat; nobody
+    /// A battle: every unit fights. Exploration (PROJECT_SPEC §3.15.4): only the units of the running combat; nobody
     /// while exploring.
     /// </summary>
     public bool IsCombatant(UnitId id) => Mode == BattleMode.Battle || _combatants.Contains(id);
 
-    /// <summary>
-    /// HP of the enemies left out of the running combat, at its start or when they last stayed out: one that lost HP
-    /// since then joins (EXPLORATION_SPEC §1.4).
-    /// </summary>
-    internal Dictionary<UnitId, int> BystanderHp { get; } = [];
-
     internal void SetCombatants(IEnumerable<UnitId> ids) => _combatants = [.. ids];
+
+    /// <summary>The initiative rolls of the running combat, by unit (to place units that join, PROJECT_SPEC §3.15.7).</summary>
+    internal Dictionary<UnitId, InitiativeScore> Scores { get; } = [];
+
+    /// <summary>The leader's cells while exploring, oldest first: the line walks them (PROJECT_SPEC §3.15.2).</summary>
+    internal List<GridPos> Trail { get; } = [];
+
+    /// <summary>The leader <see cref="Trail"/> belongs to; another leader starts a new trail.</summary>
+    internal UnitId? TrailLeader { get; set; }
 
     internal void AddCombatants(IEnumerable<UnitId> ids) => _combatants.UnionWith(ids);
 

@@ -15,7 +15,7 @@ public enum TurnFlowState
     /// <summary>An AI brain is choosing a command.</summary>
     AiThinking,
 
-    /// <summary>Out of combat: the party explores (EXPLORATION_SPEC §1.2).</summary>
+    /// <summary>Out of combat: the party explores (PROJECT_SPEC §3.15.2).</summary>
     Exploring,
 
     /// <summary>The battle has a winner.</summary>

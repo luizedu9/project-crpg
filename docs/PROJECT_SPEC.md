@@ -19,7 +19,7 @@
    how agents work here.
 2. Before touching code, read [`CODEMAP.md`](CODEMAP.md), then the `README.md` of the folder you will work in (§9).
    **Open a `.cs` file only if you are going to change it or the README is insufficient.**
-3. The rules in §3 (and in MAGIC_SPEC and EXPLORATION_SPEC — play outside combat) are **exact**. If the code disagrees with them, the code is wrong — or the
+3. The rules in §3 (and in MAGIC_SPEC) are **exact**. If the code disagrees with them, the code is wrong — or the
    document is updated first, then the code.
 4. A rule change is a document change: update this file (or MAGIC_SPEC) in the same task as the code — only the
    affected lines.
@@ -50,7 +50,7 @@ attack or a reaction spell — always the player's choice). Distances use an **o
 
 | In the game | Not yet (see §12) |
 |---|---|
-| Hand-made encounters on tile maps; exploration out of combat (vision cones, party following a leader, combats with the nearby enemies; EXPLORATION_SPEC) | Campaign, world map, story, dialogue; patrols, sneaking |
+| Hand-made encounters on tile maps; exploration out of combat (vision cones, party following a leader, combats with the nearby enemies, patrols; §3.15) | Campaign, world map, story, dialogue; sneaking |
 | Party of heroes vs. enemies; player or AI control per side | Loot, shops, leveling, XP, save / load |
 | Four attributes for every unit; melee and ranged abilities; inventory with one weapon in hand | Readied actions |
 | Magic: mana / kinetic / thermal resources, areas of effect; Push, Fling, Haste, Momentum Strike, Arrest, Accelerate Shot, Deflect, Absorb Impact, Fire Bolt, Ice Grasp, Ice Wall, Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor, Shatter, Cold Snap, Fireball, Cone of Cold; AI casting of thermal spells | More area shapes, more spells, AI Push / Haste / Arrest |
@@ -456,6 +456,89 @@ A new condition is new data; only a new *kind* of effect needs code.
   bite, Push collision), Frostbite every ranged hit (arrow, thrown lance, Fire Bolt). Previews show the result.
 - The HUD lists conditions with turns left and effect; gaining and losing one floats text and logs a line.
 
+### 3.15 Exploration (out of combat)
+
+The party walks a large map freely until an enemy **sees** it; then the units near the spotter fight in normal combat
+(§3.9) on the same map, and the winners go back to exploring. Code: `Crpg.Core.Exploration`, `Battle/ExplorationSteps`,
+`Battle/CommandExecutor`.
+
+#### 3.15.1 Modes
+- An encounter is a **battle** (everyone fights from `Start()`) or an **exploration** encounter
+  (`EncounterResource.Exploration` → `BattleSetup.Mode = Exploration`), which alternates **Exploring**
+  (`BattlePhase.Exploring`) and **Combat** (`BattlePhase.InProgress`).
+- `Start()` → `ExplorationStarted`, then the detection check (§3.15.3). Enemies start **unaware** (no reaction).
+
+#### 3.15.2 Exploring
+- No turns, initiative or rounds (`ActiveUnit` null, `Resources` `None`, `Round` 0). The world is **live**: the game
+  sends a `WorldTickCommand` every `BattleSettings.WorldTickSeconds` (0.25 s); each tick the party takes one step and
+  the patrols act (§3.15.6).
+- **Leader:** chosen with Tab or its portrait (default: the first living hero). `WorldTickCommand(Leader, Destination)`
+  steps it along the cheapest path (§3.4 costs, found again every tick), with no movement limit. Only non-party units
+  block it; walking into a party member swaps them. The destination is its own cell or a free reachable one
+  (`Unreachable` otherwise); none = stand while followers close up. Click changes it, Esc stops.
+- **Followers (snake):** the other heroes follow in placement order, one step per tick, into **the exact cell the unit
+  ahead just left**. Out of line, a follower walks the shortest free path to it (budget `FollowerSearchCost` 40). When
+  the unit ahead stands, follower i walks to its slot i cells behind the leader on its trail (or closes up). A blocked
+  follower waits. A combat or a new leader starts a new trail. Walkers face their last step.
+- **Nothing gained or spent:** steps give no kinetic; moves, abilities, consumables, End Turn and reactions are
+  rejected (`NotInCombat`); equip / unequip are free. The action bar is hidden; I opens the inventory.
+
+#### 3.15.3 Vision and detection
+- Every unit has a **facing** (8 directions; `UnitSpawnResource.Facing`, default East), set by its last step.
+- Enemy E **sees** cell C when `Octagonal.Distance ≤ VisionRange` (8), the angle between its facing and E→C is
+  ≤ `VisionAngle` / 2 (90°), and E has LOS to C (§3.6; steam and Ice Walls block). Its own cell is never seen.
+- **Detection check** at `Start()`, after every world tick and when a combat ends: the first exploring enemy (placement
+  order) that sees a living hero is the **spotter**; the walk stops.
+- `BattleEngine.GetVisionCells(unit)` gives the cones the game draws for every enemy outside combat.
+
+#### 3.15.4 Combat
+- **Combat range:** every fighter has a fixed range, `JoinRadius` (10, octagonal, no LOS).
+- **Combatants:** the spotter and the hero it saw, then every unit (enemy or hero) within the combat range of one
+  already in, spreading until nobody else is in range. The rest stay out and keep their real time (§3.15.6, §3.15.7).
+- Events: `CombatStarted(Spotter, Seen, Combatants)` → `InitiativeRolling` → rolls (§3.9, no surprise, dice on screen)
+  → `BattleStarted` → `RoundStarted(1)` → `TurnStarted`. Combatants get their reaction.
+- **Bystanders** (enemies left out) have no reaction and AI brains ignore them.
+- **Joining at any moment:** after every command and world tick, every outside unit within the combat range of a
+  fighter joins (spreading), as does every hero an enemy sees and every enemy seeing a hero: `InitiativeRolling` →
+  rolls → `CombatJoined(Units, TurnOrder)`, with reactions. Each takes its initiative place (ties §3.9): still ahead
+  this round → acts this round; passed → from the next. The active unit keeps its turn.
+- Debug: `BattleSettings.ShowCombatRange` draws the union of all fighters' ranges in red (`CombatRange.Cells`).
+
+#### 3.15.5 Combat end
+- After every command (after joins): no enemy fighter standing, or no hero fighter standing while outside heroes live,
+  and the encounter isn't over → `TurnEnded` → `CombatEnded` → clean-up → `ExplorationStarted` → detection check.
+- Clean-up: Ice Walls melt (`ObjectMelted`), steam clears, per-turn resources `None`, kinetic and thermal to 0,
+  conditions end; heroes keep their reaction, enemies lose theirs. HP, inventory, mana and water stay; the dead stay dead.
+- The last enemy or last hero on the map falling ends the encounter (`BattleEnded`). A fight lost by its heroes while
+  others live just ends: its enemies go back to patrolling, the survivors keep exploring.
+
+#### 3.15.6 Patrols
+- Each spawn has a `PatrolRadius` (default 2; 0 = stands still). Enemies outside combat never go farther than it
+  (octagonal) from **home** (the spawn cell); one farther away (it fought elsewhere) only steps closer to home.
+- Each tick a patroller counts down (rolled `PatrolMinTicks` 5 to `PatrolMaxTicks` 10); at 0 it rolls a d6:
+  **1–3 walk** one legal step to a free cell within its radius (none: turn instead), **4–5 turn** to a d8 direction
+  (its own: next clockwise; `UnitTurned`), **6 wait**. All walkers of a tick play together (`UnitsWalked`).
+- **Patrols don't stop for combat:** a second world clock keeps outside enemies patrolling (no party step, no
+  detection by the tick); one walking into the combat range or turning its cone onto a hero joins at once (§3.15.4).
+- Dice come from the battle's roller: a seeded run repeats only with the same (real-time) timing.
+
+#### 3.15.7 Heroes outside a fight
+- Heroes left out keep exploring in real time: the selected one walks toward its destination and the other outside
+  heroes follow it (`WorldTickCommand(outsideHero, destination)`; a fighter can't get one: `InCombat`). One that walks
+  within the combat range of any fighter, or that an enemy sees, joins at once (§3.15.4).
+
+#### 3.15.8 Game side
+- `ExplorationController`: click-to-move with a path preview, Tab / portrait for the leader, I for the inventory; the
+  turn-order bar shows the party (leader gold); the camera follows the leader until the player pans. During a fight an
+  **Exploring** strip lists the outside heroes: clicking one gives it the board (Tab cycles); Esc or a fighter's
+  portrait gives it back. The fight's turns go on meanwhile.
+- `UnitsWalked` plays a tick's walkers at once, `UnitTurned` turns a cone; `CombatStarted` / `CombatJoined` float "!".
+- With `--players-ai`, `ExplorationBrain` leads the party toward the nearest enemy, so headless runs reach combat.
+- Content: placeholder village tiles (source 1 of `terrain_tileset.tres`: grass, road, burnt floor, rubble — blocks
+  walking, not sight — and ruined wall). `ruined_village` (60×40 map + encounter): the party on the west road; four
+  goblin groups (gate, plaza, north-east yard, south-east ruins) more than 10 cells apart; a central fountain (2×2
+  statue in a ring of 12 water cells) for Flow spells and steam.
+
 ---
 
 ## 4. Highlighting & interaction (UX)
@@ -742,7 +825,7 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | M19 | Thermal spells (phase 1) | Thermal Transfer, Heat Arrows, Detonate, Cauterize, Ice Armor (condition), Shatter, Cold Snap; thermal conservation; "thermal at least" and target-condition requirements; the Archer casts when it beats its shot. |
 | M18 | Kinetic spells & reaction choice | Reactions are asked (prompt; AI always reacts); Haste, Momentum Strike, Arrest (Arrested condition), Accelerate Shot, Deflect, Absorb Impact; kinetic spells don't feed kinetic. |
 | M21 | Electric school | Charged condition (Spark, Magnetic Aura, Charged Shot, full kinetic); Chain Lightning (unlimited jumps, allies conduct), Arc and Lodestone (two targets); Goblin Storm Caller in `storm_ambush`. |
-| M22 | Exploration | Out-of-combat mode: click-to-move party with a leader and followers, enemy vision cones, combats with the enemies near the spotter (hurt or watching ones join), back to exploring after a win; ruined village map with placeholder village tiles. |
+| M22 | Exploration | Out-of-combat mode: click-to-move party with a leader and followers, enemy vision cones, combats with the units in the combat range (joining at any moment, at their initiative place), patrols in real time, heroes outside a fight keep exploring, back to exploring after a win; ruined village map with placeholder village tiles. |
 | M13 | AI casting & spell costs | Caster brain (overload-seeking, thermal balance); Goblin Thermal Mage replaces a Wolf in `goblin_ambush`. Every spell costs mana (Kinetic spells also kinetic); thermal is the caster's consequence and can overload it; Ice Bolt became Ice Grasp (melee, `2d6`). |
 
 ### 12.2 Ideas not in the game yet
@@ -753,7 +836,8 @@ Goal: anyone (human or agent) can find and use any type **without opening source
   ground for pickup; loot; equip costs; carrying limits.
 - **Magic:** see MAGIC_SPEC §12.
 - **AI:** casting Push (into walls and other units), weapon users casting, retreating, flanking, focus fire.
-- **World:** campaign, story, save / load, fog of war.
+- **World:** campaign, story, save / load, fog of war; starting a fight from exploration (attacking an unaware
+  enemy), sneaking, consumables while exploring.
 - **Presentation:** real character art, cast animations, sound, UI art.
 
 ---

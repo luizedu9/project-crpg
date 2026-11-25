@@ -28,7 +28,7 @@ internal sealed class CommandValidator
         UnequipItemCommand unequip => ValidateUnequip(unequip),
         UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
-        ExploreMoveCommand explore => ValidateExploreMove(explore),
+        WorldTickCommand tick => ValidateWorldTick(tick),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
@@ -76,7 +76,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// The actor of an equip / unequip: on its turn in combat, or any living party member while exploring (free then,
-    /// EXPLORATION_SPEC §1.2).
+    /// PROJECT_SPEC §3.15.2).
     /// </summary>
     private ValidationResult ValidateItemActor(UnitId id, out Unit unit)
     {
@@ -90,16 +90,16 @@ internal sealed class CommandValidator
     private bool PaysCosts => _state.Phase != BattlePhase.Exploring;
 
     /// <summary>
-    /// An exploration move (EXPLORATION_SPEC §1.2): only while exploring, by a living party member, to a free walkable
-    /// cell it can reach (party members don't block it).
+    /// A world tick (PROJECT_SPEC §3.15.2, §1.6): any time after <c>Start()</c> until the end, from a living party member.
+    /// A <see cref="WorldTickCommand.Destination"/> only while exploring (<c>InCombat</c> otherwise): its own cell, or a
+    /// free walkable cell it can reach (party members don't block it).
     /// </summary>
-    private ValidationResult ValidateExploreMove(ExploreMoveCommand move)
+    private ValidationResult ValidateWorldTick(WorldTickCommand tick)
     {
         var reason = _state.Phase switch
         {
             BattlePhase.NotStarted => ValidationReason.BattleNotStarted,
             BattlePhase.Ended => ValidationReason.BattleOver,
-            BattlePhase.InProgress => ValidationReason.InCombat,
             _ => ValidationReason.None,
         };
         if (reason != ValidationReason.None)
@@ -107,16 +107,17 @@ internal sealed class CommandValidator
             return ValidationResult.Fail(reason);
         }
 
-        if (_state.FindUnit(move.Unit) is not { } unit)
+        if (_state.FindUnit(tick.Unit) is not { } unit)
         {
             return ValidationResult.Fail(ValidationReason.UnknownUnit);
         }
 
-        var destination = move.Destination;
         reason = !unit.IsAlive ? ValidationReason.UnitDefeated
             : unit.Faction != Faction.Player || unit.IsObject ? ValidationReason.NotInParty
+            : tick.Destination is null ? ValidationReason.None
+            : _state.Mode != BattleMode.Exploration || _state.IsCombatant(unit.Id) ? ValidationReason.InCombat
+            : tick.Destination is not { } destination || destination == unit.Position ? ValidationReason.None
             : !_state.Map.Contains(destination) ? ValidationReason.OutsideMap
-            : destination == unit.Position ? ValidationReason.AlreadyThere
             : !_state.Map.IsWalkable(destination) ? ValidationReason.NotWalkable
             : _state.UnitAt(destination) is not null ? ValidationReason.Occupied
             : !ExplorationSteps.Reachable(_state, unit).CanReach(destination) ? ValidationReason.Unreachable
