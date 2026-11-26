@@ -19,7 +19,7 @@ internal static class StateOps
 
     /// <summary>
     /// Kinetic gained by play (steps, hits, Absorb Impact; cause <c>Gain</c>). A unit whose kinetic reaches its maximum
-    /// with it becomes Charged (<see cref="MagicRules.ChargeAtFullKinetic"/>, MAGIC_SPEC §3), with no Intellect bonus.
+    /// with it becomes Charged (<see cref="MagicRules.ChargeAtFullKinetic"/>, Rulebook §3.2), with no Intellect bonus.
     /// </summary>
     internal static void GainKinetic(BattleState state, Unit unit, int delta, List<IBattleEvent> events)
     {
@@ -81,6 +81,8 @@ internal static class StateOps
     /// <summary>Removes HP (floor 0) and records <see cref="DamageDealt"/>; defeat is announced by <see cref="ResolveDefeats"/>.</summary>
     internal static void Damage(Unit unit, int amount, DamageType type, List<IBattleEvent> events)
     {
+        // Resistance / Weakness (Rulebook §2.3): after the outcome and conditions, never below 0
+        amount = Math.Max(0, amount - unit.Definition.Resistances.GetValueOrDefault(type));
         unit.Hp = Math.Max(0, unit.Hp - amount);
         events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp));
     }
@@ -110,7 +112,7 @@ internal static class StateOps
         }
     }
 
-    /// <summary>Ends the battle when only one faction has living units (ambient objects don't count).</summary>
+    /// <summary>Ends the battle when only one faction has living units (objects don't count).</summary>
     internal static void CheckVictory(BattleState state, List<IBattleEvent> events)
     {
         if (state.Phase == BattlePhase.Ended)

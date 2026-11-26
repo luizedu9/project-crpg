@@ -3,8 +3,8 @@ using Godot;
 namespace Crpg.Game.Presentation.Feedback;
 
 /// <summary>
-/// Electric effect (MAGIC_SPEC §9): a jagged bolt from the caster (or the last unit reached) to the target that flickers
-/// a few times and fades. Used for Spark, Chain Lightning, Arc and each chain jump.
+/// Electric effect (PROJECT_SPEC §5): a jagged bolt from the caster (or the last unit reached) to the target that flickers
+/// a few times and fades. Used for Spark, Arc Discharge, Conduit Line and each chain jump.
 /// </summary>
 public partial class LightningEffect : Node2D, IAbilityEffect
 {

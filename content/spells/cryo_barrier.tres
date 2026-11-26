@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://dvr0ee0atx2ry"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://crnlca8bsaydi" path="res://game/Data/WallEffectResource.cs" id="3_wall"]
+[ext_resource type="Texture2D" uid="uid://de0hjoimxst48" path="res://assets/placeholder/abilities/cryo_barrier.png" id="icon_cryo_barrier"]
+
+[sub_resource type="Resource" id="Resource_wall"]
+script = ExtResource("3_wall")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "cryo_barrier"
+Name = "Cryo Barrier"
+AttackAttribute = 2
+Description = "Pays 4 of your cold: pour it into a wall of ice on the 3 cells in front of you (cells with someone in them are skipped). It has 20 HP and its own temperature: it warms by 1 each round and melts at 0; fire melts it faster."
+School = 1
+Tokens = 3
+TargetRule = 4
+CostMana = 4
+CostThermal = -4
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_wall")])
+VisualId = "cryo_barrier"
+Icon = ExtResource("icon_cryo_barrier")

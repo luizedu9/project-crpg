@@ -1,17 +1,23 @@
 namespace Crpg.Core.Abilities;
 
-/// <summary>Damage type (spec §3.5). Carried on events; no resistances in v1.</summary>
+/// <summary>Damage type (Rulebook §2.3); Resistance and Weakness are per type.</summary>
 public enum DamageType
 {
-    /// <summary>Blades.</summary>
-    Slashing,
+    /// <summary>Weapons, impacts, projectiles, collisions, stone, water, wind, gravity.</summary>
+    Physical,
 
-    /// <summary>Arrows, spears, daggers.</summary>
-    Piercing,
+    /// <summary>Heat and fire.</summary>
+    Fire,
 
-    /// <summary>Clubs, fists.</summary>
-    Bludgeoning,
+    /// <summary>Cold and frost.</summary>
+    Ice,
 
-    /// <summary>No damage type (spells and collisions for now, MAGIC_SPEC §5).</summary>
-    Untyped,
+    /// <summary>Lightning and charge.</summary>
+    Electric,
+
+    /// <summary>Acids, poisons, reactive compounds.</summary>
+    Chemical,
+
+    /// <summary>Focused light.</summary>
+    Luminous,
 }

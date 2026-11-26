@@ -2,7 +2,7 @@ using Crpg.Core.Dice;
 
 namespace Crpg.Core.Tests.Dice;
 
-/// <summary>Dice expression parsing and rolling (spec §3.1).</summary>
+/// <summary>Dice expression parsing and rolling (Rulebook §2.1).</summary>
 public sealed class DiceExpressionTests
 {
     [Theory]

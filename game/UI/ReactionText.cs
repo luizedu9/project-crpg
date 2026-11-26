@@ -5,10 +5,10 @@ using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Player-facing text of a pending reaction for the <see cref="ReactionPrompt"/> (spec §3.9, MAGIC_SPEC §9).</summary>
+/// <summary>Player-facing text of a pending reaction for the <see cref="ReactionPrompt"/> (Rulebook §6.1, PROJECT_SPEC §5).</summary>
 public static class ReactionText
 {
-    /// <summary>Who may react to a group: <c>Fighter can react</c>, or <c>Mage and Archer can react</c>.</summary>
+    /// <summary>Who may react to a group: <c>Vanguard can react</c>, or <c>Arcwright and Emberwarden can react</c>.</summary>
     public static string Title(ReactionGroup group, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(group);
@@ -18,7 +18,7 @@ public static class ReactionText
 
     /// <summary>
     /// What happened, for a group: like <see cref="Trigger(PendingReaction, IReadOnlyBattleState)"/> for its first offer; a
-    /// walk leaving several reaches names them all (<c>Goblin is leaving the reach of Fighter and Mage.</c>).
+    /// walk leaving several reaches names them all (<c>Ash-Kin Marauder is leaving the reach of Vanguard and Arcwright.</c>).
     /// </summary>
     public static string Trigger(ReactionGroup group, IReadOnlyBattleState state)
     {
@@ -36,7 +36,7 @@ public static class ReactionText
         return names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
     }
 
-    /// <summary>Who may react, e.g. <c>Fighter can react</c>.</summary>
+    /// <summary>Who may react, e.g. <c>Vanguard can react</c>.</summary>
     public static string Title(PendingReaction reaction, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(reaction);
@@ -44,7 +44,7 @@ public static class ReactionText
         return $"{state.GetUnit(reaction.Reactor).Definition.Name} can react";
     }
 
-    /// <summary>What happened, e.g. <c>Goblin is leaving Fighter's reach.</c> or <c>Goblin's blow deals 7 to Fighter.</c></summary>
+    /// <summary>What happened, e.g. <c>Ash-Kin Marauder is leaving Vanguard's reach.</c> or <c>Ash-Kin Marauder's blow deals 7 to Vanguard.</c></summary>
     public static string Trigger(PendingReaction reaction, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(reaction);
@@ -58,7 +58,7 @@ public static class ReactionText
             ReactionTrigger.ProjectileAttack => $"{source.Definition.Name} is about to shoot {target.Definition.Name}.",
             ReactionTrigger.ProjectileHit =>
                 $"{source.Definition.Name}'s shot hits {target.Definition.Name} " +
-                $"({reaction.Amount} vs AC {target.ArmorClassAgainst(Delivery.Ranged)}).",
+                $"({reaction.Amount} vs Defense {target.DefenseAgainst(Delivery.Ranged)}).",
             ReactionTrigger.MeleeDamage =>
                 $"{source.Definition.Name}'s blow deals {reaction.Amount} to {target.Definition.Name}.",
             ReactionTrigger.MeleeHit =>
@@ -82,9 +82,11 @@ public static class ReactionText
         if (ability.Spell is not { } spell)
         {
             var target = state.GetUnit(reaction.Target);
-            var chance = AttackResolver.HitChance(
-                reactor.AttackBonus, target.ArmorClassAgainst(ability.Delivery), state.Rules);
-            return $"Opportunity attack ({ability.Name}, {chance:P0})";
+            var bonus = reactor.AttackBonusFor(ability);
+            var defense = target.DefenseAgainst(ability.Delivery);
+            var chance = AttackResolver.HitChance(bonus, defense, state.Rules);
+            var graze = AttackResolver.GrazeChance(bonus, defense, state.Rules);
+            return $"Opportunity attack ({ability.Name}, hit {chance:P0} · graze {graze:P0})";
         }
 
         var effect = spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
@@ -92,9 +94,9 @@ public static class ReactionText
             AccelerateEffect a => $"+{a.AttackBonus} to hit, +{a.BonusDamage} damage",
             DeflectEffect => "the shot misses",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
-            HeatArrowsEffect h => $"target {h.TargetHeat:+0;-0} heat on a hit, you {spell.CasterThermal:+0;-0}",
-            ColdSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
-            ChargedShotEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
+            ThermalTipEffect h => $"target {h.TargetHeat:+0;-0} heat on a hit, you {spell.CasterThermal:+0;-0}",
+            CryoSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
+            StaticBoltEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
             QuenchEffect => "no heat; the unit becomes Wet",
             _ => ability.Name,
         };

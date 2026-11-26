@@ -8,14 +8,15 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// What using an ability takes, in the one order every ability tooltip shows it (after the name): the turn resource
-/// (<paramref name="Turn"/>: action, bonus action or reaction), then <paramref name="Mana"/>, then the other resources —
+/// (<paramref name="Turn"/>: <paramref name="Tokens"/> action tokens, or the reaction), then <paramref name="Mana"/>, then the other resources —
 /// <paramref name="Kinetic"/>, one <paramref name="Ammunition"/> and the <paramref name="Thermal"/> paid (+4 = 4 heat,
-/// −4 = 4 cold; MAGIC_SPEC §4.2), then the <paramref name="Water"/> cells a Flow spell takes (MAGIC_SPEC §7.29). Zero /
+/// −4 = 4 cold; Rulebook §9.5), then the <paramref name="Water"/> cells a Flow spell takes (Rulebook §4.9). Zero /
 /// null = not needed.
 /// <paramref name="KineticAtLeast"/>: the kinetic is a minimum (the spell spends all of it; shown <c>4+</c>).
 /// </summary>
 public sealed record CostLine(
     AbilityCost Turn,
+    int Tokens = 0,
     int Mana = 0,
     int Kinetic = 0,
     bool KineticAtLeast = false,
@@ -31,7 +32,7 @@ public sealed record CostLine(
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(caster);
-        var line = new CostLine(ability.Cost, Ammunition: ability.Ammunition);
+        var line = new CostLine(ability.Cost, caster.TokenCost(ability), Ammunition: ability.Ammunition);
         if (ability.Spell is not { } spell)
         {
             return line;

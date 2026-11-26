@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>Octagonal distance and step-cost rules (spec §3.3). The only distance metric in gameplay.</summary>
+/// <summary>Octagonal distance and step-cost rules (Rulebook §4.2). The only distance metric in gameplay.</summary>
 public static class Octagonal
 {
     /// <summary>Cost of an orthogonal step.</summary>

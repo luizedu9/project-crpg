@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Abilities;
 
-/// <summary>Range checks for abilities, using octagonal distance only (spec §3.3, §3.5).</summary>
+/// <summary>Range checks for abilities, using octagonal distance only (Rulebook §4.2, PROJECT_SPEC §4.2).</summary>
 public static class AbilityTargeting
 {
     /// <summary>True when the octagonal distance from <paramref name="from"/> to <paramref name="to"/> is within the ability's range.</summary>

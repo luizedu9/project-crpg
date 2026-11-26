@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Spell effect content: shift the target's thermal (Fire Bolt +2, Ice Grasp −2).</summary>
+/// <summary>Spell effect content: shift the target's thermal (Thermal Bolt +2, Ice Grasp −2).</summary>
 [GlobalClass]
 public partial class ThermalEffectResource : SpellEffectResource
 {

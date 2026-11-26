@@ -23,7 +23,7 @@ public partial class BoardView : Node2D
     public PackedScene UnitViewScene { get; set; } = null!;
 
     /// <summary>
-    /// Visual scene per ambient-object content id (e.g. <c>ice_wall</c> → <c>IceWallVisual.tscn</c>); objects without an
+    /// Visual scene per ambient-object content id (e.g. <c>cryo_barrier</c> → <c>CryoBarrierVisual.tscn</c>); objects without an
     /// entry use the view's default visual.
     /// </summary>
     [Export]
@@ -116,7 +116,7 @@ public partial class BoardView : Node2D
     }
 
     /// <summary>
-    /// Creates the view of an ambient object raised during the battle (an Ice Wall, MAGIC_SPEC §7.5) at its first cell,
+    /// Creates the view of an object raised during the battle (a Cryo Barrier, Rulebook §12.4) at its first cell,
     /// covering <paramref name="cells"/>; <paramref name="heat"/> is its starting tint (−1 coldest … +1 hottest).
     /// </summary>
     public UnitView SpawnObject(
@@ -127,7 +127,7 @@ public partial class BoardView : Node2D
         UnitsRoot.AddChild(view);
         var origin = Layout.CellCenter(cells[0]);
         view.Setup(id, Faction.Neutral, name, hp, hp, origin, ObjectVisuals.GetValueOrDefault(contentId));
-        if (view.Visual is IceWallVisual wall)
+        if (view.Visual is CryoBarrierVisual wall)
         {
             wall.SetCells(cells.Select(c => Layout.CellCenter(c) - origin), Layout.CellSize);
         }

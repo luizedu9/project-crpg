@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// Melee brain (spec §3.11, §3.12):
+/// Melee brain (PROJECT_SPEC §4.8, Rulebook §8):
 /// 1. melee attack the lowest-HP enemy in reach;
 /// 2. if an enemy-adjacent cell (cheapest by path cost) is reachable this turn, keep/equip the melee weapon and go;
 /// 3. otherwise throw/shoot with a carried ranged weapon (equipping it, moving first if needed);
@@ -21,7 +21,7 @@ public sealed class MeleeBrain : IAiBrain
         ArgumentNullException.ThrowIfNull(context);
         var self = context.Self;
         ICommand end = new EndTurnCommand(self.Id);
-        if (self.Resources.Actions < 1)
+        if (self.Resources.Tokens < 1)
         {
             return end;
         }
@@ -35,7 +35,7 @@ public sealed class MeleeBrain : IAiBrain
         var meleeWeapon = AiTactics.PreferredWeapon(self, Delivery.Melee);
         var canMelee = AiTactics.AbilitiesWith(self, meleeWeapon, Delivery.Melee).Any();
         var goal = MeleeGoal(context, self);
-        if (canMelee && goal is { } reachable && reachable.Cost <= self.Resources.MovePoints)
+        if (canMelee && goal is { } reachable && AiTactics.ArrivesWithTokens(self, reachable))
         {
             return AiTactics.EquipIfNeeded(context, self, meleeWeapon) ?? AiTactics.MoveAlong(self, reachable) ?? end;
         }
@@ -53,7 +53,7 @@ public sealed class MeleeBrain : IAiBrain
     /// <summary>
     /// Cheapest path (opportunity attacks on the way count as <see cref="AiTactics.ProvocationPenalty"/> each) to a cell
     /// adjacent to an enemy that it could strike from (line of sight: not across a corner where
-    /// both side cells block sight, e.g. a wall and an Ice Wall), ignoring the budget (ties: enemy HP, enemy distance,
+    /// both side cells block sight, e.g. a wall and a Cryo Barrier), ignoring the budget (ties: enemy HP, enemy distance,
     /// cell). Without the sight check it would walk to such a cell, find no attack, head elsewhere, and come back.
     /// The unit's own cell counts (cost 0): a unit already next to an enemy but unable to attack (a caster out of mana)
     /// stays put instead of stepping from one enemy-adjacent cell to the next.

@@ -1,6 +1,6 @@
 namespace Crpg.Core.Units;
 
-/// <summary>Attribute numbers (spec §3.2, §4); part of <c>RulesConfig.Attributes</c>.</summary>
+/// <summary>Attribute numbers (Rulebook §3, PROJECT_SPEC §5); part of <c>RulesConfig.Attributes</c>.</summary>
 public sealed record AttributeRules
 {
     /// <summary>The spec's numbers.</summary>
@@ -12,8 +12,6 @@ public sealed record AttributeRules
     /// <summary>Points a unit spreads across its attributes (checked on content).</summary>
     public int Points { get; init; } = 8;
 
-    /// <summary>Attribute points per +1 AC (Might against melee, Finesse against ranged).</summary>
-    public int PointsPerArmor { get; init; } = 2;
 
     /// <summary>Max HP per point of Resilience.</summary>
     public int HpPerResilience { get; init; } = 3;

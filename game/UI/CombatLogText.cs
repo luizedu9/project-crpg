@@ -22,13 +22,13 @@ public static class CombatLogText
         UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         ReactionUsed e => Reacted(state, e),
-        AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.ArmorBonus} AC)",
+        AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.DefenseBonus} Defense)",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
         MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement ({e.MovePointsAfter} left)",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
-            ? $"  d20 {e.NaturalRoll} vs {Armor(state, e)}: {Outcome(e)}"
-            : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs {Armor(state, e)}: {Outcome(e)}",
+            ? $"  d20 {e.NaturalRoll} vs {Defense(state, e)}: {Outcome(e)}"
+            : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs {Defense(state, e)}: {Outcome(e)}",
         DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
@@ -84,7 +84,7 @@ public static class CombatLogText
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;
 
-    /// <summary>One unit's initiative roll: <c>Initiative · Archer: d20 14 + 3 = 17</c> (<c>d20 9 = 9</c> without Finesse).</summary>
+    /// <summary>One unit's initiative roll: <c>Initiative · Emberwarden: d20 14 + 3 = 17</c> (<c>d20 9 = 9</c> without Finesse).</summary>
     private static string Initiative(IReadOnlyBattleState state, DiceRolled e) =>
         $"Initiative · {Name(state, e.Roller)}: {Dice(e)}";
 
@@ -102,7 +102,7 @@ public static class CombatLogText
         return $"{dice}{modifier} = {e.Total}{minimum}";
     }
 
-    /// <summary><c>Mage reacts: Accelerate Shot (Archer's shot)</c>, <c>Fighter reacts: Absorb Impact</c>.</summary>
+    /// <summary><c>Arcwright reacts: Accelerate Shot (Emberwarden's shot)</c>, <c>Vanguard reacts: Absorb Impact</c>.</summary>
     private static string Reacted(IReadOnlyBattleState state, ReactionUsed e)
     {
         var spell = state.GetUnit(e.Reactor).Definition.KnownSpells.FirstOrDefault(s => s.Id == e.Ability)?.Name
@@ -129,7 +129,7 @@ public static class CombatLogText
         return $"{user.Definition.Name} casts {spell.Name}";
     }
 
-    /// <summary>Spell costs and transfers get a line (MAGIC_SPEC §7 logs); walking gains and turn-end decay do not.</summary>
+    /// <summary>Spell costs and transfers get a line (Rulebook §9 logs); walking gains and turn-end decay do not.</summary>
     private static string? Resource(IReadOnlyBattleState state, ResourceChanged e)
     {
         if (e.Cause == ResourceChangeCause.Overload)
@@ -172,8 +172,7 @@ public static class CombatLogText
         return $"  {Name(state, e.Unit)} is pushed {cells}{stop}";
     }
 
-    private static string DamageTypeText(DamageType type) =>
-        type == DamageType.Untyped ? "" : $" {type.ToString().ToLowerInvariant()}";
+    private static string DamageTypeText(DamageType type) => $" {type.ToString().ToLowerInvariant()}";
 
     private static string AbilityName(IReadOnlyBattleState state, AbilityUsed e) =>
         state.GetUnit(e.User).FindAbility(e.Ability)?.Name ?? e.Ability.Value;
@@ -183,18 +182,20 @@ public static class CombatLogText
 
     private static string Signed(int value) => value < 0 ? $"- {-value}" : $"+ {value}";
 
-    /// <summary><c>AC 14 (12 + 2 ranged)</c>, or <c>AC 12</c> when no attribute bonus applied.</summary>
-    private static string Armor(IReadOnlyBattleState state, AttackRolled e)
+    /// <summary><c>Defense 14 (12 + 2)</c> when modifiers changed it, or <c>Defense 12</c>.</summary>
+    private static string Defense(IReadOnlyBattleState state, AttackRolled e)
     {
-        var baseAc = state.GetUnit(e.Target).ArmorClass;
-        var delivery = e.Delivery == Delivery.Melee ? "melee" : "ranged";
-        return e.TargetAc == baseAc ? $"AC {e.TargetAc}" : $"AC {e.TargetAc} ({baseAc} + {e.TargetAc - baseAc} {delivery})";
+        var baseDefense = state.GetUnit(e.Target).Defense;
+        var change = e.TargetDefense - baseDefense;
+        return change == 0 ? $"Defense {e.TargetDefense}"
+            : $"Defense {e.TargetDefense} ({baseDefense} {(change > 0 ? "+" : "-")} {Math.Abs(change)})";
     }
 
-    private static string Outcome(AttackRolled e) => e switch
+    private static string Outcome(AttackRolled e) => e.Outcome switch
     {
-        { Critical: true } => "CRITICAL HIT",
-        { Hit: true } => "hit",
+        RollOutcome.Critical => "CRITICAL HIT",
+        RollOutcome.Hit => "hit",
+        RollOutcome.Graze => "graze (half damage)",
         _ => "miss",
     };
 }

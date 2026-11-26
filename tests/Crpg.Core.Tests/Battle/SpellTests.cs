@@ -8,7 +8,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Push, Fire Bolt and Ice Grasp (MAGIC_SPEC §7, §11).</summary>
+/// <summary>Push, Thermal Bolt and Ice Grasp (Rulebook §9, §20).</summary>
 public sealed class SpellTests
 {
     private const Faction P = Faction.Player;
@@ -23,7 +23,7 @@ public sealed class SpellTests
     /// </summary>
     private static TestBattle Cast(string[] rows, int casterMass, int targetMass, params int[] rolls) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rolls]),
-            ('A', TestContent.LabMage(mass: casterMass), P), ('c', Target(targetMass), E));
+            ('A', TestContent.LabArcwright(mass: casterMass), P), ('c', Target(targetMass), E));
 
     private static UnitPushed Pushed(CommandResult result, char unit) =>
         result.Events.OfType<UnitPushed>().Single(p => p.Unit == Id(unit));
@@ -40,7 +40,7 @@ public sealed class SpellTests
                 "AbilityUsed { User = A, Ability = push, Target = (1, 0), VisualId = push }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 9, Cause = Cost, Delta = -1 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
-                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Melee }",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
                 "UnitPushed c [(1, 0) (2, 0) (3, 0) (4, 0) (5, 0)] early False by -",
             ],
             result.Events.Select(EventText.Describe));
@@ -63,7 +63,7 @@ public sealed class SpellTests
         Assert.Equal(moved, pushed.CellsMoved);
         Assert.True(pushed.StoppedEarly);
         Assert.Null(pushed.BlockedBy);
-        Assert.Contains(new DamageDealt(Id('c'), 10, Crpg.Core.Abilities.DamageType.Untyped, 2), result.Events);
+        Assert.Contains(new DamageDealt(Id('c'), 10, Crpg.Core.Abilities.DamageType.Physical, 2), result.Events);
         Assert.Equal(2, battle.UnitOf('c').Hp);
     }
 
@@ -71,7 +71,7 @@ public sealed class SpellTests
     public void Push_IntoAUnit_SplitsOneRoll_HalfRoundedUpEach_NoChainPush()
     {
         var battle = Started(["Ac.d..."], new FixedDiceRoller(20, 1, 1, 15, 3, 4),
-            ('A', TestContent.LabMage(mass: 3), P), ('c', Target(), E), ('d', Target(), E));
+            ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(), E), ('d', Target(), E));
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -177,7 +177,7 @@ public sealed class SpellTests
     {
         var dice = new FixedDiceRoller(20, 1, 1);
         var battle = Started([".AB.....", "........", "c......."], dice,
-            ('A', TestContent.LabMage(mass: 3), P), ('B', Target(), P), ('c', Target(), E));
+            ('A', TestContent.LabArcwright(mass: 3), P), ('B', Target(), P), ('c', Target(), E));
 
         var result = battle.Use('A', TestContent.Push, 'B');
 
@@ -190,7 +190,7 @@ public sealed class SpellTests
     public void Push_CollisionCanDefeat_AndEndTheBattle()
     {
         var battle = Started(["Ac#"], new FixedDiceRoller(20, 1, 15, 6, 6),
-            ('A', TestContent.LabMage(mass: 3), P), ('c', Target(hp: 5), E));
+            ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(hp: 5), E));
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -202,7 +202,7 @@ public sealed class SpellTests
     public void Push_CriticalIntoAWall_RollsTheCollisionDiceTwice()
     {
         var dice = new FixedDiceRoller(20, 1, 20, 3, 4, 5, 6);
-        var battle = Started(["Ac#"], dice, ('A', TestContent.LabMage(mass: 3), P), ('c', Target(hp: 30), E));
+        var battle = Started(["Ac#"], dice, ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(hp: 30), E));
 
         battle.Use('A', TestContent.Push, 'c');
 
@@ -210,25 +210,25 @@ public sealed class SpellTests
         Assert.Equal(0, dice.Remaining);
     }
 
-    /// <summary>The real Mage (thermal consequence on) against enemy 'c'.</summary>
+    /// <summary>The real Arcwright (thermal consequence on) against enemy 'c'.</summary>
     private static TestBattle Thermal(string[] rows, params int[] rolls) =>
-        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.Mage(), P), ('c', Target(), E));
+        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.Arcwright(), P), ('c', Target(), E));
 
     [Fact]
-    public void FireBolt_Hit_DamagesAndHeatsTheTarget_ThenCoolsTheCaster()
+    public void ThermalBolt_Hit_DamagesAndHeatsTheTarget_ThenCoolsTheCaster()
     {
         var battle = Thermal(["A...c"], 15, 3);
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = fire_bolt, Target = (4, 0), VisualId = fire_bolt }",
+                "AbilityUsed { User = A, Ability = thermal_bolt, Target = (4, 0), VisualId = thermal_bolt }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
-                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetAc = 12, Hit = True, Critical = False, Delivery = Ranged }",
-                "DiceRolled A → c Damage [d6 3] +2 = 5 Untyped",
-                "DamageDealt { Target = c, Amount = 5, Type = Untyped, HpAfter = 7 }",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Ranged, Hit = True, Critical = False, Graze = False }",
+                "DiceRolled A → c Damage [d6 3] +2 = 5 Physical",
+                "DamageDealt { Target = c, Amount = 5, Type = Physical, HpAfter = 7 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 2, Cause = Transfer, Delta = 2 }",
                 "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -2, Cause = Consequence, Delta = -2 }",
             ],
@@ -236,11 +236,11 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void FireBolt_Miss_PaysTheCost_TargetUnchanged_CasterStillCools()
+    public void ThermalBolt_Miss_PaysTheCost_TargetUnchanged_CasterStillCools()
     {
-        var battle = Thermal(["A...c"], 11);
+        var battle = Thermal(["A...c"], 7); // 7 vs Defense 12: five short, a miss (11 would graze)
 
-        battle.Use('A', TestContent.FireBolt, 'c');
+        battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
@@ -271,12 +271,12 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void FireBolt_Defeat_ComesAfterDamageAndHeat()
+    public void ThermalBolt_Defeat_ComesAfterDamageAndHeat()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 6),
-            ('A', TestContent.LabMage(), P), ('c', Target(hp: 4), E));
+            ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 4), E));
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Equal(
             [typeof(AbilityUsed), typeof(ResourceChanged), typeof(DiceRolled), typeof(AttackRolled), typeof(DiceRolled),
@@ -292,21 +292,21 @@ public sealed class SpellTests
     public void SpellRoll_IsAPlainD20_AgainstAc(int natural, int ac, bool hit)
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, natural, 1, 1),
-            ('A', TestContent.LabMage(), P), ('c', Target(hp: 30, ac: ac), E));
+            ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30, ac: ac), E));
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         var roll = Assert.Single(result.Events.OfType<AttackRolled>());
         Assert.Equal((natural, hit), (roll.Total, roll.Hit));
     }
 
     [Fact]
-    public void FireBolt_Critical_RollsTheDamageDiceTwice_BonusOnce()
+    public void ThermalBolt_Critical_RollsTheDamageDiceTwice_BonusOnce()
     {
         var dice = new FixedDiceRoller(20, 1, 20, 3, 4);
-        var battle = Started(["A...c"], dice, ('A', TestContent.LabMage(), P), ('c', Target(hp: 30), E));
+        var battle = Started(["A...c"], dice, ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30), E));
 
-        battle.Use('A', TestContent.FireBolt, 'c');
+        battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Equal(30 - 9, battle.UnitOf('c').Hp); // 1d6+2 → 2d6+2 = 3 + 4 + 2
         Assert.Equal(0, dice.Remaining);
@@ -317,7 +317,7 @@ public sealed class SpellTests
     {
         var battle = Cast(["A.#.c"], 2, 2);
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Equal(Crpg.Core.Battle.Validation.ValidationReason.NoLineOfSight, result.Reason);
     }

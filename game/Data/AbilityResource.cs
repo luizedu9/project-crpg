@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Ability content (spec §3.5) edited as <c>content/abilities/*.tres</c>; mapped by <see cref="ContentMapper"/>.</summary>
+/// <summary>Ability content (PROJECT_SPEC §4.2) edited as <c>content/abilities/*.tres</c>; mapped by <see cref="ContentMapper"/>.</summary>
 [GlobalClass]
 public partial class AbilityResource : Resource
 {
@@ -46,10 +46,10 @@ public partial class AbilityResource : Resource
     /// <summary>Action bar icon; null falls back to the weapon's sprite (weapon abilities) or the name.</summary>
     [Export] public Texture2D? Icon { get; set; }
 
-    /// <summary>Using it removes the granting weapon from the inventory (e.g. a thrown lance).</summary>
+    /// <summary>Using it removes the granting weapon from the inventory (e.g. a thrown javelin).</summary>
     [Export] public bool ConsumesWeapon { get; set; }
 
-    /// <summary>Each use spends one <see cref="AmmoType"/> from the Ammunition slot (spec §3.12).</summary>
+    /// <summary>Each use spends one <see cref="AmmoType"/> from the Ammunition slot (Rulebook §8).</summary>
     [Export] public bool UsesAmmunition { get; set; }
 
     /// <summary>The ammunition spent when <see cref="UsesAmmunition"/> is set.</summary>

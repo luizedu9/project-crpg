@@ -2,7 +2,7 @@ using Crpg.Core.Dice;
 
 namespace Crpg.Core.Tests.Dice;
 
-/// <summary>Seeded and fixed rollers (spec §3.1).</summary>
+/// <summary>Seeded and fixed rollers (Rulebook §2.1).</summary>
 public sealed class DiceRollerTests
 {
     [Fact]

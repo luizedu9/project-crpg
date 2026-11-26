@@ -37,7 +37,7 @@ public sealed class TestBattle
     /// <summary>Takes every reaction offered, without pausing (the default for tests: opportunity attacks always strike).</summary>
     public static readonly ReactionPolicy AlwaysReact = _ => true;
 
-    /// <summary>Asks for every reaction: commands stop with a pending reaction (spec §3.9).</summary>
+    /// <summary>Asks for every reaction: commands stop with a pending reaction (Rulebook §6.1).</summary>
     public static readonly ReactionPolicy AskEveryReaction = _ => null;
 
     /// <summary>Creates (not started) a battle with custom <paramref name="rules"/> (null = defaults).</summary>

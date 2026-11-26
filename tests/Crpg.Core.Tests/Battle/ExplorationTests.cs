@@ -11,7 +11,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Exploration outside combat: vision, the party walk, detection, combats starting, joining and ending (PROJECT_SPEC §3.15).</summary>
+/// <summary>Exploration outside combat: vision, the party walk, detection, combats starting, joining and ending (Rulebook §18).</summary>
 public sealed class ExplorationTests
 {
     private const Faction P = Faction.Player;
@@ -280,7 +280,7 @@ public sealed class ExplorationTests
     }
 
     [Fact]
-    public void AFighterWalkingWithinTheCombatRange_PullsAnExploringEnemyIn_AtItsInitiativePlace()
+    public void AVanguardWalkingWithinTheCombatRange_PullsAnExploringEnemyIn_AtItsInitiativePlace()
     {
         // initiative A 20, g 1; f rolls 5 when it joins: between A and g, so it acts this round
         var engine = Explore(["g.......A................f"], new FixedDiceRoller(20, 1, 5),
@@ -316,7 +316,7 @@ public sealed class ExplorationTests
         Assert.Equal([Id('A'), Id('g'), Id('h'), Id('k')], events.OfType<CombatStarted>().Single().Combatants);
     }
 
-    // ---- Patrols (PROJECT_SPEC §3.15.6)
+    // ---- Patrols (Rulebook §18)
 
     /// <summary>Like <see cref="Explore"/>, with a patrol radius per unit and custom rules.</summary>
     private static BattleEngine Patrolled(
@@ -344,7 +344,7 @@ public sealed class ExplorationTests
             ('A', TestContent.Dummy(), P, Facing.East, 0),
             ('g', TestContent.Dummy(), E, Facing.East, 2)); // 22 cells away: never sees A
         engine.Start();
-        var goblin = engine.State.GetUnit(Id('g'));
+        var marauder = engine.State.GetUnit(Id('g'));
         var walked = 0;
         var turned = 0;
 
@@ -354,7 +354,7 @@ public sealed class ExplorationTests
             Assert.True(tick.IsAccepted, tick.Reason.ToString());
             walked += tick.Events.OfType<UnitsWalked>().Count();
             turned += tick.Events.OfType<UnitTurned>().Count();
-            Assert.True(Octagonal.Distance(goblin.Home, goblin.Position) <= 2, $"{goblin.Position} left home {goblin.Home}");
+            Assert.True(Octagonal.Distance(marauder.Home, marauder.Position) <= 2, $"{marauder.Position} left home {marauder.Home}");
         }
 
         Assert.True(walked > 0);
@@ -424,7 +424,7 @@ public sealed class ExplorationTests
         Assert.Empty(tick.Events);
     }
 
-    // ---- Heroes outside a fight (PROJECT_SPEC §3.15.7)
+    // ---- Heroes outside a fight (Rulebook §18)
 
     /// <summary>
     /// 'g' (looking East) sees 'A' at once: initiative A 10, g 5. 'B' is 25 cells from g — beyond the join range — and

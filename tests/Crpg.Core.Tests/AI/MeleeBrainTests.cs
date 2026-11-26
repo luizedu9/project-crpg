@@ -8,7 +8,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.AI;
 
-/// <summary>Melee brain scenarios (spec §3.11). Unit A acts first in every battle.</summary>
+/// <summary>Melee brain scenarios (PROJECT_SPEC §4.8). Unit A acts first in every battle.</summary>
 public sealed class MeleeBrainTests
 {
     private const Faction P = Faction.Player;
@@ -31,19 +31,19 @@ public sealed class MeleeBrainTests
     public void Melee_EqualHp_AttacksNearest()
     {
         var battle = Started(["A.b...c"], new FixedDiceRoller(20, 1, 1),
-            ('A', TestContent.Dummy(abilities: TestContent.Javelin), E),
+            ('A', TestContent.Dummy(abilities: TestContent.Spear), E),
             ('b', TestContent.Dummy(hp: 5), P), ('c', TestContent.Dummy(hp: 5), P));
 
-        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Javelin.Id, new GridPos(2, 0)), Decide(battle));
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.Spear.Id, new GridPos(2, 0)), Decide(battle));
     }
 
     [Fact]
     public void Melee_SkipsAdjacentCellsWithoutSight_AndNeverWalksBack()
     {
         // (1, 1) touches b diagonally, but both cells beside that corner are walls: no line of sight, no attack from
-        // there. The goblin must head for a cell it can strike from and never revisit a cell during its turn.
+        // there. The Ash-Kin Marauder must head for a cell it can strike from and never revisit a cell during its turn.
         var battle = Started(["g.....", "..#...", ".#b...", "......"], new FixedDiceRoller(20, 1, 15, 3),
-            ('g', TestContent.Goblin, E), ('b', TestContent.Dummy(hp: 30), P));
+            ('g', TestContent.AshKinMarauder, E), ('b', TestContent.Dummy(hp: 30), P));
 
         Assert.NotEqual(new MoveCommand(Id('g'), new GridPos(1, 1)), Decide(battle));
         var visited = new List<GridPos> { battle.UnitOf('g').Position };
@@ -69,10 +69,10 @@ public sealed class MeleeBrainTests
     [Fact]
     public void Melee_EnemyTooFar_WalksAsFarAsMovementAllows()
     {
-        var battle = Started(["A.........c"], new FixedDiceRoller(20, 1),
+        var battle = Started(["A.........................c"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Dummy(speed: 6, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
 
-        Assert.Equal(new MoveCommand(Id('A'), new GridPos(6, 0)), Decide(battle));
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(18, 0)), Decide(battle)); // 3 Strides of 6
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class MeleeBrainTests
             ('A', TestContent.Dummy(speed: 4, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
         var context = new AiContext(battle.Engine);
 
-        for (var turn = 0; turn < 6 && battle.UnitOf('A').Resources.Actions > 0; turn++)
+        for (var turn = 0; turn < 6 && battle.UnitOf('A').Resources.WeaponAttacks == 0; turn++)
         {
             ICommand command;
             while ((command = Brain.ChooseNext(context)) is MoveCommand)
@@ -117,7 +117,7 @@ public sealed class MeleeBrainTests
         }
 
         Assert.Equal(1, Octagonal.Distance(battle.UnitOf('A').Position, battle.UnitOf('c').Position));
-        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(1, battle.UnitOf('A').Resources.WeaponAttacks);
     }
 
     [Fact]

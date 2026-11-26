@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Floats the reaction spell's name ("Deflect!") over the unit that reacted (spec §3.9).</summary>
+/// <summary>Floats the reaction spell's name ("Deflect!") over the unit that reacted (Rulebook §6.1).</summary>
 public sealed class ReactionUsedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)
     : IEventPresenter<ReactionUsed>
 {

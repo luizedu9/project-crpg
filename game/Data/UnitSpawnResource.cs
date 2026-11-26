@@ -17,11 +17,11 @@ public partial class UnitSpawnResource : Resource
     /// <summary>Starting cell (must be walkable and free).</summary>
     [Export] public Vector2I Cell { get; set; }
 
-    /// <summary>Where the unit looks at the start (its vision cone in exploration, PROJECT_SPEC §3.15.3).</summary>
+    /// <summary>Where the unit looks at the start (its vision cone in exploration, Rulebook §18).</summary>
     [Export] public Facing Facing { get; set; } = Facing.East;
 
     /// <summary>
-    /// How far (octagonal) an enemy wanders from <see cref="Cell"/> on patrol outside combat (PROJECT_SPEC §3.15.6);
+    /// How far (octagonal) an enemy wanders from <see cref="Cell"/> on patrol outside combat (Rulebook §18);
     /// 0 = stands still. Only enemies patrol.
     /// </summary>
     [Export] public int PatrolRadius { get; set; } = 2;

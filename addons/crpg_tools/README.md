@@ -36,7 +36,7 @@ PixelLab example: `animations/Walking/east/frame_000.png …` → `"walk": { "so
 ## `sprite.json`
 ```json
 {
-  "unit": "fighter",
+  "unit": "vanguard",
   "impact_frame": 1,
   "align": "center",
   "frame_size": [48, 48],

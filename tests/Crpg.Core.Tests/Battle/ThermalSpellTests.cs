@@ -12,9 +12,9 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The M19 Thermal spells (MAGIC_SPEC §7.14–§7.20). 'A' is a thermalist: the test mage (Might 2, Finesse 0, thermal ±6,
-/// 10 mana, AC 12) with lab spells that set its thermal (Warm: bonus action; Chill: the Action) or overload an enemy
-/// (Scald, bonus action). 'c' is a dummy (AC 12, Strike 1d6+2).
+/// The M19 Thermal spells (Rulebook §12.1). 'A' is a thermalist: the test mage (Might 2, Finesse 0, thermal ±6,
+/// 10 mana, Defense 12) with lab spells that set its thermal (Warm: bonus action; Chill: the Action) or overload an enemy
+/// (Scald, bonus action). 'c' is a dummy (Defense 12, Strike 1d6+2).
 /// </summary>
 public sealed class ThermalSpellTests
 {
@@ -115,66 +115,66 @@ public sealed class ThermalSpellTests
         Assert.Equal(10 - 2, battle.UnitOf('A').Mana.Value);
     }
 
-    // ---- Ice Armor
+    // ---- Cryo Shell
 
     [Fact]
-    public void IceArmor_NeedsThermalMinusTwo_AndGivesTwoAcAgainstMelee()
+    public void CryoShell_NeedsThermalMinusTwo_AndGivesTwoAcAgainstMelee()
     {
         var chill = TestContent.Chill(3);
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Thermalist(chill, TestContent.IceArmor), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Thermalist(chill, TestContent.CryoShell), P), ('c', TestContent.Dummy(), E));
 
-        Assert.Equal(ValidationReason.TooWarm, battle.Use('A', TestContent.IceArmor, 'A').Reason);
+        Assert.Equal(ValidationReason.TooWarm, battle.Use('A', TestContent.CryoShell, 'A').Reason);
         battle.Use('A', chill, 'A');
-        var result = battle.Use('A', TestContent.IceArmor, 'A');
+        var result = battle.Use('A', TestContent.CryoShell, 'A');
 
         var a = battle.UnitOf('A');
-        Assert.Contains(new ConditionApplied(Id('A'), "ice_armor", "Ice Armor", 1), result.Events);
+        Assert.Contains(new ConditionApplied(Id('A'), "cryo_shell", "Cryo Shell", 1), result.Events);
         Assert.Equal(-3 + 2, a.Thermal.Value);
-        Assert.Equal(12 + 1 + 2, a.ArmorClassAgainst(Delivery.Melee));
-        Assert.Equal(12, a.ArmorClassAgainst(Delivery.Ranged));
+        Assert.Equal(12 + 2, a.DefenseAgainst(Delivery.Melee));
+        Assert.Equal(12, a.DefenseAgainst(Delivery.Ranged));
     }
 
-    // ---- Heat Arrows
+    // ---- Thermal Tip
 
-    /// <summary>The thermalist 'M' (Heat Arrows) ends its turn; the Archer 'S' then shoots the dummy 'c'.</summary>
-    private static TestBattle ArcherWithHeater(params int[] rolls)
+    /// <summary>The thermalist 'M' (Thermal Tip) ends its turn; the Emberwarden 'S' then shoots the dummy 'c'.</summary>
+    private static TestBattle EmberwardenWithHeater(params int[] rolls)
     {
         var battle = Started(["M....S...c"], new FixedDiceRoller([20, 10, 1, .. rolls]),
-            ('M', TestContent.Thermalist(TestContent.HeatArrows), P), ('S', TestContent.Archer, P),
+            ('M', TestContent.Thermalist(TestContent.ThermalTip), P), ('S', TestContent.Emberwarden, P),
             ('c', TestContent.Dummy(hp: 30), E));
         battle.EndTurn('M');
         return battle;
     }
 
     [Fact]
-    public void HeatArrows_HeatsTheTargetOnAHit_AndCoolsTheCaster()
+    public void ThermalTip_HeatsTheTargetOnAHit_AndCoolsTheCaster()
     {
-        var battle = ArcherWithHeater(15, 3);
+        var battle = EmberwardenWithHeater(15, 3);
 
-        var result = battle.Use('S', TestContent.Shortbow.Abilities[0], 'c');
+        var result = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
 
         Assert.Equal(ReactionTrigger.ProjectileAttack, result.Events.OfType<ReactionUsed>().Single().Trigger);
         Assert.Equal((-2, 2), (battle.UnitOf('M').Thermal.Value, battle.UnitOf('c').Thermal.Value));
     }
 
     [Fact]
-    public void HeatArrows_OnAMiss_StillCoolsTheCaster()
+    public void ThermalTip_OnAMiss_StillCoolsTheCaster()
     {
-        var battle = ArcherWithHeater(2);
+        var battle = EmberwardenWithHeater(2);
 
-        battle.Use('S', TestContent.Shortbow.Abilities[0], 'c');
+        battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
 
         Assert.Equal((-2, 0), (battle.UnitOf('M').Thermal.Value, battle.UnitOf('c').Thermal.Value));
     }
 
-    // ---- Cold Snap
+    // ---- Cryo Snap
 
     [Fact]
-    public void ColdSnap_AfterAMeleeHit_ChillsTheAttacker_AndWarmsTheCaster()
+    public void CryoSnap_AfterAMeleeHit_ChillsTheAttacker_AndWarmsTheCaster()
     {
         var battle = Started(["cA"], new FixedDiceRoller(20, 1, 15, 5), // hit, 5 + 2 = 7
-            ('c', TestContent.Dummy(), E), ('A', TestContent.Thermalist(TestContent.ColdSnap), P));
+            ('c', TestContent.Dummy(), E), ('A', TestContent.Thermalist(TestContent.CryoSnap), P));
 
         var result = battle.Use('c', TestContent.Strike, 'A');
 
@@ -184,27 +184,27 @@ public sealed class ThermalSpellTests
         Assert.Equal((-3, 3), (battle.UnitOf('c').Thermal.Value, battle.UnitOf('A').Thermal.Value));
     }
 
-    // ---- Archer AI
+    // ---- Emberwarden AI
 
     [Fact]
     public void RangedBrain_WithNoArrows_CastsItsSpell()
     {
-        var archer = TestContent.Archer with { Items = [new(TestContent.Shortbow)], Spells = [TestContent.FireBolt] };
-        var battle = Started(["S...c"], new FixedDiceRoller(20, 1), ('S', archer, P), ('c', TestContent.Dummy(), E));
+        var emberwarden = TestContent.Emberwarden with { Items = [new(TestContent.RecurveBow)], Spells = [TestContent.ThermalBolt] };
+        var battle = Started(["S...c"], new FixedDiceRoller(20, 1), ('S', emberwarden, P), ('c', TestContent.Dummy(), E));
 
         var command = new RangedBrain().ChooseNext(new AiContext(battle.Engine));
 
-        Assert.Equal(new UseAbilityCommand(Id('S'), TestContent.FireBolt.Id, battle.UnitOf('c').Position), command);
+        Assert.Equal(new UseAbilityCommand(Id('S'), TestContent.ThermalBolt.Id, battle.UnitOf('c').Position), command);
     }
 
     [Fact]
     public void RangedBrain_Shoots_WhenTheShotScoresHigherThanTheCast()
     {
-        var archer = TestContent.Archer with { Spells = [TestContent.FireBolt] };
-        var battle = Started(["S...c"], new FixedDiceRoller(20, 1), ('S', archer, P), ('c', TestContent.Dummy(), E));
+        var emberwarden = TestContent.Emberwarden with { Spells = [TestContent.ThermalBolt] };
+        var battle = Started(["S...c"], new FixedDiceRoller(20, 1), ('S', emberwarden, P), ('c', TestContent.Dummy(), E));
 
         var command = new RangedBrain().ChooseNext(new AiContext(battle.Engine));
 
-        Assert.Equal(TestContent.Shortbow.Abilities[0].Id, Assert.IsType<UseAbilityCommand>(command).Ability);
+        Assert.Equal(TestContent.RecurveBow.Abilities[0].Id, Assert.IsType<UseAbilityCommand>(command).Ability);
     }
 }

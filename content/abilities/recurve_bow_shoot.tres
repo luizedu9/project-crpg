@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_4acdl"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/recurve_bow_shoot.png" id="icon_recurve_bow_shoot"]
+
+[resource]
+script = ExtResource("1_4acdl")
+Id = "shoot"
+Name = "Shoot"
+Description = "Loose an arrow."
+Delivery = 1
+MinRange = 2
+MaxRange = 8
+Damage = "1d6"
+VisualId = "arrow"
+UsesAmmunition = true
+AmmoType = 0
+Icon = ExtResource("icon_recurve_bow_shoot")

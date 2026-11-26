@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Board;
 
-/// <summary>All highlight colors and sizes (spec §4: styles live in <c>content/themes/HighlightStyles.tres</c>, not code).</summary>
+/// <summary>All highlight colors and sizes (PROJECT_SPEC §5: styles live in <c>content/themes/HighlightStyles.tres</c>, not code).</summary>
 [GlobalClass]
 public partial class HighlightStyles : Resource
 {
@@ -48,7 +48,7 @@ public partial class HighlightStyles : Resource
     /// <summary>Width of the sight line (its shadow is <see cref="PathShadowColor"/>).</summary>
     [Export] public float SightLineWidth { get; set; } = 3f;
 
-    /// <summary>Outline of the wet cells a Flow water spell would draw from (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Outline of the wet cells a Flow water spell would draw from (Rulebook §4.9).</summary>
     [Export] public Color WaterSourceOutline { get; set; } = new(0.4f, 0.85f, 1f, 0.95f);
 
     /// <summary>Outline of the hovered cell.</summary>

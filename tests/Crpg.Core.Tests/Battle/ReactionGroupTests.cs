@@ -9,31 +9,31 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Reactions offered at one moment are asked together: one per reactor, each spell once (spec §3.9).</summary>
+/// <summary>Reactions offered at one moment are asked together: one per reactor, each spell once (Rulebook §6.1).</summary>
 public sealed class ReactionGroupTests
 {
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
     /// <summary>
-    /// 'M' knows Accelerate Shot and Heat Arrows and walks 4 cells (2 kinetic after decay); 'T' knows Heat Arrows; the
-    /// Archer 'S' then shoots the dummy 'c' — initiative M 20, T 15, S 10, c 1.
+    /// 'M' knows Accelerate Shot and Thermal Tip and walks 4 cells (2 kinetic after decay); 'T' knows Thermal Tip; the
+    /// Emberwarden 'S' then shoots the dummy 'c' — initiative M 20, T 15, S 10, c 1.
     /// </summary>
-    private static (TestBattle Battle, CommandResult Shot) ArcherShootsBesideTwoCasters(params int[] rolls)
+    private static (TestBattle Battle, CommandResult Shot) EmberwardenShootsBesideTwoCasters(params int[] rolls)
     {
         var battle = StartedWith(["M....TS...c"], new FixedDiceRoller([20, 15, 10, 1, .. rolls]), AskEveryReaction,
-            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.HeatArrows), P),
-            ('T', TestContent.Thermalist(TestContent.HeatArrows), P),
-            ('S', TestContent.Archer, P),
+            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.ThermalTip), P),
+            ('T', TestContent.Thermalist(TestContent.ThermalTip), P),
+            ('S', TestContent.Emberwarden, P),
             ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('M', new GridPos(4, 0));
         battle.EndTurn('M');
         battle.EndTurn('T');
-        return (battle, battle.Use('S', TestContent.Shortbow.Abilities[0], 'c'));
+        return (battle, battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c'));
     }
 
     private const string Accelerate = "accelerate_shot";
-    private const string Heat = "heat_arrows";
+    private const string Heat = "thermal_tip";
 
     private static PendingReaction Offer(ReactionGroup group, char reactor, string ability) =>
         group.Offers.Single(o => o.Reactor == Id(reactor) && o.Ability.Value == ability);
@@ -41,13 +41,13 @@ public sealed class ReactionGroupTests
     [Fact]
     public void AShot_OffersEveryReactionOfTheShootersSide_AsOneGroup()
     {
-        var (battle, shot) = ArcherShootsBesideTwoCasters();
+        var (battle, shot) = EmberwardenShootsBesideTwoCasters();
 
         var group = battle.Engine.PendingReactions;
         Assert.NotNull(group);
         Assert.True(group.OneEachAbility);
         Assert.Equal([Id('M'), Id('T')], group.Reactors);
-        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, Heat Arrows; T: Heat Arrows
+        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, Thermal Tip; T: Thermal Tip
         Assert.Equal(group.Offers[0], shot.Pending);
         Assert.Empty(shot.Events.OfType<DiceRolled>());
     }
@@ -55,7 +55,7 @@ public sealed class ReactionGroupTests
     [Fact]
     public void TakingDifferentReactions_FromTwoReactors_AppliesBoth()
     {
-        var (battle, _) = ArcherShootsBesideTwoCasters(7, 3, 2); // 7 + 4 + 2 = 13 vs 12; shortbow 3, Accelerate 2
+        var (battle, _) = EmberwardenShootsBesideTwoCasters(7, 3, 2); // 7 + 4 + 2 = 13 vs 12; recurve bow 3, Accelerate 2
         var group = battle.Engine.PendingReactions!;
 
         var result = battle.Engine.Execute(ReactCommand.Choose(
@@ -72,7 +72,7 @@ public sealed class ReactionGroupTests
     [Fact]
     public void AChoice_TakingASpellTwice_OrTwoForOneReactor_IsRejected()
     {
-        var (battle, _) = ArcherShootsBesideTwoCasters();
+        var (battle, _) = EmberwardenShootsBesideTwoCasters();
         var group = battle.Engine.PendingReactions!;
 
         var twice = battle.Engine.Validate(ReactCommand.Choose(
@@ -87,7 +87,7 @@ public sealed class ReactionGroupTests
     [Fact]
     public void TakingNothing_DeclinesTheWholeGroup_AndKeepsEveryReaction()
     {
-        var (battle, _) = ArcherShootsBesideTwoCasters(7, 3);
+        var (battle, _) = EmberwardenShootsBesideTwoCasters(7, 3);
 
         var result = battle.Engine.Execute(ReactCommand.Choose(Id('T'), []));
 

@@ -11,20 +11,20 @@ namespace Crpg.Core.Battle;
 internal sealed class AttackResult
 {
     /// <summary>The roll as it stands after Accelerate Shot and Deflect.</summary>
-    internal AttackRoll Roll { get; set; } = new(0, 0, false, false);
+    internal AttackRoll Roll { get; set; } = new(0, 0, RollOutcome.Miss);
 
     /// <summary>Bonus damage dice from reactions (Accelerate Shot's <c>1d4</c>).</summary>
     internal List<DiceExpression> ExtraDice { get; } = [];
 
-    /// <summary>Heat the shot carries to the target on a hit (Heat Arrows), with the unit that caused it.</summary>
+    /// <summary>Heat the shot carries to the target on a hit (Thermal Tip), with the unit that caused it.</summary>
     internal List<(Unit Causer, int Delta)> OnHitThermal { get; } = [];
 
-    /// <summary>Conditions the shot gives the target on a hit (Charged Shot), with the unit that caused them.</summary>
+    /// <summary>Conditions the shot gives the target on a hit (Static Bolt), with the unit that caused them.</summary>
     internal List<(Unit Causer, string ConditionId)> OnHitConditions { get; } = [];
 }
 
 /// <summary>
-/// Reactions (spec §3.9, MAGIC_SPEC §7.13): offers them at their triggers and applies the ones taken. Every reaction
+/// Reactions (Rulebook §6.1): offers them at their triggers and applies the ones taken. Every reaction
 /// offered at one moment forms one group (<see cref="AskGroup"/>): the <see cref="Policy"/> answers what it can (AI
 /// units), the rest waits for one answer (<see cref="Waiting"/>, a <see cref="ReactCommand"/>). Every method that may
 /// offer is an iterator: it yields the group's first <see cref="PendingReaction"/> while waiting.
@@ -130,10 +130,12 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/>,
-    /// recorded as <see cref="AttackRolled"/>. A physical projectile first offers, as one group, the shooter's side's
-    /// Accelerate Shot, Heat Arrows and Charged Shot (itself, then allies in initiative order; each spell once) and, after
-    /// a hit that isn't critical, Deflect (the target's side, once) when the bonus would turn it into a miss.
+    /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/> (its
+    /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A physical
+    /// projectile first offers, as one group (before the roll, Rulebook §6.1), the shooter's side's Accelerate Shot,
+    /// Thermal Tip and Static Bolt (itself, then allies in initiative order; each spell once) and, once the outcome is
+    /// known, Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
+    /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit.
     /// </summary>
     internal IEnumerable<PendingReaction> RollAttack(
         Unit attacker, Unit target, AbilityDefinition ability, int armor, AttackResult result, List<IBattleEvent> events)
@@ -158,7 +160,7 @@ internal sealed class Reactions
                 }
             }
 
-            foreach (var (reactor, spell, heat) in Offers<HeatArrowsEffect>(attacker))
+            foreach (var (reactor, spell, heat) in Offers<ThermalTipEffect>(attacker))
             {
                 if (Reaches(reactor, spell, attacker))
                 {
@@ -172,7 +174,7 @@ internal sealed class Reactions
                 }
             }
 
-            foreach (var (reactor, spell, charge) in Offers<ChargedShotEffect>(attacker))
+            foreach (var (reactor, spell, charge) in Offers<StaticBoltEffect>(attacker))
             {
                 if (Reaches(reactor, spell, attacker))
                 {
@@ -194,21 +196,22 @@ internal sealed class Reactions
 
         if (!attacker.IsAlive || !target.IsAlive || _state.Phase == BattlePhase.Ended)
         {
-            result.Roll = new AttackRoll(0, 0, false, false); // a reactor's overload ended the fight first
+            result.Roll = new AttackRoll(0, 0, RollOutcome.Miss); // a reactor's overload ended the fight first
             yield break;
         }
 
-        var roll = RollEvents.Attack(attacker, target, armor, _dice, _state.Rules, events, bonus);
-        if (physical && roll.Hit && !roll.Critical)
+        var roll = RollEvents.Attack(
+            attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events);
+        if (physical && roll.Landed)
         {
             var offers = new List<(PendingReaction Offer, Action Apply)>();
             var deflected = false;
             foreach (var (reactor, spell, deflect) in Offers<DeflectEffect>(target))
             {
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
-                    || roll.Total >= armor + deflect.ArmorBonus)
+                    || Deflected(roll, target, ability, deflect.DefenseBonus).Outcome == roll.Outcome)
                 {
-                    continue;
+                    continue; // the raised Defense wouldn't change the outcome
                 }
 
                 var offer = new PendingReaction(
@@ -221,8 +224,9 @@ internal sealed class Reactions
                     }
 
                     Spend(reactor, spell, offer, events);
-                    events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.ArmorBonus));
-                    armor += deflect.ArmorBonus;
+                    events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.DefenseBonus));
+                    roll = Deflected(roll, target, ability, deflect.DefenseBonus);
+                    armor = target.DefenseAgainst(ability.Delivery, deflect.DefenseBonus);
                     deflected = true;
                 }));
             }
@@ -231,23 +235,32 @@ internal sealed class Reactions
             {
                 yield return pending;
             }
-
-            if (deflected)
-            {
-                roll = roll with { Hit = false };
-            }
         }
 
         result.Roll = roll;
         events.Add(new AttackRolled(
-            attacker.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Hit, roll.Critical, ability.Delivery));
+            attacker.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Outcome, ability.Delivery));
     }
 
     /// <summary>
-    /// <paramref name="target"/> takes <paramref name="amount"/> from <paramref name="source"/>. When
-    /// <paramref name="absorbable"/> (a melee attack or a collision) it may first Absorb Impact: the damage drops by the
-    /// roll (to 0 at least) and the prevented amount becomes kinetic, after the damage. After a <paramref name="meleeHit"/>
-    /// by an enemy, a target still standing may Cold Snap: the attacker's thermal shifts (it may overload).
+    /// The roll against <paramref name="target"/>'s Defense raised by <paramref name="bonus"/> (Deflect): a natural-20
+    /// Critical is downgraded to a Hit; anything else is judged again (Rulebook §6.1, §10).
+    /// </summary>
+    private AttackRoll Deflected(AttackRoll roll, Unit target, AbilityDefinition ability, int bonus) =>
+        roll.Critical
+            ? roll.Downgraded()
+            : roll with
+            {
+                Outcome = AttackResolver.Judge(
+                    roll.NaturalRoll, roll.Total, target.DefenseAgainst(ability.Delivery, bonus), _state.Rules),
+            };
+
+    /// <summary>
+    /// <paramref name="target"/> takes <paramref name="amount"/> from <paramref name="source"/>. Before the damage
+    /// (Rulebook §6.1, window 2): after a <paramref name="meleeHit"/> by an enemy (a Hit, a Critical or a
+    /// <paramref name="graze"/>) the target may Cryo Snap — the attacker's thermal shifts (reduced on a graze; it may
+    /// overload); when <paramref name="absorbable"/> (a melee attack or a collision) it may Absorb Impact — the damage
+    /// drops by the roll (to 0 at least) and the prevented amount becomes kinetic, after the damage.
     /// </summary>
     internal IEnumerable<PendingReaction> TakeDamage(
         Unit source,
@@ -256,8 +269,14 @@ internal sealed class Reactions
         DamageType type,
         bool absorbable,
         List<IBattleEvent> events,
-        bool meleeHit = false)
+        bool meleeHit = false,
+        bool graze = false)
     {
+        foreach (var pending in OfferCryoSnap(source, target, amount, meleeHit, graze, events))
+        {
+            yield return pending;
+        }
+
         var prevented = 0;
         if (absorbable && amount > 0 && target.IsAlive && !target.IsObject)
         {
@@ -292,14 +311,19 @@ internal sealed class Reactions
         {
             StateOps.GainKinetic(_state, target, prevented, events);
         }
+    }
 
+    /// <summary>Cryo Snap (Rulebook §12.1), offered to the target of an enemy's melee attack before its damage.</summary>
+    private IEnumerable<PendingReaction> OfferCryoSnap(
+        Unit source, Unit target, int amount, bool meleeHit, bool graze, List<IBattleEvent> events)
+    {
         if (!meleeHit || !target.IsAlive || !source.IsAlive || source.IsObject || source.Faction == target.Faction)
         {
             yield break;
         }
 
         var snaps = new List<(PendingReaction Offer, Action Apply)>();
-        foreach (var (reactor, spell, snap) in Offers<ColdSnapEffect>(target, sideToo: false))
+        foreach (var (reactor, spell, snap) in Offers<CryoSnapEffect>(target, sideToo: false))
         {
             var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.MeleeHit, source.Id, target.Id, amount);
             snaps.Add((offer, () =>
@@ -307,8 +331,8 @@ internal sealed class Reactions
                 Spend(reactor, spell, offer, events);
                 if (source.IsAlive && _state.Phase != BattlePhase.Ended)
                 {
-                    Water.ThermalHit(
-                        _state, source, snap.AttackerDelta, ResourceChangeCause.Transfer, reactor, _dice, events);
+                    var delta = graze ? snap.AttackerDelta / 2 : snap.AttackerDelta; // −3, or −1 on a graze
+                    Water.ThermalHit(_state, source, delta, ResourceChangeCause.Transfer, reactor, _dice, events);
                     StateOps.ResolveDefeats(_state, [source], events);
                 }
             }));
@@ -321,7 +345,7 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// Quench (MAGIC_SPEC §7.31): a heating spell effect from <paramref name="source"/> is about to hit
+    /// Quench (Rulebook §13): a heating spell effect from <paramref name="source"/> is about to hit
     /// <paramref name="target"/> — <paramref name="target"/> and its allies within the spell's range of it are offered it
     /// as one group (one may take it). Taken: the cost (water near the reactor, mana), then <paramref name="target"/>
     /// becomes Wet and the water lands on its cell; <see cref="QuenchedLast"/> is set and the caller skips the heat.
@@ -360,11 +384,12 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// A hit's heat and conditions from reactions (Heat Arrows, Charged Shot), after the damage, if the target still
+    /// A hit's heat and conditions from reactions (Thermal Tip, Static Bolt), after the damage, if the target still
     /// stands.
     /// </summary>
     internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events)
     {
+        var outcome = result.Roll.Outcome;
         foreach (var (causer, delta) in result.OnHitThermal)
         {
             if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
@@ -372,10 +397,11 @@ internal sealed class Reactions
                 return;
             }
 
-            Water.ThermalHit(_state, target, delta, ResourceChangeCause.Transfer, causer, _dice, events);
+            var heat = AttackResolver.Reduce(delta, outcome); // a graze carries half (Rulebook §2.2)
+            Water.ThermalHit(_state, target, heat, ResourceChangeCause.Transfer, causer, _dice, events);
         }
 
-        foreach (var (causer, conditionId) in result.OnHitConditions)
+        foreach (var (causer, conditionId) in result.Roll.Graze ? [] : result.OnHitConditions)
         {
             if (!target.IsAlive || target.IsObject || _state.Phase == BattlePhase.Ended)
             {
@@ -421,7 +447,7 @@ internal sealed class Reactions
 
     /// <summary>
     /// Spends <paramref name="reactor"/>'s reaction on <paramref name="spell"/> and pays its cost, then its thermal
-    /// consequence (Heat Arrows −2, Cold Snap +3; it may overload the reactor).
+    /// consequence (Thermal Tip −2, Cryo Snap +3; it may overload the reactor).
     /// </summary>
     private CostPlan Spend(Unit reactor, AbilityDefinition spell, PendingReaction offer, List<IBattleEvent> events)
     {

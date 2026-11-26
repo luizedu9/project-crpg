@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Small panel that follows the mouse with hover info: unit stats, path cost or attack preview (spec §4).</summary>
+/// <summary>Small panel that follows the mouse with hover info: unit stats, path cost or attack preview (PROJECT_SPEC §5).</summary>
 public partial class TargetTooltip : PanelContainer
 {
     /// <summary>The text label inside the panel.</summary>

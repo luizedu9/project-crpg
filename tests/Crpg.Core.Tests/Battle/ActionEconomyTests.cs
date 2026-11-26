@@ -11,7 +11,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Bonus actions and reactions / opportunity attacks (spec §3.9, §3.12).</summary>
+/// <summary>Bonus actions and reactions / opportunity attacks (Rulebook §6.2, §8).</summary>
 public sealed class ActionEconomyTests
 {
     private const Faction P = Faction.Player;
@@ -33,52 +33,51 @@ public sealed class ActionEconomyTests
     private static IEnumerable<Type> Shape(IEnumerable<IBattleEvent> events) =>
         events.Where(e => e is not ResourceChanged and not DiceRolled).Select(e => e.GetType());
 
-    // ---- Bonus action
+    // ---- Action tokens
 
     [Fact]
-    public void EveryTurn_StartsWithOneBonusAction()
+    public void EveryTurn_StartsWithThreeTokens_AndNoStrideUnderWay()
     {
         var battle = WalkerBesideGuard();
 
-        Assert.Equal(1, battle.UnitOf('A').Resources.BonusActions);
+        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('A').Resources);
         battle.EndTurn('A');
-        Assert.Equal(1, battle.UnitOf('c').Resources.BonusActions);
+        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('c').Resources);
     }
 
     [Fact]
-    public void AConsumableCostingTheBonusAction_LeavesTheAction_AndASecondIsRejected()
+    public void AConsumable_PaysItsTokens_AndASecondIsRejectedWhenTooFewAreLeft()
     {
-        var potion = new ConsumableDefinition("potion", "Potion", [new HealEffect(DiceExpression.Parse("1d4"))])
+        var salve = new ConsumableDefinition("salve", "Salve", [new HealEffect(DiceExpression.Parse("1d4"))])
         {
-            Cost = new ItemUseCost(BonusActions: 1),
+            Cost = new ItemUseCost(Tokens: 2),
         };
-        var hurt = Walker with { Items = [new ItemStack(potion, 2)] };
+        var hurt = Walker with { Items = [new ItemStack(salve, 2)] };
         var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 4, 2), ('A', hurt, P), ('c', Guard, E));
         battle.EndTurn('A');
         battle.Move('c', new GridPos(1, 0));
         battle.Use('c', TestContent.Strike, 'A'); // 15 hits, 4 + 2 = 6 damage
         battle.EndTurn('c');
 
-        Assert.True(battle.Engine.Execute(new UseItemCommand(Id('A'), "potion")).IsAccepted);
+        Assert.True(battle.Engine.Execute(new UseItemCommand(Id('A'), "salve")).IsAccepted);
 
-        Assert.Equal(new TurnResources(6, 1, 0, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 1, 0), battle.UnitOf('A').Resources);
         Assert.Equal(
-            ValidationReason.NoBonusActionLeft,
-            battle.Engine.Execute(new UseItemCommand(Id('A'), "potion")).Reason);
+            ValidationReason.NoTokensLeft,
+            battle.Engine.Execute(new UseItemCommand(Id('A'), "salve")).Reason);
     }
 
     [Fact]
-    public void ABonusActionAbility_SpendsTheBonusAction_NotTheAction()
+    public void ASpell_PaysItsOwnTokens_AndTheTurnsFirstWeaponAttackStillCostsOne()
     {
-        var quick = TestContent.Strike with { Id = new AbilityId("quick"), Cost = AbilityCost.BonusAction };
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1, 1),
-            ('A', TestContent.Dummy(abilities: [quick, TestContent.Strike]), P), ('c', TestContent.Dummy(hp: 30), E));
+        var heavy = TestContent.Warm(1) with { Tokens = 2 };
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Strike) with { Spells = [heavy] }, P), ('c', TestContent.Dummy(hp: 30), E));
 
-        Assert.True(battle.Use('A', quick, 'c').IsAccepted);
-
-        Assert.Equal(new TurnResources(6, 1, 0, 0), battle.UnitOf('A').Resources);
-        Assert.Equal(ValidationReason.NoBonusActionLeft, battle.Use('A', quick, 'c').Reason);
+        Assert.True(battle.Use('A', heavy, 'A').IsAccepted);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
         Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
+        Assert.Equal(0, battle.UnitOf('A').Resources.Tokens);
     }
 
     // ---- Opportunity attacks
@@ -152,11 +151,11 @@ public sealed class ActionEconomyTests
     [Fact]
     public void RangedOnlyUnits_AndAllies_DoNotReact()
     {
-        var archer = Started(["c...", "A..."], new FixedDiceRoller(20, 1), ('A', Walker, P), ('c', Walker, E));
+        var emberwarden = Started(["c...", "A..."], new FixedDiceRoller(20, 1), ('A', Walker, P), ('c', Walker, E));
         var ally = Started(["c...", "A...", "..e."], new FixedDiceRoller(20, 1, 1),
             ('A', Walker, P), ('c', Guard, P), ('e', Walker, E));
 
-        Assert.Empty(archer.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
+        Assert.Empty(emberwarden.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
         Assert.Empty(ally.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
     }
 

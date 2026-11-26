@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_mt7b5"]
+[ext_resource type="Resource" path="res://content/abilities/recurve_bow_shoot.tres" id="2_ssjnc"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_d5wce"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/weapons/recurve_bow.png" id="3_ssjnc"]
+
+[resource]
+script = ExtResource("3_d5wce")
+Id = "recurve_bow"
+Name = "Recurve Bow"
+Abilities = Array[ExtResource("1_mt7b5")]([ExtResource("2_ssjnc")])
+Sprite = ExtResource("3_ssjnc")
+TwoHanded = true

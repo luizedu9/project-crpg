@@ -12,6 +12,7 @@ script = ExtResource("3_effect")
 script = ExtResource("1_spell")
 Id = "momentum_strike"
 Name = "Momentum Strike"
+Tokens = 2
 Description = "Spend all your kinetic (at least 2) and 1 mana on one melee weapon blow: +1 damage per 2 kinetic spent. The hit gives no kinetic."
 CostMana = 1
 CostKinetic = 2

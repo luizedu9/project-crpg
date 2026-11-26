@@ -7,9 +7,9 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Thermal changes that may pass the limits (MAGIC_SPEC §3.3): past the maximum the unit is Overheated, past the minimum
-/// it gets Frostbite. Its thermal resets to 0, it gains the condition and takes the overload damage. Ambient objects
-/// (an Ice Wall) never overload: their thermal just changes, and they melt when warm enough (MAGIC_SPEC §7.5).
+/// Thermal changes that may pass the limits (Rulebook §9.5): past the maximum the unit is Overheated, past the minimum
+/// it gets Frostbite. Its thermal resets to 0, it gains the condition and takes the overload damage. Objects
+/// (a Cryo Barrier) never overload: their thermal just changes, and they melt when warm enough (Rulebook §12.4).
 /// </summary>
 internal static class ThermalShock
 {
@@ -45,8 +45,9 @@ internal static class ThermalShock
         StateOps.SetPool(unit, PoolKind.Thermal, thermal.WithValue(0), ResourceChangeCause.Overload, events);
         var condition = delta > 0 ? rules.Conditions.Overheated : rules.Conditions.Frostbite;
         StateOps.ApplyCondition(state, unit, condition, causer?.ConditionTurnBonus ?? 0, events);
+        var type = delta > 0 ? DamageType.Fire : DamageType.Ice; // Rulebook §9.5
         var damage = RollEvents.Roll(
-            unit.Id, RollPurpose.OverloadDamage, rules.Magic.ThermalOverloadDamage, dice, events, DamageType.Untyped);
-        StateOps.Damage(unit, damage, DamageType.Untyped, events);
+            unit.Id, RollPurpose.OverloadDamage, rules.Magic.ThermalOverloadDamage, dice, events, type);
+        StateOps.Damage(unit, damage, type, events);
     }
 }

@@ -5,9 +5,9 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle.Commands;
 
 /// <summary>
-/// Use <paramref name="Ability"/> on the <paramref name="Target"/> cell, spending its cost (§3.5, §3.7).
-/// <paramref name="SecondTarget"/> is the second unit's cell for a spell that takes two (Arc, Lodestone; MAGIC_SPEC
-/// §7.27); null otherwise.
+/// Use <paramref name="Ability"/> on the <paramref name="Target"/> cell, spending its cost (PROJECT_SPEC §4.2, Rulebook §2.2).
+/// <paramref name="SecondTarget"/> is the second unit's cell for a spell that takes two (Conduit Line, Lodestone; 
+/// Rulebook §14); null otherwise.
 /// </summary>
 public sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target, GridPos? SecondTarget = null)
     : ICommand;

@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Tests.Grid;
 
-/// <summary>Map storage and terrain flags (spec §3.3).</summary>
+/// <summary>Map storage and terrain flags (Rulebook §4.2).</summary>
 public sealed class GridMapTests
 {
     [Fact]

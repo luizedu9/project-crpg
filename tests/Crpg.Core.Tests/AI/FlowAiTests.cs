@@ -10,7 +10,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.AI;
 
 /// <summary>
-/// The caster brain with Flow spells (MAGIC_SPEC §10, §7.29). Unit A is an enemy test mage (Might 2, Finesse 0, 10 mana)
+/// The caster brain with Flow spells (PROJECT_SPEC §4.8, Rulebook §4.9). Unit A is an enemy test mage (Might 2, Finesse 0, 10 mana)
 /// knowing the given spells and acting first; the other letters are 30 HP player dummies. <c>,</c> is a wet cell.
 /// </summary>
 public sealed class FlowAiTests
@@ -22,7 +22,7 @@ public sealed class FlowAiTests
     private static ICommand Decide(TestBattle battle) => Brain.ChooseNext(new AiContext(battle.Engine));
 
     private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) =>
-        ('A', TestContent.Mage() with { Spells = spells }, E);
+        ('A', TestContent.Arcwright() with { Spells = spells }, E);
 
     private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), P);
 
@@ -64,13 +64,13 @@ public sealed class FlowAiTests
     [Fact]
     public void ABlindShooterInTheSteam_WalksOutOfItToShoot()
     {
-        var pyromancer = TestContent.Mage() with { Spells = [TestContent.FireBolt] };
+        var pyromancer = TestContent.Arcwright() with { Spells = [TestContent.ThermalBolt] };
         var battle = Started(["A.....,c", "........"], new FixedDiceRoller(20, 1, 15, 3),
             ('A', pyromancer, P), ('c', TestContent.Dummy(hp: 30), E));
         battle.EndTurn('A');
         battle.Engine.Execute(new MoveCommand(Id('c'), new GridPos(6, 0)));
         battle.EndTurn('c');
-        battle.Engine.Execute(new UseAbilityCommand(Id('A'), TestContent.FireBolt.Id, new GridPos(6, 0))); // steam 5..7
+        battle.Engine.Execute(new UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(6, 0))); // steam 5..7
         battle.EndTurn('A');
         Assert.True(battle.UnitOf('c').HasCondition("blind"));
 

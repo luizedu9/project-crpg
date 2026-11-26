@@ -12,6 +12,7 @@ script = ExtResource("3_effect")
 script = ExtResource("1_spell")
 Id = "accelerate_shot"
 Name = "Accelerate Shot"
+AttackAttribute = 2
 Description = "Reaction. When you or an ally within 6 in sight shoots or throws a physical projectile, spend 2 kinetic and 1 mana before the roll: +2 to hit and +1d4 damage."
 MinRange = 0
 MaxRange = 6

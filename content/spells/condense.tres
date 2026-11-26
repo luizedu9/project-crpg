@@ -12,6 +12,7 @@ script = ExtResource("e_condense")
 script = ExtResource("1_spell")
 Id = "condense"
 Name = "Condense"
+AttackAttribute = 2
 Description = "Pull the moisture out of the air (3 mana): a dry cell within 2 becomes water. The only way to make water."
 School = 3
 MaxRange = 2

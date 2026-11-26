@@ -3,7 +3,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
-/// How a unit looks and animates (spec §7). Swapping art means swapping the implementation; nothing else changes.
+/// How a unit looks and animates (PROJECT_SPEC §7). Swapping art means swapping the implementation; nothing else changes.
 /// Tasks complete when the animation is done.
 /// </summary>
 public interface IUnitVisual
@@ -17,7 +17,7 @@ public interface IUnitVisual
     /// <summary>Walks the body cell by cell; <paramref name="worldPath"/> starts at the current cell.</summary>
     Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath);
 
-    /// <summary>Forced move (push): slides the body cell by cell without the walk cycle (MAGIC_SPEC §9).</summary>
+    /// <summary>Forced move (push): slides the body cell by cell without the walk cycle (PROJECT_SPEC §5).</summary>
     Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath);
 
     /// <summary>Thermal tint: <paramref name="heat"/> in −1 (coldest, blue) … 0 (none) … +1 (hottest, red).</summary>
@@ -41,6 +41,6 @@ public interface IUnitVisual
     /// <summary>Applies a persistent state look.</summary>
     void SetState(UnitVisualState state);
 
-    /// <summary>Shows <paramref name="weaponSprite"/> in hand; null shows an empty hand (spec §3.12).</summary>
+    /// <summary>Shows <paramref name="weaponSprite"/> in hand; null shows an empty hand (Rulebook §8).</summary>
     void SetWeapon(Texture2D? weaponSprite);
 }

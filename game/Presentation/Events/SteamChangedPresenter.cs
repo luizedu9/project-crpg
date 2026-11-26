@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Feedback;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Shows steam rising (floats "Steam!" on the first new cell) or clearing on the board (MAGIC_SPEC §7.29).</summary>
+/// <summary>Shows steam rising (floats "Steam!" on the first new cell) or clearing on the board (Rulebook §4.9).</summary>
 public sealed class SteamChangedPresenter(WaterLayer water, GridLayout layout, FeedbackLayer feedback)
     : IEventPresenter<SteamChanged>
 {

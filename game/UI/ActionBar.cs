@@ -5,7 +5,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Bottom bar (spec §4, MAGIC_SPEC §9): the active unit's status as icons (weapon in hand, then action, move, mana,
+/// Bottom bar (PROJECT_SPEC §5): the active unit's status as icons (weapon in hand, then action, move, mana,
 /// kinetic and thermal stacked in two rows), ability buttons grouped Weapon | Kinetic | Thermal
 /// (click only), the unit's reactions (toggles: on = asked, off = declined without asking), the inventory (a bag; I) and End Turn (an hourglass; Space is its only shortcut). Empty groups are hidden; the whole bar is hidden
 /// outside the player's turn.
@@ -59,17 +59,11 @@ public partial class ActionBar : PanelContainer
     /// <summary>Shown in the weapon spot when nothing is in the right hand (fist).</summary>
     [Export] public Texture2D? UnarmedIcon { get; set; }
 
-    /// <summary>Action available (green ball).</summary>
+    /// <summary>An action token available (green ball).</summary>
     [Export] public Texture2D? ActionReadyIcon { get; set; }
 
-    /// <summary>No action left (black ball).</summary>
+    /// <summary>An action token spent (black ball).</summary>
     [Export] public Texture2D? ActionSpentIcon { get; set; }
-
-    /// <summary>Bonus action available (orange triangle).</summary>
-    [Export] public Texture2D? BonusReadyIcon { get; set; }
-
-    /// <summary>No bonus action left (black triangle).</summary>
-    [Export] public Texture2D? BonusSpentIcon { get; set; }
 
     /// <summary>Reaction available (violet diamond).</summary>
     [Export] public Texture2D? ReactionReadyIcon { get; set; }
@@ -98,7 +92,7 @@ public partial class ActionBar : PanelContainer
     /// <summary>The Electric school's button (lightning bolt).</summary>
     [Export] public Texture2D? ElectricIcon { get; set; }
 
-    /// <summary>The Flow school group's icon (water and air, MAGIC_SPEC §7.29).</summary>
+    /// <summary>The Flow school group's icon (water and air, Rulebook §4.9).</summary>
     [Export] public Texture2D? FlowIcon { get; set; }
 
     /// <summary>The inventory (bag) button, before End Turn.</summary>
@@ -403,7 +397,7 @@ public partial class ActionBar : PanelContainer
     }
 
     /// <summary>
-    /// Weapon icon (a fist when unarmed), then two stacked rows: action · bonus action · reaction · move, and mana ·
+    /// Weapon icon (a fist when unarmed), then two stacked rows: action tokens · reaction · Stride points, and mana ·
     /// kinetic · thermal.
     /// </summary>
     private void ShowStatus(TurnStatus status)
@@ -415,26 +409,23 @@ public partial class ActionBar : PanelContainer
         weapon.MouseFilter = MouseFilterEnum.Stop;
         Status.AddChild(weapon);
 
-        var hasAction = status.Actions > 0;
-        var hasBonus = status.BonusActions > 0;
         var thermal = status.Thermal.Value;
         var rows = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         rows.AddThemeConstantOverride("separation", 2);
-        rows.AddChild(StatRow(
-            Stat(hasAction ? ActionReadyIcon : ActionSpentIcon, "", hasAction ? "Action available" : "No action left"),
-            Stat(
-                hasBonus ? BonusReadyIcon : BonusSpentIcon,
-                "",
-                hasBonus
-                    ? "Bonus action available (equip, unequip, use an item)"
-                    : "No bonus action left"),
+        var tokenTip = $"Action tokens: {status.Tokens} of {status.TokensPerTurn} left this turn";
+        var tokens = Enumerable.Range(0, status.TokensPerTurn)
+            .Select(i => Stat(i < status.Tokens ? ActionReadyIcon : ActionSpentIcon, "", tokenTip));
+        rows.AddChild(StatRow([.. tokens,
             Stat(
                 status.HasReaction ? ReactionReadyIcon : ReactionSpentIcon,
                 "",
                 status.HasReaction
                     ? "Reaction available: an opportunity attack or a reaction spell (see REACTIONS)"
                     : "Reaction spent (back at the start of your next turn)"),
-            Stat(MoveIcon, $"{status.MovePoints}/{status.Speed}", $"Move {status.MovePoints}/{status.Speed}")));
+            Stat(
+                MoveIcon,
+                $"{status.MovePoints}/{status.Stride}",
+                $"Stride: {status.MovePoints} points left in this Stride action; each ◆ Stride gives {status.Stride}")]));
         rows.AddChild(StatRow(
             Stat(ManaIcon, $"{status.Mana.Value}/{status.Mana.Max}", $"Mana {status.Mana.Value}/{status.Mana.Max}"),
             Stat(KineticIcon, $"{status.Kinetic.Value}/{status.Kinetic.Max}", $"Kinetic {status.Kinetic.Value}/{status.Kinetic.Max}"),
@@ -533,14 +524,17 @@ public partial class ActionBar : PanelContainer
         }
 
         Gap();
-        row.AddChild(Picture(
-            cost.Turn switch
+        if (cost.Turn == AbilityCost.Reaction)
+        {
+            row.AddChild(Picture(ReactionReadyIcon, CostIconSize));
+        }
+        else
+        {
+            for (var i = 0; i < cost.Tokens; i++)
             {
-                AbilityCost.BonusAction => BonusReadyIcon,
-                AbilityCost.Reaction => ReactionReadyIcon,
-                _ => ActionReadyIcon,
-            },
-            CostIconSize));
+                row.AddChild(Picture(ActionReadyIcon, CostIconSize));
+            }
+        }
         if (cost.Mana > 0)
         {
             Amount(ManaIcon, $"{cost.Mana}");
@@ -611,18 +605,18 @@ public partial class ActionBar : PanelContainer
 }
 
 /// <summary>
-/// The active unit's status for the action bar: the right-hand weapon's icon (null = unarmed) and its tooltip, actions
-/// and bonus actions left, whether its reaction is available, move points left of <paramref name="Speed"/>, and the
-/// mana, kinetic and thermal pools (from Core).
+/// The active unit's status for the action bar: the right-hand weapon's icon (null = unarmed) and its tooltip, action
+/// tokens left of <paramref name="TokensPerTurn"/>, whether its reaction is available, the current Stride action's points
+/// left of <paramref name="Stride"/> (one token's worth), and the mana, kinetic and thermal pools (from Core).
 /// </summary>
 public sealed record TurnStatus(
     Texture2D? WeaponIcon,
     string WeaponTooltip,
-    int Actions,
-    int BonusActions,
+    int Tokens,
+    int TokensPerTurn,
     bool HasReaction,
     int MovePoints,
-    int Speed,
+    int Stride,
     ResourcePool Mana,
     ResourcePool Kinetic,
     ResourcePool Thermal);

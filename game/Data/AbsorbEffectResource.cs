@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Absorb Impact effect content (MAGIC_SPEC §7.11): dice of melee / collision damage prevented and turned into kinetic.</summary>
+/// <summary>Absorb Impact effect content (Rulebook §10): dice of melee / collision damage prevented and turned into kinetic.</summary>
 [GlobalClass]
 public partial class AbsorbEffectResource : SpellEffectResource
 {

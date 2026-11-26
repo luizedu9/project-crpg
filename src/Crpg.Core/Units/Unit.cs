@@ -11,10 +11,11 @@ public sealed class Unit
 {
     private readonly List<ActiveCondition> _conditions = [];
     private readonly AttributeRules _attributeRules;
+    private readonly RulesConfig _rules;
     private readonly IReadOnlyList<GridPos>? _objectCells;
 
     /// <summary>
-    /// Creates a unit at <paramref name="position"/>. An ambient object may span <paramref name="cells"/> (its
+    /// Creates a unit at <paramref name="position"/>. An object may span <paramref name="cells"/> (its
     /// <paramref name="position"/> is the first); it starts at its own thermal.
     /// </summary>
     internal Unit(
@@ -28,10 +29,11 @@ public sealed class Unit
         var a = definition.Attributes;
         var magic = rules.Magic;
         _attributeRules = rules.Attributes;
+        _rules = rules;
         MaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
         var maxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
         var thermal = a.Resilience * _attributeRules.ThermalPerResilience;
-        var start = definition.Ambient?.StartThermal ?? 0;
+        var start = definition.BattleObject?.StartThermal ?? 0;
         Mana = ResourcePool.Create(0, maxMana, maxMana);
         Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
         Thermal = ResourcePool.Create(
@@ -56,11 +58,11 @@ public sealed class Unit
     public Faction Faction { get; }
 
     /// <summary>
-    /// Where the unit looks (PROJECT_SPEC §3.15.3): set at placement, then the direction of its last walking step.
+    /// Where the unit looks (Rulebook §18): set at placement, then the direction of its last walking step.
     /// </summary>
     public Facing Facing { get; internal set; } = Facing.East;
 
-    /// <summary>The cell it was placed on: a patrol never leaves <see cref="PatrolRadius"/> of it (PROJECT_SPEC §3.15.6).</summary>
+    /// <summary>The cell it was placed on: a patrol never leaves <see cref="PatrolRadius"/> of it (Rulebook §18).</summary>
     public GridPos Home { get; }
 
     /// <summary>How far (octagonal) it may wander from <see cref="Home"/> on patrol outside combat; 0 = stands still.</summary>
@@ -72,10 +74,10 @@ public sealed class Unit
     /// <summary>Current cell (the single source of truth for the unit's location).</summary>
     public GridPos Position { get; internal set; }
 
-    /// <summary>Every cell the unit occupies: its position, or all the cells of an ambient object (an Ice Wall).</summary>
+    /// <summary>Every cell the unit occupies: its position, or all the cells of an object (a Cryo Barrier).</summary>
     public IReadOnlyList<GridPos> Cells => _objectCells ?? [Position];
 
-    /// <summary>True for ambient objects (no turns, no side; MAGIC_SPEC §7.5).</summary>
+    /// <summary>True for objects (no turns, no side; Rulebook §12.4).</summary>
     public bool IsObject => Definition.IsObject;
 
     /// <summary>True when the unit stands on (or, for an object, covers) <paramref name="cell"/>.</summary>
@@ -88,7 +90,7 @@ public sealed class Unit
     public TurnResources Resources { get; internal set; }
 
     /// <summary>
-    /// The reaction (spec §3.9): one per round — an opportunity attack or a reaction spell. Available at the start of the
+    /// The reaction (Rulebook §6.2): one per round — an opportunity attack or a reaction spell. Available at the start of the
     /// battle, spent by using it (declining keeps it), refreshed at the start of the unit's own turn; it lasts past that turn.
     /// </summary>
     public bool HasReaction { get; internal set; } = true;
@@ -99,7 +101,7 @@ public sealed class Unit
     /// </summary>
     public bool CanReact => HasReaction && ConditionRules.AllowsReactions(_conditions);
 
-    /// <summary>Bag and equipment (spec §3.12).</summary>
+    /// <summary>Bag and equipment (Rulebook §8).</summary>
     public Inventory Inventory { get; }
 
     /// <summary>The weapon in the right hand; null when unarmed.</summary>
@@ -108,13 +110,13 @@ public sealed class Unit
     /// <summary>The stack in the Ammunition slot; null when empty.</summary>
     public ItemStack? EquippedAmmunition => Inventory.Ammunition;
 
-    /// <summary>Mana pool (MAGIC_SPEC §3.1); starts full.</summary>
+    /// <summary>Mana pool (Rulebook §4.4); starts full.</summary>
     public ResourcePool Mana { get; internal set; }
 
-    /// <summary>Kinetic pool (MAGIC_SPEC §3.2); starts at 0.</summary>
+    /// <summary>Kinetic pool (Rulebook §9.3); starts at 0.</summary>
     public ResourcePool Kinetic { get; internal set; }
 
-    /// <summary>Thermal pool (MAGIC_SPEC §3.3); negative = cold, positive = hot; starts at 0.</summary>
+    /// <summary>Thermal pool (Rulebook §9.5); negative = cold, positive = hot; starts at 0.</summary>
     public ResourcePool Thermal { get; internal set; }
 
     /// <summary>Conditions on the unit now (e.g. Overheated), in the order they were first applied.</summary>
@@ -147,32 +149,60 @@ public sealed class Unit
         }
     }
 
-    /// <summary>False once HP reaches 0 (§3.8).</summary>
+    /// <summary>False once HP reaches 0 (Rulebook §3.3).</summary>
     public bool IsAlive => Hp > 0;
 
-    /// <summary>Base armor class (shown in the UI); see <see cref="ArmorClassAgainst"/> for an attack.</summary>
-    public int ArmorClass => Definition.ArmorClass;
+    /// <summary>Base Defense (shown in the UI); see <see cref="DefenseAgainst"/> for an attack.</summary>
+    public int Defense => Definition.Defense;
 
-    /// <summary>Max HP: base + Resilience (spec §3.2).</summary>
+    /// <summary>Max HP: base + Resilience (Rulebook §3).</summary>
     public int MaxHp { get; }
 
     /// <summary>The unit's attributes.</summary>
     public Attributes Attributes => Definition.Attributes;
 
-    /// <summary>Added to every attack roll: Finesse.</summary>
-    public int AttackBonus => Attributes.Finesse;
+    /// <summary>What <paramref name="ability"/> adds to its d20 (Rulebook §2.2): Finesse, Intellect, or 0 (no roll).</summary>
+    public int AttackBonusFor(AbilityDefinition ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return ability.Attack switch
+        {
+            AttackAttribute.Finesse => Attributes.Finesse,
+            AttackAttribute.Intellect => Attributes.Intellect,
+            _ => 0,
+        };
+    }
 
     /// <summary>Added to every damage roll: Might.</summary>
     public int DamageBonus => Attributes.Might;
 
     /// <summary>
-    /// AC against an attack of <paramref name="delivery"/>: base + Might / 2 against melee, + Finesse / 2 against ranged
-    /// (spec §3.2), + condition bonuses for that delivery (Ice Armor: +2 against melee).
+    /// Current Defense against an attack of <paramref name="delivery"/> (Rulebook §2.2): base, + the highest bonus —
+    /// a condition's for that delivery (Cryo Shell: +2 against melee) or <paramref name="reactionBonus"/> (Deflect) —
+    /// since bonuses don't stack, + every penalty.
     /// </summary>
-    public int ArmorClassAgainst(Delivery delivery)
+    public int DefenseAgainst(Delivery delivery, int reactionBonus = 0) =>
+        Defense
+        + Math.Max(ConditionRules.DefenseBonus(_conditions, delivery), reactionBonus)
+        + ConditionRules.DefensePenalty(_conditions, delivery);
+
+    /// <summary>
+    /// Movement points one Stride action gives now (Rulebook §4.3): Stride after conditions (Arrested halves it), plus
+    /// Surge's bonus this turn.
+    /// </summary>
+    public int StridePerToken => ConditionRules.ModifyStride(_conditions, Definition.Stride) + Resources.StrideBonus;
+
+    /// <summary>
+    /// Action tokens <paramref name="ability"/> costs now (Rulebook §5.2): a weapon, unarmed or natural attack costs
+    /// <c>RulesConfig.BasicAttackTokens</c> the first time this turn and <c>ExtraAttackTokens</c> after; a spell its
+    /// own <see cref="AbilityDefinition.Tokens"/>; a reaction none.
+    /// </summary>
+    public int TokenCost(AbilityDefinition ability)
     {
-        var points = delivery == Delivery.Melee ? Attributes.Might : Attributes.Finesse;
-        return ArmorClass + (points / _attributeRules.PointsPerArmor) + ConditionRules.ArmorBonus(_conditions, delivery);
+        ArgumentNullException.ThrowIfNull(ability);
+        return ability.IsReaction ? 0
+            : ability.IsAttack ? Resources.WeaponAttacks == 0 ? _rules.BasicAttackTokens : _rules.ExtraAttackTokens
+            : ability.Tokens;
     }
 
     /// <summary>Extra turns on conditions this unit causes: Intellect / 2.</summary>

@@ -4,30 +4,30 @@ using Crpg.Core.Items;
 namespace Crpg.Core.Units;
 
 /// <summary>
-/// Immutable unit content (spec §3.2, MAGIC_SPEC §3, spec §3.12): attributes, base stats,
+/// Immutable unit content (Rulebook §3.2, §8): attributes, base stats,
 /// starting items and equipment, innate abilities, known spells and mass.
 /// </summary>
-/// <param name="Id">Content id (e.g. <c>goblin</c>); several units may share a definition.</param>
+/// <param name="Id">Content id (e.g. <c>ash_kin_marauder</c>); several units may share a definition.</param>
 /// <param name="Name">UI name.</param>
 /// <param name="MaxHp">Base hit points; the unit's max HP adds Resilience.</param>
-/// <param name="ArmorClass">Base armor class; Might (melee) or Finesse (ranged) is added when an attack is resolved.</param>
-/// <param name="Speed">Movement points per turn.</param>
+/// <param name="Defense">Base Defense; Might (melee) or Finesse (ranged) is added when an attack is resolved.</param>
+/// <param name="Stride">Movement points per turn.</param>
 /// <param name="Attributes">Might, Finesse, Intellect, Resilience (each 0..max).</param>
 /// <param name="Items">Starting items with quantities (ids unique), equipped ones included.</param>
-/// <param name="InnateAbilities">Abilities not tied to a weapon (e.g. a wolf's bite); always usable.</param>
+/// <param name="InnateAbilities">Abilities not tied to a weapon (e.g. a Crag Hound's bite); always usable.</param>
 /// <param name="Equipment">
 /// Starting equipment (slot → item id from <paramref name="Items"/>); null = the first weapon in the right hand and the
 /// first ammunition in the Ammunition slot.
 /// </param>
 /// <param name="Mass">How hard the unit is to move (kinetic spells); positive.</param>
-/// <param name="MaxMana">Base mana (MAGIC_SPEC §3.2); the unit's max mana adds Intellect. Starts full.</param>
+/// <param name="MaxMana">Base mana (Rulebook §9.3); the unit's max mana adds Intellect. Starts full.</param>
 /// <param name="Spells">Known spells (<see cref="AbilitySource.Spell"/>), usable regardless of the weapon in hand.</param>
 public sealed record UnitDefinition(
     string Id,
     string Name,
     int MaxHp,
-    int ArmorClass,
-    int Speed,
+    int Defense,
+    int Stride,
     Attributes Attributes,
     IReadOnlyList<ItemStack> Items,
     IReadOnlyList<AbilityDefinition> InnateAbilities,
@@ -37,13 +37,19 @@ public sealed record UnitDefinition(
     IReadOnlyList<AbilityDefinition>? Spells = null)
 {
     /// <summary>
-    /// Set for ambient objects (an Ice Wall, MAGIC_SPEC §7.5): no turns, no side, attacks on it always hit, it may span
+    /// Set for objects (a Cryo Barrier, Rulebook §12.4): no turns, no side, attacks on it always hit, it may span
     /// several cells and it melts when warm. Null for creatures.
     /// </summary>
-    public AmbientObject? Ambient { get; init; }
+    public BattleObject? BattleObject { get; init; }
 
-    /// <summary>True for ambient objects (<see cref="Ambient"/> set).</summary>
-    public bool IsObject => Ambient is not null;
+    /// <summary>
+    /// Resistance (positive) or Weakness (negative) per damage type (Rulebook §2.3): taken off incoming damage of that
+    /// type after the outcome, never below 0. Empty = none.
+    /// </summary>
+    public IReadOnlyDictionary<DamageType, int> Resistances { get; init; } = new Dictionary<DamageType, int>();
+
+    /// <summary>True for objects (<see cref="BattleObject"/> set).</summary>
+    public bool IsObject => BattleObject is not null;
 
     /// <summary>Known spells (empty when none).</summary>
     public IReadOnlyList<AbilityDefinition> KnownSpells => Spells ?? [];

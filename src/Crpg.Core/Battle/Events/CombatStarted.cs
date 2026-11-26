@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle.Events;
 
 /// <summary>
-/// <paramref name="Spotter"/> saw <paramref name="Seen"/> (PROJECT_SPEC §3.15.4); <paramref name="Combatants"/> fight, in
+/// <paramref name="Spotter"/> saw <paramref name="Seen"/> (Rulebook §18); <paramref name="Combatants"/> fight, in
 /// placement order. The initiative rolls and <see cref="BattleStarted"/> follow.
 /// </summary>
 public sealed record CombatStarted(UnitId Spotter, UnitId Seen, IReadOnlyList<UnitId> Combatants) : IBattleEvent;

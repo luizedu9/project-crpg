@@ -11,7 +11,7 @@
 [ext_resource type="PackedScene" path="res://game/UI/Hud.tscn" id="10_hud"]
 [ext_resource type="Script" uid="uid://c3hvx1fa7tdmi" path="res://game/Presentation/Feedback/FeedbackLayer.cs" id="11_feedback"]
 [ext_resource type="Resource" path="res://content/themes/vfx_library.tres" id="12_vfx"]
-[ext_resource type="PackedScene" path="res://game/Presentation/Units/IceWallVisual.tscn" id="13_icewall"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Units/CryoBarrierVisual.tscn" id="13_icewall"]
 
 [node name="Battle" type="Node2D" unique_id=186143625]
 
@@ -20,7 +20,7 @@ script = ExtResource("1_board")
 UnitsRoot = NodePath("Units")
 UnitViewScene = ExtResource("3_unit")
 ObjectVisuals = Dictionary[String, PackedScene]({
-"ice_wall": ExtResource("13_icewall")
+"cryo_barrier": ExtResource("13_icewall")
 })
 Camera = NodePath("Camera")
 Highlights = NodePath("Highlights")

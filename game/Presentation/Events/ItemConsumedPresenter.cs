@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Empties the unit's hand when its weapon is used up (the lance is thrown); spent arrows show nothing.</summary>
+/// <summary>Empties the unit's hand when its weapon is used up (the javelin is thrown); spent arrows show nothing.</summary>
 public sealed class ItemConsumedPresenter(UnitViewRegistry units) : IEventPresenter<ItemConsumed>
 {
     /// <inheritdoc />

@@ -21,25 +21,35 @@ public static class ConditionRules
     }
 
     /// <summary>
-    /// <paramref name="speed"/> (movement points at the start of a turn) after every <see cref="SpeedModifier"/>, in
+    /// <paramref name="speed"/> (movement points at the start of a turn) after every <see cref="StrideModifier"/>, in
     /// order (Arrested halves it).
     /// </summary>
-    public static int ModifySpeed(IEnumerable<ActiveCondition> conditions, int speed)
+    public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int speed)
     {
         ArgumentNullException.ThrowIfNull(conditions);
         return conditions
-            .SelectMany(c => c.Definition.Effects.OfType<SpeedModifier>())
+            .SelectMany(c => c.Definition.Effects.OfType<StrideModifier>())
             .Aggregate(speed, (value, modifier) => modifier.Apply(value));
     }
 
-    /// <summary>The AC bonus against attacks of <paramref name="delivery"/> from every <see cref="ArmorModifier"/> (Ice Armor).</summary>
-    public static int ArmorBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)
+    /// <summary>
+    /// The Defense bonus against attacks of <paramref name="delivery"/>: the highest positive <see cref="DefenseModifier"/>
+    /// (Cryo Shell) — bonuses don't stack (Rulebook §2.2); 0 when none.
+    /// </summary>
+    public static int DefenseBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
+        Modifiers(conditions, delivery).Where(b => b > 0).DefaultIfEmpty(0).Max();
+
+    /// <summary>The Defense penalties against attacks of <paramref name="delivery"/>, all summed (negative or 0).</summary>
+    public static int DefensePenalty(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
+        Modifiers(conditions, delivery).Where(b => b < 0).Sum();
+
+    private static IEnumerable<int> Modifiers(IEnumerable<ActiveCondition> conditions, Delivery delivery)
     {
         ArgumentNullException.ThrowIfNull(conditions);
         return conditions
-            .SelectMany(c => c.Definition.Effects.OfType<ArmorModifier>())
+            .SelectMany(c => c.Definition.Effects.OfType<DefenseModifier>())
             .Where(m => m.Delivery == delivery)
-            .Sum(m => m.Bonus);
+            .Select(m => m.Bonus);
     }
 
     /// <summary>False while a condition with <see cref="NoReactions"/> is active (Arrested).</summary>
@@ -57,7 +67,7 @@ public static class ConditionRules
     public static bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions) =>
         !conditions.Any(c => c.Definition.Effects.OfType<NoOpportunityAttacks>().Any());
 
-    /// <summary>Whether lightning conducts through a unit with <paramref name="conditions"/> (Wet, MAGIC_SPEC §7.29).</summary>
+    /// <summary>Whether lightning conducts through a unit with <paramref name="conditions"/> (Wet, Rulebook §4.9).</summary>
     public static bool ConductsLightning(IEnumerable<ActiveCondition> conditions) =>
         conditions.Any(c => c.Definition.Effects.OfType<ConductsLightning>().Any());
 

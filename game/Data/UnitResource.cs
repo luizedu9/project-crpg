@@ -2,11 +2,11 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Unit content (spec §3.2) edited as <c>content/units/*.tres</c>, including which visual scene shows it (spec §7.4).</summary>
+/// <summary>Unit content (Rulebook §3) edited as <c>content/units/*.tres</c>, including which visual scene shows it (PROJECT_SPEC §7).</summary>
 [GlobalClass]
 public partial class UnitResource : Resource
 {
-    /// <summary>Content id (e.g. <c>goblin</c>); also the prefix of generated unit ids.</summary>
+    /// <summary>Content id (e.g. <c>ash_kin_marauder</c>); also the prefix of generated unit ids.</summary>
     [Export] public string Id { get; set; } = "";
 
     /// <summary>UI name.</summary>
@@ -15,11 +15,11 @@ public partial class UnitResource : Resource
     /// <summary>Base hit points (max HP adds 3 per Resilience).</summary>
     [Export] public int MaxHp { get; set; } = 10;
 
-    /// <summary>Base armor class (Might / Finesse add against melee / ranged when attacked).</summary>
-    [Export] public int ArmorClass { get; set; } = 10;
+    /// <summary>Base Defense (Might / Finesse add against melee / ranged when attacked).</summary>
+    [Export] public int Defense { get; set; } = 10;
 
     /// <summary>Movement points per turn.</summary>
-    [Export] public int Speed { get; set; } = 6;
+    [Export] public int Stride { get; set; } = 6;
 
     /// <summary>Might: damage, defense against melee, max kinetic (0–4).</summary>
     [Export(PropertyHint.Range, "0,4")] public int Might { get; set; }
@@ -33,13 +33,13 @@ public partial class UnitResource : Resource
     /// <summary>Resilience: max HP, thermal range (0–4).</summary>
     [Export(PropertyHint.Range, "0,4")] public int Resilience { get; set; }
 
-    /// <summary>Starting items (spec §3.12): weapons and ammunition, with quantities and what starts equipped.</summary>
+    /// <summary>Starting items (Rulebook §8): weapons and ammunition, with quantities and what starts equipped.</summary>
     [Export] public Godot.Collections.Array<ItemStackResource> Items { get; set; } = [];
 
-    /// <summary>Abilities not tied to a weapon (e.g. a wolf's bite).</summary>
+    /// <summary>Abilities not tied to a weapon (e.g. a Crag Hound's bite).</summary>
     [Export] public Godot.Collections.Array<AbilityResource> InnateAbilities { get; set; } = [];
 
-    /// <summary>Known spells (MAGIC_SPEC §5), usable with any weapon.</summary>
+    /// <summary>Known spells (PROJECT_SPEC §4.5), usable with any weapon.</summary>
     [Export] public Godot.Collections.Array<SpellResource> Spells { get; set; } = [];
 
     /// <summary>How hard the unit is to move (kinetic spells); positive.</summary>

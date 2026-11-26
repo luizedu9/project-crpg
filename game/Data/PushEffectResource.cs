@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Push effect content (MAGIC_SPEC §7.1): cells and the fixed collision dice.</summary>
+/// <summary>Push effect content (Rulebook §10): cells and the fixed collision dice.</summary>
 [GlobalClass]
 public partial class PushEffectResource : SpellEffectResource
 {

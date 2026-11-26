@@ -9,7 +9,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.AI;
 
-/// <summary>The AI party's exploration walk (PROJECT_SPEC §3.15.8).</summary>
+/// <summary>The AI party's exploration walk (PROJECT_SPEC §4.7).</summary>
 public sealed class ExplorationBrainTests
 {
     [Fact]

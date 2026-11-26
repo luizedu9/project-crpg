@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>Every cell a unit can walk to within a movement budget, with the cheapest path to each (spec §3.4).</summary>
+/// <summary>Every cell a unit can walk to within a movement budget, with the cheapest path to each (Rulebook §4.3).</summary>
 public sealed class ReachableArea
 {
     private readonly IReadOnlyDictionary<GridPos, (int Cost, int Parity)> _best;
@@ -64,4 +64,15 @@ public sealed class ReachableArea
     /// <summary>Cheapest path to <paramref name="cell"/>; throws if it is not reachable.</summary>
     public GridPath PathTo(GridPos cell) => TryGetPath(cell)
         ?? throw new InvalidOperationException($"Cell {cell} is not reachable from {Origin}.");
+
+    /// <summary>
+    /// The same area keeping only the cells whose cheapest path passes <paramref name="keep"/> (e.g. paths that fit the
+    /// unit's Stride actions); paths are unchanged.
+    /// </summary>
+    public ReachableArea Filter(Func<GridPath, bool> keep)
+    {
+        ArgumentNullException.ThrowIfNull(keep);
+        var kept = _best.Where(pair => keep(PathTo(pair.Key))).ToDictionary(pair => pair.Key, pair => pair.Value);
+        return new ReachableArea(Origin, StartParity, MaxCost, kept, _previous);
+    }
 }

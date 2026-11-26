@@ -5,7 +5,7 @@ namespace Crpg.Core.Battle;
 
 /// <summary>
 /// Outcome of <c>BattleEngine.Execute</c>: accepted with ordered events, or rejected with a reason and no change. An
-/// accepted command may stop at a <paramref name="Pending"/> reaction (spec §3.9): <paramref name="Events"/> are those so
+/// accepted command may stop at a <paramref name="Pending"/> reaction (Rulebook §6.1): <paramref name="Events"/> are those so
 /// far, and a <c>ReactCommand</c> continues it with the rest.
 /// </summary>
 public sealed record CommandResult(

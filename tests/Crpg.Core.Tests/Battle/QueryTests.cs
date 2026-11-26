@@ -7,7 +7,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Pure queries for highlights and previews (spec §4, §6.3).</summary>
+/// <summary>Pure queries for highlights and previews (PROJECT_SPEC §5, §3.3).</summary>
 public sealed class QueryTests
 {
     private const Faction P = Faction.Player;
@@ -23,7 +23,7 @@ public sealed class QueryTests
 
         Assert.True(preview.IsValid);
         Assert.True(preview.HasLineOfSight);
-        Assert.Equal(0.65, preview.HitChance, precision: 10); // d20 + Finesse 4 vs AC 12
+        Assert.Equal(0.65, preview.HitChance, precision: 10); // d20 + Finesse 4 vs Defense 12
         Assert.Equal(1, preview.MinDamage);
         Assert.Equal(6, preview.MaxDamage);
     }
@@ -59,7 +59,7 @@ public sealed class QueryTests
             }
         }
 
-        Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(3, battle.UnitOf('A').Resources.Tokens);
         Assert.Equal(0, dice.Remaining);
     }
 
@@ -89,11 +89,12 @@ public sealed class QueryTests
     }
 
     [Fact]
-    public void TargetingArea_NoActionLeft_HasNoValidTargets()
+    public void TargetingArea_NoTokensLeft_HasNoValidTargets()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 2),
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1, 1),
             ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
-        battle.Use('A', TestContent.Strike, 'c');
+        battle.Use('A', TestContent.Strike, 'c'); // 1 token
+        battle.Use('A', TestContent.Strike, 'c'); // the second costs 2
 
         var area = battle.Engine.GetTargetingArea(Id('A'), TestContent.Strike.Id);
 
@@ -102,12 +103,12 @@ public sealed class QueryTests
     }
 
     [Fact]
-    public void Queries_UnknownUnitOrAbility_Throw()
+    public void Queries_UnknownUnitOrAbility_Hurl()
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
 
         Assert.Throws<KeyNotFoundException>(() => battle.Engine.GetReachable(Id('Z')));
-        Assert.Throws<ArgumentException>(() => battle.Engine.GetAbilityRangeCells(Id('A'), TestContent.Javelin.Id));
+        Assert.Throws<ArgumentException>(() => battle.Engine.GetAbilityRangeCells(Id('A'), TestContent.Spear.Id));
     }
 }

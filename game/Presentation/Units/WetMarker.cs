@@ -3,7 +3,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
-/// The Wet mark (Flow, MAGIC_SPEC §7.29) under a unit: a deep blue ring with drops that slowly fall around it, shown
+/// The Wet mark (Flow, Rulebook §4.9) under a unit: a deep blue ring with drops that slowly fall around it, shown
 /// while the unit is Wet. Drawn by code; added by <see cref="UnitView"/>.
 /// </summary>
 public partial class WetMarker : Node2D

@@ -1,6 +1,6 @@
 # Code map
 
-Index of every code folder (spec §9.1). Read this first, then the README of the folder you will work in.
+Index of every code folder (PROJECT_SPEC §9). Read this first, then the README of the folder you will work in.
 Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a documented folder is missing here.
 
 ## Core — `src/Crpg.Core` (pure C#, no Godot)
@@ -46,4 +46,4 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 |---|---|---|---|
 | `tests/Crpg.Core.Tests/` | Core unit/scenario tests, docs coverage | `DocsCoverageTests` | [README](../tests/Crpg.Core.Tests/README.md) |
 
-Milestone in parentheses = the folder is still empty and gets its first code then (spec §12).
+Milestone in parentheses = the folder is still empty and gets its first code then (PROJECT_SPEC §12).

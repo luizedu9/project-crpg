@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Accelerate Shot effect content (MAGIC_SPEC §7.9): to-hit bonus and extra damage dice for one projectile.</summary>
+/// <summary>Accelerate Shot effect content (Rulebook §10): to-hit bonus and extra damage dice for one projectile.</summary>
 [GlobalClass]
 public partial class AccelerateEffectResource : SpellEffectResource
 {

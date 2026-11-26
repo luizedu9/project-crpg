@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Tests.Grid;
 
-/// <summary>Octagonal distance and step costs (spec §3.3).</summary>
+/// <summary>Octagonal distance and step costs (Rulebook §4.2).</summary>
 public sealed class OctagonalTests
 {
     [Theory]

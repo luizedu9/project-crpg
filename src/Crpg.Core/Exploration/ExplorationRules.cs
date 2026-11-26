@@ -1,6 +1,6 @@
 namespace Crpg.Core.Exploration;
 
-/// <summary>Exploration numbers (PROJECT_SPEC §3.15.3, §1.4); <c>RulesConfig.Exploration</c>.</summary>
+/// <summary>Exploration numbers (Rulebook §18); <c>RulesConfig.Exploration</c>.</summary>
 public sealed record ExplorationRules
 {
     /// <summary>The spec's numbers.</summary>
@@ -18,7 +18,7 @@ public sealed record ExplorationRules
     /// <summary>Movement budget of one follower step search (it walks toward the unit ahead of it).</summary>
     public int FollowerSearchCost { get; init; } = 40;
 
-    /// <summary>Fewest world ticks between two actions of a patrolling enemy (PROJECT_SPEC §3.15.6).</summary>
+    /// <summary>Fewest world ticks between two actions of a patrolling enemy (Rulebook §18).</summary>
     public int PatrolMinTicks { get; init; } = 5;
 
     /// <summary>Most world ticks between two actions of a patrolling enemy.</summary>

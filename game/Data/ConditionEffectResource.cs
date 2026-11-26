@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Condition effect content (Arrest, MAGIC_SPEC §7.12): the id of a condition in the rules' catalog.</summary>
+/// <summary>Condition effect content (Arrest, Rulebook §10): the id of a condition in the rules' catalog.</summary>
 [GlobalClass]
 public partial class ConditionEffectResource : SpellEffectResource
 {

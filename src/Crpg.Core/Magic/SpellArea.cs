@@ -3,7 +3,7 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// An area of effect (MAGIC_SPEC §7.21): the cells a spell hits from the caster's cell and the clicked cell. Cells
+/// An area of effect (Rulebook §4.7): the cells a spell hits from the caster's cell and the clicked cell. Cells
 /// outside the map are dropped, and so are cells a wall hides from the area's origin (line of sight).
 /// </summary>
 public abstract record SpellArea

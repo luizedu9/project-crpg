@@ -5,7 +5,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle;
 
 /// <summary>
-/// Opportunity attacks (spec §3.9): a hostile unit with its reaction and a melee attack strikes a unit that walks out of
+/// Opportunity attacks (Rulebook §6.2): a hostile unit with its reaction and a melee attack strikes a unit that walks out of
 /// that attack's reach (range + line of sight). Pushes never provoke; moving inside the reach doesn't either.
 /// </summary>
 internal static class OpportunityAttacks
@@ -37,7 +37,7 @@ internal static class OpportunityAttacks
         var threats = new List<OpportunityThreat>();
         if (!Conditions.ConditionRules.ProvokesOpportunityAttacks(mover.Conditions))
         {
-            return threats; // Slipstream (MAGIC_SPEC §7.30)
+            return threats; // Slipstream (Rulebook §13)
         }
 
         for (var step = 0; step + 1 < path.Count; step++)

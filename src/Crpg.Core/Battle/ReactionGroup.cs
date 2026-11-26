@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle;
 
 /// <summary>
-/// Every reaction offered at one moment that waits for the player (spec §3.9): one shot about to fly, one cell being
+/// Every reaction offered at one moment that waits for the player (Rulebook §6.1): one shot about to fly, one cell being
 /// left, one blow landing. Each reactor takes at most one of its offers; with <paramref name="OneEachAbility"/> (reaction
 /// spells) each spell is taken by one reactor at most. Answer with <c>ReactCommand</c>.
 /// </summary>

@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Units;
 
-/// <summary>One unit on the board (spec §7.6): a swappable visual plus a health bar. Holds a view, never game state.</summary>
+/// <summary>One unit on the board (PROJECT_SPEC §7): a swappable visual plus a health bar. Holds a view, never game state.</summary>
 public partial class UnitView : Node2D
 {
     private IUnitVisual? _visual;
@@ -49,7 +49,7 @@ public partial class UnitView : Node2D
     /// <summary>Updates the health bar.</summary>
     public void SetHealth(int hp) => HealthBar.SetHealth(hp, _maxHp);
 
-    /// <summary>Shows or hides the Charged mark under the unit (MAGIC_SPEC §7.23).</summary>
+    /// <summary>Shows or hides the Charged mark under the unit (Rulebook §14).</summary>
     public void SetCharged(bool charged)
     {
         if (charged && _charged is null)
@@ -64,7 +64,7 @@ public partial class UnitView : Node2D
         }
     }
 
-    /// <summary>Shows or hides the Wet mark under the unit (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Shows or hides the Wet mark under the unit (Rulebook §4.9).</summary>
     public void SetWet(bool wet)
     {
         if (wet && _wet is null)

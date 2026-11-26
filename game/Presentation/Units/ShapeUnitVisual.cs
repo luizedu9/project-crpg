@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Units;
 
-/// <summary>v1 placeholder visual (spec §5, §7): a colored circle with initials, animated with short tweens.</summary>
+/// <summary>v1 placeholder visual (PROJECT_SPEC §6, §7): a colored circle with initials, animated with short tweens.</summary>
 public partial class ShapeUnitVisual : Node2D, IUnitVisual
 {
     private Node2D _body = null!;

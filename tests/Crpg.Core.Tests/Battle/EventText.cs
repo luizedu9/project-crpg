@@ -23,7 +23,7 @@ public static class EventText
         var who = d.Target is { } target ? $"{d.Roller} → {target}" : d.Roller.ToString();
         var dice = string.Join(", ", d.Dice.Select(r => $"d{r.Sides} {r.Value}"));
         var modifier = d.Modifier < 0 ? $"{d.Modifier}" : $"+{d.Modifier}";
-        var check = d.Check is { } c ? $" vs {c.TargetNumber} {(c.Critical ? "critical" : c.Success ? "hit" : "miss")}" : "";
+        var check = d.Check is { } c ? $" vs {c.TargetNumber} {(c.Critical ? "critical" : c.Success ? "hit" : c.Graze ? "graze" : "miss")}" : "";
         var type = d.DamageType is { } t ? $" {t}" : "";
         return $"DiceRolled {who} {d.Purpose} [{dice}] {modifier} = {d.Total}{check}{type}";
     }

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://ctu7ha8amhc48"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
+[ext_resource type="Texture2D" uid="uid://d23b01gx1s2ls" path="res://assets/placeholder/abilities/arc_discharge.png" id="icon_arc_discharge"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("3_damage")
+Damage = "2d6"
+
+[resource]
+script = ExtResource("1_spell")
+Id = "arc_discharge"
+Name = "Arc Discharge"
+DamageType = 3
+AttackAttribute = 1
+Description = "Lightning (3 mana): 2d6 to the target, then it jumps to every Charged unit within 2 of a unit it reached, nearest first, with no limit. Enemies take full damage on the same roll; your side conducts unharmed. Every unit it reaches loses Charged."
+School = 2
+Tokens = 2
+MinRange = 2
+MaxRange = 8
+Delivery = 1
+CostMana = 3
+Conductor = "charged"
+JumpRange = 2
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "arc_discharge"
+Icon = ExtResource("icon_arc_discharge")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://7dmy1r6472vi"]
+
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_wermi"]
+[ext_resource type="Resource" path="res://content/abilities/bite.tres" id="2_fqpq6"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="4_q05aj"]
+[ext_resource type="PackedScene" uid="uid://bstqwmx6gokod" path="res://content/visuals/crag_hound_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" uid="uid://c30xtit3m7ema" path="res://assets/placeholder/portraits/crag_hound.png" id="20_portrait"]
+
+[resource]
+script = ExtResource("4_q05aj")
+Id = "crag_hound"
+Name = "Crag Hound"
+MaxHp = 2
+Defense = 14
+Stride = 8
+InnateAbilities = Array[ExtResource("1_wermi")]([ExtResource("2_fqpq6")])
+Might = 2
+Finesse = 3
+Intellect = 0
+Resilience = 3
+Mass = 2
+VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
-/// The vision cones of the enemies outside combat (PROJECT_SPEC §3.15.3): translucent cells drawn by code over the
+/// The vision cones of the enemies outside combat (Rulebook §18): translucent cells drawn by code over the
 /// terrain, under the highlights. Computes nothing; the battle side gives the cells.
 /// </summary>
 public partial class VisionLayer : Node2D

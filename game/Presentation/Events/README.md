@@ -1,6 +1,6 @@
 # game/Presentation/Events
 
-**Purpose:** Plays battle events in order, awaiting each presenter (spec §7).
+**Purpose:** Plays battle events in order, awaiting each presenter (PROJECT_SPEC §7).
 **Depends on:** `Crpg.Core.Battle.Events`, `game/Presentation/Units`, `game/Presentation/Board`, `game/Presentation/Feedback`, Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Presenters may take time; they never change game state. One presenter per event type.
@@ -42,7 +42,7 @@
   round-end changes (`Ambient`) go to `roundEnd`.
 - `RoundEndSummary.cs` — class `RoundEndSummary`: `static bool IsRoundEnd(ResourceChanged)`, `Add(ResourceChanged)` (net thermal and
   kinetic per unit), `Flush(UnitViewRegistry, FeedbackLayer)` — floats each non-zero net ("−1 heat"; "−2 kin" one line higher),
-  skipping hidden views, then clears. MAGIC_SPEC §9.
+  skipping hidden views, then clears. PROJECT_SPEC §5.
 - `RoundEndSummaryPresenter.cs` — `RoundEndSummaryPresenter(RoundEndSummary summary, UnitViewRegistry units, FeedbackLayer feedback)`:
   presents `RoundStarted` and `BattleEnded` by flushing the summary.
 - `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!"; Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
@@ -53,7 +53,7 @@
 - `AttackDeflectedPresenter.cs` — `AttackDeflectedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Deflected"
   over the target; the miss plays on the following `AttackRolled`.
 - `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
-- `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Haste +2".
+- `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Surge +2".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged / Wet mark when Charged / Wet ends.
 - `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
   lightning bolt (`VisualId` `lightning`) from the unit the chain left to the unit it reached; "Conducts" over an ally.

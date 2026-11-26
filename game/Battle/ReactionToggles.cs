@@ -4,7 +4,7 @@ using Crpg.Core.Units;
 namespace Crpg.Game.Battle;
 
 /// <summary>
-/// Which reactions the player switched off in the action bar's REACTIONS column, per unit (spec §3.9). An off reaction
+/// Which reactions the player switched off in the action bar's REACTIONS column, per unit (Rulebook §6.1). An off reaction
 /// is declined without asking; everything else is asked. A UI preference, not a rule: Core never sees it.
 /// </summary>
 public sealed class ReactionToggles

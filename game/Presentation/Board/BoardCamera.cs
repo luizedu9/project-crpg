@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Board;
 
-/// <summary>Board camera (spec §4): pan with WASD, middle-mouse drag or screen edges; zoom with the wheel.</summary>
+/// <summary>Board camera (PROJECT_SPEC §5): pan with WASD, middle-mouse drag or screen edges; zoom with the wheel.</summary>
 public partial class BoardCamera : Camera2D
 {
     /// <summary>Keyboard / edge pan speed in screen pixels per second.</summary>

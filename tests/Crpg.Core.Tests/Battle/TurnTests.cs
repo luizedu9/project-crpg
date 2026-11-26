@@ -7,7 +7,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Initiative and turn structure (spec §3.9).</summary>
+/// <summary>Initiative and turn structure (Rulebook §5).</summary>
 public sealed class TurnTests
 {
     private const Faction P = Faction.Player;
@@ -55,7 +55,7 @@ public sealed class TurnTests
                 "TurnStarted { Unit = A }",
             },
             events.Select(EventText.Describe));
-        Assert.Equal(new TurnResources(5, 1, 0, 1), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('A').Resources);
         Assert.Equal(TurnResources.None, battle.UnitOf('c').Resources);
         Assert.Equal(1, battle.State.Round);
     }
@@ -104,7 +104,7 @@ public sealed class TurnTests
         battle.EndTurn('A');
 
         Assert.Equal(TurnResources.None, battle.UnitOf('A').Resources);
-        Assert.Equal(new TurnResources(6, 1, 0, 1), battle.UnitOf('c').Resources);
+        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('c').Resources);
     }
 
     [Fact]

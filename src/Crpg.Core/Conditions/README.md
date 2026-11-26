@@ -1,7 +1,7 @@
 # src/Crpg.Core/Conditions
 
 **Purpose:** Generic conditions — statuses a unit carries for a number of its own turns, whose behaviour is data
-(PROJECT_SPEC §3.14). First users: Overheated and Frostbite (thermal overload, MAGIC_SPEC §3.3).
+(Rulebook §7). First users: Overheated and Frostbite (thermal overload, Rulebook §9.5).
 **Depends on:** `Crpg.Core.Abilities` (`Delivery`)
 **Used by:** `Crpg.Core.Abilities` (`RulesConfig.Conditions`), `Crpg.Core.Units` (`Unit.Conditions`),
 `Crpg.Core.Battle` (apply / tick / damage), `Crpg.Core.Magic` (thermal overload applies them), `game/UI`
@@ -16,11 +16,11 @@ in `ConditionRules`).
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
-`Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Speed × ½ and no reactions, 1 turn — Arrest),
-`IceArmor` (+2 AC against melee, 1 turn — Ice Armor), `Charged` (no effect of its own, 2 turns — the mark Electric
-spells read, MAGIC_SPEC §7.23), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura), `Wet` (`ConductsLightning`,
-2 turns — water, MAGIC_SPEC §7.29), `Slipstream` (`NoOpportunityAttacks`, 1 turn — MAGIC_SPEC §7.30), `Blind` (`NoRangedAttacks`; follows the steam —
-`Magic/Water.UpdateBlind`, MAGIC_SPEC §7.29);
+`Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Stride × ½ and no reactions, 1 turn — Arrest),
+`CryoShell` (+2 Defense against melee, 1 turn — Cryo Shell), `Charged` (no effect of its own, 2 turns — the mark Electric
+spells read, Rulebook §14), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura), `Wet` (`ConductsLightning`,
+2 turns — water, Rulebook §4.9), `Slipstream` (`NoOpportunityAttacks`, 1 turn — Rulebook §13), `Blind` (`NoRangedAttacks`; follows the steam —
+`Magic/Water.UpdateBlind`, Rulebook §4.9);
 `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal overload (Magic) uses them today; other
 causes can apply them later.
 
@@ -30,18 +30,18 @@ causes can apply them later.
 Scales damage the unit deals with abilities **and spells** of that delivery; `int Apply(int damage)` rounds up (half of 5 = 3).
 
 ### `ConductsLightning.cs` — `ConductsLightning : ConditionEffect`
-Lightning conducts through the holder as through the spell's conductor (Wet, MAGIC_SPEC §7.29): `Magic/Lightning.Conducts`.
+Lightning conducts through the holder as through the spell's conductor (Wet, Rulebook §4.9): `Magic/Lightning.Conducts`.
 Grounding removes only the conductor, so this stays.
 
 ### `ChargeAura.cs` — `ChargeAura(int Radius, string ConditionId) : ConditionEffect`
-The holder gives `ConditionId` to every other unit within `Radius` (never an ambient object): applied by
+The holder gives `ConditionId` to every other unit within `Radius` (never an object): applied by
 `Magic/ChargeField` when the aura starts, at turn starts and after walks.
 
-### `SpeedModifier.cs` — `SpeedModifier(int Numerator, int Denominator) : ConditionEffect`
+### `StrideModifier.cs` — `StrideModifier(int Numerator, int Denominator) : ConditionEffect`
 Scales the movement points a turn starts with, rounded down (Arrested: 6 → 3); `int Apply(int speed)`.
 
-### `ArmorModifier.cs` — `ArmorModifier(Delivery Delivery, int Bonus) : ConditionEffect`
-Adds to the unit's AC against attacks of that delivery (Ice Armor: melee +2).
+### `DefenseModifier.cs` — `DefenseModifier(Delivery Delivery, int Bonus) : ConditionEffect`
+Adds to the unit's Defense against attacks of that delivery (Cryo Shell: melee +2).
 
 ### `NoOpportunityAttacks.cs` — `NoOpportunityAttacks : ConditionEffect`
 The holder's movement provokes no opportunity attacks (Slipstream): `Battle/OpportunityAttacks.Along` returns none.
@@ -60,13 +60,13 @@ A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn
 - `int ModifyDamageDealt(IEnumerable<ActiveCondition> conditions, Delivery delivery, int damage, int minimum)` — every
   matching `DamageDealtModifier` in order, never below `minimum`. Used by weapon attacks, spell damage, Push collisions
   and previews.
-- `int ModifySpeed(IEnumerable<ActiveCondition> conditions, int speed)` — every `SpeedModifier` (turn start).
+- `int ModifyStride(IEnumerable<ActiveCondition> conditions, int speed)` — every `StrideModifier` (turn start).
 - `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
 - `bool ConductsLightning(IEnumerable<ActiveCondition> conditions)` — any `ConductsLightning` effect (Wet).
 - `bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoRangedAttacks` effect (Blind).
 - `bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoOpportunityAttacks` effect.
 - `IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)` — the auras a unit holds (Magnetic Aura).
-- `int ArmorBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)` — every matching `ArmorModifier` (`Unit.ArmorClassAgainst`).
+- `int DefenseBonus(conditions, delivery)` — the highest positive matching `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions, delivery)` — the negative ones, summed (`Unit.DefenseAgainst`).
 
 ## Notes
 - Applying and counting down live in `Battle/StateOps` (`ApplyCondition`, `TickConditions` at the end of the unit's own

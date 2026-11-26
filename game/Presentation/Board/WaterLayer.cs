@@ -4,8 +4,8 @@ using Godot;
 namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
-/// Water on the ground (Flow, MAGIC_SPEC §7.29): a translucent blue tile with a slow ripple on every wet cell, and steam
-/// (§7.29) as drifting white puffs, drawn by code over the terrain and under the highlights. Shows what it is given
+/// Water on the ground (Flow, Rulebook §4.9): a translucent blue tile with a slow ripple on every wet cell, and steam
+/// (Rulebook §4.9) as drifting white puffs, drawn by code over the terrain and under the highlights. Shows what it is given
 /// (the start state, then battle events); decides nothing.
 /// </summary>
 public partial class WaterLayer : Node2D

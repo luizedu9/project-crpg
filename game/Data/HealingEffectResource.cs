@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Healing effect content (Cauterize, MAGIC_SPEC §7.17): dice healed, + the caster's Might.</summary>
+/// <summary>Healing effect content (Cauterize, Rulebook §12.3): dice healed, + the caster's Might.</summary>
 [GlobalClass]
 public partial class HealingEffectResource : SpellEffectResource
 {

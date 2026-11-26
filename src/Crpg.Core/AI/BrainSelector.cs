@@ -5,10 +5,10 @@ namespace Crpg.Core.AI;
 
 /// <summary>
 /// Picks the brain for a unit from its starting weapon's first ability (or its first innate ability when it starts
-/// unarmed): ranged attack → ranged brain, otherwise melee. A unit with neither but with offensive spells (Mage,
-/// Goblin Thermal Mage) gets the caster brain. A unit with no ability at all (a training dummy) gets the idle brain. Fixed per unit, so swapping weapons mid-battle doesn't
+/// unarmed): ranged attack → ranged brain, otherwise melee. A unit with neither but with offensive spells (Arcwright,
+/// Ash-Kin Pyromancer) gets the caster brain. A unit with no ability at all (a Training Construct) gets the idle brain. Fixed per unit, so swapping weapons mid-battle doesn't
 /// change who the unit is. Melee, ranged and caster brains are wrapped in <see cref="ConsumableBrain"/>: they use
-/// potions and crystals first when nothing would be wasted.
+/// salves and shards first when nothing would be wasted.
 /// </summary>
 public static class BrainSelector
 {

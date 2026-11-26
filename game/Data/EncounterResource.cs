@@ -12,11 +12,11 @@ public partial class EncounterResource : Resource
     /// <summary>Map scene; must contain a <c>TileMapLayer</c> named <c>Terrain</c> authored from cell (0, 0).</summary>
     [Export] public PackedScene Map { get; set; } = null!;
 
-    /// <summary>Cells that start wet (Flow, MAGIC_SPEC §7.29); each must be walkable.</summary>
+    /// <summary>Cells that start wet (Flow, Rulebook §4.9); each must be walkable.</summary>
     [Export] public Godot.Collections.Array<Vector2I> Water { get; set; } = [];
 
     /// <summary>
-    /// True: the party starts out of combat and explores until enemies see it (PROJECT_SPEC §3.15); false: a plain battle.
+    /// True: the party starts out of combat and explores until enemies see it (Rulebook §18); false: a plain battle.
     /// </summary>
     [Export] public bool Exploration { get; set; }
 

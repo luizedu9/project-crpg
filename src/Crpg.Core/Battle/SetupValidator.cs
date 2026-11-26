@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Rejects malformed battle setups with exceptions (programmer/content errors, spec §10 "fail loudly").</summary>
+/// <summary>Rejects malformed battle setups with exceptions (programmer/content errors, PROJECT_SPEC §10 "fail loudly").</summary>
 internal static class SetupValidator
 {
     /// <summary>Throws <see cref="ArgumentException"/> describing the first problem in <paramref name="setup"/>.</summary>
@@ -38,7 +38,7 @@ internal static class SetupValidator
         Require(
             definition.Attributes.Values.All(v => v >= 0 && v <= rules.Attributes.Max),
             $"Unit '{placement.Id}' has an attribute outside 0..{rules.Attributes.Max}: {definition.Attributes}.");
-        Require(definition.Speed >= 0, $"Unit '{placement.Id}' has negative Speed.");
+        Require(definition.Stride >= 0, $"Unit '{placement.Id}' has negative Stride.");
         Require(definition.Mass > 0, $"Unit '{placement.Id}' has Mass {definition.Mass}; must be positive.");
         Require(definition.MaxMana >= 0, $"Unit '{placement.Id}' has negative MaxMana.");
         Require(
@@ -71,8 +71,8 @@ internal static class SetupValidator
                 $"Ability '{ability.Id}' of '{placement.Id}' costs the reaction; only spells can be reactions.");
             if (ability.Spell is { } spell)
             {
-                // MAGIC_SPEC §4: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
-                // may pay heat or cold — then they have no thermal consequence (§4.2).
+                // Rulebook §9.2: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
+                // may pay heat or cold — then they have no thermal consequence (Rulebook §9.5).
                 var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
@@ -108,7 +108,7 @@ internal static class SetupValidator
         }
     }
 
-    /// <summary>spec §3.12: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
+    /// <summary>Rulebook §8: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
     private static void ValidateItems(UnitPlacement placement)
     {
         var definition = placement.Definition;
@@ -137,7 +137,7 @@ internal static class SetupValidator
                     consumable.Effects.All(e => e is RestoreManaEffect { Mana.Min: > 0 } or HealEffect { Amount.Min: > 0 }),
                     $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (mana or healing dice, at least 1).");
                 Require(
-                    consumable.Cost is { Actions: >= 0, MovePoints: >= 0, BonusActions: >= 0 },
+                    consumable.Cost is { Tokens: >= 0 },
                     $"Consumable '{consumable.Id}' of '{id}' has a negative cost.");
             }
         }

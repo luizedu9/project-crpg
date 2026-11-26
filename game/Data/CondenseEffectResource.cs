@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Condense (MAGIC_SPEC §7.30): the clicked dry cell becomes wet. No fields.</summary>
+/// <summary>Condense (Rulebook §13): the clicked dry cell becomes wet. No fields.</summary>
 [GlobalClass]
 public partial class CondenseEffectResource : SpellEffectResource
 {

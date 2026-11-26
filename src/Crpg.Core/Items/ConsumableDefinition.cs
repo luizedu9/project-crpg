@@ -1,7 +1,7 @@
 namespace Crpg.Core.Items;
 
 /// <summary>
-/// Consumable content (spec §3.12): carried in the bag (fits no slot), stacks, and is used up from there with
+/// Consumable content (Rulebook §8): carried in the bag (fits no slot), stacks, and is used up from there with
 /// <c>UseItemCommand</c> — one per use, paying <see cref="Cost"/> and applying <paramref name="Effects"/> to the user.
 /// </summary>
 /// <param name="Id">Content id.</param>

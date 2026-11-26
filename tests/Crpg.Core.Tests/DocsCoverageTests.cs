@@ -1,6 +1,6 @@
 namespace Crpg.Core.Tests;
 
-/// <summary>Enforces the folder documentation system (spec §9.4).</summary>
+/// <summary>Enforces the folder documentation system (PROJECT_SPEC §9).</summary>
 public sealed class DocsCoverageTests
 {
     [Fact]

@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Pay <paramref name="Water"/> wet cells near the caster and <paramref name="Mana"/> mana (Flow, MAGIC_SPEC §7.29): the
+/// Pay <paramref name="Water"/> wet cells near the caster and <paramref name="Mana"/> mana (Flow, Rulebook §4.9): the
 /// sources are the wet cells within <see cref="MagicRules.WaterReach"/> of the caster (no line of sight needed; a cell
 /// under a unit counts), nearest first (ties: row, then column); they dry out when paid. With
 /// <paramref name="UpTo"/> the spell takes as many as there are, up to <paramref name="Water"/>, but needs at least one

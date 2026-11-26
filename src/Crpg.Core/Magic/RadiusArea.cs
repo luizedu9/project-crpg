@@ -3,7 +3,7 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Every cell within octagonal distance <paramref name="Radius"/> of the clicked cell, in its sight (Fireball: radius 1 =
+/// Every cell within octagonal distance <paramref name="Radius"/> of the clicked cell, in its sight (Flashpoint: radius 1 =
 /// the cell and its 8 neighbours).
 /// </summary>
 public sealed record RadiusArea(int Radius) : SpellArea

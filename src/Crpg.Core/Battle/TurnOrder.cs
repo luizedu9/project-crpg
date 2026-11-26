@@ -5,7 +5,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Initiative rolling and ordering (spec §3.9).</summary>
+/// <summary>Initiative rolling and ordering (Rulebook §5).</summary>
 public static class TurnOrder
 {
     /// <summary>
@@ -42,7 +42,7 @@ public static class TurnOrder
     }
 }
 
-/// <summary>One unit's initiative roll (spec §3.9) and its tie-breaks: Finesse, then the Player faction, then list order.</summary>
+/// <summary>One unit's initiative roll (Rulebook §5) and its tie-breaks: Finesse, then the Player faction, then list order.</summary>
 internal readonly record struct InitiativeScore(UnitId Unit, int Total, int Finesse, Faction Faction, int Index)
 {
     /// <summary>Acting order: higher total first, then higher Finesse, then Player, then list order.</summary>

@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Units;
 
-/// <summary>Thermal tint colors shared by unit visuals (MAGIC_SPEC §9): blue when cold, red when hot.</summary>
+/// <summary>Thermal tint colors shared by unit visuals (PROJECT_SPEC §5): blue when cold, red when hot.</summary>
 public static class TemperatureTint
 {
     /// <summary>Tint at the coldest value.</summary>

@@ -20,8 +20,8 @@
 - `const string TerrainNodeName` (`"Terrain"`)
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
-  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (ambient-object content id → visual; `ice_wall` →
-  `IceWallVisual.tscn`)
+  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (ambient-object content id → visual; `cryo_barrier` →
+  `CryoBarrierVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Water` layer above the map and the `Vision` layer above it,
@@ -29,15 +29,15 @@
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
-  view of an object raised mid-battle (Ice Wall) at its first cell, covering `cells`.
+  view of an object raised mid-battle (Cryo Barrier) at its first cell, covering `cells`.
 
 ### `WaterLayer.cs` — `partial class WaterLayer : Node2D`
-Wet cells (Flow, MAGIC_SPEC §7.29): a translucent blue tile with a slow ripple per cell, drawn by code (`WaterColor`,
+Wet cells (Flow, Rulebook §4.9): a translucent blue tile with a slow ripple per cell, drawn by code (`WaterColor`,
 `RippleColor`). `BoardView.Initialize` adds it right above the map (under the highlights).
 - `void Initialize(GridLayout layout)`; `void SetWater(IEnumerable<GridPos> cells)` — shows exactly those cells.
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
-Draws highlights from Core query results (spec §4); computes no rules.
+Draws highlights from Core query results (PROJECT_SPEC §5); computes no rules.
 - `[Export] HighlightStyles Styles`
 - `void Initialize(GridLayout layout)`
 Areas (reachable, range with or without LOS, area spell) are drawn as a border on their outside edges, inside the edge cells
@@ -68,12 +68,12 @@ WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
   panning by keys or middle-mouse drag stops following.
 
 ### `VisionLayer.cs` — `partial class VisionLayer : Node2D`
-Vision cones of the enemies outside combat (PROJECT_SPEC §3.15.3): a translucent tile per seen cell (`ConeColor`),
+Vision cones of the enemies outside combat (Rulebook §18): a translucent tile per seen cell (`ConeColor`),
 drawn by code above the water, under the highlights.
 - `void Initialize(GridLayout layout)`; `void SetCones(IEnumerable<GridPos> cells)` — shows exactly those cells.
 
 ### `CombatRangeLayer.cs` — `partial class CombatRangeLayer : Node2D`
-Debug view of a fight's combat range (PROJECT_SPEC §3.15.4): one area, a faint red fill (`FillColor`) with a red border
+Debug view of a fight's combat range (Rulebook §18): one area, a faint red fill (`FillColor`) with a red border
 (`BorderColor`, `BorderWidth`) on its outside edges only; drawn above the vision cones.
 - `void Initialize(GridLayout layout)`; `void SetArea(IEnumerable<GridPos> cells)` — shows exactly those cells.
 

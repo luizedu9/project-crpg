@@ -1,7 +1,7 @@
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Thermal Transfer (MAGIC_SPEC §7.14): moves up to <paramref name="MaxAmount"/> of the caster's thermal into the target,
+/// Thermal Transfer (Rulebook §12.1): moves up to <paramref name="MaxAmount"/> of the caster's thermal into the target,
 /// in the direction the caster leans (hot: target +N, caster −N; cold: target −N, caster +N). The caster pays hit or
 /// miss; refused at thermal 0.
 /// </summary>

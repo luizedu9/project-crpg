@@ -7,9 +7,9 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Water on the ground and Wet (Flow, MAGIC_SPEC §7.29): units that step onto a wet cell — walking or pushed — start
+/// Water on the ground and Wet (Flow, Rulebook §4.9): units that step onto a wet cell — walking or pushed — start
 /// their turn on one, or have water land under them become Wet (terrain has no causer, so no Intellect bonus); fire dries Wet units and boils
-/// water into steam; cold bites a Wet unit deeper; Ice Walls freeze water and melt into it.
+/// water into steam; cold bites a Wet unit deeper; Cryo Barriers freeze water and melt into it.
 /// </summary>
 internal static class Water
 {
@@ -51,9 +51,9 @@ internal static class Water
     }
 
     /// <summary>
-    /// A thermal effect on <paramref name="target"/> (spells, ammunition, Heat Arrows, Cold Snap — not consequences or
+    /// A thermal effect on <paramref name="target"/> (spells, ammunition, Thermal Tip, Cryo Snap — not consequences or
     /// ambient chill): cooling a Wet unit gives <see cref="MagicRules.WetColdBonus"/> extra cold; then
-    /// <see cref="ThermalShock.Shift"/>; heating dries the unit and boils off the water on its cell (MAGIC_SPEC §7.29).
+    /// <see cref="ThermalShock.Shift"/>; heating dries the unit and boils off the water on its cell (Rulebook §4.9).
     /// </summary>
     internal static void ThermalHit(
         BattleState state,
@@ -86,7 +86,7 @@ internal static class Water
     }
 
     /// <summary>
-    /// The wet cells among <paramref name="cells"/> boil off (MAGIC_SPEC §7.29): only those cells dry
+    /// The wet cells among <paramref name="cells"/> boil off (Rulebook §4.9): only those cells dry
     /// (<c>WaterChanged(Evaporate)</c>); the steam expands over each one and its 8 neighbours — walkable cells only,
     /// wet or dry (<see cref="SteamChanged"/>) — and everyone in it is Blind.
     /// </summary>
@@ -113,7 +113,7 @@ internal static class Water
     }
 
     /// <summary>
-    /// Blind follows the steam (MAGIC_SPEC §7.29): every living unit (not an object) standing in steam without Blind gets
+    /// Blind follows the steam (Rulebook §4.9): every living unit (not an object) standing in steam without Blind gets
     /// it; one with Blind that isn't in steam loses it (<c>ConditionRemoved</c>). Row by row.
     /// </summary>
     internal static void UpdateBlind(BattleState state, List<IBattleEvent> events)
@@ -148,8 +148,8 @@ internal static class Water
     }
 
     /// <summary>
-    /// <paramref name="amount"/> water lands (MAGIC_SPEC §7.29): the i-th on <paramref name="targets"/>[i mod count], or —
-    /// when that cell is already wet, not walkable or under an ambient object — on the first such dry cell of its 8
+    /// <paramref name="amount"/> water lands (Rulebook §4.9): the i-th on <paramref name="targets"/>[i mod count], or —
+    /// when that cell is already wet, not walkable or under an object — on the first such dry cell of its 8
     /// neighbours (row, then column); with none, it splashes away. One <c>WaterChanged(Spell)</c>.
     /// </summary>
     internal static void Land(BattleState state, IReadOnlyList<GridPos> targets, int amount, List<IBattleEvent> events)
@@ -184,7 +184,7 @@ internal static class Water
         }
     }
 
-    /// <summary>A new Ice Wall freezes the water on its <paramref name="cells"/> into itself: <c>WaterChanged(Freeze)</c>.</summary>
+    /// <summary>A new Cryo Barrier freezes the water on its <paramref name="cells"/> into itself: <c>WaterChanged(Freeze)</c>.</summary>
     internal static void Freeze(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events)
     {
         var frozen = Sorted(cells.Distinct().Where(state.RemoveWater));

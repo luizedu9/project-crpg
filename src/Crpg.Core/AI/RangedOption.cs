@@ -8,7 +8,7 @@ namespace Crpg.Core.AI;
 
 /// <summary>
 /// "Can I hit someone at range this turn with anything I carry?" — used by the melee brain when it cannot reach melee
-/// this turn (e.g. throw the lance). Picks the cheapest firing position (no move first), preferring reusable abilities.
+/// this turn (e.g. throw the javelin). Picks the cheapest firing position (no move first), preferring reusable abilities.
 /// </summary>
 internal static class RangedOption
 {

@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Stats and magic pools of the acting unit (top-left, MAGIC_SPEC §9). Refreshed by the HUD after each presentation
+/// Stats and magic pools of the acting unit (top-left, PROJECT_SPEC §5). Refreshed by the HUD after each presentation
 /// finishes.
 /// </summary>
 public partial class UnitPanel : PanelContainer
@@ -45,11 +45,11 @@ public partial class UnitPanel : PanelContainer
         var definition = unit.Definition;
         Stats.Text =
             $"{definition.Name}  ({unit.Faction})\n" +
-            $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForArmor(unit)}\n" +
-            $"Speed {definition.Speed}   Mass {unit.Mass}\n" +
+            $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForDefense(unit)}\n" +
+            $"Stride {definition.Stride}   Mass {unit.Mass}\n" +
             $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
             (isActive
-                ? $"Move {unit.Resources.MovePoints}   Action {unit.Resources.Actions}   Bonus {unit.Resources.BonusActions}   "
+                ? $"Tokens {unit.Resources.Tokens}   Stride points {unit.Resources.MovePoints}   "
                 : "") +
             $"Reaction {(unit.HasReaction ? "ready" : "spent")}\n" +
             $"Weapon: {Crpg.Game.UI.TooltipText.ForWeapon(unit)}" +

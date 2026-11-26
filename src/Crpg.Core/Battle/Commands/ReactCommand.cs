@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle.Commands;
 
 /// <summary>
-/// Answers the pending reactions (spec §3.9). With <see cref="Taken"/>: the whole group's answer — the offers taken (at
+/// Answers the pending reactions (Rulebook §6.1). With <see cref="Taken"/>: the whole group's answer — the offers taken (at
 /// most one per reactor, each spell once; <c>ReactionGroup.IsValidChoice</c>), every other offer declined. Without it:
 /// <paramref name="Use"/> takes <paramref name="Unit"/>'s first offer, false declines; the group's other offers are
 /// declined. <paramref name="Unit"/> is a reactor of the group, not the active unit. Declining keeps the reaction.

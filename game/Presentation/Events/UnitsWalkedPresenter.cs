@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Units;
 namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
-/// Walks every unit of a world tick at once (PROJECT_SPEC §3.15.2, §1.6: the party and the patrols): all paths play
+/// Walks every unit of a world tick at once (PROJECT_SPEC §4.7, Rulebook §18: the party and the patrols): all paths play
 /// together; a repeated cell is a step spent waiting, cells after a unit's last step are dropped.
 /// </summary>
 public sealed class UnitsWalkedPresenter(UnitViewRegistry units, GridLayout layout) : IEventPresenter<UnitsWalked>

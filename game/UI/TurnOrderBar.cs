@@ -6,7 +6,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Initiative order across the top (spec §6.4) as portraits with HP, driven by battle events; ally and enemy frames
+/// Initiative order across the top (PROJECT_SPEC §3.4) as portraits with HP, driven by battle events; ally and enemy frames
 /// differ and the acting unit's frame is gold and larger. Hidden until <see cref="BattleStarted"/> gives the order
 /// (while initiative is rolled) and when no entries are left. Hovering a portrait raises <see cref="PortraitHovered"/>.
 /// </summary>
@@ -117,7 +117,7 @@ public partial class TurnOrderBar : PanelContainer
     }
 
     /// <summary>
-    /// Exploring (PROJECT_SPEC §3.15.2): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
+    /// Exploring (PROJECT_SPEC §4.7): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
     /// on a portrait raises <see cref="PortraitClicked"/>.
     /// </summary>
     public void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)
@@ -136,7 +136,7 @@ public partial class TurnOrderBar : PanelContainer
     }
 
     /// <summary>
-    /// During a combat (PROJECT_SPEC §3.15.7): the heroes outside it, after the turn order behind an "Exploring" label;
+    /// During a combat (Rulebook §18): the heroes outside it, after the turn order behind an "Exploring" label;
     /// <paramref name="selected"/> (the one being walked) framed gold. Empty hides the strip. A click raises
     /// <see cref="PortraitClicked"/>.
     /// </summary>

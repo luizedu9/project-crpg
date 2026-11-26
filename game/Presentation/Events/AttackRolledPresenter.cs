@@ -1,3 +1,4 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Events;
 using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
@@ -11,7 +12,7 @@ public sealed class AttackRolledPresenter(UnitViewRegistry units, FeedbackLayer 
     public Task PresentAsync(AttackRolled battleEvent)
     {
         var target = units.Get(battleEvent.Target);
-        if (!battleEvent.Hit)
+        if (battleEvent.Outcome == RollOutcome.Miss)
         {
             feedback.ShowMiss(target.GlobalPosition);
             return target.Visual.PlayMissAsync();
@@ -20,6 +21,10 @@ public sealed class AttackRolledPresenter(UnitViewRegistry units, FeedbackLayer 
         if (battleEvent.Critical)
         {
             feedback.ShowCritical(target.GlobalPosition);
+        }
+        else if (battleEvent.Graze)
+        {
+            feedback.ShowGraze(target.GlobalPosition);
         }
 
         return target.Visual.PlayHitAsync(battleEvent.Critical);

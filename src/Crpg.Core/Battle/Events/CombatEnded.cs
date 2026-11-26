@@ -1,7 +1,7 @@
 namespace Crpg.Core.Battle.Events;
 
 /// <summary>
-/// Every enemy in the combat is defeated while others remain on the map (PROJECT_SPEC §3.15.5); the clean-up events
-/// (pools to 0, conditions removed, steam and Ice Walls gone) and <see cref="ExplorationStarted"/> follow.
+/// Every enemy in the combat is defeated while others remain on the map (Rulebook §18); the clean-up events
+/// (pools to 0, conditions removed, steam and Cryo Barriers gone) and <see cref="ExplorationStarted"/> follow.
 /// </summary>
 public sealed record CombatEnded : IBattleEvent;

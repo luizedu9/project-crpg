@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>The 8 directions a unit can face (PROJECT_SPEC §3.15.3). Screen space: North is up (−Y).</summary>
+/// <summary>The 8 directions a unit can face (Rulebook §18). Screen space: North is up (−Y).</summary>
 public enum Facing
 {
     /// <summary>Up (0, −1).</summary>

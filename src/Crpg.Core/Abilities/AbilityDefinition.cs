@@ -4,7 +4,7 @@ using Crpg.Core.Magic;
 
 namespace Crpg.Core.Abilities;
 
-/// <summary>Immutable ability content (spec §3.5, spec §3.2). Carries dice only: bonuses come from attributes.</summary>
+/// <summary>Immutable ability content (PROJECT_SPEC §4.2, Rulebook §3). Carries dice only: bonuses come from attributes.</summary>
 /// <param name="Id">Identity, unique within a unit.</param>
 /// <param name="Name">UI name.</param>
 /// <param name="Description">UI text.</param>
@@ -12,15 +12,15 @@ namespace Crpg.Core.Abilities;
 /// <param name="Delivery">Melee or ranged: the defense used against it and the melee / ranged rules that apply.</param>
 /// <param name="MinRange">Minimum octagonal distance to the target.</param>
 /// <param name="MaxRange">Maximum octagonal distance to the target.</param>
-/// <param name="RequiresLineOfSight">Whether the target must be visible (§3.6).</param>
+/// <param name="RequiresLineOfSight">Whether the target must be visible (Rulebook §4.5).</param>
 /// <param name="TargetRule">What may be targeted.</param>
 /// <param name="Damage">Damage dice on hit (the user's Might is added); for spells, the previewed dice.</param>
 /// <param name="DamageType">Damage type.</param>
-/// <param name="Cost">Turn resource consumed.</param>
+/// <param name="Cost">Action tokens or the reaction (Rulebook §5.2).</param>
 /// <param name="VisualId">Presentation key; no gameplay effect.</param>
-/// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown lance), hit or miss.</param>
+/// <param name="ConsumesWeapon">Using it removes the granting weapon from the inventory (e.g. a thrown javelin), hit or miss.</param>
 /// <param name="Spell">Spell data (school, energy cost, effects) when <paramref name="Source"/> is <see cref="AbilitySource.Spell"/>.</param>
-/// <param name="Ammunition">Ammunition each use spends from the Ammunition slot (Shoot: arrows); null = none (spec §3.12).</param>
+/// <param name="Ammunition">Ammunition each use spends from the Ammunition slot (Shoot: arrows); null = none (Rulebook §8).</param>
 public sealed record AbilityDefinition(
     AbilityId Id,
     string Name,
@@ -46,10 +46,19 @@ public sealed record AbilityDefinition(
     public bool IsSpell => Source == AbilitySource.Spell;
 
     /// <summary>
-    /// A physical projectile (MAGIC_SPEC §7.13): a ranged attack that spends ammunition (Shoot, Fling) or throws its weapon
-    /// (the Lance's Throw). Accelerate Shot and Deflect act on these; spell missiles like Fire Bolt are not physical.
+    /// A physical projectile (Rulebook §6): a ranged attack that spends ammunition (Shoot, Fling) or throws its weapon
+    /// (the Javelin's Hurl). Accelerate Shot and Deflect act on these; spell missiles like Thermal Bolt are not physical.
     /// </summary>
     public bool IsPhysicalProjectile => Delivery == Delivery.Ranged && (Ammunition is not null || ConsumesWeapon);
+
+    /// <summary>
+    /// Action tokens a spell costs (Rulebook §5.2, the school tables): 1, 2 or 3. Weapon attacks ignore it (their cost
+    /// depends on the turn: <c>Unit.TokenCost</c>).
+    /// </summary>
+    public int Tokens { get; init; } = 1;
+
+    /// <summary>The attribute added to its d20 (Rulebook §2.2): Finesse, Intellect, or none (no roll).</summary>
+    public AttackAttribute Attack { get; init; } = AttackAttribute.Finesse;
 
     /// <summary>True for abilities offered as reactions (never used with a command).</summary>
     public bool IsReaction => Cost == AbilityCost.Reaction;

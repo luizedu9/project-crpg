@@ -6,8 +6,8 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// Ranged brain (spec §3.11, §3.12) around its preferred (reusable) ranged weapon:
-/// 0. a unit that knows offensive spells (the Archer) casts instead when its best cast scores higher than its best shot
+/// Ranged brain (PROJECT_SPEC §4.8, Rulebook §8) around its preferred (reusable) ranged weapon:
+/// 0. a unit that knows offensive spells (the Emberwarden) casts instead when its best cast scores higher than its best shot
 ///    (<see cref="CasterBrain.Score"/> vs <see cref="CasterBrain.AttackScore"/>; ties shoot), or when it has no shot;
 /// 1. shoot if a target is in range with LOS (equipping the ranged weapon first if needed);
 /// 2. if an enemy is adjacent and a melee weapon is carried, equip it and strike;
@@ -24,7 +24,7 @@ public sealed class RangedBrain : IAiBrain
     {
         ArgumentNullException.ThrowIfNull(context);
         var self = context.Self;
-        if (self.Resources.Actions < 1)
+        if (self.Resources.Tokens < 1)
         {
             return new EndTurnCommand(self.Id);
         }

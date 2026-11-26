@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Board;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Spawns the view of a newly raised ambient object (an Ice Wall, MAGIC_SPEC §7.5) on its cells.</summary>
+/// <summary>Spawns the view of a newly raised object (a Cryo Barrier, Rulebook §12.4) on its cells.</summary>
 public sealed class ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)
     : IEventPresenter<ObjectCreated>
 {

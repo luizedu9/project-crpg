@@ -2,7 +2,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Game.Presentation.Units;
 
-/// <summary>Unit views by <see cref="UnitId"/> — identity across layers is the id, never node references (spec §6.3).</summary>
+/// <summary>Unit views by <see cref="UnitId"/> — identity across layers is the id, never node references (PROJECT_SPEC §3.3).</summary>
 public sealed class UnitViewRegistry
 {
     private readonly Dictionary<UnitId, UnitView> _views = new();

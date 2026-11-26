@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
 
-/// <summary>Whether a unit can give an amount of an energy kind, and the pool change that would be (MAGIC_SPEC §4.1).</summary>
+/// <summary>Whether a unit can give an amount of an energy kind, and the pool change that would be (Rulebook §9.5).</summary>
 public static class Energy
 {
     /// <summary>The pool change for giving <paramref name="amount"/> of <paramref name="kind"/>, or the refusal reason.</summary>

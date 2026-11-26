@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3 uid="uid://fae0b6ylpfck"]
+
+[ext_resource type="Script" uid="uid://dm6mnb25fbt7s" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" uid="uid://7ekjo77qkcf7" path="res://assets/placeholder/items/mana_shard_minor.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+RestoreMana = "1d4"
+Id = "mana_shard_minor"
+Name = "Minor Mana Shard"
+Description = "A shard of condensed mana. Use it to restore 1d4 mana (never above your maximum)."
+Sprite = ExtResource("2_icon")

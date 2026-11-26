@@ -5,7 +5,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
-/// Draws cell highlights (spec §4) from data computed by Core queries: reachable cells, hovered path (with the cells
+/// Draws cell highlights (PROJECT_SPEC §5) from data computed by Core queries: reachable cells, hovered path (with the cells
 /// where leaving provokes an opportunity attack), ability range with/without LOS, valid targets, the sight line to a
 /// ranged target and the hovered cell. Areas are drawn as borders, not fills, so the ground texture stays readable.
 /// Never computes rules itself.
@@ -50,7 +50,7 @@ public partial class HighlightLayer : Node2D
 
     /// <summary>
     /// Shows the hovered path (start cell first) or hides it with an empty list. <paramref name="provoking"/>: path
-    /// cells whose leaving provokes an opportunity attack (spec §3.9), marked with a warning ring.
+    /// cells whose leaving provokes an opportunity attack (Rulebook §6.2), marked with a warning ring.
     /// </summary>
     public void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)
     {
@@ -59,14 +59,14 @@ public partial class HighlightLayer : Node2D
         QueueRedraw();
     }
 
-    /// <summary>Tints the cells an area spell would hit (MAGIC_SPEC §7.21); an empty list hides it.</summary>
+    /// <summary>Tints the cells an area spell would hit (Rulebook §4.7); an empty list hides it.</summary>
     public void ShowArea(IReadOnlyList<GridPos> cells)
     {
         _area = cells;
         QueueRedraw();
     }
 
-    /// <summary>Outlines the wet cells a Flow water spell would draw from (MAGIC_SPEC §7.29); an empty list hides them.</summary>
+    /// <summary>Outlines the wet cells a Flow water spell would draw from (Rulebook §4.9); an empty list hides them.</summary>
     public void ShowWaterSources(IReadOnlyList<GridPos> cells)
     {
         _waterSources = cells;
@@ -74,7 +74,7 @@ public partial class HighlightLayer : Node2D
     }
 
     /// <summary>
-    /// Line from a ranged line-of-sight attacker's cell to the hovered cell (spec §4), or nothing for nulls. With a
+    /// Line from a ranged line-of-sight attacker's cell to the hovered cell (PROJECT_SPEC §5), or nothing for nulls. With a
     /// <paramref name="blocker"/> (from a Core query) the line is drawn in the blocked color and stops where it enters
     /// that cell. The caller decides when it applies.
     /// </summary>

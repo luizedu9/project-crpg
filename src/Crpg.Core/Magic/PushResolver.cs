@@ -7,7 +7,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
 
-/// <summary>Resolves a <see cref="PushEffect"/> (MAGIC_SPEC §7.1): mass rule, cell-by-cell slides, collision damage.</summary>
+/// <summary>Resolves a <see cref="PushEffect"/> (Rulebook §10): mass rule, cell-by-cell slides, collision damage.</summary>
 internal static class PushResolver
 {
     /// <summary>Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already hit).</summary>
@@ -18,24 +18,25 @@ internal static class PushResolver
         Unit target,
         AbilityDefinition ability,
         PushEffect push,
-        bool critical,
+        RollOutcome outcome,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
         var (dx, dy) = GridDirection.Snap(caster.Position, target.Position);
+        var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1 (Rulebook §2.2)
         int targetCells, casterCells;
         if (caster.Mass > target.Mass)
         {
-            (targetCells, casterCells) = (push.Cells, 0);
+            (targetCells, casterCells) = (cells, 0);
         }
         else if (caster.Mass == target.Mass)
         {
-            targetCells = push.Cells / 2;
-            casterCells = push.Cells - targetCells;
+            targetCells = cells / 2;
+            casterCells = cells - targetCells;
         }
         else
         {
-            (targetCells, casterCells) = (0, push.Cells);
+            (targetCells, casterCells) = (0, cells);
         }
 
         if (targetCells > 0)
@@ -44,7 +45,7 @@ internal static class PushResolver
             if (slide.StoppedEarly)
             {
                 var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
-                    caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, critical, extraDice: null,
+                    caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, outcome, extraDice: null,
                     ability.DamageType, dice, state.Rules, events));
                 foreach (var pending in Collide(state, reactions, caster, target, slide.BlockedBy, damage, events))
                 {
@@ -60,7 +61,7 @@ internal static class PushResolver
     }
 
     /// <summary>
-    /// A <see cref="SlideEffect"/> (Gust, Wave; MAGIC_SPEC §7.30–§7.31): <paramref name="target"/> slides along
+    /// A <see cref="SlideEffect"/> (Gust, Tidal Wave; Rulebook §13): <paramref name="target"/> slides along
     /// <paramref name="direction"/> whatever its mass; stopped early it takes the collision roll (+ the caster's Might only
     /// when the effect adds it), split with a unit it hits like Push.
     /// </summary>
@@ -72,7 +73,7 @@ internal static class PushResolver
         AbilityDefinition ability,
         (int Dx, int Dy) direction,
         SlideEffect slide,
-        bool critical,
+        RollOutcome outcome,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
@@ -81,14 +82,14 @@ internal static class PushResolver
             yield break; // walls don't slide; a spell cast on the caster's own cell has no direction
         }
 
-        var moved = Slide(state, target, direction.Dx, direction.Dy, slide.Cells, events);
+        var moved = Slide(state, target, direction.Dx, direction.Dy, Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome)), events);
         if (!moved.StoppedEarly || !target.IsAlive)
         {
             yield break;
         }
 
         var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
-            caster, target, RollPurpose.CollisionDamage, slide.CollisionDamage, critical, [],
+            caster, target, RollPurpose.CollisionDamage, slide.CollisionDamage, outcome, [],
             slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events));
         foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
         {
@@ -123,7 +124,7 @@ internal static class PushResolver
         unit.Position = current;
         var pushed = new UnitPushed(unit.Id, path, path.Count - 1 < cells, blocker?.Id);
         events.Add(pushed);
-        Water.AfterMove(state, unit, path, events); // pushed into water: Wet (MAGIC_SPEC §7.29)
+        Water.AfterMove(state, unit, path, events); // pushed into water: Wet (Rulebook §4.9)
         return pushed;
     }
 
@@ -142,7 +143,7 @@ internal static class PushResolver
     {
         if (blockedBy is not { } otherId)
         {
-            foreach (var pending in reactions.TakeDamage(caster, target, damage, DamageType.Untyped, true, events))
+            foreach (var pending in reactions.TakeDamage(caster, target, damage, DamageType.Physical, true, events))
             {
                 yield return pending;
             }
@@ -153,12 +154,12 @@ internal static class PushResolver
 
         var other = state.GetUnit(otherId);
         var half = (damage + 1) / 2;
-        foreach (var pending in reactions.TakeDamage(caster, target, half, DamageType.Untyped, true, events))
+        foreach (var pending in reactions.TakeDamage(caster, target, half, DamageType.Physical, true, events))
         {
             yield return pending;
         }
 
-        foreach (var pending in reactions.TakeDamage(caster, other, half, DamageType.Untyped, true, events))
+        foreach (var pending in reactions.TakeDamage(caster, other, half, DamageType.Physical, true, events))
         {
             yield return pending;
         }

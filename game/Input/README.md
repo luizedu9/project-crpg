@@ -1,6 +1,6 @@
 # game/Input
 
-**Purpose:** Turns mouse/keyboard input into intent signals and defines the targeting modes (spec §4).
+**Purpose:** Turns mouse/keyboard input into intent signals and defines the targeting modes (PROJECT_SPEC §5).
 **Depends on:** `Crpg.Core.Grid`, `game/Presentation/Board` (`GridLayout`), Godot
 **Used by:** `game/Battle` (`PlayerTurnController`, `BattleController`)
 **Rules:** Godot 4 API only. Knows cells, not rules — never builds or executes commands. Board input goes through
@@ -11,7 +11,7 @@
 ### `BattleInput.cs` — `partial class BattleInput : Node2D`
 - Signals: `CellHovered(Vector2I cell)`, `CellClicked(Vector2I cell)` (left click),
   `CancelRequested()` (right click / Esc), `EndTurnRequested()` (Space), `InventoryToggled()` (I), `LeaderCycleRequested()` (Tab; exploration).
-- No ability hotkeys (MAGIC_SPEC §9): abilities and spells are chosen by clicking the action bar.
+- No ability hotkeys (PROJECT_SPEC §5): abilities and spells are chosen by clicking the action bar.
 - `GridPos? HoveredCell` — cell under the mouse (tracked every frame, so camera moves update it).
 - `void Initialize(GridLayout layout)` — starts tracking; nothing is emitted before this.
 - `static GridPos ToGridPos(Vector2I cell)`

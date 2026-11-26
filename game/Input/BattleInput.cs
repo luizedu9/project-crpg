@@ -5,7 +5,7 @@ using Godot;
 namespace Crpg.Game.Input;
 
 /// <summary>
-/// Turns raw mouse/keyboard input into intent signals (spec §4 controls; abilities are chosen by clicking the action bar only). Knows cells, not rules: the battle side
+/// Turns raw mouse/keyboard input into intent signals (PROJECT_SPEC §5 controls; abilities are chosen by clicking the action bar only). Knows cells, not rules: the battle side
 /// decides what an intent means. Uses <c>_UnhandledInput</c>, so clicks on HUD controls never reach the board.
 /// </summary>
 public partial class BattleInput : Node2D

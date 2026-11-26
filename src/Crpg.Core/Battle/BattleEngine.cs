@@ -11,7 +11,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle;
 
 /// <summary>
-/// The Core public API (spec §6.3): queries are pure; commands are the only way to change state, are
+/// The Core public API (PROJECT_SPEC §3.3): queries are pure; commands are the only way to change state, are
 /// validated first, and return ordered events. Synchronous and instant.
 /// </summary>
 public sealed class BattleEngine
@@ -22,7 +22,7 @@ public sealed class BattleEngine
 
     /// <summary>
     /// Creates a battle; throws <see cref="ArgumentException"/> on a malformed setup. <paramref name="reactions"/> answers
-    /// reactions without pausing when it returns a value (null policy = every reaction stops the command, spec §3.9).
+    /// reactions without pausing when it returns a value (null policy = every reaction stops the command, Rulebook §6.1).
     /// </summary>
     public BattleEngine(BattleSetup setup, IDiceRoller dice, ReactionPolicy? reactions = null)
     {
@@ -36,13 +36,13 @@ public sealed class BattleEngine
     public IReadOnlyBattleState State => _state;
 
     /// <summary>
-    /// The reaction the last command stopped at (spec §3.9), or null. While set, only a <see cref="ReactCommand"/> from
+    /// The reaction the last command stopped at (Rulebook §6.1), or null. While set, only a <see cref="ReactCommand"/> from
     /// its reactor is accepted; it continues the command.
     /// </summary>
     public PendingReaction? PendingReaction => _state.Pending;
 
     /// <summary>
-    /// Every reaction offered at the moment the last command stopped at (spec §3.9) — <see cref="PendingReaction"/> is its
+    /// Every reaction offered at the moment the last command stopped at (Rulebook §6.1) — <see cref="PendingReaction"/> is its
     /// first — or null. Answer the whole group with <see cref="ReactCommand.Choose"/>: at most one per reactor, each
     /// spell once when <see cref="ReactionGroup.OneEachAbility"/>.
     /// </summary>
@@ -63,13 +63,13 @@ public sealed class BattleEngine
     public ReachableArea GetReachable(UnitId unit) => _validator.Reachable(_state.GetUnit(unit));
 
     /// <summary>
-    /// Exploring (PROJECT_SPEC §3.15.2): every cell <paramref name="unit"/> could lead the party to, with paths — no
+    /// Exploring (PROJECT_SPEC §4.7): every cell <paramref name="unit"/> could lead the party to, with paths — no
     /// movement limit; party members don't block.
     /// </summary>
     public ReachableArea GetExploreReachable(UnitId unit) => ExplorationSteps.Reachable(_state, _state.GetUnit(unit));
 
     /// <summary>
-    /// The cells <paramref name="unit"/> sees now (PROJECT_SPEC §3.15.3: its cone along its facing, cut by line of
+    /// The cells <paramref name="unit"/> sees now (Rulebook §18: its cone along its facing, cut by line of
     /// sight), row by row; cells that block sight are left out.
     /// </summary>
     public IReadOnlyList<GridPos> GetVisionCells(UnitId unit)
@@ -80,7 +80,7 @@ public sealed class BattleEngine
 
     /// <summary>
     /// Opportunity attacks moving <paramref name="unit"/> to <paramref name="destination"/> would provoke now, along the
-    /// path the move takes (spec §3.9); empty when the cell is not reachable.
+    /// path the move takes (Rulebook §5); empty when the cell is not reachable.
     /// </summary>
     public IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)
     {
@@ -99,13 +99,13 @@ public sealed class BattleEngine
 
     /// <summary>
     /// The attack <paramref name="unit"/> makes opportunity attacks with now (its first melee weapon or innate attack,
-    /// spec §3.9); null when it can't make any (unarmed without an innate attack, ranged only).
+    /// Rulebook §5); null when it can't make any (unarmed without an innate attack, ranged only).
     /// </summary>
     public AbilityDefinition? GetOpportunityAttack(UnitId unit) =>
         OpportunityAttacks.ReactionAttack(_state.GetUnit(unit));
 
     /// <summary>
-    /// The cells an area spell (MAGIC_SPEC §7.21) would hit if <paramref name="unit"/> cast it at <paramref name="target"/>
+    /// The cells an area spell (Rulebook §4.7) would hit if <paramref name="unit"/> cast it at <paramref name="target"/>
     /// now; empty for a spell without an area or a target on the caster's own cell.
     /// </summary>
     public IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)
@@ -126,7 +126,7 @@ public sealed class BattleEngine
 
     /// <summary>
     /// Range cells split by line of sight, plus the cells that are valid targets right now. A Blind unit's ranged ability
-    /// has every range cell blocked (MAGIC_SPEC §7.29).
+    /// has every range cell blocked (Rulebook §4.9).
     /// </summary>
     public TargetingArea GetTargetingArea(UnitId unit, AbilityId ability) => TargetingAreaFor(unit, ability);
 
@@ -161,7 +161,7 @@ public sealed class BattleEngine
     }
 
     /// <summary>
-    /// A two-target spell (Arc, Lodestone; MAGIC_SPEC §7.27) after its first target <paramref name="first"/>: the range
+    /// A two-target spell (Conduit Line, Lodestone; Rulebook §14) after its first target <paramref name="first"/>: the range
     /// cells again, and the second targets that would be accepted now.
     /// </summary>
     public TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)
@@ -173,7 +173,7 @@ public sealed class BattleEngine
     }
 
     /// <summary>
-    /// The jumps a chain lightning spell (MAGIC_SPEC §7.26) would make if <paramref name="unit"/>'s cast hit the unit on
+    /// The jumps an Arc Discharge spell (Rulebook §14) would make if <paramref name="unit"/>'s cast hit the unit on
     /// <paramref name="target"/> now (first jump first); empty for other spells or an empty cell.
     /// </summary>
     public IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)
@@ -184,8 +184,8 @@ public sealed class BattleEngine
             : Lightning.ChainPath(_state, spell, first).Select(j => (j.From.Id, j.To.Id)).ToList();
     }
 
-    /// <summary>Arc's cells (MAGIC_SPEC §7.27): the line between two targets' cells, both included.</summary>
-    public static IReadOnlyList<GridPos> GetArcCells(GridPos first, GridPos second) => Lightning.ArcCells(first, second);
+    /// <summary>Conduit Line's cells (Rulebook §14): the line between two targets' cells, both included.</summary>
+    public static IReadOnlyList<GridPos> GetConduitLineCells(GridPos first, GridPos second) => Lightning.ConduitLineCells(first, second);
 
     /// <summary>Validity, LOS, hit chance, damage range and (spells) cost for using an ability on <paramref name="target"/>.</summary>
     public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)
@@ -196,12 +196,15 @@ public sealed class BattleEngine
         var hasLos = _state.Map.Contains(target)
             && LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, target);
         var targetUnit = _state.UnitAt(target);
-        var rolls = targetUnit is not { IsObject: true }
-            && (!definition.IsSpell || (targetUnit is not null && targetUnit.Faction != user.Faction));
+        var rolls = targetUnit is not null && (definition.IsSpell
+            ? SpellExecutor.Rolls(user, targetUnit, definition, inArea: definition.Spell?.Area is not null)
+            : !targetUnit.IsObject);
+        var bonusToHit = user.AttackBonusFor(definition);
+        var defense = targetUnit?.DefenseAgainst(definition.Delivery) ?? 0;
         var hitChance = targetUnit is null ? 0
-            : rolls ? AttackResolver.HitChance(
-                user.AttackBonus, targetUnit.ArmorClassAgainst(definition.Delivery), _state.Rules)
+            : rolls ? AttackResolver.HitChance(bonusToHit, defense, _state.Rules)
             : 1;
+        var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules) : 0;
         var damage = DamageDice(user, definition);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage;
         var rules = _state.Rules;
@@ -211,6 +214,7 @@ public sealed class BattleEngine
             validation.Reason,
             hasLos,
             hitChance,
+            grazeChance,
             damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, bonus, rules, extra)) : 0,
             damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, bonus, rules, extra)) : 0,
             PreviewCost(unit, ability));

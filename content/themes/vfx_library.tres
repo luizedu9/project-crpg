@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ImpactEffect.tscn" id="1_4i1p1"]
 [ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ProjectileView.tscn" id="2_jj1fc"]
 [ext_resource type="Script" path="res://game/Presentation/Feedback/VfxLibrary.cs" id="3_a14yf"]
-[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/FireBoltEffect.tscn" id="4_fire"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ThermalBoltEffect.tscn" id="4_fire"]
 [ext_resource type="PackedScene" path="res://game/Presentation/Feedback/IceGraspEffect.tscn" id="5_ice"]
 [ext_resource type="PackedScene" path="res://game/Presentation/Feedback/LightningEffect.tscn" id="6_lightning"]
 
@@ -11,13 +11,13 @@
 script = ExtResource("3_a14yf")
 Effects = Dictionary[String, PackedScene]({
 "arrow": ExtResource("2_jj1fc"),
-"lance": ExtResource("2_jj1fc"),
+"javelin": ExtResource("2_jj1fc"),
 "fling": ExtResource("2_jj1fc"),
-"fire_bolt": ExtResource("4_fire"),
+"thermal_bolt": ExtResource("4_fire"),
 "ice_grasp": ExtResource("5_ice"),
 "spark": ExtResource("6_lightning"),
-"chain_lightning": ExtResource("6_lightning"),
-"arc": ExtResource("6_lightning"),
+"arc_discharge": ExtResource("6_lightning"),
+"conduit_line": ExtResource("6_lightning"),
 "lightning": ExtResource("6_lightning")
 })
 DefaultEffect = ExtResource("1_4i1p1")

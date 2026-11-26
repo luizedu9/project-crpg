@@ -11,7 +11,7 @@ using GridMap = Crpg.Core.Grid.GridMap;
 namespace Crpg.Game.Data;
 
 /// <summary>
-/// Converts Godot content into Core definitions (spec §7.8). Fails loudly, naming the resource, on missing or malformed
+/// Converts Godot content into Core definitions (PROJECT_SPEC §7). Fails loudly, naming the resource, on missing or malformed
 /// data; rule-level checks (ranges, duplicates, start cells) are left to Core's setup validation.
 /// </summary>
 public static class ContentMapper
@@ -134,7 +134,7 @@ public static class ContentMapper
         }
 
         return new UnitDefinition(
-            unit.Id, unit.Name, unit.MaxHp, unit.ArmorClass, unit.Speed, attributes,
+            unit.Id, unit.Name, unit.MaxHp, unit.Defense, unit.Stride, attributes,
             items,
             unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
             equipment,
@@ -219,12 +219,11 @@ public static class ContentMapper
         }
 
         Require(effects.Count > 0, consumable, "has no effect (set RestoreMana or Heal)");
-        Require(
-            consumable.CostActions >= 0 && consumable.CostMovePoints >= 0 && consumable.CostBonusActions >= 0, consumable, "has a negative cost");
+        Require(consumable.CostTokens >= 0, consumable, "has a negative cost");
         return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {
             Description = consumable.Description,
-            Cost = new ItemUseCost(consumable.CostActions, consumable.CostMovePoints, consumable.CostBonusActions),
+            Cost = new ItemUseCost(consumable.CostTokens),
         };
     }
 
@@ -255,6 +254,7 @@ public static class ContentMapper
         ArgumentNullException.ThrowIfNull(spell);
         RequireIdentity(spell, spell.Id, spell.Name);
         Require(spell.Effects.Count > 0 && spell.Effects.All(e => e is not null), spell, "needs effects and no empty slot");
+        Require(spell.Cost == AbilityCost.Reaction || spell.Tokens is >= 1 and <= 3, spell, "needs 1 to 3 action tokens");
         var effects = spell.Effects.Select(e => e.ToEffect()).ToList();
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
@@ -263,7 +263,7 @@ public static class ContentMapper
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
-            spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, DamageType.Untyped, spell.Cost,
+            spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, spell.DamageType, spell.Cost,
             spell.VisualId,
             Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal)
             {
@@ -273,7 +273,11 @@ public static class ContentMapper
                 JumpRange = spell.JumpRange,
                 SecondTarget = spell.SecondTarget,
             },
-            Ammunition: spell.UsesAmmunition ? spell.AmmoType : null);
+            Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
+        {
+            Tokens = spell.Tokens,
+            Attack = spell.AttackAttribute,
+        };
     }
 
     /// <summary>The spell's area of effect, or null; throws on a non-positive size.</summary>
@@ -296,7 +300,7 @@ public static class ContentMapper
     /// <summary>
     /// Every spell costs mana; Kinetic spells cost kinetic too (all of it with <c>SpendAllKinetic</c>; none for a spell
     /// that produces kinetic, which Core's setup checks), Thermal spells none — they may pay heat or cold instead
-    /// (<c>CostThermal</c>, MAGIC_SPEC §4.2).
+    /// (<c>CostThermal</c>, Rulebook §9.5).
     /// </summary>
     private static EnergyCost ToCost(SpellResource spell)
     {

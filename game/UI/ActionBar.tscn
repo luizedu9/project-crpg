@@ -7,8 +7,6 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/unarmed.png" id="s_unarmed"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/action_spent.png" id="s_action_spent"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/move.png" id="s_move"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ui/bonus_ready.png" id="s_bonus_ready"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ui/bonus_spent.png" id="s_bonus_spent"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/reaction_ready.png" id="s_reaction_ready"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/reaction_spent.png" id="s_reaction_spent"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/mana.png" id="s_mana"]
@@ -28,8 +26,6 @@ ReactionButtons = NodePath("Margin/Row/Reactions")
 UnarmedIcon = ExtResource("s_unarmed")
 ActionReadyIcon = ExtResource("s_action_ready")
 ActionSpentIcon = ExtResource("s_action_spent")
-BonusReadyIcon = ExtResource("s_bonus_ready")
-BonusSpentIcon = ExtResource("s_bonus_spent")
 ReactionReadyIcon = ExtResource("s_reaction_ready")
 ReactionSpentIcon = ExtResource("s_reaction_spent")
 MoveIcon = ExtResource("s_move")

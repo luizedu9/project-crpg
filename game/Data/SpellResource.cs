@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Spell content (MAGIC_SPEC §5, §7) edited as <c>content/spells/*.tres</c>; mapped by <see cref="ContentMapper"/>.</summary>
+/// <summary>Spell content (PROJECT_SPEC §4.5, Rulebook §9) edited as <c>content/spells/*.tres</c>; mapped by <see cref="ContentMapper"/>.</summary>
 [GlobalClass]
 public partial class SpellResource : Resource
 {
@@ -35,10 +35,19 @@ public partial class SpellResource : Resource
     /// <summary>What may be targeted.</summary>
     [Export] public TargetRule TargetRule { get; set; }
 
-    /// <summary>Turn resource spent: the Action, the bonus action (Haste) or the reaction (reaction spells are never clicked).</summary>
+    /// <summary>Action tokens, or the reaction (reaction spells are never clicked; Rulebook §5.2).</summary>
     [Export] public AbilityCost Cost { get; set; }
 
-    /// <summary>Mana paid on every cast (MAGIC_SPEC §4).</summary>
+    /// <summary>Action tokens a cast costs (1–3, the school tables); ignored for reactions.</summary>
+    [Export] public int Tokens { get; set; } = 1;
+
+    /// <summary>The attribute its d20 adds (the Attack column): Finesse, Intellect, or None (no roll; Rulebook §2.2).</summary>
+    [Export] public AttackAttribute AttackAttribute { get; set; }
+
+    /// <summary>The type of the damage it deals, collisions included (Rulebook §2.3).</summary>
+    [Export] public DamageType DamageType { get; set; }
+
+    /// <summary>Mana paid on every cast (Rulebook §9.2).</summary>
     [Export] public int CostMana { get; set; }
 
     /// <summary>Kinetic paid on every cast; Kinetic school only (0 for Thermal spells).</summary>
@@ -50,18 +59,18 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public bool SpendAllKinetic { get; set; }
 
-    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Fire Bolt −2, Ice Grasp +2); only for spells with no <see cref="CostThermal"/>.</summary>
+    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Thermal Bolt −2, Ice Grasp +2); only for spells with no <see cref="CostThermal"/>.</summary>
     [Export] public int CasterThermal { get; set; }
 
     /// <summary>
-    /// Heat (+) or cold (−) paid on every cast, Thermal school only (MAGIC_SPEC §4.2): Fireball +4 needs thermal ≥ +4 and
-    /// takes 4 heat; Ice Wall −4 needs ≤ −4 and takes 4 cold. 0 = none. A spell that pays thermal has no
+    /// Heat (+) or cold (−) paid on every cast, Thermal school only (Rulebook §9.5): Flashpoint +4 needs thermal ≥ +4 and
+    /// takes 4 heat; Cryo Barrier −4 needs ≤ −4 and takes 4 cold. 0 = none. A spell that pays thermal has no
     /// <see cref="CasterThermal"/>.
     /// </summary>
     [Export] public int CostThermal { get; set; }
 
     /// <summary>
-    /// Wet cells near the caster taken on every cast, Flow school only (MAGIC_SPEC §7.29): Water Lash 1, Wave 2. 0 = an
+    /// Wet cells near the caster taken on every cast, Flow school only (Rulebook §4.9): Water Lash 1, Tidal Wave 2. 0 = an
     /// air spell (mana only).
     /// </summary>
     [Export] public int CostWater { get; set; }
@@ -69,25 +78,25 @@ public partial class SpellResource : Resource
     /// <summary>Take up to <see cref="CostWater"/>, needing at least 1 (Draw Water).</summary>
     [Export] public bool WaterUpTo { get; set; }
 
-    /// <summary>Area of effect (Fireball: Radius; Cone of Cold: Cone); None = a single target. Area spells target a cell.</summary>
+    /// <summary>Area of effect (Flashpoint: Radius; Endothermic Cone: Cone); None = a single target. Area spells target a cell.</summary>
     [Export] public SpellAreaShape AreaShape { get; set; }
 
-    /// <summary>The area's radius or cone length (Fireball 1, Cone of Cold 3).</summary>
+    /// <summary>The area's radius or cone length (Flashpoint 1, Endothermic Cone 3).</summary>
     [Export] public int AreaSize { get; set; } = 1;
 
     /// <summary>Condition the target must have (Detonate: <c>overheated</c>, Shatter: <c>frostbite</c>); empty = none.</summary>
     [Export] public string TargetCondition { get; set; } = "";
 
     /// <summary>
-    /// Lightning (Electric, MAGIC_SPEC §7.23): the condition it travels through (<c>charged</c>) — every unit it reaches
+    /// Lightning (Electric, Rulebook §14): the condition it travels through (<c>charged</c>) — every unit it reaches
     /// loses it, and the caster's side takes no effects; empty = not lightning.
     /// </summary>
     [Export] public string Conductor { get; set; } = "";
 
-    /// <summary>Chain lightning: jumps to units with the <see cref="Conductor"/> within this many cells (Chain Lightning 2); 0 = none.</summary>
+    /// <summary>Arc Discharge: jumps to units with the <see cref="Conductor"/> within this many cells (Arc Discharge 2); 0 = none.</summary>
     [Export] public int JumpRange { get; set; }
 
-    /// <summary>The spell takes a second unit target (Arc, Lodestone; MAGIC_SPEC §7.27).</summary>
+    /// <summary>The spell takes a second unit target (Conduit Line, Lodestone; Rulebook §14).</summary>
     [Export] public bool SecondTarget { get; set; }
 
     /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>

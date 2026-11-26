@@ -7,24 +7,24 @@ using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
 
-/// <summary>Player-facing text for tooltips and the action bar; the UI's translation of Core values (spec §6.3).</summary>
+/// <summary>Player-facing text for tooltips and the action bar; the UI's translation of Core values (PROJECT_SPEC §3.3).</summary>
 public static class TooltipText
 {
-    /// <summary>Unit summary: name, HP, AC and thermal (MAGIC_SPEC §9).</summary>
+    /// <summary>Unit summary: name, HP, Defense and thermal (PROJECT_SPEC §5).</summary>
     public static string ForUnit(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
         var conditions = unit.Conditions.Count > 0 ? $"\n{ForConditions(unit)}" : "";
-        return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp} · {ForArmor(unit)} · " +
+        return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp} · {ForDefense(unit)} · " +
             $"{ForThermal(unit.Thermal.Value)}\n{ForAttributes(unit)}{conditions}";
     }
 
-    /// <summary>Base AC with the effective values, e.g. <c>AC 12 (melee 13 · ranged 14)</c>.</summary>
-    public static string ForArmor(Unit unit)
+    /// <summary>Base Defense with the effective values, e.g. <c>Defense 12 (melee 13 · ranged 14)</c>.</summary>
+    public static string ForDefense(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return $"AC {unit.ArmorClass} (melee {unit.ArmorClassAgainst(Delivery.Melee)} · " +
-            $"ranged {unit.ArmorClassAgainst(Delivery.Ranged)})";
+        return $"Defense {unit.Defense} (melee {unit.DefenseAgainst(Delivery.Melee)} · " +
+            $"ranged {unit.DefenseAgainst(Delivery.Ranged)})";
     }
 
     /// <summary>The four attributes, e.g. <c>MIG 3 · FIN 3 · INT 0 · RES 2</c>.</summary>
@@ -52,9 +52,14 @@ public static class TooltipText
     };
 
     /// <summary>Path cost against remaining movement, e.g. <c>4 / 6</c>.</summary>
-    public static string ForMove(int cost, int remaining) => $"Move {cost} / {remaining}";
+    public static string ForMove(int cost, StrideWalk walk)
+    {
+        ArgumentNullException.ThrowIfNull(walk);
+        var tokens = walk.StridesStarted == 0 ? "no token" : $"Stride {new string('◆', walk.StridesStarted)}";
+        return $"Move {cost} · {tokens} · {walk.After.MovePoints} left";
+    }
 
-    /// <summary>Path warning (spec §3.9): <c>Provokes an opportunity attack from Goblin</c> (plural for several).</summary>
+    /// <summary>Path warning (Rulebook §6.2): <c>Provokes an opportunity attack from Ash-Kin Marauder</c> (plural for several).</summary>
     public static string ForOpportunityAttacks(IEnumerable<Unit> reactors)
     {
         var names = reactors.Select(r => r.Definition.Name).ToList();
@@ -75,7 +80,8 @@ public static class TooltipText
             return $"{header}\n{ForReason(preview.Reason)}";
         }
 
-        var hit = preview.HitChance >= 1 ? "No roll" : $"Hit {Math.Round(preview.HitChance * 100)}%";
+        var hit = preview.HitChance >= 1 ? "No roll"
+            : $"Hit {Math.Round(preview.HitChance * 100)}% · Graze {Math.Round(preview.GrazeChance * 100)}%";
         var damage = preview.MaxDamage > 0 ? $" · {preview.MinDamage}–{preview.MaxDamage} dmg" : "";
         var cost = preview.Cost is { } plan ? $"\nCost: Action + {ForCost(plan)}" : "";
         var extra = onHit.Length > 0 ? $"\n{onHit}" : "";
@@ -186,19 +192,19 @@ public static class TooltipText
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage})",
             WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
                 + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
-            HasteEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
+            SurgeEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
             MomentumStrikeEffect m => $"melee weapon hit + 1 damage per {m.KineticPerDamage} kinetic spent "
                 + "(no kinetic from the hit)",
             ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
             AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
-            DeflectEffect d => $"+{d.ArmorBonus} AC against the projectile",
+            DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
             ThermalTransferEffect t => $"move up to {t.MaxAmount} of your heat or cold into the target",
-            HeatArrowsEffect h => $"the shot's target {Signed(h.TargetHeat)} heat on a hit",
-            ColdSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
+            ThermalTipEffect h => $"the shot's target {Signed(h.TargetHeat)} heat on a hit",
+            CryoSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
             HealingEffect h => $"heal {h.Amount} + Might",
-            ChargedShotEffect c => $"the shot's target becomes {ConditionName(c.ConditionId)} on a hit",
+            StaticBoltEffect c => $"the shot's target becomes {ConditionName(c.ConditionId)} on a hit",
             LodestoneEffect l => $"pulls both targets up to {l.Cells} toward each other; if they meet, each takes "
                 + $"{l.CollisionDamage} + Might",
             SlideEffect s => $"slides {s.Cells} away from you, any mass (collision {s.CollisionDamage}"
@@ -230,18 +236,18 @@ public static class TooltipText
                     : "")
             : "";
         var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
-            : spell.Area is { } area ? $"{ForArea(area)} · d20 vs AC per enemy, allies always hit"
-            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs AC per enemy"
-            : spell.SecondTarget ? "d20 vs AC per enemy target"
-            : "d20 vs AC against enemies";
+            : spell.Area is { } area ? $"{ForArea(area)} · d20 vs Defense per enemy, allies always hit"
+            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs Defense per enemy"
+            : spell.SecondTarget ? "d20 vs Defense per enemy target"
+            : "d20 vs Defense against enemies";
         return $"{spell.School} · {kind}\nRange {range} · {roll}\n{effects}" +
             $"{allKinetic}{ammo}{requirement}{lightning}{consequence}{description}";
     }
 
     /// <summary>
-    /// What an area cast would hit (MAGIC_SPEC §7.21): each unit with its hit chance (allies and objects: always hit,
+    /// What an area cast would hit (Rulebook §4.7): each unit with its hit chance (allies and objects: always hit,
     /// marked), the damage dice and the caster's thermal afterwards (once per unit), e.g.
-    /// <c>Fireball hits 2: Goblin (55 %), Fighter (ally!) · 2d6 + Might · your thermal 4 → 0</c>.
+    /// <c>Flashpoint hits 2: Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might · your thermal 4 → 0</c>.
     /// </summary>
     public static string ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)
     {
@@ -255,9 +261,10 @@ public static class TooltipText
         }
 
         var rules = Crpg.Core.Abilities.RulesConfig.Default;
-        var names = units.Select(u => u.Faction == caster.Faction ? $"{u.Definition.Name} (ally!)"
-            : u.IsObject ? u.Definition.Name
-            : $"{u.Definition.Name} ({AttackResolver.HitChance(caster.AttackBonus, u.ArmorClassAgainst(spell.Delivery), rules):P0})");
+        var bonus = caster.AttackBonusFor(spell);
+        var names = units.Select(u => u.IsObject ? u.Definition.Name
+            : $"{u.Definition.Name}{(u.Faction == caster.Faction ? " (ally!)" : "")} " +
+              $"({AttackResolver.HitChance(bonus, u.DefenseAgainst(spell.Delivery), rules):P0})");
         var damage = data.Effects.OfType<DamageEffect>().Select(d => $" · {d.Damage} + Might").FirstOrDefault() ?? "";
         var paid = data.Cost is ThermalAndManaCost cost ? -cost.Thermal : 0;
         var consequence = data.CasterThermal * units.Count;
@@ -268,7 +275,7 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// Chain lightning's jumps on a hit (MAGIC_SPEC §7.26), e.g. <c>Then jumps to: Goblin, Fighter (ally, conducts)</c>.
+    /// Arc Discharge's jumps on a hit (Rulebook §14), e.g. <c>Then jumps to: Ash-Kin Marauder, Vanguard (ally, conducts)</c>.
     /// </summary>
     public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)
     {
@@ -290,7 +297,7 @@ public static class TooltipText
             : $"{ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {cost.Thermal})";
     }
 
-    /// <summary>Why a water cost can't be paid: <c>Not enough water nearby (needs 2 within 3)</c> (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Why a water cost can't be paid: <c>Not enough water nearby (needs 2 within 3)</c> (Rulebook §4.9).</summary>
     public static string ForWaterShortfall(WaterAndManaCost cost, int reach)
     {
         ArgumentNullException.ThrowIfNull(cost);
@@ -320,15 +327,15 @@ public static class TooltipText
             AccelerateEffect => "before you or an ally in range shoots or throws",
             DeflectEffect => "when a projectile hits you or an adjacent ally",
             AbsorbEffect => "when you take melee or collision damage",
-            HeatArrowsEffect => "before you or an ally in range shoots or throws",
-            ColdSnapEffect => "after an enemy hits you in melee",
-            ChargedShotEffect => "before you or an ally in range shoots or throws",
+            ThermalTipEffect => "before you or an ally in range shoots or throws",
+            CryoSnapEffect => "after an enemy hits you in melee",
+            StaticBoltEffect => "before you or an ally in range shoots or throws",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             _ => "never",
         };
     }
 
-    /// <summary>The weapon in hand, with the ammunition when it shoots, e.g. <c>Shortbow · Arrow ×20</c>.</summary>
+    /// <summary>The weapon in hand, with the ammunition when it shoots, e.g. <c>Recurve Bow · Arrow ×20</c>.</summary>
     public static string ForWeapon(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
@@ -341,7 +348,7 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// Ability summary, e.g. <c>Throw: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>; without the name (under a cost
+    /// Ability summary, e.g. <c>Hurl: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>; without the name (under a cost
     /// line, which already has it) <c>Ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>. Spells: <see cref="ForSpell"/>.
     /// </summary>
     public static string ForAbility(AbilityDefinition ability, bool withName = true)
@@ -374,11 +381,9 @@ public static class TooltipText
         ValidationReason.AlreadyThere => "Already there",
         ValidationReason.NotWalkable => "Can't walk there",
         ValidationReason.Occupied => "Occupied",
-        ValidationReason.NoMovementLeft => "No movement left",
+        ValidationReason.NoTokensLeft => "Not enough action tokens",
         ValidationReason.Unreachable => "Out of reach",
         ValidationReason.UnknownAbility => "Unknown ability",
-        ValidationReason.NoActionLeft => "No action left",
-        ValidationReason.NoBonusActionLeft => "No bonus action left",
         ValidationReason.OutOfRange => "Out of range",
         ValidationReason.InvalidTarget => "Not a valid target",
         ValidationReason.NoLineOfSight => "No direct line of sight",
@@ -428,27 +433,9 @@ public static class TooltipText
         _ => effect.GetType().Name,
     };
 
-    /// <summary>The use cost of a consumable, e.g. <c> · costs the Action</c>; <c> · free</c> when it costs nothing.</summary>
-    private static string UseCostText(ItemUseCost cost)
-    {
-        var parts = new List<string>();
-        if (cost.Actions > 0)
-        {
-            parts.Add(cost.Actions == 1 ? "the Action" : $"{cost.Actions} actions");
-        }
-
-        if (cost.BonusActions > 0)
-        {
-            parts.Add(cost.BonusActions == 1 ? "the bonus action" : $"{cost.BonusActions} bonus actions");
-        }
-
-        if (cost.MovePoints > 0)
-        {
-            parts.Add($"{cost.MovePoints} movement");
-        }
-
-        return parts.Count == 0 ? " · free" : $" · costs {string.Join(" and ", parts)}";
-    }
+    /// <summary>The use cost of a consumable in combat, e.g. <c> · costs ◆</c>; <c> · free</c> when it costs nothing.</summary>
+    private static string UseCostText(ItemUseCost cost) =>
+        cost.Tokens == 0 ? " · free" : $" · costs {new string('◆', cost.Tokens)}";
 
     private static string Signed(int value) => value < 0 ? $"{value}" : $"+{value}";
 }

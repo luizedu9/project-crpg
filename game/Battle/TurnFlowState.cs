@@ -1,6 +1,6 @@
 namespace Crpg.Game.Battle;
 
-/// <summary>States of the controller's turn flow (spec §6.5).</summary>
+/// <summary>States of the controller's turn flow (PROJECT_SPEC §3.5).</summary>
 public enum TurnFlowState
 {
     /// <summary>Events are being animated; input is disabled.</summary>
@@ -15,7 +15,7 @@ public enum TurnFlowState
     /// <summary>An AI brain is choosing a command.</summary>
     AiThinking,
 
-    /// <summary>Out of combat: the party explores (PROJECT_SPEC §3.15.2).</summary>
+    /// <summary>Out of combat: the party explores (PROJECT_SPEC §4.7).</summary>
     Exploring,
 
     /// <summary>The battle has a winner.</summary>

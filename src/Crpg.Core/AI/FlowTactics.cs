@@ -7,8 +7,8 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// How AI casters use the Flow school (MAGIC_SPEC §10, §7.29): scoring what a slide or a soak does to the enemies in an
-/// area (Gust, Wave), walking to water when a water spell lacks it, and hauling water under an enemy with Draw Water.
+/// How AI casters use the Flow school (PROJECT_SPEC §4.8, Rulebook §4.9): scoring what a slide or a soak does to the enemies in an
+/// area (Gust, Tidal Wave), walking to water when a water spell lacks it, and hauling water under an enemy with Draw Water.
 /// </summary>
 internal static class FlowTactics
 {
@@ -17,7 +17,7 @@ internal static class FlowTactics
 
     /// <summary>
     /// The Flow part of an area cast on <paramref name="units"/> toward <paramref name="cell"/>: per enemy, +2 for each
-    /// condition it gives that the enemy lacks (Wave's Wet), and for a slide +2 when the enemy would slide into water
+    /// condition it gives that the enemy lacks (Tidal Wave's Wet), and for a slide +2 when the enemy would slide into water
     /// (not yet Wet) and +0.5 per point of the average collision when it would stop early (a wall, an edge, a unit).
     /// </summary>
     internal static double AreaScore(AiContext context, Unit self, GridPos cell, IReadOnlyList<Unit> units, SpellDefinition spell)
@@ -58,7 +58,7 @@ internal static class FlowTactics
     }
 
     /// <summary>
-    /// A move toward water (MAGIC_SPEC §7.29) when the unit knows a water spell it can't cast only for lack of water:
+    /// A move toward water (Rulebook §4.9) when the unit knows a water spell it can't cast only for lack of water:
     /// to the reachable cell with a wet cell within reach — cheapest, then nearest to an enemy, then by cell — else as
     /// far as it can toward the cheapest such cell. Null when there's no such spell, no water or no step to take.
     /// </summary>
@@ -88,12 +88,12 @@ internal static class FlowTactics
     }
 
     /// <summary>
-    /// Draw Water under an enemy (bonus action, MAGIC_SPEC §7.31): the nearest enemy in its range on a dry cell and not
+    /// Draw Water under an enemy (bonus action, Rulebook §13): the nearest enemy in its range on a dry cell and not
     /// already Wet, so it starts its turn soaked. Null when no such cast is valid.
     /// </summary>
     internal static ICommand? DrawWaterUnderEnemy(AiContext context, Unit self)
     {
-        if (self.Resources.BonusActions < 1)
+        if (self.Resources.Tokens < 1)
         {
             return null;
         }

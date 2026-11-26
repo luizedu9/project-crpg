@@ -3,8 +3,8 @@ using Crpg.Core.Dice;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Magic rule numbers (MAGIC_SPEC §3, §6, §8); part of <c>RulesConfig</c>. Max mana is not here: it belongs to each
-/// character (<c>UnitDefinition.MaxMana</c>, MAGIC_SPEC §3.2). Mana does not regenerate.
+/// Magic rule numbers (Rulebook §3.2, §5.3, PROJECT_SPEC §4.9); part of <c>RulesConfig</c>. Max mana is not here: it belongs to each
+/// character (<c>UnitDefinition.MaxMana</c>, Rulebook §9.3). Mana does not regenerate.
 /// </summary>
 public sealed record MagicRules
 {
@@ -33,23 +33,23 @@ public sealed record MagicRules
     public int ThermalDecayPerTurn { get; init; } = 1;
 
     /// <summary>
-    /// Damage taken when thermal passes a limit (MAGIC_SPEC §3.3). The conditions it gives (Overheated / Frostbite) are
+    /// Damage taken when thermal passes a limit (Rulebook §9.5). The conditions it gives (Overheated / Frostbite) are
     /// defined in <c>RulesConfig.Conditions</c>.
     /// </summary>
     public DiceExpression ThermalOverloadDamage { get; init; } = new(1, 4);
 
     /// <summary>
-    /// A unit whose kinetic reaches its maximum becomes Charged (<c>RulesConfig.Conditions.Charged</c>, MAGIC_SPEC §3):
+    /// A unit whose kinetic reaches its maximum becomes Charged (<c>RulesConfig.Conditions.Charged</c>, Rulebook §3.2):
     /// friction builds static.
     /// </summary>
     public bool ChargeAtFullKinetic { get; init; } = true;
 
-    /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, MAGIC_SPEC §7.29): Ice Grasp −2 → −3.</summary>
+    /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, Rulebook §4.9): Ice Grasp −2 → −3.</summary>
     public int WetColdBonus { get; init; } = 1;
 
-    /// <summary>How far from the caster a Flow water cost draws its wet cells (MAGIC_SPEC §7.29).</summary>
+    /// <summary>How far from the caster a Flow water cost draws its wet cells (Rulebook §4.9).</summary>
     public int WaterReach { get; init; } = 3;
 
-    /// <summary>How many round ends steam lasts (MAGIC_SPEC §7.29): formed in round 3, it clears at the end of round 4.</summary>
+    /// <summary>How many round ends steam lasts (Rulebook §4.9): formed in round 3, it clears at the end of round 4.</summary>
     public int SteamRounds { get; init; } = 2;
 }

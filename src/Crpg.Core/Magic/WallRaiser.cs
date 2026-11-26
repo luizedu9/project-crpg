@@ -7,7 +7,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Creates the object of a <see cref="WallEffect"/> and makes ambient objects warm and melt (MAGIC_SPEC §7.5).
+/// Creates the object of a <see cref="WallEffect"/> and makes objects warm and melt (Rulebook §12.4).
 /// </summary>
 internal static class WallRaiser
 {
@@ -25,21 +25,21 @@ internal static class WallRaiser
         }
 
         var definition = new UnitDefinition(
-            wall.Id, wall.Name, wall.MaxHp, ArmorClass: 0, Speed: 0, default, [], [], Mass: int.MaxValue)
+            wall.Id, wall.Name, wall.MaxHp, Defense: 0, Stride: 0, default, [], [], Mass: int.MaxValue)
         {
-            Ambient = new AmbientObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound),
+            BattleObject = new BattleObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound),
         };
         var id = state.NextObjectId(wall.Id);
         var unit = new Unit(id, definition, Faction.Neutral, cells[0], state.Rules, cells);
         state.AddObject(unit);
         events.Add(new ObjectCreated(id, wall.Name, cells, unit.Hp, unit.Thermal.Value));
-        Water.Freeze(state, cells, events); // water under the wall freezes into it (MAGIC_SPEC §7.29)
+        Water.Freeze(state, cells, events); // water under the wall freezes into it (Rulebook §4.9)
     }
 
     /// <summary>
-    /// End of a round (MAGIC_SPEC §6, §7.5): every living ambient object changes by its
+    /// End of a round (Rulebook §5.3, §12.4): every living object changes by its
     /// <c>ThermalPerRound</c> (cause <c>Ambient</c>) and passes that change, reversed, to every living unit touching it
-    /// (8 neighbours of any of its cells, each unit once): an Ice Wall warming +1 chills its neighbours by 1, through the
+    /// (8 neighbours of any of its cells, each unit once): a Cryo Barrier warming +1 chills its neighbours by 1, through the
     /// normal thermal rules (they may overload; nobody's Intellect applies). Then it melts if warm enough, and defeats
     /// are resolved (which may end the battle).
     /// </summary>
@@ -56,7 +56,7 @@ internal static class WallRaiser
 
             var before = wall.Thermal.Value;
             StateOps.ChangePool(
-                wall, PoolKind.Thermal, wall.Definition.Ambient!.ThermalPerRound, ResourceChangeCause.Ambient, events);
+                wall, PoolKind.Thermal, wall.Definition.BattleObject!.ThermalPerRound, ResourceChangeCause.Ambient, events);
             var change = wall.Thermal.Value - before;
             if (change != 0)
             {
@@ -80,12 +80,12 @@ internal static class WallRaiser
             .ToList();
 
     /// <summary>
-    /// An ambient object at or above its melt thermal melts: <see cref="ObjectMelted"/>, HP to 0 (the caller resolves
-    /// the defeat, which frees its cells), and its cells become wet (MAGIC_SPEC §7.29).
+    /// An object at or above its melt thermal melts: <see cref="ObjectMelted"/>, HP to 0 (the caller resolves
+    /// the defeat, which frees its cells), and its cells become wet (Rulebook §4.9).
     /// </summary>
     internal static void MeltIfWarm(BattleState state, Unit unit, List<IBattleEvent> events)
     {
-        if (unit.Definition.Ambient is { } ambient && unit.IsAlive && unit.Thermal.Value >= ambient.MeltThermal)
+        if (unit.Definition.BattleObject is { } ambient && unit.IsAlive && unit.Thermal.Value >= ambient.MeltThermal)
         {
             unit.Hp = 0;
             events.Add(new ObjectMelted(unit.Id));

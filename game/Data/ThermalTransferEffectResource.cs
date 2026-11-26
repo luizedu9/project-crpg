@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Thermal Transfer effect content (MAGIC_SPEC §7.14): the most thermal moved from the caster into the target.</summary>
+/// <summary>Thermal Transfer effect content (Rulebook §12.1): the most thermal moved from the caster into the target.</summary>
 [GlobalClass]
 public partial class ThermalTransferEffectResource : SpellEffectResource
 {

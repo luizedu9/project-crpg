@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Crpg.Core.Dice;
 
-/// <summary>A dice expression <c>NdS+B</c>: roll <see cref="Count"/> dice with <see cref="Sides"/> sides, add <see cref="Bonus"/> (spec §3.1).</summary>
+/// <summary>A dice expression <c>NdS+B</c>: roll <see cref="Count"/> dice with <see cref="Sides"/> sides, add <see cref="Bonus"/> (Rulebook §2.1).</summary>
 public readonly record struct DiceExpression
 {
     private static readonly Regex Pattern = new(

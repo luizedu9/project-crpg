@@ -5,13 +5,13 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// Wraps a brain so the unit first uses consumables from its bag (spec §3.11, §3.12). Healing comes first, then mana; each
+/// Wraps a brain so the unit first uses consumables from its bag (PROJECT_SPEC §4.8, Rulebook §8). Healing comes first, then mana; each
 /// pool decides on its own:
 /// <list type="bullet">
-/// <item>Emergency — the pool is at or below <see cref="EmergencyPercent"/>% of its max (a 12 HP goblin at 2 HP): use the
+/// <item>Emergency — the pool is at or below <see cref="EmergencyPercent"/>% of its max (a 12 HP Ash-Kin Marauder at 2 HP): use the
 /// smallest item whose highest roll covers what is missing, or the biggest one if none covers it (some may be wasted).</item>
 /// <item>Otherwise, only when nothing would be wasted — what is missing is at least the item's highest roll (a Small
-/// Healing Potion, <c>1d4</c>, once 4+ HP are missing) — the biggest such item.</item>
+/// Vitality Salve, <c>1d4</c>, once 4+ HP are missing) — the biggest such item.</item>
 /// </list>
 /// It is asked again after every use, so a badly hurt unit may use several in one turn. Then the wrapped brain decides.
 /// </summary>

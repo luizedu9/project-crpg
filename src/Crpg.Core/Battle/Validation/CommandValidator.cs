@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle.Validation;
 
-/// <summary>The single validator for every command, used by previews and execution alike (spec §3.9, §6.3).</summary>
+/// <summary>The single validator for every command, used by previews and execution alike (Rulebook §5, PROJECT_SPEC §3.3).</summary>
 internal sealed class CommandValidator
 {
     private readonly BattleState _state;
@@ -33,14 +33,20 @@ internal sealed class CommandValidator
     };
 
     /// <summary>
-    /// Cells <paramref name="unit"/> can walk to with its remaining movement this turn, on the current map (Ice Walls
-    /// count as walls).
+    /// Cells <paramref name="unit"/> can walk to this turn with its current Stride action's points and its tokens
+    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (Cryo Barriers count as walls).
     /// </summary>
-    internal ReachableArea Reachable(Unit unit) => new Pathfinder(_state.Map).FindReachable(
-        unit.Position,
-        unit.Resources.MovePoints,
-        cell => _state.UnitAt(cell) is { } other && other.Id != unit.Id,
-        unit.Resources.DiagonalParity);
+    internal ReachableArea Reachable(Unit unit)
+    {
+        var resources = unit.Resources;
+        var stride = unit.StridePerToken;
+        return new Pathfinder(_state.Map).FindReachable(
+                unit.Position,
+                StrideSteps.Budget(resources, stride),
+                cell => _state.UnitAt(cell) is { } other && other.Id != unit.Id,
+                resources.DiagonalParity)
+            .Filter(path => StrideSteps.Fits(resources, stride, path.Cells));
+    }
 
     private ValidationResult ValidateActor(UnitId id, out Unit unit)
     {
@@ -76,7 +82,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// The actor of an equip / unequip: on its turn in combat, or any living party member while exploring (free then,
-    /// PROJECT_SPEC §3.15.2).
+    /// PROJECT_SPEC §4.7).
     /// </summary>
     private ValidationResult ValidateItemActor(UnitId id, out Unit unit)
     {
@@ -90,7 +96,7 @@ internal sealed class CommandValidator
     private bool PaysCosts => _state.Phase != BattlePhase.Exploring;
 
     /// <summary>
-    /// A world tick (PROJECT_SPEC §3.15.2, §1.6): any time after <c>Start()</c> until the end, from a living party member.
+    /// A world tick (PROJECT_SPEC §4.7, Rulebook §18): any time after <c>Start()</c> until the end, from a living party member.
     /// A <see cref="WorldTickCommand.Destination"/> only while exploring (<c>InCombat</c> otherwise): its own cell, or a
     /// free walkable cell it can reach (party members don't block it).
     /// </summary>
@@ -125,7 +131,7 @@ internal sealed class CommandValidator
         return new ValidationResult(reason);
     }
 
-    /// <summary>A reaction answer: only while one is pending, and only from its reactor (spec §3.9).</summary>
+    /// <summary>A reaction answer: only while one is pending, and only from its reactor (Rulebook §6.1).</summary>
     private ValidationResult ValidateReact(ReactCommand react) =>
         _state.PendingGroup is not { } group ? ValidationResult.Fail(ValidationReason.NoReactionPending)
         : !group.Reactors.Contains(react.Unit) ? ValidationResult.Fail(ValidationReason.NotYourReaction)
@@ -143,7 +149,7 @@ internal sealed class CommandValidator
                 : destination == unit.Position ? ValidationReason.AlreadyThere
                 : !_state.Map.IsWalkable(destination) ? ValidationReason.NotWalkable
                 : _state.UnitAt(destination) is not null ? ValidationReason.Occupied
-                : unit.Resources.MovePoints == 0 ? ValidationReason.NoMovementLeft
+                : unit.Resources is { MovePoints: 0, Tokens: 0 } ? ValidationReason.NoTokensLeft
                 : !Reachable(unit).CanReach(destination) ? ValidationReason.Unreachable
                 : ValidationReason.None;
         }
@@ -165,10 +171,8 @@ internal sealed class CommandValidator
         }
 
         var target = use.Target;
-        var bonus = ability.Cost == AbilityCost.BonusAction;
         var reason = ability.IsReaction ? ValidationReason.ReactionOnly
-            : bonus && unit.Resources.BonusActions < 1 ? ValidationReason.NoBonusActionLeft
-            : !bonus && unit.Resources.Actions < 1 ? ValidationReason.NoActionLeft
+            : unit.Resources.Tokens < unit.TokenCost(ability) ? ValidationReason.NoTokensLeft
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : ability.Delivery == Delivery.Ranged && !Conditions.ConditionRules.AllowsRangedAttacks(unit.Conditions)
                 ? ValidationReason.Blinded
@@ -194,7 +198,7 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// A spell with a second target (Arc, Lodestone; MAGIC_SPEC §7.27): it must be given, inside the map, another unit
+    /// A spell with a second target (Conduit Line, Lodestone; Rulebook §14): it must be given, inside the map, another unit
     /// than the first, in range, matching the target rule, in the caster's sight, with the spell's target condition, and
     /// in sight of the first. <see cref="ValidationReason.None"/> for other spells.
     /// </summary>
@@ -271,15 +275,13 @@ internal sealed class CommandValidator
         var reason = stack is null
             ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
             : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
-            : unit.Resources.Actions < item.Cost.Actions ? ValidationReason.NoActionLeft
-            : unit.Resources.BonusActions < item.Cost.BonusActions ? ValidationReason.NoBonusActionLeft
-            : unit.Resources.MovePoints < item.Cost.MovePoints ? ValidationReason.NoMovementLeft
+            : unit.Resources.Tokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
             : !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
 
-    /// <summary>Whether the effect would change anything on the user now (a crystal at full mana, a potion at full HP).</summary>
+    /// <summary>Whether the effect would change anything on the user now (a shard at full mana, a salve at full HP).</summary>
     private static bool WouldChange(Unit unit, ConsumableEffect effect) => effect switch
     {
         RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
@@ -287,18 +289,10 @@ internal sealed class CommandValidator
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
 
-    /// <summary>
-    /// Whether the unit can pay <c>RulesConfig.EquipBonusActionCost</c> / <c>EquipActionCost</c> / <c>EquipMoveCost</c> now.
-    /// </summary>
-    private ValidationReason EquipCostReason(Unit unit)
-    {
-        var rules = _state.Rules;
-        return !PaysCosts ? ValidationReason.None
-            : unit.Resources.BonusActions < rules.EquipBonusActionCost ? ValidationReason.NoBonusActionLeft
-            : unit.Resources.Actions < rules.EquipActionCost ? ValidationReason.NoActionLeft
-            : unit.Resources.MovePoints < rules.EquipMoveCost ? ValidationReason.NoMovementLeft
+    /// <summary>Whether the unit can pay <c>RulesConfig.EquipTokenCost</c> now (free while exploring).</summary>
+    private ValidationReason EquipCostReason(Unit unit) =>
+        PaysCosts && unit.Resources.Tokens < _state.Rules.EquipTokenCost ? ValidationReason.NoTokensLeft
             : ValidationReason.None;
-    }
 
     private bool MatchesTargetRule(Unit user, TargetRule rule, GridPos target)
     {

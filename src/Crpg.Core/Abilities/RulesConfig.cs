@@ -5,10 +5,10 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Abilities;
 
-/// <summary>Rule numbers in one place (spec §10 "no magic numbers"). <see cref="Default"/> is the spec's rules.</summary>
+/// <summary>Rule numbers in one place (PROJECT_SPEC §10 "no magic numbers"). <see cref="Default"/> is the spec's rules.</summary>
 public sealed record RulesConfig
 {
-    /// <summary>The spec's rules (§3.7, §3.9).</summary>
+    /// <summary>The spec's rules (Rulebook §2.2, §5).</summary>
     public static RulesConfig Default { get; } = new();
 
     /// <summary>Die rolled to hit (d20).</summary>
@@ -29,39 +29,33 @@ public sealed record RulesConfig
     /// <summary>Damage dealt by a hit is never below this.</summary>
     public int MinimumDamageOnHit { get; init; } = 1;
 
-    /// <summary>Lower clamp of the previewed hit chance.</summary>
-    public double MinHitChance { get; init; } = 0.05;
+    /// <summary>How far below Defense a total still grazes (Rulebook §2.2: Defense − 4 to Defense − 1).</summary>
+    public int GrazeBand { get; init; } = 4;
 
-    /// <summary>Upper clamp of the previewed hit chance.</summary>
-    public double MaxHitChance { get; init; } = 0.95;
-
-    /// <summary>Lowest minimum range a ranged ability may have: ranged attacks never hit adjacent units (spec §3.5).</summary>
+    /// <summary>Lowest minimum range a ranged ability may have: ranged attacks never hit adjacent units (PROJECT_SPEC §4.2).</summary>
     public int RangedMinRange { get; init; } = 2;
 
-    /// <summary>Actions refreshed at the start of each turn.</summary>
-    public int ActionsPerTurn { get; init; } = 1;
+    /// <summary>Action tokens each unit starts its turn with (Rulebook §5.2).</summary>
+    public int TokensPerTurn { get; init; } = 3;
 
-    /// <summary>Bonus actions refreshed at the start of each turn.</summary>
-    public int BonusActionsPerTurn { get; init; } = 1;
+    /// <summary>Tokens the turn's first weapon, unarmed or natural attack costs (Rulebook §5.2).</summary>
+    public int BasicAttackTokens { get; init; } = 1;
 
-    /// <summary>Bonus actions spent to equip or unequip an item (§3.12; a swap is one equip).</summary>
-    public int EquipBonusActionCost { get; init; } = 1;
+    /// <summary>Tokens each further weapon, unarmed or natural attack in the same turn costs (Rulebook §5.2).</summary>
+    public int ExtraAttackTokens { get; init; } = 2;
 
-    /// <summary>Actions spent to equip a weapon (§3.12; none by default).</summary>
-    public int EquipActionCost { get; init; }
+    /// <summary>Tokens to equip, unequip or swap an item in combat (Rulebook §8.1; a swap is one equip).</summary>
+    public int EquipTokenCost { get; init; } = 1;
 
-    /// <summary>Movement points spent to equip a weapon (§3.12; none by default).</summary>
-    public int EquipMoveCost { get; init; }
-
-    /// <summary>Magic resources and decay (MAGIC_SPEC).</summary>
+    /// <summary>Magic resources and decay (Rulebook §9).</summary>
     public MagicRules Magic { get; init; } = MagicRules.Default;
 
-    /// <summary>Attribute numbers (spec §3.2).</summary>
+    /// <summary>Attribute numbers (Rulebook §3).</summary>
     public AttributeRules Attributes { get; init; } = AttributeRules.Default;
 
     /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>
     public ConditionCatalog Conditions { get; init; } = ConditionCatalog.Default;
 
-    /// <summary>Vision, joining and following outside combat (PROJECT_SPEC §3.15).</summary>
+    /// <summary>Vision, joining and following outside combat (Rulebook §18).</summary>
     public ExplorationRules Exploration { get; init; } = ExplorationRules.Default;
 }

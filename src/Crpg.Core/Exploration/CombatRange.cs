@@ -3,7 +3,7 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Exploration;
 
 /// <summary>
-/// The area a running fight pulls units into (PROJECT_SPEC §3.15.4, debug view): the union of the combat ranges of all
+/// The area a running fight pulls units into (Rulebook §18, debug view): the union of the combat ranges of all
 /// its fighters — exactly where the join rule reaches.
 /// </summary>
 public static class CombatRange

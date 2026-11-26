@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Battle;
 
-/// <summary>Tunable battle-run settings (spec §6.5). Edited as <c>content/settings/battle_settings.tres</c>.</summary>
+/// <summary>Tunable battle-run settings (PROJECT_SPEC §3.5). Edited as <c>content/settings/battle_settings.tres</c>.</summary>
 [GlobalClass]
 public partial class BattleSettings : Resource
 {
@@ -17,12 +17,12 @@ public partial class BattleSettings : Resource
     [Export] public double AiThinkSeconds { get; set; } = 0.35;
 
     /// <summary>
-    /// Period of the world clock outside combat (PROJECT_SPEC §3.15.6): one party step and one patrol tick each.
+    /// Period of the world clock outside combat (Rulebook §18): one party step and one patrol tick each.
     /// </summary>
     [Export] public double WorldTickSeconds { get; set; } = 0.25;
 
     /// <summary>
-    /// Debug: draws a running fight's combat range — the area where units outside it must join (PROJECT_SPEC §3.15.4).
+    /// Debug: draws a running fight's combat range — the area where units outside it must join (Rulebook §18).
     /// </summary>
     [Export] public bool ShowCombatRange { get; set; } = false;
 

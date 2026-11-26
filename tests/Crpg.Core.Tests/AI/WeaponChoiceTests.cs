@@ -9,7 +9,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.AI;
 
-/// <summary>How brains choose between carried weapons (spec §3.11, §3.12). Unit A acts first.</summary>
+/// <summary>How brains choose between carried weapons (PROJECT_SPEC §4.8, Rulebook §8). Unit A acts first.</summary>
 public sealed class WeaponChoiceTests
 {
     private const Faction P = Faction.Player;
@@ -17,33 +17,33 @@ public sealed class WeaponChoiceTests
 
     private static ICommand Decide(IAiBrain brain, TestBattle battle) => brain.ChooseNext(new AiContext(battle.Engine));
 
-    private static TestBattle Goblin(string[] rows, params int[] rolls) =>
-        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.Goblin, E), ('c', TestContent.Dummy(hp: 30), P));
+    private static TestBattle AshKinMarauder(string[] rows, params int[] rolls) =>
+        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.AshKinMarauder, E), ('c', TestContent.Dummy(hp: 30), P));
 
     [Fact]
     public void Melee_EnemyReachableThisTurn_KeepsTheScimitar()
     {
-        var battle = Goblin(["A.....c"]);
+        var battle = AshKinMarauder(["A.....c"]);
 
         Assert.Equal(new MoveCommand(Id('A'), new GridPos(5, 0)), Decide(new MeleeBrain(), battle));
     }
 
     [Fact]
-    public void Melee_EnemyOutOfReach_EquipsLanceThrowsIt_ThenRearmsNextTurn()
+    public void Melee_EnemyOutOfReach_EquipsJavelinThrowsIt_ThenRearmsNextTurn()
     {
-        // Enemy 9 cells away: not reachable with 6 movement, but in throw range (2–6) after moving 3.
-        var battle = Goblin(["A........c"], 15, 3);
+        // Enemy across a chasm (no melee path), 7 cells away: in throw range (2–6) after one step.
+        var battle = AshKinMarauder(["A..~~~~c"], 15, 3);
         var brain = new MeleeBrain();
 
-        Assert.Equal(new EquipItemCommand(Id('A'), "lance", EquipmentSlot.RightHand), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "javelin", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
         var move = Assert.IsType<MoveCommand>(Decide(brain, battle));
         battle.Engine.Execute(move);
         var throwCommand = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
         battle.Engine.Execute(throwCommand);
 
-        Assert.Equal(3, move.Destination.X);
-        Assert.Equal("throw", throwCommand.Ability.Value);
+        Assert.Equal(1, move.Destination.X);
+        Assert.Equal("hurl", throwCommand.Ability.Value);
         Assert.Null(battle.UnitOf('A').EquippedWeapon);
         Assert.IsType<EndTurnCommand>(Decide(brain, battle));
 
@@ -57,9 +57,9 @@ public sealed class WeaponChoiceTests
     public void Melee_InThrowRangeWithoutMoving_ThrowsFromWhereItStands()
     {
         // A chasm cuts off melee, but c is 6 cells away: within throw range without moving.
-        var battle = Goblin(["A....~c"], 2);
+        var battle = AshKinMarauder(["A....~c"], 2);
         var brain = new MeleeBrain();
-        Assert.Equal(new EquipItemCommand(Id('A'), "lance", EquipmentSlot.RightHand), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "javelin", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
 
         var command = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
@@ -71,9 +71,9 @@ public sealed class WeaponChoiceTests
     [Fact]
     public void Melee_NoThrowPossible_ApproachesWithTheScimitar()
     {
-        var battle = Goblin(["A..................c"]);
+        var battle = AshKinMarauder(["A..........................c"]);
 
-        Assert.Equal(new MoveCommand(Id('A'), new GridPos(6, 0)), Decide(new MeleeBrain(), battle));
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(18, 0)), Decide(new MeleeBrain(), battle)); // 3 Strides
         Assert.Equal("scimitar", battle.UnitOf('A').EquippedWeapon?.Id);
     }
 
@@ -81,7 +81,7 @@ public sealed class WeaponChoiceTests
     public void Ranged_AdjacentEnemy_EquipsDaggerStabs_ThenReequipsBowLater()
     {
         var battle = Started(["Ac.....", "......."], new FixedDiceRoller(20, 1, 15, 3, 1),
-            ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P)); // last roll: A's opportunity attack misses
+            ('A', TestContent.Emberwarden, E), ('c', TestContent.Dummy(hp: 30), P)); // last roll: A's opportunity attack misses
         var brain = new RangedBrain();
 
         Assert.Equal(new EquipItemCommand(Id('A'), "dagger", EquipmentSlot.RightHand), Decide(brain, battle));
@@ -93,13 +93,13 @@ public sealed class WeaponChoiceTests
         battle.Engine.Execute(new MoveCommand(Id('c'), new GridPos(5, 1)));
         battle.EndTurn('c');
 
-        Assert.Equal(new EquipItemCommand(Id('A'), "shortbow", EquipmentSlot.RightHand), Decide(brain, battle));
+        Assert.Equal(new EquipItemCommand(Id('A'), "recurve_bow", EquipmentSlot.RightHand), Decide(brain, battle));
     }
 
     [Fact]
     public void Ranged_OutOfArrows_EquipsTheDagger_AndClosesToMelee()
     {
-        var noArrows = TestContent.GoblinArcher with { Items = [new(TestContent.Shortbow), new(TestContent.Dagger)] };
+        var noArrows = TestContent.AshKinSkirmisher with { Items = [new(TestContent.RecurveBow), new(TestContent.Dagger)] };
         var battle = Started(["A....c"], new FixedDiceRoller(20, 1), ('A', noArrows, E), ('c', TestContent.Dummy(hp: 30), P));
         var brain = new RangedBrain();
 
@@ -112,12 +112,13 @@ public sealed class WeaponChoiceTests
     [Fact]
     public void Ranged_NeverEquipsFireArrows()
     {
-        var battle = Started(["A....c"], new FixedDiceRoller(20, 1, 15, 3),
-            ('A', TestContent.Archer, E), ('c', TestContent.Dummy(hp: 30), P));
+        var battle = Started(["A....c"], new FixedDiceRoller(20, 1, 15, 3, 2),
+            ('A', TestContent.Emberwarden, E), ('c', TestContent.Dummy(hp: 30), P));
         var brain = new RangedBrain();
 
         var shot = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
         battle.Engine.Execute(shot);
+        battle.Engine.Execute(Assert.IsType<UseAbilityCommand>(Decide(brain, battle))); // the second shot: 2 tokens
 
         Assert.Equal("arrow", battle.UnitOf('A').EquippedAmmunition?.Id);
         Assert.IsType<EndTurnCommand>(Decide(brain, battle));
@@ -127,7 +128,7 @@ public sealed class WeaponChoiceTests
     public void Selector_UsesTheStartingWeapon()
     {
         var battle = Create(["AFc"], new FixedDiceRoller(),
-            ('A', TestContent.Archer, P), ('F', TestContent.Fighter, P), ('c', TestContent.Dummy(abilities: TestContent.Bow), E));
+            ('A', TestContent.Emberwarden, P), ('F', TestContent.Vanguard, P), ('c', TestContent.Dummy(abilities: TestContent.Bow), E));
 
         Assert.IsType<RangedBrain>(Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('A'))).Inner);
         Assert.IsType<MeleeBrain>(Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('F'))).Inner);

@@ -4,17 +4,17 @@ using Godot;
 namespace Crpg.Game.Data;
 
 /// <summary>
-/// Spell effect content: raise a wall object on the clicked side of the caster (Ice Wall, MAGIC_SPEC §7.5). Its visual
+/// Spell effect content: raise a wall object on the clicked side of the caster (Cryo Barrier, Rulebook §12.4). Its visual
 /// is looked up by <see cref="ObjectId"/> in <c>BoardView.ObjectVisuals</c>.
 /// </summary>
 [GlobalClass]
 public partial class WallEffectResource : SpellEffectResource
 {
-    /// <summary>Content id of the object (e.g. <c>ice_wall</c>).</summary>
-    [Export] public string ObjectId { get; set; } = "ice_wall";
+    /// <summary>Content id of the object (e.g. <c>cryo_barrier</c>).</summary>
+    [Export] public string ObjectId { get; set; } = "cryo_barrier";
 
     /// <summary>UI name of the object.</summary>
-    [Export] public string ObjectName { get; set; } = "Ice Wall";
+    [Export] public string ObjectName { get; set; } = "Cryo Barrier";
 
     /// <summary>Hit points of the whole wall.</summary>
     [Export] public int MaxHp { get; set; } = 20;

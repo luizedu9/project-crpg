@@ -3,7 +3,7 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// A cone from the caster toward the clicked cell (snapped to the 8 directions; MAGIC_SPEC §7.21): every cell within
+/// A cone from the caster toward the clicked cell (snapped to the 8 directions; Rulebook §4.7): every cell within
 /// octagonal distance <paramref name="Radius"/> of the caster whose offset is at most <see cref="HalfAngleDegrees"/>
 /// (atan ½, plus <see cref="ToleranceDegrees"/>) off the direction — a 53.13° cone, as wide as it is long. The caster's
 /// cell is never in it. Radius 3: 7 cells straight, 6 diagonal. Cells in the caster's sight only.

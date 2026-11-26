@@ -9,7 +9,7 @@ public enum BattlePhase
     /// <summary>Turns are being played (a combat).</summary>
     InProgress,
 
-    /// <summary>Out of combat: the party walks freely, no turns (PROJECT_SPEC §3.15.2).</summary>
+    /// <summary>Out of combat: the party walks freely, no turns (PROJECT_SPEC §4.7).</summary>
     Exploring,
 
     /// <summary>One faction has no living units.</summary>

@@ -1,7 +1,7 @@
 namespace Crpg.Core.Grid;
 
 /// <summary>
-/// Line of sight between cell centers using a supercover line (spec §3.6). Units never block sight. Where the line
+/// Line of sight between cell centers using a supercover line (Rulebook §4.5). Units never block sight. Where the line
 /// passes exactly through a cell corner it squeezes between the two side cells and is blocked only if <b>both</b> block
 /// sight (permissive corners — you can see and attack past a single wall corner).
 /// </summary>

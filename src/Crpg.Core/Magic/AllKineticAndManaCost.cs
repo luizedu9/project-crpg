@@ -5,7 +5,7 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Spend <b>all</b> the caster's kinetic (at least <paramref name="Minimum"/>) and pay <paramref name="Mana"/> mana
-/// (Momentum Strike, MAGIC_SPEC §7.8). Both parts or nothing.
+/// (Momentum Strike, Rulebook §10). Both parts or nothing.
 /// </summary>
 public sealed record AllKineticAndManaCost(int Minimum, int Mana) : EnergyCost
 {

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://dt4aiwuh3ix6b"]
+
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_o48iw"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
+[ext_resource type="PackedScene" path="res://content/visuals/volt_caller_visual.tscn" id="5_visual"]
+[ext_resource type="Texture2D" uid="uid://brafaslpqstlc" path="res://assets/placeholder/portraits/volt_caller.png" id="20_portrait"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="91_crystal"]
+[ext_resource type="Resource" uid="uid://dp731w3igpquh" path="res://content/consumables/mana_shard_standard.tres" id="92_crystal"]
+[ext_resource type="Resource" uid="uid://xa6n3vytj30n" path="res://content/consumables/mana_shard_major.tres" id="93_crystal"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
+[ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]
+[ext_resource type="Resource" uid="uid://curmp2itgt86q" path="res://content/spells/gust.tres" id="f_gust"]
+[ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
+[ext_resource type="Resource" uid="uid://drts73xylbfka" path="res://content/spells/water_lash.tres" id="f_water_lash"]
+
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("91_crystal")
+
+[sub_resource type="Resource" id="ItemStack_crystal1"]
+script = ExtResource("90_stack")
+Item = ExtResource("92_crystal")
+
+[sub_resource type="Resource" id="ItemStack_crystal2"]
+script = ExtResource("90_stack")
+Item = ExtResource("93_crystal")
+
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
+
+[resource]
+script = ExtResource("1_unit")
+Id = "tide_shaper"
+Name = "Tide-Shaper"
+Defense = 12
+MaxHp = 4
+Might = 1
+Finesse = 3
+Intellect = 3
+Resilience = 1
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("f_water_lash"), ExtResource("f_gust"), ExtResource("f_draw_water"), ExtResource("f_quench")])
+MaxMana = 4
+VisualScene = ExtResource("5_visual")
+Portrait = ExtResource("20_portrait")

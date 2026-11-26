@@ -7,8 +7,8 @@ using Crpg.Game.Presentation.Units;
 namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
-/// Collects the round-end thermal and kinetic changes (an Ice Wall's warming and the chill it gives its neighbours —
-/// MAGIC_SPEC §6, §7.5) per unit and floats one net result for each when the round is over: changes that cancel out on
+/// Collects the round-end thermal and kinetic changes (a Cryo Barrier's warming and the chill it gives its neighbours —
+/// Rulebook §5.3, §12.4) per unit and floats one net result for each when the round is over: changes that cancel out on
 /// the same unit show nothing. Decay happens at each unit's own turn end and floats no text.
 /// </summary>
 public sealed class RoundEndSummary

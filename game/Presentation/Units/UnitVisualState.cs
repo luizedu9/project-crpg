@@ -1,6 +1,6 @@
 namespace Crpg.Game.Presentation.Units;
 
-/// <summary>Persistent look of a unit visual between animations (spec §7).</summary>
+/// <summary>Persistent look of a unit visual between animations (PROJECT_SPEC §7).</summary>
 public enum UnitVisualState
 {
     /// <summary>Default.</summary>

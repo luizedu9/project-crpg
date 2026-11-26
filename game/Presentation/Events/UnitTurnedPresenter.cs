@@ -5,7 +5,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>A patrol turned (PROJECT_SPEC §3.15.6): its sprite faces the new direction at once (the cone is redrawn after).</summary>
+/// <summary>A patrol turned (Rulebook §18): its sprite faces the new direction at once (the cone is redrawn after).</summary>
 public sealed class UnitTurnedPresenter(UnitViewRegistry units) : IEventPresenter<UnitTurned>
 {
     /// <inheritdoc />

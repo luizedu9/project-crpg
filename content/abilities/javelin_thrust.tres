@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_dewvm"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/javelin_thrust.png" id="icon_javelin_thrust"]
+
+[resource]
+script = ExtResource("1_dewvm")
+Id = "thrust"
+Name = "Thrust"
+Description = "Drive the javelin into an adjacent foe."
+Damage = "1d8"
+VisualId = "thrust"
+Icon = ExtResource("icon_javelin_thrust")

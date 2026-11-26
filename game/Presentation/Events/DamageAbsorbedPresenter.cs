@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Floats "Absorbed N" over the unit (MAGIC_SPEC §7.11); the reduced damage and the kinetic gain follow.</summary>
+/// <summary>Floats "Absorbed N" over the unit (Rulebook §10); the reduced damage and the kinetic gain follow.</summary>
 public sealed class DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<DamageAbsorbed>
 {

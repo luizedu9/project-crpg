@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>The 8 grid directions (MAGIC_SPEC §7.1 push line).</summary>
+/// <summary>The 8 grid directions (Rulebook §10 push line).</summary>
 public static class GridDirection
 {
     /// <summary>
@@ -26,7 +26,7 @@ public static class GridDirection
 
     /// <summary>
     /// True when a single step (<paramref name="dx"/>, <paramref name="dy"/>) from <paramref name="from"/> is allowed
-    /// by the walking rules: the destination is walkable and a diagonal does not cut a corner (spec §3.3).
+    /// by the walking rules: the destination is walkable and a diagonal does not cut a corner (Rulebook §4.2).
     /// Units are not considered.
     /// </summary>
     public static bool CanStep(GridMap map, GridPos from, int dx, int dy)

@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Code-only die (spec §10 allows code trees for tiny dynamic nodes): tumbles showing random faces, then lands on its
+/// Code-only die (PROJECT_SPEC §10 allows code trees for tiny dynamic nodes): tumbles showing random faces, then lands on its
 /// value. Without a texture it draws a placeholder polygon by die type (d4 triangle, d6 square, d8 diamond, d10 kite,
 /// d12 pentagon, d20 hexagon, others octagon); with one it draws the texture behind the number.
 /// </summary>

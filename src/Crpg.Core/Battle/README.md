@@ -7,17 +7,17 @@
 
 ## Files
 
-### `BattleEngine.cs` — class `BattleEngine` (the contract, §6.3)
+### `BattleEngine.cs` — class `BattleEngine` (the contract, PROJECT_SPEC §3.3)
 - `BattleEngine(BattleSetup setup, IDiceRoller dice, ReactionPolicy? reactions = null)` — throws `ArgumentException`
   on a malformed setup; `reactions` answers reactions without pausing (null = every reaction is asked).
 - `IReadOnlyBattleState State`
-- `PendingReaction? PendingReaction` — the first offer of the group the last command stopped at (spec §3.9);
+- `PendingReaction? PendingReaction` — the first offer of the group the last command stopped at (Rulebook §6.1);
   `ReactionGroup? PendingReactions` — that group (every reaction offered at that moment). While set, only a
   `ReactCommand` from one of its reactors is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
 - `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
-- `ReachableArea GetExploreReachable(UnitId unit)` — exploring (PROJECT_SPEC §3.15.2): no movement limit; only units
-  outside the party block. `IReadOnlyList<GridPos> GetVisionCells(UnitId unit)` — the cells it sees now (§1.3).
+- `ReachableArea GetExploreReachable(UnitId unit)` — exploring (PROJECT_SPEC §4.7): no movement limit; only units
+  outside the party block. `IReadOnlyList<GridPos> GetVisionCells(UnitId unit)` — the cells it sees now (Rulebook §18).
 - `IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)` — opportunity attacks the move would
   provoke now (empty if unreachable); `GetOpportunityThreats(UnitId unit, IReadOnlyList<GridPos> path)` — the same for
   any path (AI).
@@ -32,7 +32,7 @@
   A two-target spell's first targets count as valid when only the second is missing (and the cost is affordable).
 - `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now.
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
-  lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetArcCells(first, second)` — Arc's line.
+  lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetConduitLineCells(first, second)` — Conduit Line's line.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)`
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
 - `ValidationResult Validate(ICommand command)`
@@ -40,30 +40,30 @@
   continues it and returns the events after the stop.
 
 ### `IReadOnlyBattleState.cs` — interface `IReadOnlyBattleState`
-- `GridMap Map` — the terrain **as it is now**: cells of living ambient objects (Ice Walls) are walls (not walkable,
+- `GridMap Map` — the terrain **as it is now**: cells of living objects (Cryo Barriers) are walls (not walkable,
   block sight). `RulesConfig Rules`, `IReadOnlyList<Unit> Units` (placement order, then objects as created; defeated
   included)
 - `IReadOnlyList<UnitId> TurnOrder` — living units, initiative order.
 - `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
 - `BattleMode Mode`; `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
-  combat (PROJECT_SPEC §3.15.4).
-- `IReadOnlyList<GridPos> Water` (wet cells now, row by row), `bool IsWet(GridPos cell)` (MAGIC_SPEC §7.29),
-  `IReadOnlyList<GridPos> Steam` (§7.29; `Map` already makes them block sight, still walkable), `GridMap MeleeMap` (`Map`
+  combat (Rulebook §18).
+- `IReadOnlyList<GridPos> Water` (wet cells now, row by row), `bool IsWet(GridPos cell)` (Rulebook §4.9),
+  `IReadOnlyList<GridPos> Steam` (Rulebook §4.9; `Map` already makes them block sight, still walkable), `GridMap MeleeMap` (`Map`
   without the steam), `GridMap MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and
   opportunity attacks see through steam.
 
 ### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
 Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
-the initiative), `NextObjectId(contentId)` (`ice_wall_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
+the initiative), `NextObjectId(contentId)` (`cryo_barrier_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
 `MagicRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `ClearSteam()` (a combat
 ended), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `AgeSteam()` (a round
 end: the cells whose steam ran out, removed). `Map` is rebuilt from the terrain when the set of
 living object cells changes.
 
 ### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle)`
-Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (MAGIC_SPEC §7.29); null = none. `Mode`: a plain
-battle or an exploration encounter (PROJECT_SPEC §3.15.1).
+Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (Rulebook §4.9); null = none. `Mode`: a plain
+battle or an exploration encounter (PROJECT_SPEC §4.7).
 
 ### `BattleMode.cs` — `enum BattleMode`
 `Battle` (everyone fights from `Start()`), `Exploration` (combats come and go until one side is gone).
@@ -80,18 +80,18 @@ battle or an exploration encounter (PROJECT_SPEC §3.15.1).
   doesn't target a cell (or is a reaction).
 
 ### `BattlePhase.cs` — `enum BattlePhase`
-`NotStarted`, `InProgress` (a combat), `Exploring` (out of combat, PROJECT_SPEC §3.15.2), `Ended`.
+`NotStarted`, `InProgress` (a combat), `Exploring` (out of combat, PROJECT_SPEC §4.7), `Ended`.
 
 ### `TurnOrder.cs` — static class `TurnOrder`
 - `IReadOnlyList<UnitId> Roll(IReadOnlyList<Unit> units, IDiceRoller dice, RulesConfig rules, ICollection<IBattleEvent>? events = null)`
-  — d20 + Finesse, descending; ties: higher Finesse, then Player, then list order (§3.9). Records `InitiativeRolling` (the rollers), then one
+  — d20 + Finesse, descending; ties: higher Finesse, then Player, then list order (Rulebook §5). Records `InitiativeRolling` (the rollers), then one
   `DiceRolled(Initiative)` per unit in `events` when given.
 - internal `RollScores(...)` — the same rolls as `InitiativeScore`s, unsorted; internal `record struct InitiativeScore(Unit,
   Total, Finesse, Faction, Index)` with `Order` (the acting-order comparer).
 
 ### `RollEvents.cs` — internal static class `RollEvents`
-Rolls that also record `DiceRolled` (same dice order as the plain rolls): `Attack` (d20 vs AC, `RollCheck`), `Damage`
-(`AttackResolver.RollDamage` + the roller's Might; `Damage` / `CollisionDamage`), `Roll` (an expression: healing, mana,
+Rolls that also record `DiceRolled` (same dice order as the plain rolls): `Attack` (d20 + the given bonus vs Defense, `RollCheck`), `Damage`
+(`AttackResolver.RollDamage` + the roller's Might for a `RollOutcome`: doubled dice on a Critical, halved on a Graze; `Damage` / `CollisionDamage`), `Roll` (an expression: healing, mana,
 overload damage). Every rule roll goes through it (or `TurnOrder`), so the dice HUD sees all of them.
 
 ### `CommandResult.cs` — `sealed record CommandResult(bool IsAccepted, ValidationReason Reason, IReadOnlyList<IBattleEvent> Events, PendingReaction? Pending = null)`
@@ -99,7 +99,7 @@ overload damage). Every rule roll goes through it (or `TurnOrder`), so the dice 
 - `Pending` set = the command stopped there; `Events` are those so far.
 
 ### `ReactionGroup.cs` — `sealed record ReactionGroup(IReadOnlyList<PendingReaction> Offers, bool OneEachAbility)`
-Every reaction offered at one moment that waits for the player (spec §3.9). `Reactors` (in order), `OffersOf(reactor)`,
+Every reaction offered at one moment that waits for the player (Rulebook §6.1). `Reactors` (in order), `OffersOf(reactor)`,
 `IsValidChoice(taken)` (offers of the group, one per reactor, one per ability with `OneEachAbility` — reaction spells;
 false for opportunity attacks), `CanAdd(taken, offer)`.
 
@@ -110,105 +110,104 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 
 ### `ReactionTrigger.cs` — `enum ReactionTrigger`
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
-`MeleeDamage` (Absorb Impact), `MeleeHit` (Cold Snap, after a melee hit's damage), `Heat` (Quench, before a heating
+`MeleeDamage` (Absorb Impact), `MeleeHit` (Cryo Snap, before a melee attack's damage), `Heat` (Quench, before a heating
 spell effect).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
 
 ### `Reactions.cs` — internal sealed class `Reactions` (+ internal `AttackResult`: `Roll`, `ExtraDice`)
-Offers reactions at their triggers and applies the ones taken (spec §3.9, MAGIC_SPEC §7.13). Iterators that yield a
+Offers reactions at their triggers and applies the ones taken (Rulebook §6.1). Iterators that yield a
 `PendingReaction` when an answer is needed: `AskGroup(offers, oneEachAbility)` — the offers of one moment: the `Policy`
 answers what it can (each reactor once, each ability once with `oneEachAbility`), the rest waits as one group
 (`Waiting`; `SetAnswer(ReactCommand)` before resuming); `Taken` holds every offer taken, in order. One moment = one
-group: before a shot Accelerate Shot, Heat Arrows and Charged Shot together; after the roll Deflect; Absorb Impact;
-Cold Snap; Quench; a cell left (opportunity attacks, `CommandExecutor`). The offers taken then apply in order.
-`RollAttack(attacker, target, ability, armor, result, events)` — the d20 and `AttackRolled`; physical projectiles first
+group: before a shot Accelerate Shot, Thermal Tip and Static Bolt together; after the roll Deflect; Absorb Impact;
+Cryo Snap; Quench; a cell left (opportunity attacks, `CommandExecutor`). The offers taken then apply in order.
+`RollAttack(attacker, target, ability, armor, result, events)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; physical projectiles first
 offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20, dice to the damage) and Heat
 Arrows (same side; heat for the target on a hit, `AttackResult.OnHitThermal`), then after a
-non-critical hit Deflect (target, then its allies) when the AC bonus would make it miss (`AttackDeflected`, the roll
-becomes a miss); `TakeDamage(source, target, amount, type, absorbable, events)` — Absorb Impact for melee / collision
+Hit, Graze or Critical, Deflect (target, then its allies) when the raised Defense would lower the outcome (`AttackDeflected`; the roll is
+judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
-`meleeHit`, Cold Snap (the attacker's thermal shifts; its defeat is resolved); Charged Shot (offered like Heat Arrows; on a hit the target gets its condition); `ApplyOnHit(result, target, events)` —
+Static Bolt (offered like Thermal Tip; on a Hit the target gets its condition, never on a Graze); `ApplyOnHit(result, target, events)` —
 the hit's reaction heat after the damage; `OfferQuench(source, target, events)` — Quench by the target, then its
 allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
 the heat). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
 
-### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
-`HitChance` is 0 when no unit stands on the target cell, 1 for a spell on an ally (no roll). Spells preview the damage
+### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, double GrazeChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
+`HitChance` (Hit or Critical) is 0 when no unit stands on the target cell, 1 when there is no roll (`SpellExecutor.Rolls`); `GrazeChance` 0 then. Spells preview the damage
 effect's dice (or Push's collision dice) and their `Cost`.
 
 ### `TargetingArea.cs` — `sealed record TargetingArea(IReadOnlyList<GridPos> VisibleCells, IReadOnlyList<GridPos> BlockedCells, IReadOnlyList<GridPos> ValidTargets)`
-Targeting highlight data (§4): in range with LOS, in range without LOS, valid targets now (same validator as execution).
+Targeting highlight data (PROJECT_SPEC §5): in range with LOS, in range without LOS, valid targets now (same validator as execution).
 
 ### `CommandExecutor.cs` — internal class `CommandExecutor`
 Applies validated commands and records events: `Start()`, `Execute(ICommand)` → (events since the last stop, pending
 reaction). Each command runs as an iterator that stops at a reaction; a `ReactCommand` sets the answer and resumes it;
-`Policy` answers without stopping. Moves gain kinetic per step paid with the unit's own points (not Haste's) and are
-split by opportunity attacks (spec §3.9: walk so far → the reactor is asked → attack → rest; a defeated mover stops;
+`Policy` answers without stopping. Moves gain kinetic per step paid with the unit's own points (not Surge's) and are
+split by opportunity attacks (Rulebook §6.2: walk so far → the reactor is asked → attack → rest; a defeated mover stops;
 a declined one walks on); a unit defeated on its own
-turn ends it (`TurnEnded` → next turn). Turn start refreshes the Action, bonus action and reaction (movement points
-after the unit's speed conditions: Arrested halves them). Abilities pay the
-Action or bonus action (`AbilityCost`), weapon hits
+turn ends it (`TurnEnded` → next turn). Turn start gives `RulesConfig.TokensPerTurn` tokens and refreshes the reaction.
+Moves pay through `Units/StrideSteps` (a new Stride action — one token — when the points left can't pay the next step;
+Rulebook §4.3). Abilities, equips and items pay their tokens and end the Stride under way; weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
-and counts conditions down (MAGIC_SPEC §6) before `TurnEnded`; spells go to
-`Magic/SpellExecutor`. Weapon attacks on an ambient object never roll (no crit, no kinetic) but deal damage and ammunition
-effects. When the order wraps — the end of the round (MAGIC_SPEC §6) — `Magic/WallRaiser.EndOfRound` runs;
+and counts conditions down (Rulebook §5.3) before `TurnEnded`; spells go to
+`Magic/SpellExecutor`. Weapon attacks on an object never roll (no crit, no kinetic) but deal damage and ammunition
+effects. When the order wraps — the end of the round (Rulebook §5.3) — `Magic/WallRaiser.EndOfRound` runs;
 if that ends the battle no new round starts, otherwise `RoundStarted`.
 
 ### `OpportunityThreat.cs` — `sealed record OpportunityThreat(UnitId Reactor, AbilityId Ability, GridPos From, int Step)`
 An opportunity attack a walk provokes: the reactor, its attack, the cell being left and its index in the path.
 
 ### `OpportunityAttacks.cs` — internal static class `OpportunityAttacks`
-Spec §3.9. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
+Rulebook §6.1. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
 ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, mover, path)` — the threats of a walk in
 path order: hostile, living, able to react (`CanReact`), reach (range + LOS) holds the cell left but not the next; each reactor once.
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from steps, hits
-and Absorb Impact; reaching the max gives Charged, MAGIC_SPEC §3), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
+and Absorb Impact; reaching the max gives Charged, Rulebook §3.2), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition` (`ConditionApplied`; refreshes; + the causer's Intellect turns), `TickConditions` (end of own turn; `ConditionRemoved`),
 `Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`;
-ambient objects don't count for victory).
+objects don't count for victory).
 
-### `ExplorationSteps.cs` — internal static class `ExplorationSteps` (PROJECT_SPEC §3.15.2–§3.15.4)
+### `ExplorationSteps.cs` — internal static class `ExplorationSteps` (PROJECT_SPEC §4.7, Rulebook §18)
 Rule steps on the state; the executor records the events. `Party(state, leader)` (the leader, then the other living
 player units outside combat in placement order), `OutsideHeroes(state)`, `Bystanders(state)` (living enemies outside the combat), `SeenBy(state, eye)`,
 `FindSpotter(state)` (the first bystander that sees a player unit, placement order), `Combatants(state, spotter, seen)` (the
 spotter, the seen hero, then every unit within the combat range `JoinRadius` of one already in, spreading),
 `Joiners(state)` (units outside the fight within the combat range of a fighter — spreading through the joiners — plus
-heroes an enemy sees and enemies seeing a hero, §1.4), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
-`Patrol(state, dice, turns)` (PROJECT_SPEC §3.15.6: bystanders with a patrol radius count down, then walk a step within
+heroes an enemy sees and enemies seeing a hero, Rulebook §18), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
+`Patrol(state, dice, turns)` (Rulebook §18: bystanders with a patrol radius count down, then walk a step within
 their radius of home — or back toward it when outside it — turn, recording `UnitTurned`, or wait), `Tick(state, party, leaderNext, trail)` (one lockstep step, a snake: the leader steps — swapping with a party member
 there — and its cell joins `trail`; each follower whose unit ahead moved steps into the cell it left (or toward it when
 out of line); one whose unit ahead stood still walks to its slot on the trail (i cells behind the leader) or closes up;
 false when nobody moved).
 
 ## Notes
-- Exploration (PROJECT_SPEC §3.15): `Start()` → `ExplorationStarted` (enemies' reactions off: they are unaware) → maybe a
+- Exploration (Rulebook §18): `Start()` → `ExplorationStarted` (enemies' reactions off: they are unaware) → maybe a
   combat at once. Each `WorldTickCommand` → `UnitsWalked` (the party's step and the patrols' steps; no points, no
   kinetic) and `UnitTurned` (patrols) → when an enemy now sees a party member: `CombatStarted` → initiative `DiceRolled` → `BattleStarted` → `RoundStarted(1)` →
   `TurnStarted`. After every command and world tick, units outside the fight within its combat range (or seen /
-  seeing) join at their initiative place (`InitiativeRolling` → rolls → `CombatJoined`; PROJECT_SPEC §3.15.4). After
+  seeing) join at their initiative place (`InitiativeRolling` → rolls → `CombatJoined`; Rulebook §18). After
   that, when no hero fighter stands while others live, or no enemy combatant stands but enemies remain: `TurnEnded` →
-  `CombatEnded` → Ice Walls melt (`ObjectMelted`, `UnitDefeated`), steam clears, kinetic and thermal to 0
+  `CombatEnded` → Cryo Barriers melt (`ObjectMelted`, `UnitDefeated`), steam clears, kinetic and thermal to 0
   (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → `ExplorationStarted`. The last enemy falling is the
   usual `BattleEnded`.
-- Turn flow (§3.9): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
+- Turn flow (Rulebook §5): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
   is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.
-- Reactions (spec §3.9): a command stops once per moment whose offers the policy doesn't all answer (`ReactionGroup`);
+- Reactions (Rulebook §6.1): a command stops once per moment whose offers the policy doesn't all answer (`ReactionGroup`);
   `ReactCommand` (usually `ReactCommand.Choose`) resumes it. Declining keeps the reaction. One reaction per round covers opportunity attacks and reaction spells.
 - Opportunity attack during a move: `UnitMoved` → (stop: the reactor is asked) → `OpportunityAttackMade` → `AbilityUsed` → `AttackRolled` → (`DamageDealt`
   → `UnitDefeated`) → `UnitMoved` (rest of the path, unless defeated).
 - Attack events: `AbilityUsed` → (`ItemConsumed` for a thrown weapon or a spent arrow) → `AttackRolled` →
   (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
   stands → `UnitDefeated` → `BattleEnded`) as applicable.
-- Equip (spec §3.12): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
-  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipBonusActionCost` (1) / `EquipActionCost` /
-  `EquipMoveCost` (0).
-- Use item (spec §3.12): `UseItemCommand` → pays the item's `ItemUseCost` → `ItemUsed` → its effects
-  (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Crystal, `UnitHealed` for a Healing Potion).
-- Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (§3.8).
+- Equip (Rulebook §8): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
+  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipTokenCost` (1) in combat.
+- Use item (Rulebook §8): `UseItemCommand` → pays the item's `ItemUseCost` → `ItemUsed` → its effects
+  (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Shard, `UnitHealed` for a Vitality Salve).
+- Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (Rulebook §3.3).

@@ -66,6 +66,9 @@ public partial class FeedbackLayer : Node2D
     /// <summary>Floats "Critical!" above <paramref name="world"/>; does not block.</summary>
     public void ShowCritical(Vector2 world) => Float(world, "Critical!", CriticalColor);
 
+    /// <summary>Floats "Graze" above <paramref name="world"/> (half damage, Rulebook §2.2); does not block.</summary>
+    public void ShowGraze(Vector2 world) => Float(world, "Graze", MissColor);
+
     /// <summary>Floats neutral info text (e.g. "Pushed 3") above <paramref name="world"/>; does not block.</summary>
     public void ShowInfo(Vector2 world, string text) => Float(world, text, InfoColor, ResourceTextLift);
 

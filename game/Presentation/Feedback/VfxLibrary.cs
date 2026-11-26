@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
 
-/// <summary>Maps ability <c>VisualId</c>s to effect scenes; unknown ids use <see cref="DefaultEffect"/> (spec §7.5).</summary>
+/// <summary>Maps ability <c>VisualId</c>s to effect scenes; unknown ids use <see cref="DefaultEffect"/> (PROJECT_SPEC §7).</summary>
 [GlobalClass]
 public partial class VfxLibrary : Resource
 {

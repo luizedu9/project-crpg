@@ -1,6 +1,6 @@
 namespace Crpg.Core.Battle;
 
-/// <summary>What a pending reaction answers (spec §3.9, MAGIC_SPEC §7.13).</summary>
+/// <summary>What a pending reaction answers (Rulebook §6.1).</summary>
 public enum ReactionTrigger
 {
     /// <summary>A hostile unit is walking out of the reactor's melee reach: an opportunity attack.</summary>
@@ -15,9 +15,9 @@ public enum ReactionTrigger
     /// <summary>The reactor is about to take damage from a melee attack or a collision (Absorb Impact).</summary>
     MeleeDamage,
 
-    /// <summary>An enemy hit the reactor in melee and its damage is dealt (Cold Snap).</summary>
+    /// <summary>An enemy hit the reactor in melee and its damage is dealt (Cryo Snap).</summary>
     MeleeHit,
 
-    /// <summary>A heating spell effect is about to hit the reactor or an ally in range (Quench, MAGIC_SPEC §7.31).</summary>
+    /// <summary>A heating spell effect is about to hit the reactor or an ally in range (Quench, Rulebook §13).</summary>
     Heat,
 }

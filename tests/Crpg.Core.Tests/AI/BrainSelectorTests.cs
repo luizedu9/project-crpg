@@ -9,15 +9,15 @@ namespace Crpg.Core.Tests.AI;
 /// <summary>Brain choice by primary ability.</summary>
 public sealed class BrainSelectorTests
 {
-    /// <summary>The brain inside the consumable wrapper every acting brain gets (spec §3.11).</summary>
+    /// <summary>The brain inside the consumable wrapper every acting brain gets (PROJECT_SPEC §4.8).</summary>
     private static IAiBrain Inner(IAiBrain brain) => Assert.IsType<ConsumableBrain>(brain).Inner;
 
     [Fact]
     public void Roster_GetsBrainFromFirstAbility()
     {
         var battle = TestBattle.Create(["FAGg"], new FixedDiceRoller(),
-            ('F', TestContent.Fighter, Faction.Player), ('A', TestContent.Archer, Faction.Player),
-            ('G', TestContent.Goblin, Faction.Enemy), ('g', TestContent.GoblinArcher, Faction.Enemy));
+            ('F', TestContent.Vanguard, Faction.Player), ('A', TestContent.Emberwarden, Faction.Player),
+            ('G', TestContent.AshKinMarauder, Faction.Enemy), ('g', TestContent.AshKinSkirmisher, Faction.Enemy));
 
         Assert.IsType<MeleeBrain>(Inner(BrainSelector.For(battle.UnitOf('F'))));
         Assert.IsType<RangedBrain>(Inner(BrainSelector.For(battle.UnitOf('A'))));
@@ -29,7 +29,7 @@ public sealed class BrainSelectorTests
     public void UnitsWithoutWeaponsButWithOffensiveSpells_GetTheCasterBrain()
     {
         var battle = TestBattle.Create(["MTw"], new FixedDiceRoller(),
-            ('M', TestContent.Mage(), Faction.Player), ('T', TestContent.GoblinThermalMage, Faction.Enemy),
+            ('M', TestContent.Arcwright(), Faction.Player), ('T', TestContent.AshKinPyromancer, Faction.Enemy),
             ('w', TestContent.Dummy(abilities: TestContent.Strike), Faction.Enemy));
 
         Assert.IsType<CasterBrain>(Inner(BrainSelector.For(battle.UnitOf('M'))));
@@ -40,9 +40,9 @@ public sealed class BrainSelectorTests
     [Fact]
     public void UnitsWithNoAbilityAtAll_GetTheIdleBrain_WhichOnlyEndsTheTurn()
     {
-        var bag = new UnitDefinition("dummy", "Training Dummy", 100, 10, 0, new Attributes(2, 2, 4, 0), [], []);
+        var bag = new UnitDefinition("dummy", "Training Construct", 100, 10, 0, new Attributes(2, 2, 4, 0), [], []);
         var battle = TestBattle.Started(["d.F"], new FixedDiceRoller(20, 1),
-            ('d', bag, Faction.Enemy), ('F', TestContent.Fighter, Faction.Player));
+            ('d', bag, Faction.Enemy), ('F', TestContent.Vanguard, Faction.Player));
 
         var brain = BrainSelector.For(battle.UnitOf('d'));
 

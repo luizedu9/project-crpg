@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
-/// Sprite-animated visual (spec §5 v2, §7.4) with up to 8 facings. Animations are <c>idle</c>, <c>walk</c>, <c>attack</c>,
+/// Sprite-animated visual (PROJECT_SPEC §6 v2, Rulebook §10) with up to 8 facings. Animations are <c>idle</c>, <c>walk</c>, <c>attack</c>,
 /// <c>hit</c>, <c>death</c>, each either per direction (<c>walk_south_east</c>, from the sprite builder) or undirected
 /// (drawn facing east). A missing direction uses its mirror flipped, then the east/undirected one flipped.
 /// <see cref="PlayAbilityAsync"/> completes on the attack's impact frame so effects and reactions land on the blow.

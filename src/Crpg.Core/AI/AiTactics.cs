@@ -6,10 +6,10 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.AI;
 
-/// <summary>Building blocks shared by the brains (spec §3.11, §3.12).</summary>
+/// <summary>Building blocks shared by the brains (PROJECT_SPEC §4.8, Rulebook §8).</summary>
 internal static class AiTactics
 {
-    /// <summary>Movement points a provoked opportunity attack counts as when the AI compares destinations (spec §3.9).</summary>
+    /// <summary>Movement points a provoked opportunity attack counts as when the AI compares destinations (Rulebook §6.2).</summary>
     internal const int ProvocationPenalty = 6;
 
     /// <summary>Path cost to <paramref name="cell"/> plus <see cref="ProvocationPenalty"/> per opportunity attack on the way.</summary>
@@ -37,7 +37,7 @@ internal static class AiTactics
     /// <summary>True when <paramref name="ability"/> could hit some enemy (range + LOS) if used from <paramref name="cell"/>.</summary>
     internal static bool CanHitFrom(AiContext context, Unit self, AbilityDefinition ability, GridPos cell) =>
         ability.TargetRule == TargetRule.Enemy
-        && (ability.Delivery != Delivery.Ranged || !context.State.Steam.Contains(cell)) // Blind in steam (MAGIC_SPEC §7.29)
+        && (ability.Delivery != Delivery.Ranged || !context.State.Steam.Contains(cell)) // Blind in steam (Rulebook §4.9)
         && Enemies(context, self).Any(enemy =>
             AbilityTargeting.IsInRange(ability, cell, enemy.Position)
             && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(context.State.MapFor(ability.Delivery), cell, enemy.Position)));
@@ -52,7 +52,7 @@ internal static class AiTactics
 
     /// <summary>
     /// True when <paramref name="ability"/> is a weapon or innate attack of <paramref name="delivery"/> that the unit could
-    /// use with its current ammunition (a bow with no arrows is not a ranged option, spec §3.12).
+    /// use with its current ammunition (a bow with no arrows is not a ranged option, Rulebook §8).
     /// </summary>
     internal static bool IsUsableAttack(Unit self, AbilityDefinition ability, Delivery delivery) =>
         ability.IsAttack && ability.Delivery == delivery
@@ -102,24 +102,15 @@ internal static class AiTactics
     /// </summary>
     internal static MoveCommand? MoveAlong(Unit self, GridPath path)
     {
-        var budget = self.Resources.MovePoints;
-        var parity = self.Resources.DiagonalParity;
-        var spent = 0;
-        GridPos? furthest = null;
-        for (var i = 1; i < path.Cells.Count; i++)
-        {
-            var diagonal = Octagonal.IsDiagonal(path.Cells[i - 1], path.Cells[i]);
-            spent += diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
-            parity = diagonal ? 1 - parity : parity;
-            if (spent > budget)
-            {
-                break;
-            }
+        var walk = StrideSteps.Walk(self.Resources, self.StridePerToken, path.Cells);
+        return walk.Reached > 0 ? new MoveCommand(self.Id, path.Cells[walk.Reached]) : null;
+    }
 
-            furthest = path.Cells[i];
-        }
-
-        return furthest is { } cell ? new MoveCommand(self.Id, cell) : null;
+    /// <summary>Whether walking all of <paramref name="path"/> now leaves a token to act on arrival (Rulebook §5.2).</summary>
+    internal static bool ArrivesWithTokens(Unit self, GridPath path)
+    {
+        var walk = StrideSteps.Walk(self.Resources, self.StridePerToken, path.Cells);
+        return walk.Reached == path.Cells.Count - 1 && walk.After.Tokens >= 1;
     }
 
     /// <summary>
@@ -129,7 +120,12 @@ internal static class AiTactics
     /// </summary>
     internal static ICommand? MoveToFire(AiContext context, Unit self, IReadOnlyList<AbilityDefinition> abilities)
     {
-        var area = context.Reachable();
+        if (abilities.Count == 0 || CanAttackFrom(context, self, abilities, self.Position))
+        {
+            return null; // already where it can fire: only tokens are short, walking away won't help
+        }
+
+        var area = context.Reachable(abilities.Min(self.TokenCost));
         if (FiringCells(context, self, area, abilities).FirstOrDefault() is { } here)
         {
             return new MoveCommand(self.Id, here);

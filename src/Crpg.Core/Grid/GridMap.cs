@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>Immutable rectangular map of cells with terrain flags (spec §3.3).</summary>
+/// <summary>Immutable rectangular map of cells with terrain flags (Rulebook §4.2).</summary>
 public sealed class GridMap
 {
     private readonly CellFlags[] _cells;

@@ -14,13 +14,13 @@
   engine (seeded; reactions answered by `ReactionToggles.Wrap(ReactionBrain.Policy(…))`: AI units react, switched-off
   player reactions are declined, the rest are asked) → spawn views with their visuals →
   `Start()`; then repeat present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → if a
-  reaction group is pending (player units may react, spec §3.9): `Hud.AskReactionsAsync` → `ReactCommand.Choose` → present the rest;
+  reaction group is pending (player units may react, Rulebook §6.1): `Hud.AskReactionsAsync` → `ReactCommand.Choose` → present the rest;
   otherwise decide → command
   (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
   its Restart reloads the scene. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
-Routes player intents during a player unit's turn (spec §4). `Func<bool> BoardTaken` — while true, board clicks,
+Routes player intents during a player unit's turn (PROJECT_SPEC §5). `Func<bool> BoardTaken` — while true, board clicks,
 hover and Esc are left to another controller (a hero outside the fight is walked) and no move tint is drawn;
 `void Redraw()` — redraws the turn's move highlights when the board comes back.
 - `PlayerTurnController(BattleEngine engine, BattleInput input, HighlightLayer highlights, Hud hud, ItemSprites itemSprites,
@@ -40,16 +40,16 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   the tooltip lists who is caught with hit chances and your thermal afterwards (`TooltipText.ForArea`), or why the cell
   can't be targeted.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
-  opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Goblin`;
+  opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
   click moves.
-- Ability buttons are disabled when the resource their `AbilityCost` needs (Action or bonus action) is spent.
+- Ability buttons are disabled when the unit can't pay their tokens (`Unit.TokenCost`). The move tooltip says how many Stride tokens a path takes (`StrideSteps.Walk`).
   Reaction spells are not in the Kinetic group: the reactions button (left of the bag) opens a panel with the opportunity attack
   (`GetOpportunityAttack`) and the reaction spells as toggles; clicking one switches it in `ReactionToggles` and
   redraws the bar.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
-- Two-target spells (Arc, Lodestone): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
-  second targets; Arc tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
-  first pick. Chain Lightning: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
+- Two-target spells (Conduit Line, Lodestone): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
+  second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
+  first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
   and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
 
@@ -74,25 +74,25 @@ Reactions the player switched off, per unit (a UI preference; Core never sees it
   `[Export] double AiThinkSeconds`, `[Export] double WorldTickSeconds` (0.25; the world clock outside combat), `[Export] bool ShowCombatRange` (debug,
   off by default; when on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
   `[Export] bool PlayersAreAi`.
-- Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`goblin_ambush`, `ruined_village` (exploration), `first_encounter`,
+- Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`ash_kin_ambush`, `ruined_village` (exploration), `first_encounter`,
   `training_ground`).
 
 ### `RunOverrides.cs` — `sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)`
 Per-run overrides of `BattleSettings` from the command line after `--`: `--encounter=res://…tres`, `--players-ai`,
 `--seed=N`. Headless checks use them instead of editing `battle_settings.tres`, e.g.
-`godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/goblin_ambush.tres --players-ai`.
+`godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai`.
 - `static RunOverrides Parse(IEnumerable<string> args)` (unknown arguments ignored), `static FromCommandLine()`.
 - `EncounterResource Encounter(BattleSettings settings)` — the override (loaded; throws if missing) or the setting's.
 
-### `ExplorationController.cs` — class `ExplorationController` (PROJECT_SPEC §3.15.2)
+### `ExplorationController.cs` — class `ExplorationController` (PROJECT_SPEC §4.7)
 Routes player intents outside combat; the action bar stays hidden.
 - `ExplorationController(BattleEngine engine, BattleInput input, BoardView board, Hud hud, ItemSprites itemSprites,
   Func<double, Task> pause, double tickSeconds)` — subscribes once; intents are ignored unless it owns the board.
-- `bool OwnsBoard` — exploring, or a hero outside a running combat is selected (PROJECT_SPEC §3.15.7);
+- `bool OwnsBoard` — exploring, or a hero outside a running combat is selected (Rulebook §18);
   `event Action BoardReleased` — the board went back to the combat.
 - `UnitId Leader` — exploring: the chosen party member while it lives, else the first living one; in a combat: the
   selected outside hero (else the first outside hero, else any hero). `GridPos? Destination`.
-- `Task<ICommand> RequestCommandAsync()` — the world clock while exploring (PROJECT_SPEC §3.15.6): an equip / unequip
+- `Task<ICommand> RequestCommandAsync()` — the world clock while exploring (Rulebook §18): an equip / unequip
   picked in the inventory at once, otherwise — a tick after the last one — `WorldTickCommand(Leader, Destination)` (the
   destination dropped when reached or no longer reachable). The first call shows the party in the turn-order bar
   (leader gold) and makes the camera follow the leader. A click sets the destination at any time (the party walks one
@@ -117,6 +117,6 @@ Routes player intents outside combat; the action bar stays hidden.
   `ExplorationController.OwnsBoard`; `BoardReleased` calls `PlayerTurnController.Redraw`.
 - `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
   loaded at runtime), `Input`, `Hud` and `Controller`.
-- Settings live in `content/settings/battle_settings.tres`; switch encounters there (`first_encounter`, `goblin_ambush`).
+- Settings live in `content/settings/battle_settings.tres`; switch encounters there (`first_encounter`, `ash_kin_ambush`).
 - `PlayersAreAi = true` in the settings turns the battle into AI vs AI (demo / soak runs).
 - Commands reaching `Execute` are always pre-validated; a rejection there throws (it is a bug, not a player error).

@@ -9,19 +9,18 @@ namespace Crpg.Core.Battle;
 internal static class RollEvents
 {
     /// <summary>
-    /// The d20 to hit <paramref name="armor"/> with the attacker's Finesse + <paramref name="extraBonus"/> (Accelerate
-    /// Shot); records the roll (the caller records <see cref="AttackRolled"/>).
+    /// The d20 against <paramref name="armor"/> (current Defense) with <paramref name="bonus"/> (the ability's attack
+    /// attribute, + Accelerate Shot); records the roll (the caller records <see cref="AttackRolled"/>).
     /// </summary>
     internal static AttackRoll Attack(
         Unit attacker,
         Unit target,
+        int bonus,
         int armor,
         IDiceRoller dice,
         RulesConfig rules,
-        List<IBattleEvent> events,
-        int extraBonus = 0)
+        List<IBattleEvent> events)
     {
-        var bonus = attacker.AttackBonus + extraBonus;
         var roll = AttackResolver.RollToHit(bonus, armor, dice, rules);
         events.Add(new DiceRolled(
             attacker.Id,
@@ -30,23 +29,26 @@ internal static class RollEvents
             [new DieResult(rules.AttackDieSides, roll.NaturalRoll)],
             bonus,
             roll.Total,
-            new RollCheck(armor, roll.Hit, roll.Critical)));
+            new RollCheck(armor, roll.Outcome)));
         return roll;
     }
 
-    /// <summary>Hit damage (<see cref="AttackResolver.RollDamage"/>) by <paramref name="roller"/>'s Might.</summary>
+    /// <summary>
+    /// Damage (<see cref="AttackResolver.RollDamage"/>) by <paramref name="roller"/>'s Might for an attack with
+    /// <paramref name="outcome"/>: doubled dice on a Critical, halved on a Graze (Rulebook §2.2, §2.3).
+    /// </summary>
     internal static int Damage(
         Unit roller,
         Unit target,
         RollPurpose purpose,
         DiceExpression damage,
-        bool critical,
+        RollOutcome outcome,
         DiceExpression? extraDice,
         DamageType type,
         IDiceRoller dice,
         RulesConfig rules,
         List<IBattleEvent> events) =>
-        Damage(roller, target, purpose, damage, critical, extraDice is { } e ? [e] : [], 0, type, dice, rules, events);
+        Damage(roller, target, purpose, damage, outcome, extraDice is { } e ? [e] : [], 0, type, dice, rules, events);
 
     /// <summary>
     /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerate Shot) and a
@@ -57,7 +59,7 @@ internal static class RollEvents
         Unit target,
         RollPurpose purpose,
         DiceExpression damage,
-        bool critical,
+        RollOutcome outcome,
         IReadOnlyList<DiceExpression> extraDice,
         int flatBonus,
         DamageType type,
@@ -67,10 +69,11 @@ internal static class RollEvents
     {
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
+        var critical = outcome == RollOutcome.Critical;
         var total = AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces);
         var modifier = damage.Bonus + extraDice.Sum(e => e.Bonus) + bonus;
         events.Add(new DiceRolled(roller.Id, target.Id, purpose, faces, modifier, total, DamageType: type));
-        return total;
+        return AttackResolver.Graze(total, outcome);
     }
 
     /// <summary>A plain roll of <paramref name="expression"/> (healing, mana, overload damage).</summary>

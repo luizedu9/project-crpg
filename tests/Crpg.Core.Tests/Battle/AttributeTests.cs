@@ -9,7 +9,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>The four attributes and melee / ranged delivery (spec §3.2).</summary>
+/// <summary>The four attributes and melee / ranged delivery (Rulebook §3).</summary>
 public sealed class AttributeTests
 {
     private const Faction P = Faction.Player;
@@ -25,26 +25,26 @@ public sealed class AttributeTests
     public void DerivedNumbers_ComeFromBaseValuesAndAttributes()
     {
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Archer with { MaxMana = 8 }, P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Emberwarden with { MaxMana = 8 }, P), ('c', TestContent.Dummy(), E));
 
-        var archer = battle.UnitOf('A'); // MIG 2 FIN 4 INT 1 RES 1, base 13 HP / AC 11 / 8 mana
+        var emberwarden = battle.UnitOf('A'); // MIG 2 FIN 4 INT 1 RES 1, base 13 HP / Defense 11 / 8 mana
 
-        Assert.Equal(16, archer.MaxHp);
-        Assert.Equal(16, archer.Hp);
-        Assert.Equal(10, archer.Mana.Max);
-        Assert.Equal(10, archer.Kinetic.Max);
-        Assert.Equal((-7, 7), (archer.Thermal.Min, archer.Thermal.Max));
-        Assert.Equal(11, archer.ArmorClass);
-        Assert.Equal(12, archer.ArmorClassAgainst(Delivery.Melee));
-        Assert.Equal(13, archer.ArmorClassAgainst(Delivery.Ranged));
-        Assert.Equal((4, 2), (archer.AttackBonus, archer.DamageBonus));
+        Assert.Equal(16, emberwarden.MaxHp);
+        Assert.Equal(16, emberwarden.Hp);
+        Assert.Equal(10, emberwarden.Mana.Max);
+        Assert.Equal(10, emberwarden.Kinetic.Max);
+        Assert.Equal((-7, 7), (emberwarden.Thermal.Min, emberwarden.Thermal.Max));
+        Assert.Equal(11, emberwarden.Defense);
+        Assert.Equal(11, emberwarden.DefenseAgainst(Delivery.Melee)); // no attribute adds to Defense (Rulebook §2.2)
+        Assert.Equal(11, emberwarden.DefenseAgainst(Delivery.Ranged));
+        Assert.Equal((4, 2), (emberwarden.AttackBonusFor(emberwarden.Abilities[0]), emberwarden.DamageBonus));
     }
 
     [Fact]
     public void WeaponAttack_RollsD20PlusFinesse_AndDealsDicePlusMight()
     {
         var battle = Started(["Fc"], new FixedDiceRoller(20, 1, 10, 4),
-            ('F', TestContent.Fighter, P), ('c', TestContent.Dummy(hp: 30), E));
+            ('F', TestContent.Vanguard, P), ('c', TestContent.Dummy(hp: 30), E));
 
         var result = battle.Use('F', TestContent.Longsword.Abilities[0], 'c');
 
@@ -54,31 +54,31 @@ public sealed class AttributeTests
     }
 
     [Theory]
-    [InlineData(true, 16)]  // vs the Fighter: base 15 + Might 3 / 2
-    [InlineData(false, 12)] // vs the Archer: base 11 + Might 2 / 2
-    public void MeleeAttack_TargetsAcPlusMightHalf(bool fighter, int expectedAc)
+    [InlineData(true, 15)]  // vs the Vanguard: base 15
+    [InlineData(false, 11)] // vs the Emberwarden: base 11
+    public void MeleeAttack_TargetsTheCurrentDefense(bool vanguard, int expectedAc)
     {
-        var hero = fighter ? TestContent.Fighter : TestContent.Archer;
+        var hero = vanguard ? TestContent.Vanguard : TestContent.Emberwarden;
         var battle = Started(["gh"], new FixedDiceRoller(20, 1, 15, 3),
-            ('g', TestContent.Goblin, E), ('h', hero, P));
+            ('g', TestContent.AshKinMarauder, E), ('h', hero, P));
 
         var result = battle.Use('g', TestContent.Scimitar.Abilities[0], 'h');
 
         var roll = Assert.Single(result.Events.OfType<AttackRolled>());
-        Assert.Equal(expectedAc, roll.TargetAc);
+        Assert.Equal(expectedAc, roll.TargetDefense);
         Assert.Equal(Delivery.Melee, roll.Delivery);
     }
 
     [Fact]
-    public void RangedAttack_TargetsAcPlusFinesseHalf()
+    public void RangedAttack_TargetsTheCurrentDefense_FinesseAddsNothing()
     {
         var battle = Started(["A....c"], new FixedDiceRoller(20, 1, 15, 3),
-            ('A', TestContent.Archer, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
+            ('A', TestContent.Emberwarden, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
 
-        var result = battle.Use('A', TestContent.Archer.Weapons[0].Abilities[0], 'c');
+        var result = battle.Use('A', TestContent.Emberwarden.Weapons[0].Abilities[0], 'c');
 
         var roll = Assert.Single(result.Events.OfType<AttackRolled>());
-        Assert.Equal(14, roll.TargetAc); // 12 + Finesse 4 / 2
+        Assert.Equal(12, roll.TargetDefense);
         Assert.Equal(Delivery.Ranged, roll.Delivery);
     }
 
@@ -86,23 +86,24 @@ public sealed class AttributeTests
     public void Preview_UsesFinesseMightAndTheTargetsEffectiveAc()
     {
         var battle = Started(["F.....c"], new FixedDiceRoller(20, 1),
-            ('F', TestContent.Fighter with { Equipment = TestContent.InHand("lance") }, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
+            ('F', TestContent.Vanguard with { Equipment = TestContent.InHand("javelin") }, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
 
-        var preview = battle.Engine.PreviewAbility(Id('F'), new AbilityId("throw"), battle.UnitOf('c').Position);
+        var preview = battle.Engine.PreviewAbility(Id('F'), new AbilityId("hurl"), battle.UnitOf('c').Position);
 
-        Assert.Equal(0.5, preview.HitChance, 3); // (21 − (14 − 3)) / 20
+        Assert.Equal(0.6, preview.HitChance, 3); // naturals 9–20: 9 + Finesse 3 reaches Defense 12
+        Assert.Equal(0.2, preview.GrazeChance, 3); // naturals 5–8
         Assert.Equal((4, 9), (preview.MinDamage, preview.MaxDamage)); // 1d6 + Might 3
     }
 
     [Fact]
-    public void Spell_RollsD20PlusFinesse_AndDealsDicePlusMight()
+    public void Spell_RollsD20PlusItsAttackAttribute_AndDealsDicePlusMight()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10, 3),
-            ('A', TestContent.Mage(attributes: new Attributes(1, 3, 0, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.Arcwright(attributes: new Attributes(1, 2, 3, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c'); // Thermal Bolt: Intellect (Rulebook §12.1)
 
-        Assert.Equal(13, Assert.Single(result.Events.OfType<AttackRolled>()).Total); // 10 + Finesse 3
+        Assert.Equal(13, Assert.Single(result.Events.OfType<AttackRolled>()).Total); // 10 + Intellect 3, not Finesse 2
         Assert.Contains(result.Events, e => e is DamageDealt { Amount: 4 }); // 1d6 = 3 + Might 1
     }
 
@@ -118,9 +119,9 @@ public sealed class AttributeTests
     [Fact]
     public void Frostbite_HalvesRangedSpellDamage()
     {
-        // A grasps enemy mage B twice (limit −3): Frostbite. Then B steps back and its Fire Bolt (ranged) deals half.
+        // A grasps enemy mage B twice (limit −3): Frostbite. Then B steps back and its Thermal Bolt (ranged) deals half.
         var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 3, 15, 3, 3, 1, 15, 4), Tight,
-            ('A', TestContent.LabMage(), P), ('B', TestContent.LabMage(), E));
+            ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
         battle.Use('A', TestContent.IceGrasp, 'B');
         battle.EndTurn('A');
         battle.EndTurn('B');
@@ -129,7 +130,7 @@ public sealed class AttributeTests
         Assert.True(battle.UnitOf('B').HasCondition("frostbite"));
         battle.Move('B', new GridPos(2, 0));
 
-        var bolt = battle.Use('B', TestContent.FireBolt, 'A');
+        var bolt = battle.Use('B', TestContent.ThermalBolt, 'A');
 
         Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 3 }); // 1d6 = 4 + Might 2 = 6 → 3
     }
@@ -139,11 +140,11 @@ public sealed class AttributeTests
     {
         // A heats enemy mage B twice (limit +3): Overheated. Then B pushes A into the wall: the collision is halved.
         var battle = Started(["#A.B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 3, 4), Tight,
-            ('A', TestContent.LabMage(), P), ('B', TestContent.LabMage(), E));
-        battle.Use('A', TestContent.FireBolt, 'B');
+            ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
+        battle.Use('A', TestContent.ThermalBolt, 'B');
         battle.EndTurn('A');
         battle.EndTurn('B');
-        battle.Use('A', TestContent.FireBolt, 'B');
+        battle.Use('A', TestContent.ThermalBolt, 'B');
         battle.EndTurn('A');
         Assert.True(battle.UnitOf('B').HasCondition("overheated"));
         var hpBefore = battle.UnitOf('A').Hp;
@@ -159,9 +160,9 @@ public sealed class AttributeTests
     {
         var rules = Tight with { Magic = Tight.Magic with { ThermalMax = 1 } };
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1), rules,
-            ('A', TestContent.Mage(attributes: new Attributes(2, 0, 3, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.Arcwright(attributes: new Attributes(2, 0, 3, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Use('A', TestContent.FireBolt, 'c');
+        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Contains(result.Events, e => e is ConditionApplied { Turns: 3 }); // 2 + Intellect 3 / 2
     }

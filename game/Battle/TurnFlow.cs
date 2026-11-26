@@ -3,7 +3,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Game.Battle;
 
-/// <summary>The controller's state machine (spec §6.5). Holds no timing; only decides what happens next.</summary>
+/// <summary>The controller's state machine (PROJECT_SPEC §3.5). Holds no timing; only decides what happens next.</summary>
 public sealed class TurnFlow
 {
     /// <summary>Current state.</summary>
@@ -14,7 +14,7 @@ public sealed class TurnFlow
 
     /// <summary>
     /// From <see cref="TurnFlowState.NextDecision"/>: Ended if the battle is over, AwaitingPlayerInput for a player
-    /// unit when players are human, otherwise AiThinking; Exploring outside combat (PROJECT_SPEC §3.15.2).
+    /// unit when players are human, otherwise AiThinking; Exploring outside combat (PROJECT_SPEC §4.7).
     /// </summary>
     public TurnFlowState Decide(IReadOnlyBattleState battle, bool playersAreAi)
     {

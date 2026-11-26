@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// A labelled bar for one magic pool (MAGIC_SPEC §9). Plain pools fill from the left; a pool whose range spans zero
+/// A labelled bar for one magic pool (PROJECT_SPEC §5). Plain pools fill from the left; a pool whose range spans zero
 /// (thermal) is centered on zero: cold fills blue to the left, heat red to the right.
 /// </summary>
 public partial class ResourceBar : Control

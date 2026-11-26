@@ -5,7 +5,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// The reaction question (spec §3.9): a panel below the screen center listing every reaction offered at one moment —
+/// The reaction question (Rulebook §6.1): a panel below the screen center listing every reaction offered at one moment —
 /// what happened, then one column per hero with its reactions (icon + text) and "None" (picked by default). One choice
 /// per hero; with <see cref="ReactionGroup.OneEachAbility"/> a spell picked by one hero is greyed out for the others.
 /// Confirm answers. Code-only; <see cref="Hud"/> creates it. Click only, like the action bar.

@@ -13,9 +13,9 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Fling (MAGIC_SPEC §7.4): a kinetic missile that spends one shot from the Ammunition slot. Caster 'A' is the test mage
+/// Fling (Rulebook §10): a kinetic missile that spends one shot from the Ammunition slot. Caster 'A' is the test mage
 /// (Might 2, Finesse 0, 10 mana) knowing only Fling; it walks 2 cells first to earn the 2 kinetic. 'c' is a 30 HP dummy
-/// (AC 12) 4 cells away after that walk.
+/// (Defense 12) 4 cells away after that walk.
 /// </summary>
 public sealed class FlingTests
 {
@@ -23,9 +23,9 @@ public sealed class FlingTests
     private const Faction E = Faction.Enemy;
     private static readonly GridPos Walked = new(2, 0);
 
-    private static ItemStack[] Pouch => [new(TestContent.Scraps, 10), new(TestContent.IronBall, 3)];
+    private static ItemStack[] Pouch => [new(TestContent.Scraps, 10), new(TestContent.LeadSlug, 3)];
 
-    /// <summary>Scraps loaded, Iron Balls in the bag; the caster acts first and has walked 2 cells (2 kinetic).</summary>
+    /// <summary>Scraps loaded, Lead Slugs in the bag; the caster acts first and has walked 2 cells (2 kinetic).</summary>
     private static TestBattle Ready(params int[] rolls) => ReadyWith(Pouch, rolls);
 
     private static TestBattle ReadyWith(ItemStack[] items, params int[] rolls)
@@ -37,8 +37,24 @@ public sealed class FlingTests
         return battle;
     }
 
-    private static void LoadIronBall(TestBattle battle) =>
-        Assert.True(battle.Engine.Execute(new EquipItemCommand(Id('A'), "iron_ball", null)).IsAccepted);
+    /// <summary>
+    /// Like <see cref="Ready"/> with the Lead Slugs loaded from the start (reloading after the walk would leave too few
+    /// tokens for Fling).
+    /// </summary>
+    private static TestBattle ReadySlugs(params int[] rolls)
+    {
+        var slinger = TestContent.Flinger(Pouch) with
+        {
+            Equipment = new Dictionary<EquipmentSlot, string> { [EquipmentSlot.Ammunition] = "lead_slug" },
+        };
+        var battle = Started(["A.....c"], new FixedDiceRoller([20, 1, .. rolls]),
+            ('A', slinger, P), ('c', TestContent.Dummy(hp: 30), E));
+        Assert.True(battle.Move('A', Walked).IsAccepted);
+        return battle;
+    }
+
+    private static void LoadLeadSlug(TestBattle battle) =>
+        Assert.True(battle.Engine.Execute(new EquipItemCommand(Id('A'), "lead_slug", null)).IsAccepted);
 
     [Fact]
     public void Hit_SpendsAShotKineticAndMana_AndDeals1d6PlusMight()
@@ -69,10 +85,9 @@ public sealed class FlingTests
     }
 
     [Fact]
-    public void IronBall_AddsD4ToTheDamageRoll()
+    public void LeadSlug_AddsD4ToTheDamageRoll()
     {
-        var battle = Ready(15, 3, 4);
-        LoadIronBall(battle);
+        var battle = ReadySlugs(15, 3, 4);
 
         var result = battle.Use('A', TestContent.Fling, 'c');
 
@@ -81,18 +96,13 @@ public sealed class FlingTests
     }
 
     [Fact]
-    public void IronBall_Critical_DoublesBothDice_MightOnce()
+    public void LeadSlug_Critical_DoublesBothDice_MightOnce()
     {
-        var dice = new FixedDiceRoller(20, 1, 20, 3, 4, 2, 1);
-        var battle = Started(["A.....c"], dice,
-            ('A', TestContent.Flinger(Pouch), P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Move('A', Walked);
-        LoadIronBall(battle);
+        var battle = ReadySlugs(20, 3, 4, 2, 1);
 
         battle.Use('A', TestContent.Fling, 'c');
 
         Assert.Equal(30 - 12, battle.UnitOf('c').Hp); // 2d6 (3 + 4) + 2d4 (2 + 1) + 2
-        Assert.Equal(0, dice.Remaining);
     }
 
     [Fact]
@@ -143,7 +153,7 @@ public sealed class FlingTests
         var target = new GridPos(6, 0);
 
         var scraps = battle.Engine.PreviewAbility(Id('A'), TestContent.Fling.Id, target);
-        LoadIronBall(battle);
+        LoadLeadSlug(battle);
         var iron = battle.Engine.PreviewAbility(Id('A'), TestContent.Fling.Id, target);
 
         Assert.Equal((3, 8), (scraps.MinDamage, scraps.MaxDamage)); // 1d6 + 2

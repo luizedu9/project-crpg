@@ -1,6 +1,6 @@
 namespace Crpg.Core.Grid;
 
-/// <summary>Terrain properties of one cell (spec §3.3).</summary>
+/// <summary>Terrain properties of one cell (Rulebook §4.2).</summary>
 [Flags]
 public enum CellFlags
 {

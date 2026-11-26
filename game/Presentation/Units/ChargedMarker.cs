@@ -3,7 +3,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
-/// The Charged mark (MAGIC_SPEC §7.23) under a unit: a pale blue, slowly pulsing ring of crackle dashes, shown while the
+/// The Charged mark (Rulebook §14) under a unit: a pale blue, slowly pulsing ring of crackle dashes, shown while the
 /// unit is Charged. Drawn by code; added by <see cref="UnitView"/>.
 /// </summary>
 public partial class ChargedMarker : Node2D

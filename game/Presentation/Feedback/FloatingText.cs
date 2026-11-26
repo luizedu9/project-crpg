@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
 
-/// <summary>Code-only floating label (spec §10 allows code trees for tiny dynamic nodes): rises, fades, frees itself.</summary>
+/// <summary>Code-only floating label (PROJECT_SPEC §10 allows code trees for tiny dynamic nodes): rises, fades, frees itself.</summary>
 public partial class FloatingText : Node2D
 {
     private string _text = "";

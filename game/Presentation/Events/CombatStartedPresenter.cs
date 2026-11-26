@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Units;
 namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
-/// Floats "!" over the enemy that spotted the party and over every enemy joining a combat (PROJECT_SPEC §3.15.4), then
+/// Floats "!" over the enemy that spotted the party and over every enemy joining a combat (Rulebook §18), then
 /// holds a short beat so the alarm reads before initiative.
 /// </summary>
 public sealed class CombatStartedPresenter(UnitViewRegistry units, FeedbackLayer feedback, Func<double, Task> pause)

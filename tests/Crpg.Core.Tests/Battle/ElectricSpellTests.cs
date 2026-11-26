@@ -13,9 +13,9 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The Electric school (MAGIC_SPEC §7.23–§7.28). 'A' is an electrician: the test mage (Might 2, Finesse 0, Intellect 0,
+/// The Electric school (Rulebook §14). 'A' is an electrician: the test mage (Might 2, Finesse 0, Intellect 0,
 /// 10 mana) with a lab Charge Field (bonus action, free: every unit in a radius becomes Charged, a d20 per enemy). The
-/// other letters are 30 HP dummies (AC 12, Finesse 0). Initiative rolls come first, one per unit in argument order.
+/// other letters are 30 HP dummies (Defense 12, Finesse 0). Initiative rolls come first, one per unit in argument order.
 /// </summary>
 public sealed class ElectricSpellTests
 {
@@ -72,18 +72,18 @@ public sealed class ElectricSpellTests
         Assert.Contains(new ConditionApplied(Id('c'), Charged, "Charged", 2), result.Events);
     }
 
-    // ---- Chain Lightning
+    // ---- Arc Discharge
 
     [Fact]
-    public void ChainLightning_JumpsThroughAChargedAlly_ToAChargedEnemy_AndGroundsBoth()
+    public void ArcDischarge_JumpsThroughAChargedAlly_ToAChargedEnemy_AndGroundsBoth()
     {
         // c is hit; B (ally, 2 from c) conducts; d (1 from B) takes the lightning; e is 3 from d: out of reach.
-        var battle = Started(["A..c.Bd..e"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 15, 3, 3, 4, 4),
-            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ChainLightning), P), Foe('c'),
+        var battle = Started(["A..c.Bd..e"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 15, 3, 3, 4, 4),
+            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ArcDischarge), P), Foe('c'),
             ('B', TestContent.Dummy(hp: 30), P), Foe('d'), Foe('e'));
-        battle.Use('A', TestContent.ChargeField(2), new GridPos(7, 0)); // B, d, e
+        battle.Use('A', TestContent.ChargeField(2), new GridPos(7, 0)); // B, d, e (the ally rolls too)
 
-        var result = battle.Use('A', TestContent.ChainLightning, 'c');
+        var result = battle.Use('A', TestContent.ArcDischarge, 'c');
 
         Assert.Equal(
             new[] { new LightningJumped(Id('c'), Id('B'), true), new LightningJumped(Id('B'), Id('d'), false) },
@@ -98,15 +98,15 @@ public sealed class ElectricSpellTests
     }
 
     [Fact]
-    public void ChainLightning_HasNoJumpLimit_EachUnitOnce()
+    public void ArcDischarge_HasNoJumpLimit_EachUnitOnce()
     {
         var battle = Started(["A..cdefg"], new FixedDiceRoller(
                 20, 1, 1, 1, 1, 1, 20, 20, 20, 20, 20, 15, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
-            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ChainLightning), P), Foe('c'),
+            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'), Foe('e'), Foe('f'), Foe('g'));
         battle.Use('A', TestContent.ChargeField(2), new GridPos(5, 0)); // c, d, e, f, g
 
-        var result = battle.Use('A', TestContent.ChainLightning, 'c');
+        var result = battle.Use('A', TestContent.ArcDischarge, 'c');
 
         Assert.Equal(4, result.Events.OfType<LightningJumped>().Count());
         Assert.Equal(5, result.Events.OfType<DamageDealt>().Count());
@@ -114,14 +114,14 @@ public sealed class ElectricSpellTests
     }
 
     [Fact]
-    public void ChainLightning_ThatMisses_DoesNotJump()
+    public void ArcDischarge_ThatMisses_DoesNotJump()
     {
         var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 20, 1),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ChainLightning), P), Foe('c'),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'));
         battle.Use('A', TestContent.ChargeField(0), new GridPos(5, 0));
 
-        var result = battle.Use('A', TestContent.ChainLightning, 'c');
+        var result = battle.Use('A', TestContent.ArcDischarge, 'c');
 
         Assert.Empty(result.Events.OfType<LightningJumped>());
         Assert.True(battle.UnitOf('d').HasCondition(Charged));
@@ -132,11 +132,11 @@ public sealed class ElectricSpellTests
     public void PreviewChain_ShowsTheJumps()
     {
         var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 20),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ChainLightning), P), Foe('c'),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'));
         battle.Use('A', TestContent.ChargeField(0), new GridPos(5, 0));
 
-        var jumps = battle.Engine.PreviewChain(Id('A'), TestContent.ChainLightning.Id, new GridPos(3, 0));
+        var jumps = battle.Engine.PreviewChain(Id('A'), TestContent.ArcDischarge.Id, new GridPos(3, 0));
 
         Assert.Equal(new[] { (Id('c'), Id('d')) }, jumps);
     }
@@ -173,32 +173,32 @@ public sealed class ElectricSpellTests
         Assert.Contains(result.Events.OfType<ConditionApplied>(), e => e.Unit == Id('c') && e.ConditionId == Charged);
     }
 
-    // ---- Charged Shot
+    // ---- Static Bolt
 
     [Fact]
-    public void ChargedShot_ChargesTheTargetOfAnAllysHit()
+    public void StaticBolt_ChargesTheTargetOfAnAllysHit()
     {
         var battle = Started(["A.B...c"], new FixedDiceRoller(1, 20, 1, 15, 3),
-            ('A', TestContent.Electrician(TestContent.ChargedShot), P), ('B', TestContent.Archer, P), Foe('c'));
+            ('A', TestContent.Electrician(TestContent.StaticBolt), P), ('B', TestContent.Emberwarden, P), Foe('c'));
 
-        var result = battle.Use('B', TestContent.Shortbow.Abilities[0], 'c');
+        var result = battle.Use('B', TestContent.RecurveBow.Abilities[0], 'c');
 
         Assert.Contains(result.Events.OfType<ReactionUsed>(), r => r.Reactor == Id('A'));
         Assert.True(battle.UnitOf('c').HasCondition(Charged));
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
     }
 
-    // ---- Arc
+    // ---- Conduit Line
 
     [Fact]
-    public void Arc_HitsEveryEnemyOnTheLine_SparesAllies_AndGroundsEveryone()
+    public void ConduitLine_HitsEveryEnemyOnTheLine_SparesAllies_AndGroundsEveryone()
     {
-        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 15, 5, 15, 5, 15, 5),
-            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.Arc), P), Foe('c'), Foe('f'),
+        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 20, 15, 5, 15, 5, 15, 5),
+            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ConduitLine), P), Foe('c'), Foe('f'),
             ('B', TestContent.Dummy(hp: 30), P), Foe('d'));
-        battle.Use('A', TestContent.ChargeField(2), new GridPos(4, 0)); // c, f, B, d
+        battle.Use('A', TestContent.ChargeField(2), new GridPos(4, 0)); // c, f, B, d (the ally rolls too)
 
-        var result = UsePair(battle, TestContent.Arc, 'c', 'd');
+        var result = UsePair(battle, TestContent.ConduitLine, 'c', 'd');
 
         Assert.True(result.IsAccepted);
         Assert.Equal(new[] { 7, 7, 7 }, result.Events.OfType<DamageDealt>().Select(d => d.Amount));
@@ -207,16 +207,16 @@ public sealed class ElectricSpellTests
     }
 
     [Fact]
-    public void Arc_NeedsTwoChargedTargets()
+    public void ConduitLine_NeedsTwoChargedTargets()
     {
         var battle = Started(["A.c..d"], new FixedDiceRoller(20, 1, 1, 20),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Arc), P), Foe('c'), Foe('d'));
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ConduitLine), P), Foe('c'), Foe('d'));
         battle.Use('A', TestContent.ChargeField(0), new GridPos(2, 0)); // only c
 
-        Assert.Equal(ValidationReason.SecondTargetMissing, battle.Use('A', TestContent.Arc, 'c').Reason);
-        Assert.Equal(ValidationReason.TargetLacksCondition, UsePair(battle, TestContent.Arc, 'c', 'd').Reason);
-        Assert.Equal(ValidationReason.TargetLacksCondition, UsePair(battle, TestContent.Arc, 'd', 'c').Reason);
-        Assert.Contains(new GridPos(2, 0), battle.Engine.GetTargetingArea(Id('A'), TestContent.Arc.Id).ValidTargets);
+        Assert.Equal(ValidationReason.SecondTargetMissing, battle.Use('A', TestContent.ConduitLine, 'c').Reason);
+        Assert.Equal(ValidationReason.TargetLacksCondition, UsePair(battle, TestContent.ConduitLine, 'c', 'd').Reason);
+        Assert.Equal(ValidationReason.TargetLacksCondition, UsePair(battle, TestContent.ConduitLine, 'd', 'c').Reason);
+        Assert.Contains(new GridPos(2, 0), battle.Engine.GetTargetingArea(Id('A'), TestContent.ConduitLine.Id).ValidTargets);
     }
 
     // ---- Lodestone
@@ -254,9 +254,9 @@ public sealed class ElectricSpellTests
     // ---- AI
 
     [Fact]
-    public void CasterBrain_PrefersChainLightning_WhenItWouldJump_ElseSpark()
+    public void CasterBrain_PrefersArcDischarge_WhenItWouldJump_ElseSpark()
     {
-        var spells = TestContent.Electrician(TestContent.ChargeField(0), TestContent.Spark, TestContent.ChainLightning);
+        var spells = TestContent.Electrician(TestContent.ChargeField(0), TestContent.Spark, TestContent.ArcDischarge);
         var lone = Started(["A...c"], new FixedDiceRoller(20, 1), ('A', spells, E), ('c', TestContent.Dummy(hp: 30), P));
         Assert.Equal(TestContent.Spark.Id, ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(lone.Engine))).Ability);
 
@@ -264,7 +264,7 @@ public sealed class ElectricSpellTests
             ('A', spells, E), ('c', TestContent.Dummy(hp: 30), P), ('d', TestContent.Dummy(hp: 30), P));
         pair.Use('A', TestContent.ChargeField(0), new GridPos(5, 0));
         Assert.Equal(
-            TestContent.ChainLightning.Id,
+            TestContent.ArcDischarge.Id,
             ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(pair.Engine))).Ability);
     }
 }

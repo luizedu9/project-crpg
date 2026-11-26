@@ -1,6 +1,6 @@
 namespace Crpg.Game.Input;
 
-/// <summary>What clicks mean during a player's turn (spec §4).</summary>
+/// <summary>What clicks mean during a player's turn (PROJECT_SPEC §5).</summary>
 public enum InputMode
 {
     /// <summary>No movement left and no ability selected: hovering shows unit tooltips only.</summary>

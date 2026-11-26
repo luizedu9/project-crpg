@@ -1,6 +1,6 @@
 namespace Crpg.Core.Abilities;
 
-/// <summary>What an ability may target (spec §3.5). v1 attacks use <see cref="Enemy"/>.</summary>
+/// <summary>What an ability may target (PROJECT_SPEC §4.2). v1 attacks use <see cref="Enemy"/>.</summary>
 public enum TargetRule
 {
     /// <summary>A living unit of another faction.</summary>

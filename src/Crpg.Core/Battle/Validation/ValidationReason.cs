@@ -1,6 +1,6 @@
 namespace Crpg.Core.Battle.Validation;
 
-/// <summary>Why a command is invalid; the UI translates it to text (spec §6.3).</summary>
+/// <summary>Why a command is invalid; the UI translates it to text (PROJECT_SPEC §3.3).</summary>
 public enum ValidationReason
 {
     /// <summary>The command is valid.</summary>
@@ -33,20 +33,17 @@ public enum ValidationReason
     /// <summary>Move destination holds another unit.</summary>
     Occupied,
 
-    /// <summary>No movement points remain.</summary>
-    NoMovementLeft,
+    /// <summary>
+    /// Not enough action tokens left this turn for the command (Rulebook §5.2): a Stride, an ability, equipping or an
+    /// item.
+    /// </summary>
+    NoTokensLeft,
 
-    /// <summary>No path within the remaining movement points.</summary>
+    /// <summary>No path the unit can walk with its remaining movement points and tokens.</summary>
     Unreachable,
 
     /// <summary>The unit does not have that ability.</summary>
     UnknownAbility,
-
-    /// <summary>The ability's resource is spent.</summary>
-    NoActionLeft,
-
-    /// <summary>The bonus action is spent (equip, unequip, consumables, bonus-action abilities).</summary>
-    NoBonusActionLeft,
 
     /// <summary>Target is outside the ability's range.</summary>
     OutOfRange,
@@ -78,22 +75,22 @@ public enum ValidationReason
     /// <summary>A spell's energy cost can't be paid (kinetic or mana short).</summary>
     NotEnoughResources,
 
-    /// <summary>The unit is Blind (in steam) and the ability is ranged (MAGIC_SPEC §7.29).</summary>
+    /// <summary>The unit is Blind (in steam) and the ability is ranged (Rulebook §4.9).</summary>
     Blinded,
 
-    /// <summary>Too few wet cells near the caster for a Flow water cost (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Too few wet cells near the caster for a Flow water cost (Rulebook §4.9).</summary>
     NotEnoughWater,
 
-    /// <summary>The caster hasn't the cold a spell's thermal cost asks (Ice Wall pays 4 cold: needs thermal ≤ −4).</summary>
+    /// <summary>The caster hasn't the cold a spell's thermal cost asks (Cryo Barrier pays 4 cold: needs thermal ≤ −4).</summary>
     TooWarm,
 
     /// <summary>The item can't be used (it is not a consumable).</summary>
     NotUsable,
 
-    /// <summary>Using the item would change nothing (a Mana Crystal at full mana).</summary>
+    /// <summary>Using the item would change nothing (a Mana Shard at full mana).</summary>
     NoEffect,
 
-    /// <summary>A reaction is pending: only its <c>ReactCommand</c> is accepted (spec §3.9).</summary>
+    /// <summary>A reaction is pending: only its <c>ReactCommand</c> is accepted (Rulebook §6.1).</summary>
     ReactionPending,
 
     /// <summary>A <c>ReactCommand</c> with no reaction pending.</summary>
@@ -117,18 +114,18 @@ public enum ValidationReason
     /// <summary>Thermal Transfer at thermal 0: no heat or cold to move.</summary>
     NoThermalToMove,
 
-    /// <summary>A spell that takes two targets (Arc, Lodestone) was given only the first.</summary>
+    /// <summary>A spell that takes two targets (Conduit Line, Lodestone) was given only the first.</summary>
     SecondTargetMissing,
 
     /// <summary>A two-target spell's targets can't see each other (a wall between them).</summary>
     TargetsOutOfSight,
 
     /// <summary>
-    /// A grouped reaction answer that takes an offer not in the group, two for one reactor, or one spell twice (spec §3.9).
+    /// A grouped reaction answer that takes an offer not in the group, two for one reactor, or one spell twice (Rulebook §6.1).
     /// </summary>
     InvalidReactionChoice,
 
-    /// <summary>Outside combat (PROJECT_SPEC §3.15.2): turns, abilities, consumables and reactions wait for a combat.</summary>
+    /// <summary>Outside combat (PROJECT_SPEC §4.7): turns, abilities, consumables and reactions wait for a combat.</summary>
     NotInCombat,
 
     /// <summary>An exploration move during a combat.</summary>

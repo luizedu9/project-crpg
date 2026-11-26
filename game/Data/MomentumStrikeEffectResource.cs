@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Momentum Strike effect content (MAGIC_SPEC §7.8): a melee weapon hit with +1 damage per N kinetic spent.</summary>
+/// <summary>Momentum Strike effect content (Rulebook §10): a melee weapon hit with +1 damage per N kinetic spent.</summary>
 [GlobalClass]
 public partial class MomentumStrikeEffectResource : SpellEffectResource
 {

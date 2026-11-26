@@ -5,7 +5,7 @@ using Crpg.Core.Tests.Grid;
 
 namespace Crpg.Core.Tests.Abilities;
 
-/// <summary>Ability range uses octagonal distance (spec §3.3, §3.5).</summary>
+/// <summary>Ability range uses octagonal distance (Rulebook §4.2, PROJECT_SPEC §4.2).</summary>
 public sealed class AbilityTargetingTests
 {
     [Fact]

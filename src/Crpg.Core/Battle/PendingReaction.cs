@@ -4,7 +4,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Battle;
 
 /// <summary>
-/// A reaction the battle is waiting on (spec §3.9): <paramref name="Reactor"/> may use <paramref name="Ability"/> now.
+/// A reaction the battle is waiting on (Rulebook §6.1): <paramref name="Reactor"/> may use <paramref name="Ability"/> now.
 /// Answer with <c>ReactCommand</c>; no other command is accepted until then.
 /// </summary>
 /// <param name="Reactor">The unit that may react.</param>

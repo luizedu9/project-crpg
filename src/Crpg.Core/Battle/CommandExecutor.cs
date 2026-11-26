@@ -13,7 +13,7 @@ namespace Crpg.Core.Battle;
 
 /// <summary>
 /// Applies already-validated commands to <see cref="BattleState"/> and records the events. A command runs as an
-/// iterator: when a reaction must be answered (spec §3.9) it stops with <see cref="BattleState.Pending"/> set, and a
+/// iterator: when a reaction must be answered (Rulebook §6.1) it stops with <see cref="BattleState.Pending"/> set, and a
 /// <see cref="ReactCommand"/> resumes it where it stopped.
 /// </summary>
 internal sealed class CommandExecutor
@@ -149,7 +149,7 @@ internal sealed class CommandExecutor
             AdvanceTurn(events);
         }
 
-        JoinUnits(events); // units outside the fight that came within its combat range (PROJECT_SPEC §3.15.7)
+        JoinUnits(events); // units outside the fight that came within its combat range (Rulebook §18)
         EndCombatIfWon(events);
     }
 
@@ -166,7 +166,7 @@ internal sealed class CommandExecutor
 
     /// <summary>
     /// Units outside the running combat — heroes or enemies — join it now when within the combat range of a unit in it, or
-    /// seen / seeing (PROJECT_SPEC §3.15.7): they roll initiative and take their place in the order — one whose place is
+    /// seen / seeing (Rulebook §18): they roll initiative and take their place in the order — one whose place is
     /// still ahead this round acts in it, one whose place has passed acts from the next round (<see cref="CombatJoined"/>).
     /// </summary>
     private void JoinUnits(List<IBattleEvent> events)
@@ -209,7 +209,7 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// One world tick (PROJECT_SPEC §3.15.2, §1.6). Exploring: the party led by <paramref name="leader"/> takes one
+    /// One world tick (PROJECT_SPEC §4.7, Rulebook §18). Exploring: the party led by <paramref name="leader"/> takes one
     /// lockstep step toward <paramref name="destination"/> (path found again each tick; null = it stands while the
     /// followers close up) — no points, no gains. Then the patrols outside combat act. Every unit that moved faces its
     /// step (<see cref="UnitsWalked"/>, then any <see cref="UnitTurned"/>); while exploring, an enemy that now sees a party
@@ -220,7 +220,7 @@ internal sealed class CommandExecutor
         var before = _state.Units.Where(u => u.IsAlive && !u.IsObject).ToDictionary(u => u.Id, u => u.Position);
         if (_state.Mode == BattleMode.Exploration && !_state.IsCombatant(leader.Id))
         {
-            var trail = _state.Trail; // exploring, or heroes left out of a combat walking (PROJECT_SPEC §3.15.7)
+            var trail = _state.Trail; // exploring, or heroes left out of a combat walking (Rulebook §18)
             if (_state.TrailLeader != leader.Id || trail.Count == 0 || trail[^1] != leader.Position)
             {
                 trail.Clear(); // a new leader, or the line was broken (a combat): a new trail from here
@@ -260,7 +260,7 @@ internal sealed class CommandExecutor
         }
     }
 
-    /// <summary>Enters exploring (PROJECT_SPEC §3.15.1) and starts a combat at once if an enemy already sees the party.</summary>
+    /// <summary>Enters exploring (PROJECT_SPEC §4.7) and starts a combat at once if an enemy already sees the party.</summary>
     private void StartExploring(List<IBattleEvent> events)
     {
         _state.Phase = BattlePhase.Exploring;
@@ -276,7 +276,7 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// <paramref name="spotter"/> saw <paramref name="seen"/> (PROJECT_SPEC §3.15.4): the units its combat range check
+    /// <paramref name="spotter"/> saw <paramref name="seen"/> (Rulebook §18): the units its combat range check
     /// reaches roll initiative (no surprise) and round 1 starts; the others stay out.
     /// </summary>
     private void StartCombat(Unit spotter, Unit seen, List<IBattleEvent> events)
@@ -303,9 +303,9 @@ internal sealed class CommandExecutor
 
     /// <summary>
     /// After each command of an exploration encounter (after the joins): when no enemy in the combat stands, or no hero in
-    /// it stands while heroes outside it live, and the battle isn't over, the combat ends (PROJECT_SPEC §3.15
-    /// §1.5, §1.7) — the turn stops, per-turn resources clear,
-    /// kinetic and thermal go to 0, conditions end, steam clears and Ice Walls melt away; then the party explores again.
+    /// it stands while heroes outside it live, and the battle isn't over, the combat ends (Rulebook §18
+    /// Rulebook §18) — the turn stops, per-turn resources clear,
+    /// kinetic and thermal go to 0, conditions end, steam clears and Cryo Barriers melt away; then the party explores again.
     /// </summary>
     private void EndCombatIfWon(List<IBattleEvent> events)
     {
@@ -357,7 +357,7 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Walks the cheapest path. Each opportunity attack it provokes (spec §3.9) interrupts it as the unit leaves the
+    /// Walks the cheapest path. Each opportunity attack it provokes (Rulebook §6.2) interrupts it as the unit leaves the
     /// cell: the walk so far is one <see cref="UnitMoved"/>, then the reactor is asked; if it strikes, a defeated unit
     /// stops there. Otherwise the rest of the path follows.
     /// </summary>
@@ -411,9 +411,9 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step:
-    /// the unit's own points first, then points from spells (Haste). Only steps paid with its own points give kinetic
-    /// (MAGIC_SPEC §3).
+    /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step
+    /// from the current Stride action and starting new ones with tokens as needed (Rulebook §4.3,
+    /// <see cref="StrideSteps"/>). Only steps paid with the unit's own points (not Surge's) give kinetic.
     /// </summary>
     private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
     {
@@ -422,36 +422,25 @@ internal sealed class CommandExecutor
             return;
         }
 
-        var own = unit.Resources.MovePoints - unit.Resources.SpellMovePoints;
-        var parity = unit.Resources.DiagonalParity;
-        var cost = 0;
-        var chargedSteps = 0;
-        for (var i = from + 1; i <= to; i++)
+        var walked = cells.Skip(from).Take(to - from + 1).ToList();
+        var walk = StrideSteps.Walk(unit.Resources, unit.StridePerToken, walked);
+        if (walk.Reached != walked.Count - 1)
         {
-            var diagonal = Octagonal.IsDiagonal(cells[i - 1], cells[i]);
-            cost += diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
-            parity = diagonal ? 1 - parity : parity;
-            chargedSteps += cost <= own ? 1 : 0;
+            throw new InvalidOperationException($"Validated walk of {unit.Id} can't be paid.");
         }
 
         unit.Position = cells[to];
         unit.Facing = FacingSteps.Toward(cells[to - 1], cells[to]);
-        unit.Resources = unit.Resources with
-        {
-            MovePoints = unit.Resources.MovePoints - cost,
-            SpellMovePoints = unit.Resources.SpellMovePoints - Math.Max(0, cost - own),
-            DiagonalParity = parity,
-        };
-        var walked = cells.Skip(from).Take(to - from + 1).ToList();
-        events.Add(new UnitMoved(unit.Id, walked, cost));
-        StateOps.GainKinetic(_state, unit, chargedSteps * _state.Rules.Magic.KineticPerStep, events);
+        unit.Resources = walk.After;
+        events.Add(new UnitMoved(unit.Id, walked, walk.Cost));
+        StateOps.GainKinetic(_state, unit, walk.OwnSteps * _state.Rules.Magic.KineticPerStep, events);
         ChargeField.AfterWalk(_state, unit, walked, events);
-        Water.AfterMove(_state, unit, walked, events); // wet cells soak the walker (MAGIC_SPEC §7.29)
+        Water.AfterMove(_state, unit, walked, events); // wet cells soak the walker (Rulebook §4.9)
     }
 
     /// <summary>
     /// <paramref name="reactor"/> spends its reaction to strike <paramref name="mover"/> with a melee attack, rolled
-    /// like any weapon attack (spec §3.9).
+    /// like any weapon attack (Rulebook §5).
     /// </summary>
     private IEnumerable<PendingReaction> OpportunityAttack(
         Unit reactor, Unit mover, AbilityDefinition ability, List<IBattleEvent> events)
@@ -463,17 +452,17 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// End of the round (MAGIC_SPEC §6), after the last turn and before <see cref="RoundStarted"/>: ambient objects warm
+    /// End of the round (Rulebook §5.3), after the last turn and before <see cref="RoundStarted"/>: objects warm
     /// and chill their neighbours (<see cref="WallRaiser"/>).
     /// </summary>
     private void EndOfRound(List<IBattleEvent> events)
     {
-        Water.EndOfRound(_state, events); // steam clears (MAGIC_SPEC §7.29)
+        Water.EndOfRound(_state, events); // steam clears (Rulebook §4.9)
         WallRaiser.EndOfRound(_state, _dice, events);
     }
 
     /// <summary>
-    /// End of the unit's own turn (MAGIC_SPEC §6): kinetic / divisor, thermal one step toward 0 (mana does not
+    /// End of the unit's own turn (Rulebook §5.3): kinetic / divisor, thermal one step toward 0 (mana does not
     /// regenerate).
     /// </summary>
     private void Decay(Unit unit, List<IBattleEvent> events)
@@ -507,19 +496,14 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// A consumable (spec §3.12): pays its cost, spends one from the bag, then applies its effects to the user (dice
+    /// A consumable (Rulebook §8): pays its cost, spends one from the bag, then applies its effects to the user (dice
     /// rolled, capped at max mana / max HP).
     /// </summary>
     private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
     {
         var item = (ConsumableDefinition)(unit.Inventory.FindInBag(use.ItemId)?.Item
             ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
-        unit.Resources = unit.Resources with
-        {
-            Actions = unit.Resources.Actions - item.Cost.Actions,
-            MovePoints = unit.Resources.MovePoints - item.Cost.MovePoints,
-            BonusActions = unit.Resources.BonusActions - item.Cost.BonusActions,
-        };
+        unit.Resources = unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
         var remaining = unit.Inventory.ConsumeFromBag(item.Id);
         events.Add(new ItemUsed(unit.Id, item.Id, remaining));
         foreach (var effect in item.Effects)
@@ -542,16 +526,13 @@ internal sealed class CommandExecutor
         }
     }
 
-    /// <summary>Pays the equip cost (spec §3.12); free while exploring (PROJECT_SPEC §3.15.2).</summary>
-    private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring ? unit.Resources : unit.Resources with
-    {
-        Actions = unit.Resources.Actions - _state.Rules.EquipActionCost,
-        MovePoints = unit.Resources.MovePoints - _state.Rules.EquipMoveCost,
-        BonusActions = unit.Resources.BonusActions - _state.Rules.EquipBonusActionCost,
-    };
+    /// <summary>Pays the equip cost (Rulebook §8.1) and ends the Stride under way; free while exploring.</summary>
+    private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring
+        ? unit.Resources
+        : unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - _state.Rules.EquipTokenCost };
 
     /// <summary>
-    /// Spends what the ability uses up (spec §3.12, §4), hit or miss: a thrown weapon leaves the right hand and
+    /// Spends what the ability uses up (Rulebook §8, PROJECT_SPEC §5), hit or miss: a thrown weapon leaves the right hand and
     /// the inventory; an ammunition user spends one from the Ammunition slot. Returns the ammunition spent, if any.
     /// </summary>
     private static AmmunitionDefinition? SpendItems(Unit user, AbilityDefinition ability, List<IBattleEvent> events)
@@ -577,9 +558,12 @@ internal sealed class CommandExecutor
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        user.Resources = ability.Cost == AbilityCost.BonusAction
-            ? user.Resources with { BonusActions = user.Resources.BonusActions - 1 }
-            : user.Resources with { Actions = user.Resources.Actions - 1 };
+        var tokens = user.TokenCost(ability);
+        user.Resources = user.Resources.EndStride() with
+        {
+            Tokens = user.Resources.Tokens - tokens,
+            WeaponAttacks = user.Resources.WeaponAttacks + (ability.IsAttack ? 1 : 0),
+        };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId));
         var ammunition = SpendItems(user, ability, events);
 
@@ -619,7 +603,7 @@ internal sealed class CommandExecutor
     private IEnumerable<PendingReaction> WeaponAttack(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
-        var armor = target.ArmorClassAgainst(ability.Delivery);
+        var armor = target.DefenseAgainst(ability.Delivery);
         var attack = new AttackResult();
         foreach (var pending in _reactions.RollAttack(user, target, ability, armor, attack, events))
         {
@@ -627,12 +611,15 @@ internal sealed class CommandExecutor
         }
 
         var roll = attack.Roll;
-        if (!roll.Hit)
+        if (!roll.Landed)
         {
             yield break;
         }
 
-        StateOps.GainKinetic(_state, user, _state.Rules.Magic.KineticPerHit, events);
+        if (roll.Hit)
+        {
+            StateOps.GainKinetic(_state, user, _state.Rules.Magic.KineticPerHit, events);
+        }
         var extra = new List<DiceExpression>();
         if (ammunition?.BonusDamage is { } shot)
         {
@@ -641,49 +628,53 @@ internal sealed class CommandExecutor
 
         extra.AddRange(attack.ExtraDice);
         var rolled = RollEvents.Damage(
-            user, target, RollPurpose.Damage, ability.Damage, roll.Critical, extra, 0, ability.DamageType,
+            user, target, RollPurpose.Damage, ability.Damage, roll.Outcome, extra, 0, ability.DamageType,
             _dice, _state.Rules, events);
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
         var melee = ability.Delivery == Delivery.Melee;
         foreach (var pending in _reactions.TakeDamage(
-            user, target, damage, ability.DamageType, melee, events, meleeHit: melee))
+            user, target, damage, ability.DamageType, melee, events, meleeHit: melee, graze: roll.Graze))
         {
             yield return pending;
         }
 
-        _reactions.ApplyOnHit(attack, target, events); // Heat Arrows
+        _reactions.ApplyOnHit(attack, target, events); // Thermal Tip
         if (ammunition is not null && target.IsAlive)
         {
-            ApplyOnHit(user, target, ammunition, events);
+            ApplyOnHit(user, target, ammunition, roll.Outcome, events);
         }
 
         StateOps.ResolveDefeats(_state, [target], events);
     }
 
     /// <summary>
-    /// A weapon attack on an ambient object (MAGIC_SPEC §7.5): it can't dodge, so no roll (never critical) and no
-    /// kinetic for the attacker; the damage and the ammunition's on-hit effects (a Fire Arrow's heat) apply.
+    /// A weapon attack on an object (Rulebook §12.4): it can't dodge, so no roll (never critical) and no
+    /// kinetic for the attacker; the damage and the ammunition's on-hit effects (a Thermite Arrow's heat) apply.
     /// </summary>
     private void HitObject(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
         var rolled = RollEvents.Damage(
-            user, target, RollPurpose.Damage, ability.Damage, critical: false, ammunition?.BonusDamage,
+            user, target, RollPurpose.Damage, ability.Damage, RollOutcome.Hit, ammunition?.BonusDamage,
             ability.DamageType, _dice, _state.Rules, events);
         var damage = ConditionRules.ModifyDamageDealt(
             user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
         StateOps.Damage(target, damage, ability.DamageType, events);
         if (ammunition is not null && target.IsAlive)
         {
-            ApplyOnHit(user, target, ammunition, events);
+            ApplyOnHit(user, target, ammunition, RollOutcome.Hit, events);
         }
 
         StateOps.ResolveDefeats(_state, [target], events);
     }
 
-    /// <summary>The ammunition's on-hit effects, after the damage (spec §3.12); the shooter causes them.</summary>
-    private void ApplyOnHit(Unit user, Unit target, AmmunitionDefinition ammunition, List<IBattleEvent> events)
+    /// <summary>
+    /// The ammunition's on-hit effects, after the damage (Rulebook §8.3); the shooter causes them. A graze carries the
+    /// reduced effect (Thermite Arrow: +1 instead of +3).
+    /// </summary>
+    private void ApplyOnHit(
+        Unit user, Unit target, AmmunitionDefinition ammunition, RollOutcome outcome, List<IBattleEvent> events)
     {
         foreach (var effect in ammunition.OnHit)
         {
@@ -691,7 +682,8 @@ internal sealed class CommandExecutor
             {
                 case ThermalEffect thermal:
                     Water.ThermalHit(
-                        _state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, user, _dice, events);
+                        _state, target, AttackResolver.Reduce(thermal.TargetDelta, outcome), ResourceChangeCause.Transfer,
+                        user, _dice, events);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -734,13 +726,10 @@ internal sealed class CommandExecutor
     private void StartTurn(List<IBattleEvent> events)
     {
         var unit = _state.GetUnit(_state.Initiative[_state.ActiveIndex]);
-        unit.Resources = TurnResources.ForTurnStart(
-            ConditionRules.ModifySpeed(unit.Conditions, unit.Definition.Speed),
-            _state.Rules.ActionsPerTurn,
-            _state.Rules.BonusActionsPerTurn);
+        unit.Resources = TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
-        ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (MAGIC_SPEC §7.24)
-        Water.StartOfTurn(_state, unit, events); // standing in water (MAGIC_SPEC §7.29)
+        ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
+        Water.StartOfTurn(_state, unit, events); // standing in water (Rulebook §4.9)
     }
 }

@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Tests.Grid;
 
-/// <summary>Line of sight with a supercover line (spec §3.6).</summary>
+/// <summary>Line of sight with a supercover line (Rulebook §4.5).</summary>
 public sealed class LineOfSightTests
 {
     [Fact]

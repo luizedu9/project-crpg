@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Base of a spell effect in content (MAGIC_SPEC §5); subclasses map to Core <see cref="SpellEffect"/>s.</summary>
+/// <summary>Base of a spell effect in content (PROJECT_SPEC §4.5); subclasses map to Core <see cref="SpellEffect"/>s.</summary>
 [GlobalClass]
 public abstract partial class SpellEffectResource : Resource
 {

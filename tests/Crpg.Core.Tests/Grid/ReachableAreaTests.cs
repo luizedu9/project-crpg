@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Tests.Grid;
 
-/// <summary>Reachable-area queries used for movement highlights (spec §3.4, §4).</summary>
+/// <summary>Reachable-area queries used for movement highlights (Rulebook §4.3, PROJECT_SPEC §5).</summary>
 public sealed class ReachableAreaTests
 {
     private static readonly string[] Cluttered =

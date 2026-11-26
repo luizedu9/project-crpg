@@ -24,12 +24,21 @@ public sealed class AiContext
     /// <summary>The unit whose turn it is; throws when no turn is in progress.</summary>
     public Unit Self => State.GetUnit(State.ActiveUnit ?? throw new InvalidOperationException("No active unit."));
 
-    /// <summary>Cells the active unit can still walk to this turn.</summary>
-    public ReachableArea Reachable() => _engine.GetReachable(Self.Id);
+    /// <summary>
+    /// Cells the active unit can still walk to this turn keeping at least <paramref name="reserveTokens"/> action tokens
+    /// (by default one, to act on arrival; Rulebook §5.2).
+    /// </summary>
+    public ReachableArea Reachable(int reserveTokens = 1)
+    {
+        var self = Self;
+        var stride = self.StridePerToken;
+        return _engine.GetReachable(self.Id)
+            .Filter(path => StrideSteps.Walk(self.Resources, stride, path.Cells).After.Tokens >= reserveTokens);
+    }
 
     /// <summary>
     /// Cheapest paths from the active unit to every cell it could ever walk to (no movement budget, current parity,
-    /// other living units blocking) — for "nearest by path cost" decisions (§3.11).
+    /// other living units blocking) — for "nearest by path cost" decisions (PROJECT_SPEC §4.8).
     /// </summary>
     public ReachableArea ReachableIgnoringBudget()
     {
@@ -41,7 +50,7 @@ public sealed class AiContext
             self.Resources.DiagonalParity);
     }
 
-    /// <summary>How many opportunity attacks the active unit would provoke walking <paramref name="path"/> (spec §3.9).</summary>
+    /// <summary>How many opportunity attacks the active unit would provoke walking <paramref name="path"/> (Rulebook §6.2).</summary>
     public int Provocations(IReadOnlyList<GridPos> path) => _engine.GetOpportunityThreats(Self.Id, path).Count;
 
     /// <summary>Validates a command without executing it.</summary>

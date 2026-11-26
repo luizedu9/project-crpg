@@ -4,7 +4,7 @@ using GridMap = Crpg.Core.Grid.GridMap;
 
 namespace Crpg.Game.Presentation.Board;
 
-/// <summary>The single cell ↔ pixel mapper (spec §6.1 rule 5, §10). Cell (0, 0)'s top-left corner is <see cref="Origin"/>.</summary>
+/// <summary>The single cell ↔ pixel mapper (PROJECT_SPEC §3.1 rule 5, PROJECT_SPEC §10). Cell (0, 0)'s top-left corner is <see cref="Origin"/>.</summary>
 public sealed class GridLayout
 {
     /// <summary>Creates a layout with world-space <paramref name="origin"/> and <paramref name="cellSize"/> in pixels.</summary>

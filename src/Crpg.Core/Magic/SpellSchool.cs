@@ -1,6 +1,6 @@
 namespace Crpg.Core.Magic;
 
-/// <summary>The schools of magic (MAGIC_SPEC §5).</summary>
+/// <summary>The schools of magic (PROJECT_SPEC §4.5).</summary>
 public enum SpellSchool
 {
     /// <summary>Motion and force; spends kinetic energy.</summary>
@@ -9,9 +9,9 @@ public enum SpellSchool
     /// <summary>Body heat and cold; shifts the caster's thermal.</summary>
     Thermal,
 
-    /// <summary>Electricity and magnetism; marks units Charged and sends lightning through them (MAGIC_SPEC §7.23).</summary>
+    /// <summary>Electricity and magnetism; marks units Charged and sends lightning through them (Rulebook §14).</summary>
     Electric,
 
-    /// <summary>Water and air; moves what is on the ground (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Water and air; moves what is on the ground (Rulebook §4.9).</summary>
     Flow,
 }

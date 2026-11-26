@@ -2,7 +2,7 @@ namespace Crpg.Core.Grid;
 
 /// <summary>
 /// Cheapest paths on a <see cref="GridMap"/> using Dijkstra over (cell, diagonal parity), with the
-/// corner-cutting rule and blocked (occupied) cells (spec §3.3, §3.4).
+/// corner-cutting rule and blocked (occupied) cells (Rulebook §4.2, §4.3).
 /// </summary>
 public sealed class Pathfinder
 {

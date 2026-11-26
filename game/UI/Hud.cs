@@ -73,7 +73,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>
-    /// Asks the player which heroes react to the moment <paramref name="group"/> offers (spec §3.9): one column per hero,
+    /// Asks the player which heroes react to the moment <paramref name="group"/> offers (Rulebook §6.1): one column per hero,
     /// at most one reaction each; completes with the offers taken (empty = none). The action bar is hidden meanwhile (no
     /// command is being requested).
     /// </summary>

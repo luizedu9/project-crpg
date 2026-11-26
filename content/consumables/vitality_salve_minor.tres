@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/vitality_salve_minor.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+Heal = "1d4"
+Id = "vitality_salve_minor"
+Name = "Minor Vitality Salve"
+Description = "A red tonic. Drink it to heal 1d4 HP (never above your maximum)."
+Sprite = ExtResource("2_icon")

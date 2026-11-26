@@ -12,6 +12,7 @@ script = ExtResource("3_effect")
 script = ExtResource("1_spell")
 Id = "absorb_impact"
 Name = "Absorb Impact"
+AttackAttribute = 2
 Description = "Reaction. When you take damage from a melee attack or a collision, spend 1 mana: the damage drops by 1d4 and you gain that much kinetic."
 MinRange = 0
 MaxRange = 0

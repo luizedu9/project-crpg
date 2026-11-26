@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://dgeutldne0e7g"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_effect"]
+[ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_effect"]
+[ext_resource type="Texture2D" uid="uid://b6hxrmjh24ot8" path="res://assets/placeholder/abilities/endothermic_cone.png" id="icon_endothermic_cone"]
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("3_effect")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("4_effect")
+TargetDelta = -2
+
+[resource]
+script = ExtResource("1_spell")
+Id = "endothermic_cone"
+Name = "Endothermic Cone"
+DamageType = 2
+AttackAttribute = 1
+Description = "Pays 4 of your cold. Breathe it in a cone 3 cells long toward a cell: everyone in it (allies too) takes 2d6 + Might and -2 thermal; one roll per enemy."
+School = 1
+Tokens = 3
+MaxRange = 3
+TargetRule = 4
+CostMana = 4
+CostThermal = -4
+AreaShape = 2
+AreaSize = 3
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4")])
+VisualId = "endothermic_cone"
+Icon = ExtResource("icon_endothermic_cone")

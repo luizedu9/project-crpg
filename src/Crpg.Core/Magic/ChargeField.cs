@@ -7,8 +7,8 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Auras (Magnetic Aura, MAGIC_SPEC §7.24): a holder's <see cref="ChargeAura"/> gives its condition to every other living
-/// unit (never an ambient object) within its radius — when the aura starts, at the start of that unit's turn, and after
+/// Auras (Magnetic Aura, Rulebook §14): a holder's <see cref="ChargeAura"/> gives its condition to every other living
+/// unit (never an object) within its radius — when the aura starts, at the start of that unit's turn, and after
 /// a voluntary walk that passes within reach (the walker, or the units the holder walked past). The condition lasts
 /// longer by the holder's Intellect bonus.
 /// </summary>

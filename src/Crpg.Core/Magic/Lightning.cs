@@ -5,12 +5,12 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
 
-/// <summary>Where lightning goes (MAGIC_SPEC §7.26–§7.27): chain jumps and Arc's line. Pure: execution and previews share it.</summary>
+/// <summary>Where lightning goes (Rulebook §14): chain jumps and Conduit Line's line. Pure: execution and previews share it.</summary>
 public static class Lightning
 {
     /// <summary>
     /// Whether <paramref name="spell"/>'s lightning conducts through <paramref name="unit"/>: it has the conductor
-    /// (Charged) or a condition that conducts lightning (Wet, MAGIC_SPEC §7.29). False for a spell that isn't lightning.
+    /// (Charged) or a condition that conducts lightning (Wet, Rulebook §4.9). False for a spell that isn't lightning.
     /// </summary>
     public static bool Conducts(SpellDefinition spell, Unit unit) =>
         spell.Conductor is { } conductor
@@ -18,7 +18,7 @@ public static class Lightning
 
     /// <summary>
     /// Whether <paramref name="unit"/> meets <paramref name="spell"/>'s <see cref="SpellDefinition.TargetCondition"/>
-    /// (none = always). For lightning whose required condition is its conductor (Arc), a unit it conducts through counts.
+    /// (none = always). For lightning whose required condition is its conductor (Conduit Line), a unit it conducts through counts.
     /// </summary>
     public static bool MeetsTargetCondition(SpellDefinition spell, Unit unit) =>
         spell.TargetCondition is not { } needed
@@ -26,8 +26,8 @@ public static class Lightning
         || (needed == spell.Conductor && Conducts(spell, unit));
 
     /// <summary>
-    /// The jumps of <paramref name="spell"/>'s chain lightning after it hits <paramref name="first"/>, in order: while a
-    /// living unit (never an ambient object) with the spell's conductor is within <see cref="SpellDefinition.JumpRange"/>
+    /// The jumps of <paramref name="spell"/>'s Arc Discharge after it hits <paramref name="first"/>, in order: while a
+    /// living unit (never an object) with the spell's conductor is within <see cref="SpellDefinition.JumpRange"/>
     /// of a unit already reached, the lightning jumps to it — nearest first (ties: the earlier unit reached, then row,
     /// then column). Each unit is reached once; there is no other limit. Empty for a spell that doesn't jump.
     /// </summary>
@@ -65,15 +65,15 @@ public static class Lightning
         }
     }
 
-    /// <summary>Arc's cells: the line between the two targets' cells, both included, in row order.</summary>
-    public static IReadOnlyList<GridPos> ArcCells(GridPos from, GridPos to) =>
+    /// <summary>Conduit Line's cells: the line between the two targets' cells, both included, in row order.</summary>
+    public static IReadOnlyList<GridPos> ConduitLineCells(GridPos from, GridPos to) =>
         LineOfSight.SupercoverLine(from, to).Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
 
-    /// <summary>The living units (no ambient objects) on Arc's line between two cells, in row order.</summary>
-    public static IReadOnlyList<Unit> ArcUnits(IReadOnlyBattleState state, GridPos from, GridPos to)
+    /// <summary>The living units (no objects) on Conduit Line's line between two cells, in row order.</summary>
+    public static IReadOnlyList<Unit> ConduitLineUnits(IReadOnlyBattleState state, GridPos from, GridPos to)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return ArcCells(from, to)
+        return ConduitLineCells(from, to)
             .Select(state.UnitAt)
             .OfType<Unit>()
             .Where(u => u.IsAlive && !u.IsObject)

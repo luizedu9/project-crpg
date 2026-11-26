@@ -8,7 +8,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>The UseAbility command: validation, attack events, defeat and victory (spec §3.5–§3.9).</summary>
+/// <summary>The UseAbility command: validation, attack events, defeat and victory (PROJECT_SPEC §4.2, Rulebook §5).</summary>
 public sealed class AbilityTests
 {
     private const Faction P = Faction.Player;
@@ -30,27 +30,27 @@ public sealed class AbilityTests
             new IBattleEvent[]
             {
                 new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike"),
-                new AttackRolled(Id('A'), Id('c'), 10, 14, 12, Hit: true, Critical: false, Crpg.Core.Abilities.Delivery.Melee),
+                new AttackRolled(Id('A'), Id('c'), 10, 14, 12, Crpg.Core.Abilities.RollOutcome.Hit, Crpg.Core.Abilities.Delivery.Melee),
                 new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 2, Crpg.Core.Magic.ResourceChangeCause.Gain),
-                new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Slashing, 4),
+                new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Physical, 4),
             },
             result.Events.Where(e => e is not DiceRolled));
         Assert.Equal(
             [
                 "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike }",
                 "DiceRolled A → c Attack [d20 10] +4 = 14 vs 12 hit",
-                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetAc = 12, Hit = True, Critical = False, Delivery = Melee }",
+                "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
                 "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 2, Cause = Gain, Delta = 2 }",
-                "DiceRolled A → c Damage [d6 4] +2 = 6 Slashing",
-                "DamageDealt { Target = c, Amount = 6, Type = Slashing, HpAfter = 4 }",
+                "DiceRolled A → c Damage [d6 4] +2 = 6 Physical",
+                "DamageDealt { Target = c, Amount = 6, Type = Physical, HpAfter = 4 }",
             ],
             result.Events.Select(EventText.Describe));
         Assert.Equal(4, battle.UnitOf('c').Hp);
-        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
     }
 
     [Fact]
-    public void Attack_Miss_IsARealEvent_AndSpendsAction()
+    public void Attack_Miss_IsARealEvent_AndSpendsItsToken()
     {
         var battle = Duel(["Ac"], 2);
 
@@ -60,11 +60,11 @@ public sealed class AbilityTests
         Assert.False(rolled.Hit);
         Assert.Equal(3, result.Events.Count); // AbilityUsed, DiceRolled, AttackRolled
         Assert.Equal(10, battle.UnitOf('c').Hp);
-        Assert.Equal(0, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
     }
 
     [Fact]
-    public void RejectedAttack_DoesNotSpendAction()
+    public void RejectedAttack_SpendsNoToken()
     {
         var dice = new FixedDiceRoller(20, 1);
         var battle = Started(["A..c"], dice, ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));
@@ -73,17 +73,21 @@ public sealed class AbilityTests
 
         Assert.Equal(ValidationReason.OutOfRange, result.Reason);
         Assert.Empty(result.Events);
-        Assert.Equal(1, battle.UnitOf('A').Resources.Actions);
+        Assert.Equal(3, battle.UnitOf('A').Resources.Tokens);
         Assert.Equal(0, dice.Remaining);
     }
 
     [Fact]
-    public void Attack_SecondInSameTurn_NoActionLeft()
+    public void Attack_TheFirstCostsOneToken_TheSecondTwo_AThirdIsRejected()
     {
-        var battle = Duel(["Ac"], 2);
-        battle.Use('A', TestContent.Strike, 'c');
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1, 1), // two natural 1s: misses
+            ('A', TestContent.Dummy(abilities: TestContent.Strike), P), ('c', TestContent.Dummy(), E));
 
-        Assert.Equal(ValidationReason.NoActionLeft, battle.Use('A', TestContent.Strike, 'c').Reason);
+        Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
+        Assert.Equal(new TurnResources(0, 2, 0) { WeaponAttacks = 1 }, battle.UnitOf('A').Resources);
+        Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
+        Assert.Equal(0, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(ValidationReason.NoTokensLeft, battle.Use('A', TestContent.Strike, 'c').Reason);
     }
 
     [Fact]
@@ -99,16 +103,16 @@ public sealed class AbilityTests
     {
         var dice = new FixedDiceRoller(20, 1, 15);
         var battle = Started(["Ac"], dice,
-            ('A', TestContent.Dummy(abilities: TestContent.Javelin), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Dummy(abilities: TestContent.Spear), P), ('c', TestContent.Dummy(), E));
 
-        Assert.Equal(ValidationReason.OutOfRange, battle.Use('A', TestContent.Javelin, 'c').Reason);
+        Assert.Equal(ValidationReason.OutOfRange, battle.Use('A', TestContent.Spear, 'c').Reason);
         Assert.Equal(1, dice.Remaining);
     }
 
     [Fact]
     public void Setup_RejectsARangedAbilityThatReachesAdjacentCells()
     {
-        var pointBlank = TestContent.Javelin with { MinRange = 1 };
+        var pointBlank = TestContent.Spear with { MinRange = 1 };
 
         Assert.Throws<ArgumentException>(() => Create(["Ac"], new FixedDiceRoller(),
             ('A', TestContent.Dummy(abilities: pointBlank), P), ('c', TestContent.Dummy(), E)));
@@ -150,7 +154,7 @@ public sealed class AbilityTests
     {
         var battle = Duel(["Ac"]);
 
-        Assert.Equal(ValidationReason.UnknownAbility, battle.Use('A', TestContent.Javelin, 'c').Reason);
+        Assert.Equal(ValidationReason.UnknownAbility, battle.Use('A', TestContent.Spear, 'c').Reason);
     }
 
     [Fact]
@@ -163,7 +167,7 @@ public sealed class AbilityTests
 
         Assert.True(rolled.Critical);
         Assert.Equal(
-            "DiceRolled A → c Damage [d6 3, d6 4] +2 = 9 Slashing",
+            "DiceRolled A → c Damage [d6 3, d6 4] +2 = 9 Physical",
             EventText.Describe(events.OfType<DiceRolled>().Last()));
         Assert.Equal(1, battle.UnitOf('c').Hp); // 10 − (3 + 4 + 2): 2d6+2
     }

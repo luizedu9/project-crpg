@@ -41,17 +41,17 @@ internal sealed class BattleState : IReadOnlyBattleState
     public BattleMode Mode { get; }
 
     /// <summary>
-    /// A battle: every unit fights. Exploration (PROJECT_SPEC §3.15.4): only the units of the running combat; nobody
+    /// A battle: every unit fights. Exploration (Rulebook §18): only the units of the running combat; nobody
     /// while exploring.
     /// </summary>
     public bool IsCombatant(UnitId id) => Mode == BattleMode.Battle || _combatants.Contains(id);
 
     internal void SetCombatants(IEnumerable<UnitId> ids) => _combatants = [.. ids];
 
-    /// <summary>The initiative rolls of the running combat, by unit (to place units that join, PROJECT_SPEC §3.15.7).</summary>
+    /// <summary>The initiative rolls of the running combat, by unit (to place units that join, Rulebook §18).</summary>
     internal Dictionary<UnitId, InitiativeScore> Scores { get; } = [];
 
-    /// <summary>The leader's cells while exploring, oldest first: the line walks them (PROJECT_SPEC §3.15.2).</summary>
+    /// <summary>The leader's cells while exploring, oldest first: the line walks them (PROJECT_SPEC §4.7).</summary>
     internal List<GridPos> Trail { get; } = [];
 
     /// <summary>The leader <see cref="Trail"/> belongs to; another leader starts a new trail.</summary>
@@ -60,8 +60,8 @@ internal sealed class BattleState : IReadOnlyBattleState
     internal void AddCombatants(IEnumerable<UnitId> ids) => _combatants.UnionWith(ids);
 
     /// <summary>
-    /// The map as it is now: the terrain, with every cell of a living ambient object (an Ice Wall) turned into a wall
-    /// (not walkable, blocks sight; MAGIC_SPEC §7.5) and every steam cell blocking sight (MAGIC_SPEC §7.29).
+    /// The map as it is now: the terrain, with every cell of a living object (a Cryo Barrier) turned into a wall
+    /// (not walkable, blocks sight; Rulebook §12.4) and every steam cell blocking sight (Rulebook §4.9).
     /// </summary>
     public GridMap Map
     {
@@ -81,7 +81,7 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     /// <summary>
     /// The map melee reach uses: like <see cref="Map"/> but steam blocks nothing — it hides what is far, not what is
-    /// beside you (MAGIC_SPEC §7.29).
+    /// beside you (Rulebook §4.9).
     /// </summary>
     public GridMap MeleeMap
     {
@@ -119,10 +119,10 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public Faction? Winner { get; internal set; }
 
-    /// <summary>The reaction the running command waits on (spec §3.9); null when no command is stopped.</summary>
+    /// <summary>The reaction the running command waits on (Rulebook §6.1); null when no command is stopped.</summary>
     internal PendingReaction? Pending { get; set; }
 
-    /// <summary>Every reaction offered at the moment the running command waits on (spec §3.9); null when none.</summary>
+    /// <summary>Every reaction offered at the moment the running command waits on (Rulebook §6.1); null when none.</summary>
     internal ReactionGroup? PendingGroup { get; set; }
 
     /// <summary>Full initiative order including defeated units (defeated ones are skipped when advancing).</summary>
@@ -140,15 +140,15 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public bool IsWet(GridPos cell) => _water.Contains(cell);
 
-    /// <summary>Makes <paramref name="cell"/> wet; false when it already was (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Makes <paramref name="cell"/> wet; false when it already was (Rulebook §4.9).</summary>
     internal bool AddWater(GridPos cell) => _water.Add(cell);
 
     /// <summary>Dries <paramref name="cell"/>; false when it was dry.</summary>
     internal bool RemoveWater(GridPos cell) => _water.Remove(cell);
 
     /// <summary>
-    /// Steam on <paramref name="cell"/> for <see cref="Magic.MagicRules.SteamRounds"/> round ends (blocks sight, MAGIC_SPEC
-    /// §7.29); steam already there is refreshed. False when it was already there.
+    /// Steam on <paramref name="cell"/> for <see cref="Magic.MagicRules.SteamRounds"/> round ends (blocks sight, 
+    /// Rulebook §4.9); steam already there is refreshed. False when it was already there.
     /// </summary>
     internal bool AddSteam(GridPos cell)
     {
@@ -187,14 +187,14 @@ internal sealed class BattleState : IReadOnlyBattleState
         return gone;
     }
 
-    /// <summary>Adds an ambient object created during the battle; it never joins the initiative.</summary>
+    /// <summary>Adds an object created during the battle; it never joins the initiative.</summary>
     internal void AddObject(Unit unit)
     {
         _units.Add(unit);
         _byId.Add(unit.Id, unit);
     }
 
-    /// <summary>A fresh unit id for a new object of content <paramref name="contentId"/>: <c>ice_wall_1</c>, <c>ice_wall_2</c>, ….</summary>
+    /// <summary>A fresh unit id for a new object of content <paramref name="contentId"/>: <c>cryo_barrier_1</c>, <c>cryo_barrier_2</c>, ….</summary>
     internal UnitId NextObjectId(string contentId)
     {
         for (var n = 1; ; n++)

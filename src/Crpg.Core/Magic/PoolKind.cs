@@ -1,6 +1,6 @@
 namespace Crpg.Core.Magic;
 
-/// <summary>The three resource pools every unit has (MAGIC_SPEC §3).</summary>
+/// <summary>The three resource pools every unit has (Rulebook §3.2).</summary>
 public enum PoolKind
 {
     /// <summary>0…the unit's max mana; spent by spells, never regenerates.</summary>

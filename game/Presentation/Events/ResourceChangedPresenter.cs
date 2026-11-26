@@ -7,8 +7,8 @@ namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
 /// Thermal changes update the unit's tint; spell costs, transfers and consumables float text such as "−2 heat" or "−4 kin"
-/// (MAGIC_SPEC §9). Walking gains and end-of-turn decay only update the tint (the HUD bars show the numbers); round-end
-/// changes (an Ice Wall's warming and chill) update the tint and go to <paramref name="roundEnd"/>, which floats one net result per
+/// (PROJECT_SPEC §5). Walking gains and end-of-turn decay only update the tint (the HUD bars show the numbers); round-end
+/// changes (a Cryo Barrier's warming and chill) update the tint and go to <paramref name="roundEnd"/>, which floats one net result per
 /// unit when the round is over.
 /// </summary>
 public sealed class ResourceChangedPresenter(

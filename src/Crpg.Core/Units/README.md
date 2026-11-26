@@ -11,29 +11,45 @@
 Battle identity; the only way other layers refer to units.
 
 ### `Faction.cs` — `enum Faction`
-`Player`, `Enemy`, `Neutral` (ambient objects: anyone may target them; no turns; ignored for victory). Declaration
+`Player`, `Enemy`, `Neutral` (objects: anyone may target them; no turns; ignored for victory). Declaration
 order is the initiative tie-break (Player first).
 
-### `AmbientObject.cs` — `sealed record AmbientObject(int StartThermal, int MeltThermal, int ThermalPerRound)`
-Marks a definition as an ambient object (an Ice Wall, MAGIC_SPEC §7.5): starting thermal, melt point, warming per
+### `BattleObject.cs` — `sealed record BattleObject(int StartThermal, int MeltThermal, int ThermalPerRound)`
+Marks a definition as an object (a Cryo Barrier, Rulebook §12.4): starting thermal, melt point, warming per
 round.
 
-### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Actions, int DiagonalParity, int BonusActions)`
+### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Tokens, int DiagonalParity)`
+Rulebook §5.2, §4.3: the points left in the current Stride action, the action tokens left, the diagonal parity.
 - `static TurnResources None` — all zero (outside the unit's turn).
-- `static TurnResources ForTurnStart(int speed, int actions, int bonusActions)` — full points, parity 0.
-- `int SpellMovePoints` (init) — the part of `MovePoints` from spells (Haste): spent last, its steps give no kinetic.
+- `static TurnResources ForTurnStart(int tokens)` — all tokens, no Stride under way, parity 0. `TurnResources EndStride()` — after any other action: the points left are lost.
+- `int SpellMovePoints` (init) — the part of `MovePoints` from Surge's bonus: spent last, its steps give no kinetic.
+- `int StrideBonus` (init) — extra points every Stride action gets this turn (Surge). `int WeaponAttacks` (init) — weapon,
+  unarmed and natural attacks made this turn (the first costs `BasicAttackTokens`, later ones `ExtraAttackTokens`).
+
+### `StrideSteps.cs` — static class `StrideSteps` (Rulebook §4.3)
+Walking with tokens: steps are paid from the current Stride action; when the next step costs more than what is left, a
+new Stride action starts (one token, a fresh `stride` points) and the old points are lost. Shared by validation,
+execution, reachability, the UI and the AI.
+- `StrideWalk Walk(TurnResources resources, int stride, IReadOnlyList<GridPos> cells)` — walks the path (the unit's cell
+  first), stopping before the first step it can't pay.
+- `bool Fits(resources, stride, cells)` — the whole path can be walked now. `int Budget(resources, stride)` — points left +
+  tokens × stride (an upper bound for path searches).
+
+### `StrideWalk.cs` — `sealed record StrideWalk(int Reached, int Cost, int StridesStarted, int OwnSteps, TurnResources After)`
+The last cell index reached, the points paid, the tokens spent on new Stride actions, the steps paid with the unit's own
+points (they give kinetic), and the resources afterwards.
 - The reaction is not here (it outlasts the turn): `Unit.HasReaction`.
 
 ### `Attributes.cs` — `readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)`
-spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
+Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `AttributeRules.cs` — `sealed record AttributeRules` (`RulesConfig.Attributes`)
-`Max` 4, `Points` 8 (checked on content), `PointsPerArmor` 2, `HpPerResilience` 3, `ManaPerIntellect` 2,
+`Max` 4, `Points` 8 (checked on content), `HpPerResilience` 3, `ManaPerIntellect` 2,
 `ThermalPerResilience` 1, `KineticPerMight` 1, `PointsPerConditionTurn` 2; `static Default`.
 
-### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int ArmorClass, int Speed, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
-- `MaxHp`, `ArmorClass`, `MaxMana` are **base** values; the unit's numbers add its attributes.
-- `AmbientObject? Ambient` (init) / `bool IsObject` — set for ambient objects (created by spells, never placed).
+### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
+- `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes.
+- `BattleObject? Ambient` (init) / `bool IsObject` — set for objects (created by spells, never placed).
 - `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
@@ -42,18 +58,21 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
-- `Facing Facing` — where it looks (PROJECT_SPEC §3.15.3): from its placement, then the direction of its last walking step.
-- `GridPos Home` (its placement cell), `int PatrolRadius` (§1.6; 0 = stands still) — a patrol never leaves the radius of home.
+- `Facing Facing` — where it looks (Rulebook §18): from its placement, then the direction of its last walking step.
+- `GridPos Home` (its placement cell), `int PatrolRadius` (Rulebook §18; 0 = stands still) — a patrol never leaves the radius of home.
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
 - `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,
   `bool IsObject`. Internal constructor `(id, definition, faction, position, rules, cells = null)`.
 - `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
-- `Attributes Attributes`; `int AttackBonus` (Finesse), `int DamageBonus` (Might), `int ConditionTurnBonus` (Intellect / 2)
-- `int ArmorClass` (base, shown in the UI); `int ArmorClassAgainst(Delivery)` — + Might / 2 against melee, + Finesse / 2
-  against ranged, + condition bonuses for that delivery (Ice Armor)
+- `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might), `int ConditionTurnBonus` (Intellect / 2)
+- `int Defense` (base, shown in the UI); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
+  base + the highest bonus (a condition's for that delivery, or `reactionBonus`: Deflect) + every penalty (Rulebook §2.2)
 - `TurnResources Resources` — `None` outside its turn.
-- `bool HasReaction` — the reaction (spec §3.9): true at battle start, spent by an opportunity attack or a reaction
+- `int StridePerToken` — points one Stride action gives now: Stride after conditions (Arrested halves it) + Surge's bonus.
+- `int TokenCost(AbilityDefinition ability)` — tokens it costs now (Rulebook §5.2): 0 for a reaction, a spell its `Tokens`,
+  a weapon / unarmed / natural attack `BasicAttackTokens` the first time this turn, `ExtraAttackTokens` after.
+- `bool HasReaction` — the reaction (Rulebook §6.2): true at battle start, spent by an opportunity attack or a reaction
   spell (declining keeps it), refreshed at the start of the unit's own turn. `bool CanReact` — has it and no condition
   forbids reacting (Arrested).
 - `Inventory Inventory` — bag and equipment (`Items/`).
@@ -65,5 +84,5 @@ spec §3.2 `int Total`, `IReadOnlyList<int> Values`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
 
 ## Notes
-- One weapon in hand, any number of items carried (§3.12). Consumed items are removed by `BattleEngine`.
-- Every unit has the four attributes (spec §3.2); abilities carry only dice.
+- One weapon in hand, any number of items carried (Rulebook §8). Consumed items are removed by `BattleEngine`.
+- Every unit has the four attributes (Rulebook §3); abilities carry only dice.

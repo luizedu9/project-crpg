@@ -6,7 +6,7 @@ public enum RollPurpose
     /// <summary>Initiative at battle start: d20 + Finesse.</summary>
     Initiative,
 
-    /// <summary>An attack against the target's AC: d20 + Finesse.</summary>
+    /// <summary>An attack against the target's Defense: d20 + Finesse.</summary>
     Attack,
 
     /// <summary>Damage of a weapon or spell hit.</summary>
@@ -24,6 +24,6 @@ public enum RollPurpose
     /// <summary>Mana regained from a consumable.</summary>
     ManaRestore,
 
-    /// <summary>Damage prevented by Absorb Impact (MAGIC_SPEC §7.11).</summary>
+    /// <summary>Damage prevented by Absorb Impact (Rulebook §10).</summary>
     Absorb,
 }

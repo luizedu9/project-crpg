@@ -15,7 +15,7 @@ using Godot;
 namespace Crpg.Game.Battle;
 
 /// <summary>
-/// Routes player intents during a player unit's turn (spec §4): manages Move/Targeting modes, shows highlights and
+/// Routes player intents during a player unit's turn (PROJECT_SPEC §5): manages Move/Targeting modes, shows highlights and
 /// previews from Core queries, and turns clicks into commands. Only commands Core validates are returned.
 /// </summary>
 public sealed class PlayerTurnController
@@ -33,7 +33,7 @@ public sealed class PlayerTurnController
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
-    private GridPos? _firstTarget; // a two-target spell's first pick (Arc, Lodestone; MAGIC_SPEC §7.27)
+    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Lodestone; Rulebook §14)
     private ReachableArea? _reachable;
 
     /// <summary>
@@ -79,7 +79,7 @@ public sealed class PlayerTurnController
 
     /// <summary>
     /// True while another controller owns board clicks and hover (a hero outside the combat is being walked,
-    /// PROJECT_SPEC §3.15.7); the action bar and keys still work.
+    /// Rulebook §18); the action bar and keys still work.
     /// </summary>
     public Func<bool> BoardTaken { get; set; } = () => false;
 
@@ -111,25 +111,25 @@ public sealed class PlayerTurnController
 
     private Unit Self => _engine.State.GetUnit(_unit);
 
-    /// <summary>Status icons: the right-hand weapon, then action, bonus action, reaction, move, mana, kinetic and thermal.</summary>
+    /// <summary>Status icons: the right-hand weapon, then the action tokens, reaction, Stride points, mana, kinetic and thermal.</summary>
     private TurnStatus BuildStatus()
     {
         var self = Self;
         return new TurnStatus(
             _itemSprites.For(self.EquippedWeapon?.Id),
             $"{self.Definition.Name}: {TooltipText.ForWeapon(self)}",
-            self.Resources.Actions,
-            self.Resources.BonusActions,
+            self.Resources.Tokens,
+            _engine.State.Rules.TokensPerTurn,
             self.HasReaction,
             self.Resources.MovePoints,
-            self.Definition.Speed,
+            self.StridePerToken,
             self.Mana,
             self.Kinetic,
             self.Thermal);
     }
 
     /// <summary>
-    /// The REACTIONS column (MAGIC_SPEC §9): the opportunity attack (when the unit has a melee attack), then its reaction
+    /// The REACTIONS column (PROJECT_SPEC §5): the opportunity attack (when the unit has a melee attack), then its reaction
     /// spells, each with its toggle state and whether it could be taken now.
     /// </summary>
     private List<ReactionIcon> BuildReactions()
@@ -181,7 +181,7 @@ public sealed class PlayerTurnController
         _actionBar.SetSelected(_abilityIndex);
     }
 
-    /// <summary>Weapon | Kinetic | Thermal | Electric groups (MAGIC_SPEC §9); a disabled button's tooltip says why.</summary>
+    /// <summary>Weapon | Kinetic | Thermal | Electric groups (PROJECT_SPEC §5); a disabled button's tooltip says why.</summary>
     private List<ActionGroup> BuildActionGroups()
     {
         var self = Self;
@@ -251,7 +251,7 @@ public sealed class PlayerTurnController
 
         if (ability.Delivery == Delivery.Ranged && !Crpg.Core.Conditions.ConditionRules.AllowsRangedAttacks(self.Conditions))
         {
-            return Refused(TooltipText.ForReason(ValidationReason.Blinded)); // in steam (MAGIC_SPEC §7.29)
+            return Refused(TooltipText.ForReason(ValidationReason.Blinded)); // in steam (Rulebook §4.9)
         }
 
         if (_engine.PreviewCost(_unit, ability.Id) is not { } plan)
@@ -279,13 +279,9 @@ public sealed class PlayerTurnController
         return Usable();
     }
 
-    /// <summary>Why the turn resource the ability costs (Action or bonus action) is gone; null when it is available.</summary>
-    private static ValidationReason? SpentReason(Unit self, AbilityDefinition ability) => ability.Cost switch
-    {
-        AbilityCost.BonusAction when self.Resources.BonusActions < 1 => ValidationReason.NoBonusActionLeft,
-        AbilityCost.Action when self.Resources.Actions < 1 => ValidationReason.NoActionLeft,
-        _ => null,
-    };
+    /// <summary>Why the ability's action tokens can't be paid now; null when they can.</summary>
+    private static ValidationReason? SpentReason(Unit self, AbilityDefinition ability) =>
+        !ability.IsReaction && self.Resources.Tokens < self.TokenCost(ability) ? ValidationReason.NoTokensLeft : null;
 
     private bool IsActive => _pending is not null;
 
@@ -296,7 +292,7 @@ public sealed class PlayerTurnController
         _abilityIndex = null;
         _firstTarget = null;
         _actionBar.SetSelected(null);
-        Mode = Self.Resources.MovePoints > 0 ? InputMode.Move : InputMode.Idle;
+        Mode = Self.Resources is { MovePoints: 0, Tokens: 0 } ? InputMode.Idle : InputMode.Move;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
         _highlights.ShowReachable(BoardTaken() ? [] : _reachable?.Cells.ToList() ?? []);
         UpdateHover();
@@ -347,7 +343,7 @@ public sealed class PlayerTurnController
         }
     }
 
-    /// <summary>I key or the bag button: the inventory opens only while the player is being asked for a command (spec §3.12).</summary>
+    /// <summary>I key or the bag button: the inventory opens only while the player is being asked for a command (Rulebook §8).</summary>
     private void ToggleInventory()
     {
         if (!IsActive)
@@ -452,7 +448,7 @@ public sealed class PlayerTurnController
         {
             var threats = _engine.PreviewMove(_unit, hovered);
             _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
-            var move = TooltipText.ForMove(path.Cost, Self.Resources.MovePoints);
+            var move = TooltipText.ForMove(path.Cost, StrideSteps.Walk(Self.Resources, Self.StridePerToken, path.Cells));
             _tooltip.ShowText(threats.Count == 0
                 ? move
                 : $"{move}\n{TooltipText.ForOpportunityAttacks(threats.Select(t => _engine.State.GetUnit(t.Reactor)))}");
@@ -466,7 +462,7 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Targeting a ranged ability that needs line of sight (spec §4): a line from the unit to <paramref name="hovered"/>
+    /// Targeting a ranged ability that needs line of sight (PROJECT_SPEC §5): a line from the unit to <paramref name="hovered"/>
     /// when it is a valid target; for an in-range cell without line of sight, a red line that stops at the blocker and
     /// "No direct line of sight" (unless a preview already explains it). Two-target spells keep their own preview.
     /// </summary>
@@ -495,8 +491,8 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Hover while targeting a two-target spell (MAGIC_SPEC §7.27): before the first pick, the unit's preview (or "pick
-    /// the first target"); after it, the first target stays marked and Arc shows its line to the hovered unit.
+    /// Hover while targeting a two-target spell (Rulebook §14): before the first pick, the unit's preview (or "pick
+    /// the first target"); after it, the first target stays marked and Conduit Line shows its line to the hovered unit.
     /// </summary>
     private void ShowPairHover(AbilityDefinition pair, GridPos hovered, Unit? unitThere)
     {
@@ -514,7 +510,7 @@ public sealed class PlayerTurnController
         }
 
         var line = pair.Spell!.Conductor is not null && hovered != first
-            ? BattleEngine.GetArcCells(first, hovered)
+            ? BattleEngine.GetConduitLineCells(first, hovered)
             : [first];
         _highlights.ShowArea(line);
         if (unitThere is not null)

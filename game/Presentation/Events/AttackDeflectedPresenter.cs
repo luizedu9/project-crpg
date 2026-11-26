@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Floats "Deflected" over the target (MAGIC_SPEC §7.10); the miss plays on the following <see cref="AttackRolled"/>.</summary>
+/// <summary>Floats "Deflected" over the target (Rulebook §10); the miss plays on the following <see cref="AttackRolled"/>.</summary>
 public sealed class AttackDeflectedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<AttackDeflected>
 {

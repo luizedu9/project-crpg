@@ -7,7 +7,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>The Move command (spec §3.4, §3.9).</summary>
+/// <summary>The Move command (Rulebook §4.3, §5).</summary>
 public sealed class MoveTests
 {
     private const Faction P = Faction.Player;
@@ -60,27 +60,42 @@ public sealed class MoveTests
     }
 
     [Fact]
-    public void Move_BeyondRemainingPoints_IsRejectedAndSpendsNothing()
+    public void Move_BeyondThePointsAndTokensLeft_IsRejectedAndSpendsNothing()
     {
-        var battle = Battle(speed: 4);
-        battle.Move('A', new GridPos(2, 0));
+        var battle = Battle(["A..............c"], speed: 4);
+        battle.Move('A', new GridPos(2, 0)); // 1 token: 2 of 4 points left, 2 tokens
 
-        var result = battle.Move('A', new GridPos(5, 0));
+        var result = battle.Move('A', new GridPos(13, 0)); // 11 > 2 + 2 × 4
 
         Assert.False(result.IsAccepted);
         Assert.Equal(ValidationReason.Unreachable, result.Reason);
         Assert.Empty(result.Events);
         Assert.Equal(new GridPos(2, 0), battle.UnitOf('A').Position);
-        Assert.Equal(2, battle.UnitOf('A').Resources.MovePoints);
+        Assert.Equal(new TurnResources(2, 2, 0), battle.UnitOf('A').Resources);
     }
 
     [Fact]
-    public void Move_WithNoPointsLeft_IsRejected()
+    public void Move_LongerThanTheStrideLeft_StartsNewStrideActions_AndTheOldPointsAreLost()
     {
-        var battle = Battle(speed: 2);
-        battle.Move('A', new GridPos(2, 0));
+        var battle = Battle(["A..........c"], speed: 4);
+        battle.Move('A', new GridPos(3, 0)); // 1 token: 1 point left
 
-        Assert.Equal(ValidationReason.NoMovementLeft, battle.Move('A', new GridPos(3, 0)).Reason);
+        var result = battle.Move('A', new GridPos(7, 0)); // 1 step on the old point, then a new Stride for 3 more
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(new TurnResources(1, 1, 0), battle.UnitOf('A').Resources);
+    }
+
+    [Fact]
+    public void Move_WithNoPointsAndNoTokensLeft_IsRejected()
+    {
+        var battle = Battle(["A.........c"], speed: 2);
+        battle.Move('A', new GridPos(2, 0));
+        battle.Move('A', new GridPos(4, 0));
+        battle.Move('A', new GridPos(6, 0));
+
+        Assert.Equal(new TurnResources(0, 0, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(ValidationReason.NoTokensLeft, battle.Move('A', new GridPos(7, 0)).Reason);
     }
 
     [Fact]
@@ -130,9 +145,9 @@ public sealed class MoveTests
 
         var area = battle.Engine.GetReachable(Id('A'));
 
-        Assert.Equal(2, area.MaxCost);
+        Assert.Equal(2 + (2 * 3), area.MaxCost); // the points left and two more Stride actions
         Assert.Equal(1, area.StartParity);
         Assert.Equal(2, area.CostTo(new GridPos(2, 2)));
-        Assert.False(area.CanReach(new GridPos(4, 1)));
+        Assert.True(area.CanReach(new GridPos(4, 1))); // beyond the points left: a new Stride
     }
 }

@@ -4,7 +4,7 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Where a wall goes (MAGIC_SPEC §7.5). The caster clicks one of its 4 straight neighbours; the wall covers that cell and
+/// Where a wall goes (Rulebook §12.4). The caster clicks one of its 4 straight neighbours; the wall covers that cell and
 /// the two cells beside it, across the facing direction:
 /// <code>
 /// . W
@@ -31,7 +31,7 @@ public static class WallShape
     }
 
     /// <summary>
-    /// The cells of the wall that can hold ice now: inside the map, walkable (not a wall, chasm or another Ice Wall) and
+    /// The cells of the wall that can hold ice now: inside the map, walkable (not a wall, chasm or another Cryo Barrier) and
     /// with no living unit. Empty when none (or the click is not a straight neighbour).
     /// </summary>
     internal static IReadOnlyList<GridPos> FreeCells(BattleState state, GridPos caster, GridPos clicked) =>

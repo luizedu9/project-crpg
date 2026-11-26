@@ -4,7 +4,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// How AI-controlled units answer reactions (spec §3.9, MAGIC_SPEC §10): every offer is taken — opportunity attacks,
+/// How AI-controlled units answer reactions (Rulebook §6.2, PROJECT_SPEC §4.8): every offer is taken — opportunity attacks,
 /// Absorb Impact, and Deflect / Accelerate Shot whenever they are offered (they are only offered when they can matter).
 /// </summary>
 public static class ReactionBrain

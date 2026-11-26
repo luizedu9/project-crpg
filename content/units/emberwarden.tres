@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://bcndug0fmft4f"]
+
+[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_sk376"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
+[ext_resource type="PackedScene" path="res://content/visuals/emberwarden_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" uid="uid://cu0goyrufwk6u" path="res://assets/placeholder/portraits/emberwarden.png" id="20_portrait"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="20_spell"]
+[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/thermal_bolt.tres" id="22_fire"]
+[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="23_ice"]
+[ext_resource type="Resource" path="res://content/weapons/recurve_bow.tres" id="80_item"]
+[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
+[ext_resource type="Resource" uid="uid://cto5axy6lja81" path="res://content/ammunition/arrow.tres" id="82_item"]
+[ext_resource type="Resource" uid="uid://ch6diopfp21pc" path="res://content/ammunition/thermite_arrow.tres" id="83_item"]
+[ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
+[ext_resource type="Resource" uid="uid://db80rwx4qo4ji" path="res://content/spells/cauterize.tres" id="t_cauterize"]
+[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="t_cryo_snap"]
+[ext_resource type="Resource" uid="uid://dgeutldne0e7g" path="res://content/spells/endothermic_cone.tres" id="t_endothermic_cone"]
+[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="t_detonate"]
+[ext_resource type="Resource" uid="uid://bjbwmb42o8c6" path="res://content/spells/flashpoint.tres" id="t_flashpoint"]
+[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/thermal_tip.tres" id="t_thermal_tip"]
+[ext_resource type="Resource" uid="uid://bbei7l8q21n55" path="res://content/spells/cryo_shell.tres" id="t_cryo_shell"]
+[ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
+[ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
+
+[sub_resource type="Resource" id="ItemStack_0"]
+script = ExtResource("90_stack")
+Item = ExtResource("80_item")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_1"]
+script = ExtResource("90_stack")
+Item = ExtResource("81_item")
+
+[sub_resource type="Resource" id="ItemStack_2"]
+script = ExtResource("90_stack")
+Item = ExtResource("82_item")
+Quantity = 20
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_3"]
+script = ExtResource("90_stack")
+Item = ExtResource("83_item")
+Quantity = 10
+
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("90_crystal")
+
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
+
+[sub_resource type="Resource" id="ItemStack_potion1"]
+script = ExtResource("90_stack")
+Item = ExtResource("96_potion")
+
+[sub_resource type="Resource" id="ItemStack_potion2"]
+script = ExtResource("90_stack")
+Item = ExtResource("97_potion")
+
+[resource]
+script = ExtResource("5_ysdmo")
+Id = "emberwarden"
+Name = "Emberwarden"
+MaxHp = 13
+Defense = 14
+Might = 2
+Finesse = 4
+Intellect = 1
+Resilience = 1
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone")])
+MaxMana = 8
+VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

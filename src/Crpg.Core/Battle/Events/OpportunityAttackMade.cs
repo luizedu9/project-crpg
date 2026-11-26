@@ -5,6 +5,6 @@ namespace Crpg.Core.Battle.Events;
 
 /// <summary>
 /// <paramref name="Attacker"/> spends its reaction on an opportunity attack with <paramref name="Ability"/> against
-/// <paramref name="Target"/>, who is leaving its reach (spec §3.9). <see cref="AbilityUsed"/> and the attack's rolls follow.
+/// <paramref name="Target"/>, who is leaving its reach (Rulebook §5). <see cref="AbilityUsed"/> and the attack's rolls follow.
 /// </summary>
 public sealed record OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability) : IBattleEvent;

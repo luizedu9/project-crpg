@@ -10,7 +10,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Reactions are a choice (spec §3.9): a command stops with a pending reaction until its reactor answers. 'A' (a plain
+/// Reactions are a choice (Rulebook §6.1): a command stops with a pending reaction until its reactor answers. 'A' (a plain
 /// dummy) walks away from the guard 'c' (a dummy whose Strike is 1d6+2), provoking an opportunity attack.
 /// </summary>
 public sealed class ReactionTests
@@ -111,7 +111,7 @@ public sealed class ReactionTests
     public void GetOpportunityAttack_IsTheFirstMeleeAttack_OrNullWithoutOne()
     {
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Kineticist(), P), ('c', TestContent.Mage(), E));
+            ('A', TestContent.Kineticist(), P), ('c', TestContent.Arcwright(), E));
 
         Assert.Equal(TestContent.Longsword.Abilities[0], battle.Engine.GetOpportunityAttack(Id('A')));
         Assert.Null(battle.Engine.GetOpportunityAttack(Id('c')));

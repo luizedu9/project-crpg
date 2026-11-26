@@ -3,7 +3,7 @@
 **Purpose:** Dice expressions (`NdS+B`) and rolling.
 **Depends on:** nothing
 **Used by:** `Crpg.Core.Abilities`, `Crpg.Core.Battle`
-**Rules:** No Godot types. All randomness in the rules goes through `IDiceRoller` (§3.1).
+**Rules:** No Godot types. All randomness in the rules goes through `IDiceRoller` (Rulebook §2.1).
 
 ## Files
 

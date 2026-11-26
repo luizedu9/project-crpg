@@ -2,7 +2,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>A starting item of a unit (spec §3.12): the item, how many, and whether it starts equipped.</summary>
+/// <summary>A starting item of a unit (Rulebook §8): the item, how many, and whether it starts equipped.</summary>
 [GlobalClass]
 public partial class ItemStackResource : Resource
 {

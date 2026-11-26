@@ -4,7 +4,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Lodestone effect content (MAGIC_SPEC §7.28): cells each target is pulled and the collision dice.</summary>
+/// <summary>Lodestone effect content (Rulebook §14): cells each target is pulled and the collision dice.</summary>
 [GlobalClass]
 public partial class LodestoneEffectResource : SpellEffectResource
 {

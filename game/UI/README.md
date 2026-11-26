@@ -17,11 +17,11 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
-  AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (spec §3.9),
+  AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (Rulebook §6.1),
   each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
 
 ### `ActionBar.cs` — `partial class ActionBar : PanelContainer` (scene `ActionBar.tscn`)
-**Click only** (MAGIC_SPEC §9): no number keys; Space stays the End Turn shortcut.
+**Click only** (PROJECT_SPEC §5): no number keys; Space stays the End Turn shortcut.
 - Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `ReactionToggled(string key)`, `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
 - `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] HBoxContainer ReactionButtons` (left of the bag),
   `[Export] Texture2D? OpportunityAttackIcon` (`assets/placeholder/ui/opportunity_attack.png`), `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
@@ -41,7 +41,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
-- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Actions, int BonusActions, bool HasReaction, int MovePoints, int Speed, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)`
+- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Tokens, int TokensPerTurn, bool HasReaction, int MovePoints, int Stride, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)` — the status row: one pip per token (ready / spent), the reaction, the current Stride's points of one token's worth.
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null)` — `Icon` set = a
   school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon` / `ElectricIcon`); null = buttons inline.
 - `sealed record ReactionIcon(string Key, string Name, CostLine Cost, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
@@ -72,9 +72,9 @@ hero is greyed out for the others; Confirm answers. Click only.
   Func<PendingReaction, Texture2D?> iconOf)` — the offers picked, in group order (empty = nobody reacts).
 
 ### `ReactionText.cs` — static class `ReactionText`
-Prompt text for a `ReactionGroup` — `Title` (`Mage and Archer can react`), `Trigger` (the first offer's; a walk leaving
-several reaches: `Goblin is leaving the reach of Fighter and Mage.`) — and for a `PendingReaction`: `Title` (`Fighter can react`), `Trigger` (`Goblin is leaving Fighter's reach.`,
-`Goblin Archer's shot hits Archer (14 vs AC 13).`, `Goblin's blow deals 7 to Fighter.`), `Use`
+Prompt text for a `ReactionGroup` — `Title` (`Arcwright and Emberwarden can react`), `Trigger` (the first offer's; a walk leaving
+several reaches: `Ash-Kin Marauder is leaving the reach of Vanguard and Arcwright.`) — and for a `PendingReaction`: `Title` (`Vanguard can react`), `Trigger` (`Ash-Kin Marauder is leaving Vanguard's reach.`,
+`Ash-Kin Skirmisher's shot hits Emberwarden (14 vs Defense 13).`, `Ash-Kin Marauder's blow deals 7 to Vanguard.`), `Use`
 (`Opportunity attack (Slash, 65 %)`, `Deflect: 2 kin + 1 mana → the shot misses`).
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
@@ -103,7 +103,7 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, AC (melee / ranged), speed, mass, attributes, move / action / bonus action left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), speed, mass, attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
@@ -115,12 +115,12 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
 - `void Append(string line)` — plain text; trims oldest lines.
 
 ### `CombatLogText.cs` — static class `CombatLogText`
-- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs AC 13 (11 + 2 ranged): hit`;
-  spells: `Archer casts Fire Bolt`, `d20 14 vs AC 12: hit`, `Archer spends 2 mana`, `Goblin +2 heat (thermal +2)`, `Archer cools by 2 (thermal -2)`, `Goblin is pushed 1 cell, hits an obstacle`);
-  conditions: `Goblin's body overloads (thermal +5 → 0)`, `Goblin is Overheated for 2 turns (…)`, `Goblin is no longer Overheated`;
-  items: `Archer equips Dagger`, `Archer loads Fire Arrow`, `Archer puts away Shortbow`, `  Fire Arrow (9 left)`,
-  `  Fighter's Lance is gone`; `Goblin makes an opportunity attack on Archer`; reactions: `Mage reacts: Accelerate Shot (Archer's shot)`,
-  `  Fighter deflects the shot (+4 AC)`, `  Fighter absorbs 4 of 7`, `  Fighter gains 2 movement (6 left)`;
+- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs Defense 13 (11 + 2 ranged): hit`;
+  spells: `Emberwarden casts Thermal Bolt`, `d20 14 vs Defense 12: hit`, `Emberwarden spends 2 mana`, `Ash-Kin Marauder +2 heat (thermal +2)`, `Emberwarden cools by 2 (thermal -2)`, `Ash-Kin Marauder is pushed 1 cell, hits an obstacle`);
+  conditions: `Ash-Kin Marauder's body overloads (thermal +5 → 0)`, `Ash-Kin Marauder is Overheated for 2 turns (…)`, `Ash-Kin Marauder is no longer Overheated`;
+  items: `Emberwarden equips Dagger`, `Emberwarden loads Thermite Arrow`, `Emberwarden puts away Recurve Bow`, `  Thermite Arrow (9 left)`,
+  `  Vanguard's Javelin is gone`; `Ash-Kin Marauder makes an opportunity attack on Emberwarden`; reactions: `Arcwright reacts: Accelerate Shot (Emberwarden's shot)`,
+  `  Vanguard deflects the shot (+4 Defense)`, `  Vanguard absorbs 4 of 7`, `  Vanguard gains 2 movement (6 left)`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
@@ -149,8 +149,8 @@ Headless runs never wait for a key.
   others octagon; a texture replaces the shape (the number is drawn on top).
 
 ### `DiceRollText.cs` — static class `DiceRollText`
-- `Title(DiceRolled)` (`Initiative`, `Against AC 14`, `Damage (fire)`, `Collision damage`, `Overload damage`, `Healing`, `Mana`, `Absorbed`),
-  `Subtitle(DiceRolled, Func<UnitId, string> name)` (`Archer → Goblin`), `Modifier(int)` (`+3`, `−1`, empty), `Total(int)` (`= 14`),
+- `Title(DiceRolled)` (`Initiative`, `Against Defense 14`, `Damage (fire)`, `Collision damage`, `Overload damage`, `Healing`, `Mana`, `Absorbed`),
+  `Subtitle(DiceRolled, Func<UnitId, string> name)` (`Emberwarden → Ash-Kin Marauder`), `Modifier(int)` (`+3`, `−1`, empty), `Total(int)` (`= 14`),
   `Outcome(RollCheck?)` (`CRITICAL!`, `HIT`, `MISS`, empty).
 
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
@@ -159,7 +159,7 @@ Headless runs never wait for a key.
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
-The acting hero's inventory (spec §3.12), opened with I during the player's own turn only.
+The acting hero's inventory (Rulebook §8), opened with I during the player's own turn only.
 - Signals: `ItemSelected(string itemId)` (equip a bag item), `ItemUsed(string itemId)` (double-click on a consumable),
   `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
   `CloseRequested()`
@@ -170,29 +170,29 @@ The acting hero's inventory (spec §3.12), opened with I during the player's own
   `void Close()`
 
 ### `TooltipText.cs` — static class `TooltipText`
-- `ForAbility(AbilityDefinition, bool withName = true)` — `Throw: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
+- `ForAbility(AbilityDefinition, bool withName = true)` — `Hurl: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
   `withName: false` (under a cost line) `Ranged 2–6, …`.
-- `ForUnit(Unit)` (with AC breakdown, attributes, thermal and conditions), `ForArmor(Unit)` (`AC 12 (melee 13 · ranged 14)`),
+- `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
-  ammunition on-hit line), `ForWeapon(Unit)` (`Shortbow · Arrow ×20`), `ForAmmunition(Unit)`,
+  ammunition on-hit line), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
-  `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Goblin`),
+  `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Ash-Kin Marauder`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 2)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForChain(caster, jumps, state)` (`Then jumps to: Goblin,
-  Fighter (ally, conducts)`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
-  radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Fireball hits 2:
-  Goblin (55 %), Fighter (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForChain(caster, jumps, state)` (`Then jumps to: Ash-Kin Marauder,
+  Vanguard (ally, conducts)`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
+  radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:
+  Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
 - Layout: turn order portraits top-center (unit popup under the hovered one), log right, action bar bottom-center, dice tray center, end screen on top.
-- `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Archer: d20 14 + 3 = 17`) and each damage roll
+- `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Emberwarden: d20 14 + 3 = 17`) and each damage roll
   (damage, collision, overload) under its outcome line's action (`  Damage (fire): 2d6 (3, 4) + 2 = 9`, `(minimum)` when the
   minimum damage on hit raised it), then `BattleStarted` as
   `Turn order: …`; other `DiceRolled` (attack, healing, mana, absorb) give null (their outcome lines carry the numbers).

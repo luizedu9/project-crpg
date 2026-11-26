@@ -12,8 +12,8 @@ using Godot;
 namespace Crpg.Game.Battle;
 
 /// <summary>
-/// Routes player intents for heroes outside combat while the world runs on a real-time clock (PROJECT_SPEC §3.15.2,
-/// §1.6, §1.7). Exploring: a click sets where the party leader walks (one step per world tick, changeable any time), Tab
+/// Routes player intents for heroes outside combat while the world runs on a real-time clock (PROJECT_SPEC §4.7,
+/// Rulebook §18). Exploring: a click sets where the party leader walks (one step per world tick, changeable any time), Tab
 /// or a portrait click changes the leader, I opens the leader's inventory (equipping is free). During a combat, heroes
 /// left out of it are listed in the turn-order bar's Exploring strip: clicking one takes the board for it (clicks walk
 /// it in real time, Esc or a fighter's portrait gives the board back to the combat). The action bar stays hidden while
@@ -155,7 +155,7 @@ public sealed class ExplorationController
     }
 
     /// <summary>
-    /// The world clock's tick during a combat (PROJECT_SPEC §3.15.7): the selected hero outside it walks toward its
+    /// The world clock's tick during a combat (Rulebook §18): the selected hero outside it walks toward its
     /// destination (the other outside heroes follow); without a selection the outside heroes stand and only the patrols
     /// move. Also refreshes the Exploring strip.
     /// </summary>

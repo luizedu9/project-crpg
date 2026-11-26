@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Whole battles played headless with a seed (spec §11.2).</summary>
+/// <summary>Whole battles played headless with a seed (PROJECT_SPEC §11.2).</summary>
 public sealed class HeadlessBattleTests
 {
     private const int MaxRounds = 100;
@@ -49,10 +49,10 @@ public sealed class HeadlessBattleTests
     private static (TestBattle Battle, List<IBattleEvent> Events) Play(int seed)
     {
         var battle = TestBattle.Create(Arena, new SeededDiceRoller(seed),
-            ('F', TestContent.Fighter, Faction.Player),
-            ('A', TestContent.Archer, Faction.Player),
-            ('G', TestContent.Goblin, Faction.Enemy),
-            ('g', TestContent.GoblinArcher, Faction.Enemy));
+            ('F', TestContent.Vanguard, Faction.Player),
+            ('A', TestContent.Emberwarden, Faction.Player),
+            ('G', TestContent.AshKinMarauder, Faction.Enemy),
+            ('g', TestContent.AshKinSkirmisher, Faction.Enemy));
         var events = battle.Engine.Start().ToList();
 
         while (battle.State.Phase == BattlePhase.InProgress)
@@ -72,7 +72,7 @@ public sealed class HeadlessBattleTests
         Assert.All(state.Units, u =>
         {
             Assert.InRange(u.Hp, 0, u.MaxHp);
-            Assert.True(u.Resources.MovePoints >= 0 && u.Resources.Actions >= 0);
+            Assert.True(u.Resources.MovePoints >= 0 && u.Resources.Tokens >= 0);
         });
     }
 }

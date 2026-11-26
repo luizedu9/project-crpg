@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Plays battle events strictly in order, awaiting each presenter (spec §7). Every event type must be registered or ignored.</summary>
+/// <summary>Plays battle events strictly in order, awaiting each presenter (PROJECT_SPEC §7). Every event type must be registered or ignored.</summary>
 public sealed class EventPlayer
 {
     private readonly Node _host;

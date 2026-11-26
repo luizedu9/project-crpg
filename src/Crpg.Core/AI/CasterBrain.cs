@@ -7,18 +7,18 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// Caster brain (spec §3.11, MAGIC_SPEC §10) for units that fight with spells: it uses the spells that target an enemy
-/// and deal damage or shift thermal (Fire Bolt, Ice Grasp, Detonate, Shatter, Thermal Transfer; Push is not used yet).
+/// Caster brain (PROJECT_SPEC §4.8) for units that fight with spells: it uses the spells that target an enemy
+/// and deal damage or shift thermal (Thermal Bolt, Ice Grasp, Detonate, Shatter, Thermal Transfer; Push is not used yet).
 /// 1. Action spent → end turn.
 /// 2. A cast is valid now → cast the best one (<see cref="Score"/>): overloading a target first, then pushing a target
 ///    further the way its thermal already leans, more damage, not overloading itself and keeping its own thermal near
-///    0; ties go to the lowest-HP, then nearest target, then spell order. Fire Bolt hits at 2–6 and Ice Grasp only
+///    0; ties go to the lowest-HP, then nearest target, then spell order. Thermal Bolt hits at 2–6 and Ice Grasp only
 ///    adjacent, so next to an enemy it grasps.
 /// 3. Otherwise move to the reachable cell that gives range + LOS for an affordable spell (least movement, then farthest
 ///    from enemies), else approach the cheapest one.
 /// 4. No affordable spell at all → walk to water when a water spell lacks only that (Flow), else <see cref="MeleeBrain"/>.
-/// 5. Action spent → Draw Water under an enemy if it can (bonus action), else end turn. Area casts (Fireball, Cone of
-///    Cold, Gust, Wave) also score their slides and soaks (<see cref="FlowTactics.AreaScore"/>) and need a positive score.
+/// 5. Action spent → Draw Water under an enemy if it can (bonus action), else end turn. Area casts (Flashpoint, Cone of
+///    Cold, Gust, Tidal Wave) also score their slides and soaks (<see cref="FlowTactics.AreaScore"/>) and need a positive score.
 /// </summary>
 public sealed class CasterBrain : IAiBrain
 {
@@ -35,9 +35,9 @@ public sealed class CasterBrain : IAiBrain
     {
         ArgumentNullException.ThrowIfNull(context);
         var self = context.Self;
-        if (self.Resources.Actions < 1)
+        if (self.Resources.Tokens < 1)
         {
-            return FlowTactics.DrawWaterUnderEnemy(context, self) ?? new EndTurnCommand(self.Id);
+            return new EndTurnCommand(self.Id);
         }
 
         var affordable = AffordableSpells(context.State, self);
@@ -49,6 +49,7 @@ public sealed class CasterBrain : IAiBrain
         return BestCast(context, self, affordable)
             ?? AiTactics.MoveToFire(context, self, affordable.Where(s => s.Spell!.Area is null).ToList())
             ?? FlowTactics.MoveToWater(context, self)
+            ?? FlowTactics.DrawWaterUnderEnemy(context, self)
             ?? new EndTurnCommand(self.Id);
     }
 
@@ -83,7 +84,7 @@ public sealed class CasterBrain : IAiBrain
     }
 
     /// <summary>
-    /// The best area cast (MAGIC_SPEC §10): over every valid target cell, only cells whose area catches at least one
+    /// The best area cast (PROJECT_SPEC §4.8): over every valid target cell, only cells whose area catches at least one
     /// enemy and no ally (the caster included); ties → the earlier cell (row, then column), then spell order.
     /// </summary>
     private static (ICommand Command, double Score)? BestAreaCast(
@@ -171,7 +172,7 @@ public sealed class CasterBrain : IAiBrain
     }
 
     /// <summary>
-    /// The Electric part of a cast's score (MAGIC_SPEC §10): +0.5 per point of average damage for each enemy its chain
+    /// The Electric part of a cast's score (PROJECT_SPEC §4.8): +0.5 per point of average damage for each enemy its chain
     /// lightning would jump to (<see cref="Lightning.ChainPath"/>), and +2 when it gives the target a condition it lacks
     /// (Spark's Charged: setting up a chain).
     /// </summary>
@@ -187,7 +188,7 @@ public sealed class CasterBrain : IAiBrain
         return (jumped * damage) + setup;
     }
 
-    /// <summary>How a thermal cost moves the caster (Fireball 4 heat: −4); 0 for spells that pay none.</summary>
+    /// <summary>How a thermal cost moves the caster (Flashpoint 4 heat: −4); 0 for spells that pay none.</summary>
     private static int PaidThermal(SpellDefinition data) => data.Cost is ThermalAndManaCost paid ? -paid.Thermal : 0;
 
     /// <summary>A thermal shift on the target: +10 if it would overload it, +2 if it pushes the way it already leans.</summary>

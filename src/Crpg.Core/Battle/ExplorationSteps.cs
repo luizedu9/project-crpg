@@ -6,12 +6,12 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Rule steps of exploration (PROJECT_SPEC §3.15.2–§3.15.4) on the state; the executor records the events.</summary>
+/// <summary>Rule steps of exploration (PROJECT_SPEC §4.7, Rulebook §18) on the state; the executor records the events.</summary>
 internal static class ExplorationSteps
 {
     /// <summary>
     /// The exploring party in walking order: <paramref name="leader"/>, then the other living player units outside combat
-    /// (all of them while exploring; the heroes left out of a running combat, PROJECT_SPEC §3.15.7) in placement order.
+    /// (all of them while exploring; the heroes left out of a running combat, Rulebook §18) in placement order.
     /// </summary>
     internal static IReadOnlyList<Unit> Party(BattleState state, Unit leader) =>
         [leader, .. OutsideHeroes(state).Where(u => u.Id != leader.Id)];
@@ -44,15 +44,15 @@ internal static class ExplorationSteps
     }
 
     /// <summary>
-    /// Who fights when <paramref name="spotter"/> sees <paramref name="seen"/> (PROJECT_SPEC §3.15.4): the two of them, then
+    /// Who fights when <paramref name="spotter"/> sees <paramref name="seen"/> (Rulebook §18): the two of them, then
     /// every unit — enemy or hero — within <see cref="ExplorationRules.JoinRadius"/> (the combat range) of one already in,
-    /// spreading until nobody else is in range; placement order. Units farther away keep exploring (§1.7).
+    /// spreading until nobody else is in range; placement order. Units farther away keep exploring (Rulebook §18).
     /// </summary>
     internal static IReadOnlyList<Unit> Combatants(BattleState state, Unit spotter, Unit seen) =>
         InOrder(state, Spread(state, [spotter, seen], Outside(state).Where(u => u.Id != spotter.Id && u.Id != seen.Id)));
 
     /// <summary>
-    /// Units outside the running combat that join it now (PROJECT_SPEC §3.15.7): each within the combat range of a unit
+    /// Units outside the running combat that join it now (Rulebook §18): each within the combat range of a unit
     /// in it (spreading through the ones joining), each hero seen by any enemy and each enemy seeing a hero; placement
     /// order.
     /// </summary>
@@ -111,7 +111,7 @@ internal static class ExplorationSteps
             && (other.Faction != Faction.Player || other.IsObject || state.IsCombatant(other.Id)));
 
     /// <summary>
-    /// One lockstep tick (PROJECT_SPEC §3.15.2), a snake: the leader steps to <paramref name="leaderNext"/> (null = it
+    /// One lockstep tick (PROJECT_SPEC §4.7), a snake: the leader steps to <paramref name="leaderNext"/> (null = it
     /// stopped; a party member there swaps into the leader's cell); then each follower whose unit ahead moved steps into
     /// the exact cell that unit left — so the line walks the leader's cells. A follower out of line (not one legal step
     /// from that cell, e.g. after a combat) walks the shortest free path toward it instead. When the unit ahead stood
@@ -174,7 +174,7 @@ internal static class ExplorationSteps
     }
 
     /// <summary>
-    /// The patrols' turn on one world tick (PROJECT_SPEC §3.15.6): every bystander enemy with a patrol radius counts its
+    /// The patrols' turn on one world tick (Rulebook §18): every bystander enemy with a patrol radius counts its
     /// ticks down (rolled between <see cref="ExplorationRules.PatrolMinTicks"/> and <see cref="ExplorationRules.PatrolMaxTicks"/>);
     /// at 0 it acts on a d6 — 1–3 walks one legal step to a free cell within its radius of <see cref="Unit.Home"/> (a
     /// die picks among them; none: it turns instead), 4–5 turns to a d8 facing (its own facing: the next one clockwise,
@@ -231,7 +231,7 @@ internal static class ExplorationSteps
             .ToList();
     }
 
-    /// <summary>Whether <paramref name="to"/> is one legal walking step from <paramref name="from"/> (spec §3.3).</summary>
+    /// <summary>Whether <paramref name="to"/> is one legal walking step from <paramref name="from"/> (Rulebook §4.2).</summary>
     private static bool IsStep(BattleState state, GridPos from, GridPos to) =>
         Chebyshev(from, to) == 1 && GridDirection.CanStep(state.Map, from, to.X - from.X, to.Y - from.Y);
 

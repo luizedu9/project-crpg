@@ -16,7 +16,7 @@ using Godot;
 namespace Crpg.Game.Battle;
 
 /// <summary>
-/// Owns the <see cref="BattleEngine"/> and runs the turn flow (spec §6.4, §6.5): get a command (player or AI),
+/// Owns the <see cref="BattleEngine"/> and runs the turn flow (PROJECT_SPEC §3.4, §3.5): get a command (player or AI),
 /// execute it, present its events, decide who acts next. Contains no timing; presentation decides how long things take.
 /// </summary>
 public partial class BattleController : Node
@@ -106,7 +106,7 @@ public partial class BattleController : Node
             ShowVision(engine);
             if (engine.PendingReactions is { } group)
             {
-                // player units may react (spec §3.9): every reaction of this moment at once; the command waits
+                // player units may react (Rulebook §6.1): every reaction of this moment at once; the command waits
                 var taken = await Hud.AskReactionsAsync(group);
                 events = Execute(engine, ReactCommand.Choose(group.Reactors[0], taken));
                 continue;
@@ -147,8 +147,8 @@ public partial class BattleController : Node
     private void Restart() => GetTree().ReloadCurrentScene();
 
     /// <summary>
-    /// The vision cones of the enemies outside combat (PROJECT_SPEC §3.15.3; none in a plain battle) and, with the
-    /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (§1.4).
+    /// The vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the
+    /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (Rulebook §18).
     /// </summary>
     private void ShowVision(BattleEngine engine)
     {
@@ -166,7 +166,7 @@ public partial class BattleController : Node
     }
 
     /// <summary>
-    /// The world clock during combats (PROJECT_SPEC §3.15.6, §1.7): every <see cref="BattleSettings.WorldTickSeconds"/>,
+    /// The world clock during combats (Rulebook §18): every <see cref="BattleSettings.WorldTickSeconds"/>,
     /// while a combat runs (no reaction waiting), the tick from <paramref name="nextTick"/> walks the heroes outside it
     /// and moves the patrols; it is played on <paramref name="world"/> beside the combat (a hero joining shows its
     /// initiative dice there). Exploring ticks come from the main loop instead. Ends with the battle; a failing tick is

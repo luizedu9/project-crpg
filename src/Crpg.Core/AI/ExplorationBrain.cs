@@ -6,14 +6,14 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// The party's walk when players are AI (demo / headless runs, PROJECT_SPEC §3.15.8): the first living party member leads
+/// The party's walk when players are AI (demo / headless runs, PROJECT_SPEC §4.7): the first living party member leads
 /// toward the nearest living enemy, so a combat starts sooner or later.
 /// </summary>
 public static class ExplorationBrain
 {
     /// <summary>
     /// The next <see cref="WorldTickCommand"/>: the first living hero outside combat leads toward the free reachable cell
-    /// nearest the nearest enemy — during a combat, the nearest enemy fighting (PROJECT_SPEC §3.15.7) — then cheapest,
+    /// nearest the nearest enemy — during a combat, the nearest enemy fighting (Rulebook §18) — then cheapest,
     /// then row by row; standing (no destination) when no cell gets closer. During a combat with every hero in it: a
     /// patrol-only tick. Null outside an exploration encounter's play.
     /// </summary>

@@ -6,7 +6,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Malformed setups fail loudly (spec §10).</summary>
+/// <summary>Malformed setups fail loudly (PROJECT_SPEC §10).</summary>
 public sealed class SetupTests
 {
     private static readonly GridMap Map = TestMap.Parse("..#..").Map;

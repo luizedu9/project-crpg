@@ -9,7 +9,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Executes a validated spell after <c>AbilityUsed</c> (MAGIC_SPEC §5): pays the energy cost, rolls a d20 vs AC against
+/// Executes a validated spell after <c>AbilityUsed</c> (PROJECT_SPEC §4.5): pays the energy cost, rolls a d20 vs Defense against
 /// an enemy target (a miss skips the effects), applies the effects in order until the battle ends, then the caster's
 /// thermal consequence (hit or miss; it may overload the caster), and finally resolves defeats. It is an iterator: it
 /// yields when a reaction must be answered (<see cref="Reactions"/>).
@@ -41,7 +41,7 @@ internal static class SpellExecutor
             throw new InvalidOperationException($"Validated spell '{ability.Id}' cost is unaffordable: {plan.Reason}.");
         }
 
-        Water.Take(state, plan.WaterCells, events); // Flow: the water leaves its sources first (MAGIC_SPEC §7.29)
+        Water.Take(state, plan.WaterCells, events); // Flow: the water leaves its sources first (Rulebook §4.9)
         foreach (var change in plan.Changes)
         {
             StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
@@ -55,23 +55,23 @@ internal static class SpellExecutor
 
         if (spell.Effects.Any(e => e is CondenseEffect))
         {
-            Water.Add(state, [cell], WaterChangeCause.Condense, events); // MAGIC_SPEC §7.30
+            Water.Add(state, [cell], WaterChangeCause.Condense, events); // Rulebook §13
         }
 
         var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect);
-        var landing = new List<GridPos> { cell }; // where the water the cost took lands (MAGIC_SPEC §7.29)
+        var landing = new List<GridPos> { cell }; // where the water the cost took lands (Rulebook §4.9)
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
         var inArea = 0;
         if (spell.Area is { } area)
         {
-            var areaMap = state.MapFor(ability.Delivery); // melee areas (Cone of Cold, Gust, Wave) ignore steam
+            var areaMap = state.MapFor(ability.Delivery); // melee areas (Endothermic Cone, Gust, Tidal Wave) ignore steam
             if (spell.Effects.Any(e => e is ClearSteamEffect))
             {
                 ClearSteam(state, area.Cells(areaMap, caster.Position, cell), events);
             }
 
-            // MAGIC_SPEC §7.21: every living unit on the area's cells, each resolved like a single target; units that
-            // slide go farthest first, so the ones in front don't block them (MAGIC_SPEC §7.30)
+            // Rulebook §4.7: every living unit on the area's cells, each resolved like a single target; units that
+            // slide go farthest first, so the ones in front don't block them (Rulebook §13)
             var areaCells = area.Cells(state.MapFor(ability.Delivery), caster.Position, cell);
             if (area is LineArea && areaCells.Count > 0)
             {
@@ -113,7 +113,7 @@ internal static class SpellExecutor
             StateOps.ResolveDefeats(state, targets, events);
             if (spell.Effects.OfType<ThermalEffect>().Any(t => t.TargetDelta > 0) && state.Phase != BattlePhase.Ended)
             {
-                // an area of fire boils off every wet cell in it, empty or not (MAGIC_SPEC §7.29)
+                // an area of fire boils off every wet cell in it, empty or not (Rulebook §4.9)
                 Water.Evaporate(state, areaCells, events);
             }
         }
@@ -121,7 +121,7 @@ internal static class SpellExecutor
         {
             var pair = spell.Effects.OfType<LodestoneEffect>().FirstOrDefault() is { } lodestone
                 ? Lodestone(state, reactions, caster, target, second, ability, lodestone, dice, events)
-                : Arc(state, reactions, caster, target, second, ability, spell, ammunition, dice, events);
+                : ConduitLine(state, reactions, caster, target, second, ability, spell, ammunition, dice, events);
             foreach (var pending in pair)
             {
                 yield return pending;
@@ -140,8 +140,9 @@ internal static class SpellExecutor
                 yield return pending;
             }
 
+            transfer = AttackResolver.Reduce(transfer, cast.Outcome); // a graze moves half (Rulebook §2.2)
             var reached = new List<Unit> { target };
-            if (cast.Hit && spell.Conductor is { } conductor && state.Phase != BattlePhase.Ended)
+            if (cast.Hit && !cast.Graze && spell.Conductor is { } conductor && state.Phase != BattlePhase.Ended)
             {
                 Ground(target, conductor, events);
                 foreach (var pending in Chain(cast, conductor, reached))
@@ -161,7 +162,7 @@ internal static class SpellExecutor
             Water.Land(state, landing, plan.WaterCells.Count, events); // hit or miss: the water flies
         }
 
-        // conservation (MAGIC_SPEC §1): the caster gets the inverse of what it gives — hit or miss; an area pays per unit
+        // conservation (Rulebook §9): the caster gets the inverse of what it gives — hit or miss; an area pays per unit
         var consequence = spell.Area is null ? spell.CasterThermal - transfer : spell.CasterThermal * inArea;
         if (consequence != 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
         {
@@ -171,14 +172,34 @@ internal static class SpellExecutor
         }
     }
 
-    /// <summary>The roll (against an enemy, with its reactions) and the effects; <c>Hit</c> stays false on a miss.</summary>
+    /// <summary>
+    /// Whether <paramref name="caster"/>'s spell rolls against <paramref name="target"/> (Rulebook §2.4): never against an
+    /// object or for a no-roll spell; always against an enemy; against an ally (not the caster) caught in an area, or
+    /// aimed at by a damaging spell — harmful effects roll against allies too. A spell aimed at oneself or an ally
+    /// otherwise succeeds.
+    /// </summary>
+    internal static bool Rolls(Unit caster, Unit target, AbilityDefinition ability, bool inArea)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(ability);
+        return !target.IsObject && ability.Attack != AttackAttribute.None
+            && (target.Faction != caster.Faction
+                || (target.Id != caster.Id
+                    && (inArea || ability.Spell?.Effects.Any(e => e is DamageEffect) == true)));
+    }
+
+    /// <summary>
+    /// The roll (<see cref="Rolls"/>, with its reactions) and the effects with its outcome; <c>Hit</c> stays false on a
+    /// miss. Without a roll the effects apply in full.
+    /// </summary>
     private static IEnumerable<PendingReaction> Resolve(CastContext cast)
     {
         var (caster, target) = (cast.Caster, cast.Target);
         var attack = new AttackResult();
         if (cast.Spell.Conductor is not null && target.Faction == caster.Faction)
         {
-            yield break; // lightning conducts through the caster's side (MAGIC_SPEC §7.23): no effects
+            yield break; // lightning conducts through the caster's side (Rulebook §14): no effects
         }
 
         if (cast.Jumped)
@@ -200,22 +221,23 @@ internal static class SpellExecutor
             yield break;
         }
 
-        if (target.Faction != caster.Faction && !target.IsObject)
+        var rolled = Rolls(caster, target, cast.Ability, cast.IsArea);
+        if (rolled)
         {
-            var armor = target.ArmorClassAgainst(cast.Ability.Delivery);
+            var armor = target.DefenseAgainst(cast.Ability.Delivery);
             foreach (var pending in cast.Reactions.RollAttack(caster, target, cast.Ability, armor, attack, cast.Events))
             {
                 yield return pending;
             }
 
-            if (!attack.Roll.Hit)
+            if (!attack.Roll.Landed)
             {
                 yield break;
             }
         }
 
         cast.Hit = true;
-        cast.Critical = attack.Roll.Critical;
+        cast.Outcome = rolled ? attack.Roll.Outcome : RollOutcome.Hit;
         if (cast.Ammunition?.BonusDamage is { } shot)
         {
             cast.ExtraDice.Add(shot);
@@ -235,7 +257,7 @@ internal static class SpellExecutor
             }
         }
 
-        cast.Reactions.ApplyOnHit(attack, target, cast.Events); // Heat Arrows on a Fling
+        cast.Reactions.ApplyOnHit(attack, target, cast.Events); // Thermal Tip on a Fling
     }
 
     private static IEnumerable<PendingReaction> Apply(CastContext cast, SpellEffect effect)
@@ -245,11 +267,11 @@ internal static class SpellExecutor
         {
             case DamageEffect damage:
                 var dealt = Dealt(state, caster, ability, RollEvents.Damage(
-                    caster, target, RollPurpose.Damage, damage.Damage, cast.Critical, cast.ExtraDice, 0,
+                    caster, target, RollPurpose.Damage, damage.Damage, cast.Outcome, cast.ExtraDice, 0,
                     ability.DamageType, cast.Dice, state.Rules, cast.Events));
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
-                    caster, target, dealt, ability.DamageType, melee, cast.Events, meleeHit: melee))
+                    caster, target, dealt, ability.DamageType, melee, cast.Events, meleeHit: melee, graze: cast.Graze))
                 {
                     yield return pending;
                 }
@@ -257,11 +279,12 @@ internal static class SpellExecutor
                 break;
             case ThermalTransferEffect when cast.TransferDelta != 0:
                 ThermalShock.Shift(
-                    state, target, cast.TransferDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                    state, target, AttackResolver.Reduce(cast.TransferDelta, cast.Outcome), ResourceChangeCause.Transfer,
+                    caster, cast.Dice, cast.Events);
                 break;
             case ThermalTransferEffect:
                 break;
-            case RemoveConditionEffect remove when target.HasCondition(remove.ConditionId):
+            case RemoveConditionEffect remove when !cast.Graze && target.HasCondition(remove.ConditionId):
                 var ended = target.Conditions.First(c => c.Definition.Id == remove.ConditionId).Definition;
                 target.RemoveCondition(remove.ConditionId);
                 cast.Events.Add(new ConditionRemoved(target.Id, ended.Id, ended.Name));
@@ -285,38 +308,38 @@ internal static class SpellExecutor
             case ThermalEffect thermal when thermal.TargetDelta > 0 && !target.IsObject:
                 foreach (var pending in cast.Reactions.OfferQuench(caster, target, cast.Events))
                 {
-                    yield return pending; // Quench (MAGIC_SPEC §7.31) may cancel the heat
+                    yield return pending; // Quench (Rulebook §13) may cancel the heat
                 }
 
                 if (cast.Reactions.QuenchedLast is null)
                 {
                     Water.ThermalHit(
-                        state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                        state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
+                        ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
                 }
 
                 break;
             case ThermalEffect thermal:
                 Water.ThermalHit(
-                    state, target, thermal.TargetDelta, ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                    state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
+                    ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
                 break;
             case WallEffect:
                 break;
             case PushEffect push:
                 foreach (var pending in PushResolver.Apply(
-                    state, cast.Reactions, caster, target, ability, push, cast.Critical, cast.Dice, cast.Events))
+                    state, cast.Reactions, caster, target, ability, push, cast.Outcome, cast.Dice, cast.Events))
                 {
                     yield return pending;
                 }
 
                 break;
-            case HasteEffect haste:
-                caster.Resources = caster.Resources with
-                {
-                    MovePoints = caster.Resources.MovePoints + haste.MovePoints,
-                    SpellMovePoints = caster.Resources.SpellMovePoints + haste.MovePoints,
-                };
-                cast.Events.Add(new MovePointsGained(caster.Id, haste.MovePoints, caster.Resources.MovePoints));
+            case SurgeEffect surge:
+                caster.Resources = caster.Resources with { StrideBonus = caster.Resources.StrideBonus + surge.MovePoints };
+                cast.Events.Add(new MovePointsGained(caster.Id, surge.MovePoints, caster.Resources.StrideBonus));
                 break;
+            case ApplyConditionEffect when cast.Graze:
+                break; // a graze never applies a condition (Rulebook §2.2)
             case ApplyConditionEffect condition:
                 var applied = state.Rules.Conditions.Get(condition.ConditionId);
                 StateOps.ApplyCondition(state, target, applied, caster.ConditionTurnBonus, cast.Events);
@@ -333,7 +356,7 @@ internal static class SpellExecutor
                 break;
             case SlideEffect slide:
                 foreach (var pending in PushResolver.SlideAndCollide(
-                    state, cast.Reactions, caster, target, ability, cast.Direction, slide, cast.Critical, cast.Dice,
+                    state, cast.Reactions, caster, target, ability, cast.Direction, slide, cast.Outcome, cast.Dice,
                     cast.Events))
                 {
                     yield return pending;
@@ -346,7 +369,7 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Gust (MAGIC_SPEC §7.30): the steam on every cell of the area blows away before its units are resolved (the area
+    /// Gust (Rulebook §13): the steam on every cell of the area blows away before its units are resolved (the area
     /// is computed ignoring steam: wind isn't stopped by it).
     /// </summary>
     private static void ClearSteam(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
@@ -361,7 +384,7 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Momentum Strike (MAGIC_SPEC §7.8): the hit deals the caster's melee attack damage (its dice and type) + Might +
+    /// Momentum Strike (Rulebook §10): the hit deals the caster's melee attack damage (its dice and type) + Might +
     /// 1 per <see cref="MomentumStrikeEffect.KineticPerDamage"/> kinetic spent (flat, never doubled). No kinetic gain.
     /// </summary>
     private static IEnumerable<PendingReaction> MomentumStrike(CastContext cast, MomentumStrikeEffect momentum)
@@ -371,18 +394,18 @@ internal static class SpellExecutor
             ?? throw new InvalidOperationException($"Validated Momentum Strike of '{caster.Id}' has no melee attack.");
         var bonus = MomentumBonus(cast.KineticSpent, momentum);
         var rolled = RollEvents.Damage(
-            caster, target, RollPurpose.Damage, weapon.Damage, cast.Critical, cast.ExtraDice, bonus, weapon.DamageType,
+            caster, target, RollPurpose.Damage, weapon.Damage, cast.Outcome, cast.ExtraDice, bonus, weapon.DamageType,
             cast.Dice, state.Rules, cast.Events);
         var dealt = Dealt(state, caster, cast.Ability, rolled);
         foreach (var pending in cast.Reactions.TakeDamage(
-            caster, target, dealt, weapon.DamageType, absorbable: true, cast.Events, meleeHit: true))
+            caster, target, dealt, weapon.DamageType, absorbable: true, cast.Events, meleeHit: true, graze: cast.Graze))
         {
             yield return pending;
         }
     }
 
     /// <summary>
-    /// Chain lightning (MAGIC_SPEC §7.26), after the first target was hit: the lightning follows
+    /// Arc Discharge (Rulebook §14), after the first target was hit: the lightning follows
     /// <see cref="Lightning.ChainPath"/>. An enemy takes the spell's effects with the first roll (a critical stays
     /// critical); the caster's side conducts. Every unit reached is grounded and added to <paramref name="reached"/>.
     /// </summary>
@@ -406,7 +429,7 @@ internal static class SpellExecutor
                 {
                     IsArea = true,
                     Jumped = true,
-                    Critical = first.Critical,
+                    Outcome = first.Outcome,
                 };
                 foreach (var pending in Resolve(hit))
                 {
@@ -419,11 +442,11 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Arc (MAGIC_SPEC §7.27): lightning between the two targets — every living unit on the line between them (both
+    /// Conduit Line (Rulebook §14): lightning between the two targets — every living unit on the line between them (both
     /// included, row order) is resolved like an area unit (a roll per enemy; the caster's side conducts), then every unit
     /// on the line is grounded.
     /// </summary>
-    private static IEnumerable<PendingReaction> Arc(
+    private static IEnumerable<PendingReaction> ConduitLine(
         BattleState state,
         Reactions reactions,
         Unit caster,
@@ -435,7 +458,7 @@ internal static class SpellExecutor
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
-        var units = Lightning.ArcUnits(state, first.Position, second.Position);
+        var units = Lightning.ConduitLineUnits(state, first.Position, second.Position);
         foreach (var unit in units)
         {
             if (state.Phase == BattlePhase.Ended)
@@ -465,7 +488,7 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Lodestone (MAGIC_SPEC §7.28): a roll against each enemy target (one that resists isn't pulled); each pulled target
+    /// Lodestone (Rulebook §14): a roll against each enemy target (one that resists isn't pulled); each pulled target
     /// slides toward the other, the first target first, up to <see cref="LodestoneEffect.Cells"/> (stopping before
     /// anything in the way). If they end next to each other and one moved, one collision roll + the caster's Might hits
     /// each pulled target.
@@ -492,7 +515,7 @@ internal static class SpellExecutor
 
             var attack = new AttackResult();
             foreach (var pending in reactions.RollAttack(
-                caster, unit, ability, unit.ArmorClassAgainst(ability.Delivery), attack, events))
+                caster, unit, ability, unit.DefenseAgainst(ability.Delivery), attack, events))
             {
                 yield return pending;
             }
@@ -527,11 +550,11 @@ internal static class SpellExecutor
         }
 
         var damage = Dealt(state, caster, ability, RollEvents.Damage(
-            caster, pulled[0], RollPurpose.CollisionDamage, lodestone.CollisionDamage, critical: false, extraDice: null,
+            caster, pulled[0], RollPurpose.CollisionDamage, lodestone.CollisionDamage, RollOutcome.Hit, extraDice: null,
             ability.DamageType, dice, state.Rules, events));
         foreach (var unit in pulled.Where(u => u.IsAlive))
         {
-            foreach (var pending in reactions.TakeDamage(caster, unit, damage, DamageType.Untyped, true, events))
+            foreach (var pending in reactions.TakeDamage(caster, unit, damage, DamageType.Physical, true, events))
             {
                 yield return pending;
             }
@@ -599,7 +622,7 @@ internal static class SpellExecutor
 
         public bool Hit { get; set; }
 
-        /// <summary>One unit of an area spell: its damage is never a melee hit (no Absorb Impact, no Cold Snap).</summary>
+        /// <summary>One unit of an area spell: its damage is never a melee hit (no Absorb Impact, no Cryo Snap).</summary>
         public bool IsArea { get; init; }
 
         /// <summary>The spell's direction (caster → clicked cell, snapped to the 8 directions): where slides go.</summary>
@@ -608,10 +631,13 @@ internal static class SpellExecutor
         /// <summary>Thermal Transfer's shift on the target (the caster gets the inverse); 0 for other spells.</summary>
         public int TransferDelta { get; init; }
 
-        /// <summary>A chain lightning jump (MAGIC_SPEC §7.26): no roll of its own; it takes the first target's result.</summary>
+        /// <summary>An Arc Discharge jump (Rulebook §14): no roll of its own; it takes the first target's result.</summary>
         public bool Jumped { get; init; }
 
-        public bool Critical { get; set; }
+        /// <summary>The outcome the effects apply with (a Critical doubles dice, a Graze reduces them, Rulebook §2.2).</summary>
+        public RollOutcome Outcome { get; set; } = RollOutcome.Hit;
+
+        public bool Graze => Outcome == RollOutcome.Graze;
 
         public List<DiceExpression> ExtraDice { get; } = [];
     }

@@ -1,6 +1,6 @@
 namespace Crpg.Core.Tests;
 
-/// <summary>Finds violations of the folder documentation rules (spec §9.4) in a repository tree.</summary>
+/// <summary>Finds violations of the folder documentation rules (PROJECT_SPEC §9) in a repository tree.</summary>
 public static class DocsCoverage
 {
     /// <summary>Top-level folders whose code folders must be documented.</summary>

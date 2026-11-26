@@ -2,7 +2,7 @@ using Crpg.Core.Grid;
 
 namespace Crpg.Core.Tests.Grid;
 
-/// <summary>Movement paths, costs, blocking and corner cutting (spec §3.3, §3.4).</summary>
+/// <summary>Movement paths, costs, blocking and corner cutting (Rulebook §4.2, §4.3).</summary>
 public sealed class PathfinderTests
 {
     private static readonly Func<GridPos, bool> NoUnits = _ => false;

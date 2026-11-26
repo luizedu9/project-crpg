@@ -11,7 +11,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Consumables (spec §3.12): Mana Crystals and Healing Potions used from the bag, their dice capped at the maximum.
+/// Consumables (Rulebook §8): Mana Shards and Vitality Salves used from the bag, their dice capped at the maximum.
 /// 'A' is the test mage (20 HP, 10 mana) carrying them; it acts first. 'c' is a 30 HP dummy (innate Strike 1d6+2).
 /// </summary>
 public sealed class ConsumableTests
@@ -19,27 +19,27 @@ public sealed class ConsumableTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static readonly ConsumableDefinition SmallCrystal = Crystal("mana_crystal_small", "1d4");
-    private static readonly ConsumableDefinition LargeCrystal = Crystal("mana_crystal_large", "3d4");
-    private static readonly ConsumableDefinition MediumPotion = Potion("healing_potion_medium", "2d4");
-    private static readonly ConsumableDefinition LargePotion = Potion("healing_potion_large", "3d4");
+    private static readonly ConsumableDefinition MinorShard = Shard("mana_shard_minor", "1d4");
+    private static readonly ConsumableDefinition MajorShard = Shard("mana_shard_major", "3d4");
+    private static readonly ConsumableDefinition StandardSalve = Salve("vitality_salve_standard", "2d4");
+    private static readonly ConsumableDefinition MajorSalve = Salve("vitality_salve_major", "3d4");
 
-    private static ConsumableDefinition Crystal(string id, string mana, ItemUseCost? cost = null) =>
+    private static ConsumableDefinition Shard(string id, string mana, ItemUseCost? cost = null) =>
         new(id, id, [new RestoreManaEffect(DiceExpression.Parse(mana))]) { Cost = cost ?? ItemUseCost.Free };
 
-    private static ConsumableDefinition Potion(string id, string heal) =>
+    private static ConsumableDefinition Salve(string id, string heal) =>
         new(id, id, [new HealEffect(DiceExpression.Parse(heal))]);
 
-    /// <summary>The dummy 4 cells away; the rolls after initiative go to Fire Bolt (15 hits, 3 damage) and then the items.</summary>
+    /// <summary>The dummy 4 cells away; the rolls after initiative go to Thermal Bolt (15 hits, 3 damage) and then the items.</summary>
     private static TestBattle Battle(ItemStack[] items, params int[] itemRolls) =>
         Started(["A...c"], new FixedDiceRoller([20, 1, 15, 3, .. itemRolls]),
-            ('A', TestContent.Mage() with { Items = items }, P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.Arcwright() with { Items = items }, P), ('c', TestContent.Dummy(hp: 30), E));
 
     /// <summary>The dummy next to the mage; it strikes the mage for 6 (d20 15, 1d6 = 4 + 2) before the mage's second turn.</summary>
     private static TestBattle Wounded(ItemStack[] items, params int[] itemRolls)
     {
         var battle = Started(["Ac"], new FixedDiceRoller([20, 1, 15, 4, .. itemRolls]),
-            ('A', TestContent.Mage() with { Items = items }, P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.Arcwright() with { Items = items }, P), ('c', TestContent.Dummy(hp: 30), E));
         battle.EndTurn('A');
         Assert.True(battle.Use('c', TestContent.Strike, 'A').IsAccepted);
         battle.EndTurn('c');
@@ -47,76 +47,76 @@ public sealed class ConsumableTests
         return battle;
     }
 
-    /// <summary>Casts Fire Bolt (2 mana, the Action) so the mage is at 8 / 10 mana.</summary>
+    /// <summary>Casts Thermal Bolt (2 mana, the Action) so the mage is at 8 / 10 mana.</summary>
     private static void SpendTwoMana(TestBattle battle)
     {
-        Assert.True(battle.Use('A', TestContent.FireBolt, 'c').IsAccepted);
+        Assert.True(battle.Use('A', TestContent.ThermalBolt, 'c').IsAccepted);
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
     }
 
     private static CommandResult UseItem(TestBattle battle, string itemId) =>
         battle.Engine.Execute(new UseItemCommand(Id('A'), itemId));
 
-    // ---- Mana Crystals
+    // ---- Mana Shards
 
     [Fact]
-    public void Crystal_RollsItsDice_RestoresMana_SpendsOne_AndIsFree()
+    public void Shard_RollsItsDice_RestoresMana_SpendsOne_AndIsFree()
     {
-        var battle = Battle([new ItemStack(SmallCrystal, 2)], 1);
+        var battle = Battle([new ItemStack(MinorShard, 2)], 1);
         SpendTwoMana(battle);
         var before = battle.UnitOf('A').Resources;
 
-        var result = UseItem(battle, "mana_crystal_small");
+        var result = UseItem(battle, "mana_shard_minor");
 
         Assert.True(result.IsAccepted);
         Assert.Equal(
             new IBattleEvent[]
             {
-                new ItemUsed(Id('A'), "mana_crystal_small", 1),
+                new ItemUsed(Id('A'), "mana_shard_minor", 1),
                 new ResourceChanged(Id('A'), PoolKind.Mana, 8, 9, ResourceChangeCause.Item),
             },
             result.Events.Where(e => e is not DiceRolled));
         Assert.Equal("DiceRolled A ManaRestore [d4 1] +0 = 1", EventText.Describe(result.Events[1]));
-        Assert.Equal(new ItemStack(SmallCrystal, 1), Assert.Single(battle.UnitOf('A').Inventory.Bag));
+        Assert.Equal(new ItemStack(MinorShard, 1), Assert.Single(battle.UnitOf('A').Inventory.Bag));
         Assert.Equal(before, battle.UnitOf('A').Resources);
     }
 
     [Fact]
-    public void Crystal_NeverGoesAboveMaxMana_AndTheLastOneLeavesTheBag()
+    public void Shard_NeverGoesAboveMaxMana_AndTheLastOneLeavesTheBag()
     {
-        var battle = Battle([new ItemStack(LargeCrystal)], 4, 4, 4);
+        var battle = Battle([new ItemStack(MajorShard)], 4, 4, 4);
         SpendTwoMana(battle);
 
-        var result = UseItem(battle, "mana_crystal_large");
+        var result = UseItem(battle, "mana_shard_major");
 
-        Assert.Contains(new ItemUsed(Id('A'), "mana_crystal_large", 0), result.Events);
+        Assert.Contains(new ItemUsed(Id('A'), "mana_shard_major", 0), result.Events);
         Assert.Equal(10, battle.UnitOf('A').Mana.Value);
         Assert.Empty(battle.UnitOf('A').Inventory.Bag);
-        Assert.Equal(ValidationReason.ItemNotCarried, UseItem(battle, "mana_crystal_large").Reason);
+        Assert.Equal(ValidationReason.ItemNotCarried, UseItem(battle, "mana_shard_major").Reason);
     }
 
     [Fact]
-    public void Crystal_AtFullMana_IsRejected_AndKept()
+    public void Shard_AtFullMana_IsRejected_AndKept()
     {
-        var battle = Battle([new ItemStack(SmallCrystal)]);
+        var battle = Battle([new ItemStack(MinorShard)]);
 
-        Assert.Equal(ValidationReason.NoEffect, UseItem(battle, "mana_crystal_small").Reason);
-        Assert.Equal(new ItemStack(SmallCrystal), Assert.Single(battle.UnitOf('A').Inventory.Bag));
+        Assert.Equal(ValidationReason.NoEffect, UseItem(battle, "mana_shard_minor").Reason);
+        Assert.Equal(new ItemStack(MinorShard), Assert.Single(battle.UnitOf('A').Inventory.Bag));
     }
 
-    // ---- Healing Potions
+    // ---- Vitality Salves
 
     [Fact]
-    public void Potion_RollsItsDice_AndHeals()
+    public void Salve_RollsItsDice_AndHeals()
     {
-        var battle = Wounded([new ItemStack(MediumPotion)], 1, 2);
+        var battle = Wounded([new ItemStack(StandardSalve)], 1, 2);
 
-        var result = UseItem(battle, "healing_potion_medium");
+        var result = UseItem(battle, "vitality_salve_standard");
 
         Assert.Equal(
             new IBattleEvent[]
             {
-                new ItemUsed(Id('A'), "healing_potion_medium", 0),
+                new ItemUsed(Id('A'), "vitality_salve_standard", 0),
                 new UnitHealed(Id('A'), 3, 17),
             },
             result.Events.Where(e => e is not DiceRolled));
@@ -125,22 +125,22 @@ public sealed class ConsumableTests
     }
 
     [Fact]
-    public void Potion_NeverHealsAboveMaxHp_AndTheEventSaysWhatWasHealed()
+    public void Salve_NeverHealsAboveMaxHp_AndTheEventSaysWhatWasHealed()
     {
-        var battle = Wounded([new ItemStack(LargePotion)], 4, 4, 4);
+        var battle = Wounded([new ItemStack(MajorSalve)], 4, 4, 4);
 
-        var result = UseItem(battle, "healing_potion_large");
+        var result = UseItem(battle, "vitality_salve_major");
 
         Assert.Contains(new UnitHealed(Id('A'), 6, 20), result.Events);
         Assert.Equal(20, battle.UnitOf('A').Hp);
     }
 
     [Fact]
-    public void Potion_AtFullHp_IsRejected_AndKept()
+    public void Salve_AtFullHp_IsRejected_AndKept()
     {
-        var battle = Battle([new ItemStack(MediumPotion)]);
+        var battle = Battle([new ItemStack(StandardSalve)]);
 
-        Assert.Equal(ValidationReason.NoEffect, UseItem(battle, "healing_potion_medium").Reason);
+        Assert.Equal(ValidationReason.NoEffect, UseItem(battle, "vitality_salve_standard").Reason);
         Assert.Single(battle.UnitOf('A').Inventory.Bag);
     }
 
@@ -149,31 +149,31 @@ public sealed class ConsumableTests
     [Fact]
     public void ACostlyConsumable_PaysItsCost_OrIsRejected()
     {
-        var needsAction = Crystal("needs_action", "1d4", new ItemUseCost(Actions: 1));
-        var needsMove = Crystal("needs_move", "1d4", new ItemUseCost(MovePoints: 2));
-        var battle = Battle([new ItemStack(needsAction), new ItemStack(needsMove)], 2);
-        SpendTwoMana(battle); // uses the Action
+        var needsTwo = Shard("needs_two", "1d4", new ItemUseCost(Tokens: 2));
+        var needsOne = Shard("needs_one", "1d4", new ItemUseCost(Tokens: 1));
+        var battle = Battle([new ItemStack(needsTwo), new ItemStack(needsOne)], 2);
+        SpendTwoMana(battle); // Thermal Bolt: 2 of the 3 tokens
 
-        Assert.Equal(ValidationReason.NoActionLeft, UseItem(battle, "needs_action").Reason);
-        Assert.True(UseItem(battle, "needs_move").IsAccepted);
-        Assert.Equal(new TurnResources(6 - 2, 0, 0, 1), battle.UnitOf('A').Resources);
+        Assert.Equal(ValidationReason.NoTokensLeft, UseItem(battle, "needs_two").Reason);
+        Assert.True(UseItem(battle, "needs_one").IsAccepted);
+        Assert.Equal(new TurnResources(0, 0, 0), battle.UnitOf('A').Resources);
         Assert.Equal(10, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
     public void UsingAnItemThatIsNotAConsumable_IsRejected()
     {
-        var battle = Battle([new ItemStack(TestContent.Longsword), new ItemStack(TestContent.Lance)]);
+        var battle = Battle([new ItemStack(TestContent.Longsword), new ItemStack(TestContent.Javelin)]);
 
         Assert.Equal(ValidationReason.AlreadyEquipped, UseItem(battle, "longsword").Reason);
-        Assert.Equal(ValidationReason.NotUsable, UseItem(battle, "lance").Reason);
+        Assert.Equal(ValidationReason.NotUsable, UseItem(battle, "javelin").Reason);
     }
 
     [Fact]
     public void Setup_RejectsAConsumableWithoutEffectsOrWithANegativeCost()
     {
         var empty = new ConsumableDefinition("empty", "Empty", []);
-        var negative = Crystal("negative", "1d4", new ItemUseCost(Actions: -1));
+        var negative = Shard("negative", "1d4", new ItemUseCost(Tokens: -1));
 
         Assert.Throws<ArgumentException>(() => Battle([new ItemStack(empty)]));
         Assert.Throws<ArgumentException>(() => Battle([new ItemStack(negative)]));

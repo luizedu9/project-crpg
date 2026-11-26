@@ -9,7 +9,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.AI;
 
-/// <summary>Ranged brain scenarios (spec §3.11). Unit A acts first in every battle; Bow is range 2–6.</summary>
+/// <summary>Ranged brain scenarios (PROJECT_SPEC §4.8). Unit A acts first in every battle; Bow is range 2–6.</summary>
 public sealed class RangedBrainTests
 {
     private const Faction P = Faction.Player;
@@ -18,7 +18,7 @@ public sealed class RangedBrainTests
 
     private static ICommand Decide(TestBattle battle) => Brain.ChooseNext(new AiContext(battle.Engine));
 
-    private static TestBattle Archer(string[] rows, params int[] rolls) =>
+    private static TestBattle Emberwarden(string[] rows, params int[] rolls) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rolls]),
             ('A', TestContent.Dummy(abilities: TestContent.Bow), E), ('c', TestContent.Dummy(), P));
 
@@ -36,7 +36,7 @@ public sealed class RangedBrainTests
     public void Ranged_NoLos_MovesToCheapestFiringCell_PreferringFarthestFromEnemies()
     {
         // (1,0) is blocked by the wall; (0,1) and (1,1) both cost 1 and see c; (0,1) is farther from it.
-        var battle = Archer(["A.#...c", "......."]);
+        var battle = Emberwarden(["A.#...c", "......."]);
 
         Assert.Equal(new MoveCommand(Id('A'), new GridPos(0, 1)), Decide(battle));
     }
@@ -44,7 +44,7 @@ public sealed class RangedBrainTests
     [Fact]
     public void Ranged_AdjacentWithBowOnly_StepsAwayProvoking_ThenShoots()
     {
-        var battle = Archer(["Ac....", "......"], 1); // the opportunity attack misses
+        var battle = Emberwarden(["Ac....", "......"], 1); // the opportunity attack misses
 
         var move = Assert.IsType<MoveCommand>(Decide(battle));
         var events = battle.Engine.Execute(move).Events;
@@ -67,16 +67,17 @@ public sealed class RangedBrainTests
     [Fact]
     public void Ranged_NoFiringCellThisTurn_ApproachesTheCheapestOne()
     {
-        var battle = Archer(["A..................c"]);
+        var battle = Emberwarden(["A..............................c"]);
 
-        Assert.Equal(new MoveCommand(Id('A'), new GridPos(6, 0)), Decide(battle));
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(18, 0)), Decide(battle)); // 3 Strides of 6
     }
 
     [Fact]
     public void Ranged_AfterShooting_EndsTurnWithoutRetreating()
     {
-        var battle = Archer(["A...c"], 2);
-        battle.Engine.Execute(Decide(battle));
+        var battle = Emberwarden(["A...c"], 2, 2);
+        battle.Engine.Execute(Decide(battle)); // 1 token
+        battle.Engine.Execute(Decide(battle)); // the second shot: 2 tokens
 
         Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
     }
@@ -84,6 +85,6 @@ public sealed class RangedBrainTests
     [Fact]
     public void Ranged_NoFiringCellAnywhere_EndsTurn()
     {
-        Assert.Equal(new EndTurnCommand(Id('A')), Decide(Archer(["A#c"])));
+        Assert.Equal(new EndTurnCommand(Id('A')), Decide(Emberwarden(["A#c"])));
     }
 }

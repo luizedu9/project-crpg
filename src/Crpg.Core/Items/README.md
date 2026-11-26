@@ -1,6 +1,6 @@
 # src/Crpg.Core/Items
 
-**Purpose:** Items (weapons, ammunition, consumables), equipment slots and a unit's runtime inventory (spec §3.12).
+**Purpose:** Items (weapons, ammunition, consumables), equipment slots and a unit's runtime inventory (Rulebook §8).
 **Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects), `Crpg.Core.Dice`
 (ammunition bonus dice, consumable dice)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
@@ -16,7 +16,7 @@
 `Weapon`, `Ammunition`, `Body`, `Consumable`.
 
 ### `AmmoType.cs` — `enum AmmoType`
-`Arrow` (bows), `Shot` (Fling: Scraps, Iron Ball).
+`Arrow` (bows), `Shot` (Fling: Scraps, Lead Slug).
 
 ### `ItemDefinition.cs` — `abstract record ItemDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots)`
 - `string Description` (init), `abstract ItemCategory Category`, `virtual bool Stackable` (false).
@@ -24,20 +24,20 @@
 
 ### `WeaponDefinition.cs` — `sealed record WeaponDefinition(string Id, string Name, IReadOnlyList<AbilityDefinition> Abilities) : ItemDefinition`
 Slots `[RightHand]` by default (a weapon that can be dual wielded also lists `LeftHand`); `bool TwoHanded` (init) keeps
-the left hand empty (Shortbow, Lance).
+the left hand empty (Recurve Bow, Javelin).
 
 ### `AmmunitionDefinition.cs` — `sealed record AmmunitionDefinition(string Id, string Name, AmmoType AmmoType, IReadOnlyList<SpellEffect> OnHit) : ItemDefinition`
 Slots `[Ammunition]`, stackable. `OnHit` applies to the target after a hit's damage; only `ThermalEffect` for now
-(Fire Arrow +3; checked at setup). `DiceExpression? BonusDamage` (init) — extra dice added to a hit's damage roll,
-doubled on a critical with the rest (Iron Ball `1d4`); used by weapon attacks and spell damage effects alike.
+(Thermite Arrow +3; checked at setup). `DiceExpression? BonusDamage` (init) — extra dice added to a hit's damage roll,
+doubled on a critical with the rest (Lead Slug `1d4`); used by weapon attacks and spell damage effects alike.
 
 ### `ConsumableDefinition.cs` — `sealed record ConsumableDefinition(string Id, string Name, IReadOnlyList<ConsumableEffect> Effects) : ItemDefinition`
 No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default),
-then `Effects` on the user in order (at least one; checked at setup). Mana Crystals and Healing Potions: Small / Medium /
+then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality Salves: Small / Medium /
 Large = `1d4` / `2d4` / `3d4`.
 
-### `ItemUseCost.cs` — `sealed record ItemUseCost(int Actions = 0, int MovePoints = 0, int BonusActions = 0)`
-What a consumable's use takes from the turn; `static Free`. Content: every crystal and potion costs 1 bonus action. Negative values are rejected at setup.
+### `ItemUseCost.cs` — `sealed record ItemUseCost(int Tokens = 0)`
+Action tokens a consumable's use takes in combat; `static Free`. Content: every shard and salve costs 1 (Rulebook §8.4). Negative values are rejected at setup.
 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).

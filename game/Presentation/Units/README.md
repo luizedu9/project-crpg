@@ -1,6 +1,6 @@
 # game/Presentation/Units
 
-**Purpose:** One view per unit; visuals sit behind `IUnitVisual` so art can be swapped (spec §7).
+**Purpose:** One view per unit; visuals sit behind `IUnitVisual` so art can be swapped (PROJECT_SPEC §7).
 **Depends on:** `Crpg.Core.Units`, Godot
 **Used by:** `game/Presentation/Board`, `game/Presentation/Events`
 **Rules:** Godot 4 API only. Views show events; they never read Core objects to decide anything and never decide outcomes.
@@ -12,11 +12,11 @@
 - `float TopOffset` — pixels from the cell center up to the top of the figure; `UnitView` puts the HP bar above it.
 - `Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)` — path starts at the current cell.
 - `Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)` — forced move (push), ~0.08 s per cell, no walk cycle.
-- `void SetTemperature(float heat)` — thermal tint, −1 (blue) … 0 … +1 (red) (MAGIC_SPEC §9).
+- `void SetTemperature(float heat)` — thermal tint, −1 (blue) … 0 … +1 (red) (PROJECT_SPEC §5).
 - `Task PlayAbilityAsync(string visualId, Vector2 targetWorld)`
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
-- `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite in hand; null = empty hand (§3.12).
+- `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite in hand; null = empty hand (Rulebook §8).
 
 ### `ItemSprites.cs` — class `ItemSprites`
 - `ItemSprites(IReadOnlyDictionary<string, Texture2D?> sprites)` — from `EncounterContent.ItemSprites`.
@@ -48,14 +48,14 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
   sprite builder) (`PlayAbilityAsync` completes on this attack frame, so effects
   and reactions land on the blow), `StepSeconds`, `SlideStepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
-- Instances are content: `content/visuals/<unit>_visual.tscn` for fighter, archer, mage, goblin, goblin_archer and wolf,
+- Instances are content: `content/visuals/<unit>_visual.tscn` for vanguard, emberwarden, arcwright, ash_kin_marauder, ash_kin_skirmisher, crag_hound and the other units,
   all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
   flipped for west). Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
 
 - The temperature tint multiplies the sprite's `SelfModulate` (together with the dimmed look).
 
-### `IceWallVisual.cs` — `partial class IceWallVisual : Node2D, IUnitVisual` (scene `IceWallVisual.tscn`)
-Placeholder Ice Wall (MAGIC_SPEC §7.5): a pale-blue block on each covered cell, more transparent as it warms toward
+### `CryoBarrierVisual.cs` — `partial class CryoBarrierVisual : Node2D, IUnitVisual` (scene `CryoBarrierVisual.tscn`)
+Placeholder Cryo Barrier (Rulebook §12.4): a pale-blue block on each covered cell, more transparent as it warms toward
 its melt point; flashes when hit, fades on defeat; ignores walking, attacks, facing and weapons.
 `void SetCells(IEnumerable<Vector2> offsets, Vector2 cellSize)` — cell centers relative to the view (its first cell).
 
@@ -72,11 +72,11 @@ its melt point; flashes when hit, fades on defeat; ignores walking, attacks, fac
 - `void SetHealth(int hp, int maxHp)` — throws if `maxHp <= 0`.
 
 ### `ChargedMarker.cs` — `partial class ChargedMarker : Node2D`
-The Charged mark (MAGIC_SPEC §7.23): a pale blue ring of turning, pulsing dashes drawn by code (`Color`, `Radius`,
+The Charged mark (Rulebook §14): a pale blue ring of turning, pulsing dashes drawn by code (`Color`, `Radius`,
 `Dashes`); `UnitView` adds it under the figure.
 
 ### `WetMarker.cs` — `partial class WetMarker : Node2D`
-The Wet mark (MAGIC_SPEC §7.29): a deep blue ring with drops falling around it, drawn by code (`Color`, `Radius`,
+The Wet mark (Rulebook §4.9): a deep blue ring with drops falling around it, drawn by code (`Color`, `Radius`,
 `Drops`); `UnitView` adds it under the figure.
 
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
@@ -93,17 +93,17 @@ The Wet mark (MAGIC_SPEC §7.29): a deep blue ring with drops falling around it,
 - `IEnumerable<UnitView> All`, `void Add(UnitView view)` (throws on duplicate), `UnitView Get(UnitId id)` (throws if missing).
 
 ## Notes
-- `IUnitVisual.Initialize` is an addition to the §7 interface: visuals need their body, faction and label.
+- `IUnitVisual.Initialize` is an addition to the PROJECT_SPEC §7 interface: visuals need their body, faction and label.
 - Art swap: set `UnitResource.VisualScene` to a visual scene. M8 proved it — every unit switched to sprites with a
   one-line data change each and no edits to Core, Battle or Data. `ShapeUnitVisual` remains the default when
   `VisualScene` is empty.
 - Character sheets are drawn **empty-handed**; weapon art lives on the weapon (`WeaponResource.Sprite`,
-  `assets/placeholder/weapons/*.png`) and is shown via `SetWeapon` (§3.12).
+  `assets/placeholder/weapons/*.png`) and is shown via `SetWeapon` (Rulebook §8).
 - Sheet layout (48×56 frames, facing right): row 0 idle (2), 1 walk (4), 2 attack (3, impact = frame 1), 3 hit (2),
-  4 death (4). Sprites may be taller than a cell (§5).
+  4 death (4). Sprites may be taller than a cell (PROJECT_SPEC §6).
 - New sprite unit: export frames (facing right) into `assets/art/<unit>/` with a `sprite.json`, run
   **Project → Tools → CRPG: Build unit sprite frames** (see `addons/crpg_tools/README.md`), make a scene with a
   `SpriteUnitVisual` root + `AnimatedSprite2D` + `Weapon` children using the built frames, point the unit's `VisualScene` at it.
 - Turn-order portraits (`UnitResource.Portrait`): placeholders in `assets/placeholder/portraits/<unit>.png`, a square cut
-  from the top of the idle frame 0 of each sheet (wide figures like the wolf keep the head side), 1 px transparent border.
+  from the top of the idle frame 0 of each sheet (wide figures like the Crag Hound keep the head side), 1 px transparent border.
 - Textures render with the **Nearest** filter project-wide (`project.godot`), so pixel art stays crisp.

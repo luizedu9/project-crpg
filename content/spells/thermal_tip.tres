@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://2fmvrjb15hwn"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://bteqasble7xy6" path="res://game/Data/ThermalTipEffectResource.cs" id="3_effect"]
+[ext_resource type="Texture2D" uid="uid://f6b1s0q6i01p" path="res://assets/placeholder/abilities/thermal_tip.png" id="icon_thermal_tip"]
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("3_effect")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "thermal_tip"
+Name = "Thermal Tip"
+AttackAttribute = 2
+Description = "Reaction. When you or an ally within 6 in sight shoots or throws a physical projectile, spend 1 mana before the roll: on a hit its target gets +2 heat. You get -2, hit or miss."
+School = 1
+MinRange = 0
+MaxRange = 6
+Delivery = 1
+TargetRule = 6
+Cost = 2
+CostMana = 1
+CasterThermal = -2
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3")])
+VisualId = "thermal_tip"
+Icon = ExtResource("icon_thermal_tip")

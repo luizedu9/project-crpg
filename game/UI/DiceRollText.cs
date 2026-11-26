@@ -8,11 +8,11 @@ namespace Crpg.Game.UI;
 /// <summary>Labels for a dice card (<see cref="DiceCard"/>); text only, no rules.</summary>
 public static class DiceRollText
 {
-    /// <summary>What the roll was for: <c>Against AC 14</c>, <c>Damage (fire)</c>, <c>Healing</c>, <c>Mana</c>, …</summary>
+    /// <summary>What the roll was for: <c>Against Defense 14</c>, <c>Damage (fire)</c>, <c>Healing</c>, <c>Mana</c>, …</summary>
     public static string Title(DiceRolled roll) => roll.Purpose switch
     {
         RollPurpose.Initiative => "Initiative",
-        RollPurpose.Attack => roll.Check is { } check ? $"Against AC {check.TargetNumber}" : "Attack",
+        RollPurpose.Attack => roll.Check is { } check ? $"Against Defense {check.TargetNumber}" : "Attack",
         RollPurpose.Damage => $"Damage{TypeText(roll.DamageType)}",
         RollPurpose.CollisionDamage => $"Collision damage{TypeText(roll.DamageType)}",
         RollPurpose.OverloadDamage => "Overload damage",
@@ -22,7 +22,7 @@ public static class DiceRollText
         _ => roll.Purpose.ToString(),
     };
 
-    /// <summary>Who rolled, and at whom: <c>Archer → Goblin</c> or <c>Archer</c>.</summary>
+    /// <summary>Who rolled, and at whom: <c>Emberwarden → Ash-Kin Marauder</c> or <c>Emberwarden</c>.</summary>
     public static string Subtitle(DiceRolled roll, Func<UnitId, string> name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -48,9 +48,10 @@ public static class DiceRollText
         null => "",
         { Critical: true } => "CRITICAL!",
         { Success: true } => "HIT",
+        { Graze: true } => "GRAZE",
         _ => "MISS",
     };
 
     private static string TypeText(DamageType? type) =>
-        type is null or DamageType.Untyped ? "" : $" ({type.Value.ToString().ToLowerInvariant()})";
+        type is null ? "" : $" ({type.Value.ToString().ToLowerInvariant()})";
 }

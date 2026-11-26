@@ -4,7 +4,7 @@ using Godot;
 namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
-/// Debug view of a running fight's combat range (PROJECT_SPEC §3.15.4): one area — the union of the outer fighters'
+/// Debug view of a running fight's combat range (Rulebook §18): one area — the union of the outer fighters'
 /// ranges — drawn as a faint red fill with a red border on its outside edges only. Computes nothing; the battle side gives
 /// the cells.
 /// </summary>

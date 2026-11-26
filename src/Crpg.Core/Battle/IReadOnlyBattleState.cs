@@ -4,7 +4,7 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
 
-/// <summary>Read-only view of a battle for UI and AI (spec §6.3).</summary>
+/// <summary>Read-only view of a battle for UI and AI (PROJECT_SPEC §3.3).</summary>
 public interface IReadOnlyBattleState
 {
     /// <summary>The battle map.</summary>
@@ -13,16 +13,16 @@ public interface IReadOnlyBattleState
     /// <summary>Rule numbers in effect.</summary>
     RulesConfig Rules { get; }
 
-    /// <summary>The wet cells now (MAGIC_SPEC §7.29), row by row.</summary>
+    /// <summary>The wet cells now (Rulebook §4.9), row by row.</summary>
     IReadOnlyList<GridPos> Water { get; }
 
-    /// <summary>The map melee reach uses: <see cref="Map"/> without the steam (MAGIC_SPEC §7.29).</summary>
+    /// <summary>The map melee reach uses: <see cref="Map"/> without the steam (Rulebook §4.9).</summary>
     GridMap MeleeMap { get; }
 
     /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam.</summary>
     GridMap MapFor(Delivery delivery);
 
-    /// <summary>The steam cells now (block sight, MAGIC_SPEC §7.29), row by row; <see cref="Map"/> already includes them.</summary>
+    /// <summary>The steam cells now (block sight, Rulebook §4.9), row by row; <see cref="Map"/> already includes them.</summary>
     IReadOnlyList<GridPos> Steam { get; }
 
     /// <summary>Every unit in placement order, defeated ones included.</summary>
@@ -52,15 +52,15 @@ public interface IReadOnlyBattleState
     /// <summary>The living unit on <paramref name="cell"/>, or null.</summary>
     Unit? UnitAt(GridPos cell);
 
-    /// <summary>Whether <paramref name="cell"/> is wet (MAGIC_SPEC §7.29).</summary>
+    /// <summary>Whether <paramref name="cell"/> is wet (Rulebook §4.9).</summary>
     bool IsWet(GridPos cell);
 
-    /// <summary>A plain battle or an exploration encounter (PROJECT_SPEC §3.15.1).</summary>
+    /// <summary>A plain battle or an exploration encounter (PROJECT_SPEC §4.7).</summary>
     BattleMode Mode { get; }
 
     /// <summary>
     /// Whether the unit fights now: always in a battle; in exploration only the units of the running combat
-    /// (PROJECT_SPEC §3.15.4).
+    /// (Rulebook §18).
     /// </summary>
     bool IsCombatant(UnitId id);
 }

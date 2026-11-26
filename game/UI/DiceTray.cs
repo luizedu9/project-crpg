@@ -172,7 +172,7 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
 
     /// <summary>
     /// The last roller announced by <see cref="InitiativeRolling"/> ends the batch (a battle, a combat's start, enemies
-    /// joining); without one, the last unit in <c>Units</c> (spec §3.9).
+    /// joining); without one, the last unit in <c>Units</c> (Rulebook §5).
     /// </summary>
     private bool IsLastInitiativeRoll(DiceRolled roll) => _lastRoller is { } last
         ? last == roll.Roller

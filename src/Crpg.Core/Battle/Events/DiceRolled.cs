@@ -9,7 +9,7 @@ namespace Crpg.Core.Battle.Events;
 /// <see cref="DamageDealt"/>, <see cref="UnitHealed"/>, …). <paramref name="Dice"/> are the faces in roll order,
 /// <paramref name="Modifier"/> the flat part (expression bonus + attribute), <paramref name="Total"/> the result used
 /// (may exceed dice + modifier when the minimum damage on hit applied). <paramref name="Check"/> is set for rolls
-/// against a number (attacks vs AC).
+/// against a number (attacks vs Defense).
 /// </summary>
 public sealed record DiceRolled(
     UnitId Roller,
