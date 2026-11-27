@@ -215,9 +215,17 @@ public sealed class PlayerTurnController
         ];
     }
 
-    /// <summary>The ability's own icon (weapon abilities by weapon + ability id); a weapon ability without one shows the weapon.</summary>
+    /// <summary>
+    /// The ability's own icon (weapon abilities by weapon + ability id); a weapon ability without one shows the weapon;
+    /// the unarmed Strike (Rulebook §8.1) the fist.
+    /// </summary>
     private Texture2D? IconFor(Unit self, AbilityDefinition ability)
     {
+        if (ability.Id == _engine.State.Rules.UnarmedStrike.Id)
+        {
+            return _actionBar.UnarmedIcon;
+        }
+
         if (ability.Source != AbilitySource.Weapon)
         {
             return _abilityIcons.GetValueOrDefault(ability.Id.Value);

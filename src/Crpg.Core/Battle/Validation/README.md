@@ -35,8 +35,9 @@ area, not wet, or a spell that picks none)
   other living units block.
 
 ### Exploration (PROJECT_SPEC §4.7)
-While exploring, turn commands (move, abilities, consumables, End Turn) fail with `NotInCombat`; equip / unequip are
-accepted for any living party member and cost nothing. `WorldTickCommand`: from a living party member (`NotInParty`
+While exploring, turn commands (move, abilities, End Turn) fail with `NotInCombat`; equip / unequip and consumables
+are accepted for any living party member and cost nothing (Rulebook §8.1). `CollectDropCommand`: `BattleNotStarted`,
+`BattleOver`, `InCombat` (any combat running), `UnknownUnit`, `UnitDefeated`, `NotInParty`, `NoSuchDrop`. `WorldTickCommand`: from a living party member (`NotInParty`
 otherwise), any time between `Start()` and the end; a destination fails with `InCombat` during a combat, then the move
 checks (`OutsideMap`, `NotWalkable`, `Occupied`, `Unreachable`; its own cell is fine).
 
@@ -62,5 +63,5 @@ Check order (first failure wins):
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoTokensLeft` (the equip cost).
 - **UnequipItem:** `SlotEmpty`, then the equip cost.
-- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoTokensLeft` (the item's cost), `NoEffect` (no
-  effect would change anything).
+- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoTokensLeft` (the item's cost; not while
+  exploring), `NoEffect` (no effect would change anything).

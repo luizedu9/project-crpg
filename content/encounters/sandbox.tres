@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="EncounterResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_map"]
+[ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
+[ext_resource type="Resource" uid="uid://blhwy7ph3dsdq" path="res://content/units/vanguard.tres" id="u_vanguard"]
+[ext_resource type="Resource" uid="uid://bcndug0fmft4f" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
+[ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/arcwright.tres" id="u_arcwright"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/training_construct.tres" id="u_training_construct"]
+[ext_resource type="Resource" uid="uid://bog7tb0dbjw2g" path="res://content/units/ash_kin_marauder.tres" id="u_ash_kin_marauder"]
+[ext_resource type="Resource" uid="uid://n2m5u6e7ndsx" path="res://content/units/ash_kin_skirmisher.tres" id="u_ash_kin_skirmisher"]
+[ext_resource type="Resource" uid="uid://7dmy1r6472vi" path="res://content/units/crag_hound.tres" id="u_crag_hound"]
+[ext_resource type="Resource" uid="uid://dm0t1685mvmxo" path="res://content/units/ash_kin_pyromancer.tres" id="u_ash_kin_pyromancer"]
+[ext_resource type="Resource" uid="uid://xpn784rf8dl8" path="res://content/units/volt_caller.tres" id="u_volt_caller"]
+[ext_resource type="Resource" path="res://content/units/tide_shaper.tres" id="u_tide_shaper"]
+
+[sub_resource type="Resource" id="Spawn_0"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_vanguard")
+Cell = Vector2i(3, 3)
+
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_arcwright")
+Cell = Vector2i(2, 4)
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 5)
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_emberwarden")
+Cell = Vector2i(2, 6)
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_training_construct")
+Faction = 1
+Cell = Vector2i(8, 3)
+
+[sub_resource type="Resource" id="Spawn_5"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_training_construct")
+Faction = 1
+Cell = Vector2i(8, 9)
+
+[sub_resource type="Resource" id="Spawn_6"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_marauder")
+Faction = 1
+Cell = Vector2i(16, 4)
+
+[sub_resource type="Resource" id="Spawn_7"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_skirmisher")
+Faction = 1
+Cell = Vector2i(16, 8)
+
+[sub_resource type="Resource" id="Spawn_8"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_crag_hound")
+Faction = 1
+Cell = Vector2i(17, 6)
+
+[sub_resource type="Resource" id="Spawn_9"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_pyromancer")
+Faction = 1
+Cell = Vector2i(15, 11)
+
+[sub_resource type="Resource" id="Spawn_10"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_volt_caller")
+Faction = 1
+Cell = Vector2i(17, 2)
+
+[sub_resource type="Resource" id="Spawn_11"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_tide_shaper")
+Faction = 1
+Cell = Vector2i(17, 11)
+
+[resource]
+script = ExtResource("3_encounter")
+Name = "Sandbox"
+Map = ExtResource("1_map")
+Water = Array[Vector2i]([Vector2i(4, 7), Vector2i(5, 7), Vector2i(4, 8), Vector2i(5, 8), Vector2i(9, 1), Vector2i(9, 2), Vector2i(9, 3), Vector2i(9, 4), Vector2i(14, 9), Vector2i(15, 9), Vector2i(14, 10), Vector2i(15, 10)])
+Oil = Array[Vector2i]([Vector2i(14, 6), Vector2i(15, 6), Vector2i(14, 7), Vector2i(15, 7)])
+Rubble = Array[Vector2i]([Vector2i(4, 6), Vector2i(5, 6)])
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8"), SubResource("Spawn_9"), SubResource("Spawn_10"), SubResource("Spawn_11")])

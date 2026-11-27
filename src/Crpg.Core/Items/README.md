@@ -16,7 +16,7 @@
 `Weapon`, `Ammunition`, `Body`, `Consumable`, `Reagent`.
 
 ### `AmmoType.cs` — `enum AmmoType`
-`Arrow` (bows), `Shot` (Fling: Scraps, Lead Slug).
+`Arrow` (bows), `Shot` (the Sling and Fling: Scraps, Lead Slug).
 
 ### `ItemDefinition.cs` — `abstract record ItemDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots)`
 - `string Description` (init), `abstract ItemCategory Category`, `virtual bool Stackable` (false).
@@ -32,9 +32,9 @@ Slots `[Ammunition]`, stackable. `OnHit` applies to the target after a hit's dam
 doubled on a critical with the rest (Lead Slug `1d4`); used by weapon attacks and spell damage effects alike.
 
 ### `ConsumableDefinition.cs` — `sealed record ConsumableDefinition(string Id, string Name, IReadOnlyList<ConsumableEffect> Effects) : ItemDefinition`
-No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default),
-then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality Salves: Small / Medium /
-Large = `1d4` / `2d4` / `3d4`.
+No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default;
+free while exploring), then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality
+Salves: Minor / Standard / Major = `1d4` / `2d4` / `3d4` (Rulebook §8.4; a salve adds the user's Might).
 
 ### `ReagentDefinition.cs` — `sealed record ReagentDefinition(string Id, string Name) : ItemDefinition`
 A Reagent (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts): no slots (bag only), stackable, category `Reagent`; spent by
@@ -45,7 +45,7 @@ Action tokens a consumable's use takes in combat; `static Free`. Content: every 
 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
-### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice; the user heals that much HP, up to its max (`UnitHealed`).
+### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
 
 ### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
 An item with a quantity; `string Id`.
@@ -63,7 +63,8 @@ What left a slot for the bag when something else was equipped.
 - `EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)` — the requested slot, else the first free
   (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
 - `int CountInBag(itemId)` — how many the bag holds (Reagent costs).
-- Internal: `Add(item, quantity = 1)` (into the bag, merging stacks; returns the count — Refine), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
+- Internal: `Add(item, quantity = 1)` (into the bag, merging stacks; returns the count — Refine), `Add(ItemStack)` (a
+  collected drop; returns the count), `TakeAll()` (empties slots — in slot order — then the bag; a defeated unit's drop, Rulebook §8.6), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
   two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left).
 
 ## Notes

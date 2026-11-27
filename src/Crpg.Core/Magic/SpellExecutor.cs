@@ -428,7 +428,7 @@ internal static class SpellExecutor
                 break;
             case HealingEffect heal:
                 var healed = RollEvents.Roll(caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events)
-                    + caster.DamageBonus;
+                    + caster.Attributes.Might; // healing adds Might (Rulebook §2.3), not an Elite's damage bonus
                 var hpAfter = Math.Min(target.MaxHp, target.Hp + Math.Max(0, healed));
                 cast.Events.Add(new UnitHealed(target.Id, hpAfter - target.Hp, hpAfter));
                 target.Hp = hpAfter;
@@ -868,7 +868,7 @@ internal static class SpellExecutor
     private static IEnumerable<PendingReaction> MomentumStrike(CastContext cast, MomentumStrikeEffect momentum)
     {
         var (state, caster, target) = (cast.State, cast.Caster, cast.Target);
-        var weapon = OpportunityAttacks.ReactionAttack(caster)
+        var weapon = OpportunityAttacks.MeleeWeaponAttack(caster, state.Rules)
             ?? throw new InvalidOperationException($"Validated Momentum Strike of '{caster.Id}' has no melee attack.");
         var extra = cast.ExtraDice.ToList();
         if (momentum.BonusDice(cast.KineticSpent) is { } bonusDice)

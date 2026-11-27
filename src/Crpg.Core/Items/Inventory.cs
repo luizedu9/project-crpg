@@ -166,6 +166,26 @@ public sealed class Inventory
         return left;
     }
 
+    /// <summary>
+    /// Empties the inventory (Rulebook §8.6: a defeated unit drops everything): the equipped stacks in slot order, then
+    /// the bag in order.
+    /// </summary>
+    internal IReadOnlyList<ItemStack> TakeAll()
+    {
+        var all = _equipment.OrderBy(e => e.Key).Select(e => e.Value).Concat(_bag).ToList();
+        _equipment.Clear();
+        _bag.Clear();
+        return all;
+    }
+
+    /// <summary>Puts a whole stack in the bag (a collected drop); returns the count now.</summary>
+    internal int Add(ItemStack stack)
+    {
+        ArgumentNullException.ThrowIfNull(stack);
+        AddToBag(stack);
+        return CountInBag(stack.Id);
+    }
+
     private void Displace(EquipmentSlot slot, List<DisplacedItem> displaced)
     {
         if (InSlot(slot) is not { } old)

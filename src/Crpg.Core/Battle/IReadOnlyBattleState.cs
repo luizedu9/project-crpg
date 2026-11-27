@@ -17,6 +17,12 @@ public interface IReadOnlyBattleState
     /// <summary>The ground states now: water, ice, rubble, oil, burning (Rulebook §4.9).</summary>
     TerrainLayer<GroundState> Ground { get; }
 
+    /// <summary>
+    /// What defeated units dropped and nobody collected yet (Rulebook §8.6), in the order dropped; collected after the
+    /// fight with <c>CollectDropCommand</c>.
+    /// </summary>
+    IReadOnlyList<Drop> Drops { get; }
+
     /// <summary>The area effects now: steam, smoke, darkness (Rulebook §4.9).</summary>
     TerrainLayer<AreaEffect> AreaEffects { get; }
 

@@ -1,25 +1,21 @@
 [gd_resource type="Resource" script_class="UnitResource" format=3 uid="uid://dl5l65rutoyot"]
 
-[ext_resource type="Script" uid="uid://c70itu60rm266" path="res://game/Data/AbilityResource.cs" id="1_83d5d"]
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
-[ext_resource type="Resource" uid="uid://1727drvtvtbo" path="res://content/spells/push.tres" id="3_push"]
-[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/thermal_bolt.tres" id="4_fire"]
-[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="5_ice"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="PackedScene" path="res://content/visuals/arcwright_visual.tscn" id="6_visual"]
-[ext_resource type="Resource" uid="uid://brg88c8b7pxob" path="res://content/spells/fling.tres" id="7_fling"]
-[ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="8_wall"]
 [ext_resource type="Texture2D" uid="uid://bv1b7ejexvau6" path="res://assets/placeholder/portraits/arcwright.png" id="20_portrait"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
-[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" uid="uid://dp731w3igpquh" path="res://content/consumables/mana_shard_standard.tres" id="91_crystal"]
 [ext_resource type="Resource" uid="uid://xa6n3vytj30n" path="res://content/consumables/mana_shard_major.tres" id="92_crystal"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
-[ext_resource type="Resource" uid="uid://cdxj7v8v5urfe" path="res://content/spells/conduit_line.tres" id="e_conduit_line"]
-[ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/arc_discharge.tres" id="e_arc_discharge"]
+[ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
+[ext_resource type="Resource" uid="uid://cbjxlwq3c1d1a" path="res://content/spells/magnetic_aura.tres" id="e_magnetic_aura"]
 [ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/static_bolt.tres" id="e_static_bolt"]
+[ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/arc_discharge.tres" id="e_arc_discharge"]
+[ext_resource type="Resource" uid="uid://cdxj7v8v5urfe" path="res://content/spells/conduit_line.tres" id="e_conduit_line"]
 [ext_resource type="Resource" path="res://content/spells/repel.tres" id="e_repel"]
 [ext_resource type="Resource" path="res://content/spells/flare.tres" id="l_flare"]
 [ext_resource type="Resource" path="res://content/spells/searing_beam.tres" id="l_searing_beam"]
@@ -29,32 +25,24 @@
 [ext_resource type="Resource" path="res://content/spells/bend_light.tres" id="l_bend_light"]
 [ext_resource type="Resource" path="res://content/spells/shroud.tres" id="l_shroud"]
 [ext_resource type="Resource" path="res://content/spells/eclipse.tres" id="l_eclipse"]
-[ext_resource type="Resource" path="res://content/spells/boil.tres" id="f_boil"]
-[ext_resource type="Resource" path="res://content/spells/freeze.tres" id="f_freeze"]
-[ext_resource type="Resource" uid="uid://cbjxlwq3c1d1a" path="res://content/spells/magnetic_aura.tres" id="e_magnetic_aura"]
-[ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
-[ext_resource type="Resource" uid="uid://cjjyw3ewlukig" path="res://content/spells/condense.tres" id="f_condense"]
-[ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]
-[ext_resource type="Resource" uid="uid://curmp2itgt86q" path="res://content/spells/gust.tres" id="f_gust"]
-[ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
-[ext_resource type="Resource" uid="uid://c77ytaqvsjf31" path="res://content/spells/slipstream.tres" id="f_slipstream"]
-[ext_resource type="Resource" uid="uid://drts73xylbfka" path="res://content/spells/water_lash.tres" id="f_water_lash"]
-[ext_resource type="Resource" uid="uid://cls0dayr3dixn" path="res://content/spells/tidal_wave.tres" id="f_tidal_wave"]
-[ext_resource type="Resource" uid="uid://cvsdd1bj4y3xv" path="res://content/spells/absorb_impact.tres" id="k_absorb"]
-[ext_resource type="Resource" uid="uid://2rlmfy22blq4" path="res://content/spells/accelerate_shot.tres" id="k_accelerate"]
-[ext_resource type="Resource" uid="uid://pjvemoygm8qt" path="res://content/spells/arrest.tres" id="k_arrest"]
-[ext_resource type="Resource" uid="uid://detmb7nhyfecn" path="res://content/spells/deflect.tres" id="k_deflect"]
-[ext_resource type="Resource" uid="uid://bl182k1wbkln8" path="res://content/spells/surge.tres" id="k_surge"]
-[ext_resource type="Resource" uid="uid://cx8nh52416hm8" path="res://content/spells/momentum_strike.tres" id="k_momentum"]
-[ext_resource type="Resource" uid="uid://db80rwx4qo4ji" path="res://content/spells/cauterize.tres" id="t_cauterize"]
-[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="t_cryo_snap"]
-[ext_resource type="Resource" uid="uid://dgeutldne0e7g" path="res://content/spells/endothermic_cone.tres" id="t_endothermic_cone"]
-[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="t_detonate"]
-[ext_resource type="Resource" uid="uid://bjbwmb42o8c6" path="res://content/spells/flashpoint.tres" id="t_flashpoint"]
-[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/thermal_tip.tres" id="t_thermal_tip"]
-[ext_resource type="Resource" uid="uid://bbei7l8q21n55" path="res://content/spells/cryo_shell.tres" id="t_cryo_shell"]
-[ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
-[ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
+[ext_resource type="Resource" path="res://content/weapons/sling.tres" id="80_sling"]
+[ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_dagger"]
+[ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_scraps"]
+
+[sub_resource type="Resource" id="ItemStack_sling"]
+script = ExtResource("90_stack")
+Item = ExtResource("80_sling")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_dagger"]
+script = ExtResource("90_stack")
+Item = ExtResource("81_dagger")
+
+[sub_resource type="Resource" id="ItemStack_scraps"]
+script = ExtResource("90_stack")
+Item = ExtResource("82_scraps")
+Quantity = 20
+Equipped = true
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
@@ -84,14 +72,15 @@ Item = ExtResource("97_potion")
 script = ExtResource("1_unit")
 Id = "arcwright"
 Name = "Arcwright"
-Defense = 12
 MaxHp = 9
-Might = 1
-Finesse = 2
+Defense = 12
+Stride = 4
+Might = 2
+Finesse = 1
 Intellect = 4
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("7_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("4_fire"), ExtResource("5_ice"), ExtResource("8_wall"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("e_spark"), ExtResource("e_arc_discharge"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_conduit_line"), ExtResource("e_repel"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_boil"), ExtResource("f_freeze"), ExtResource("f_quench"), ExtResource("l_flare"), ExtResource("l_searing_beam"), ExtResource("l_overglow"), ExtResource("l_luminous_aura"), ExtResource("l_mirage"), ExtResource("l_bend_light"), ExtResource("l_shroud"), ExtResource("l_eclipse")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_arc_discharge"), ExtResource("e_conduit_line"), ExtResource("e_repel"), ExtResource("l_flare"), ExtResource("l_searing_beam"), ExtResource("l_overglow"), ExtResource("l_luminous_aura"), ExtResource("l_mirage"), ExtResource("l_bend_light"), ExtResource("l_shroud"), ExtResource("l_eclipse")])
 MaxMana = 6
 VisualScene = ExtResource("6_visual")
 Portrait = ExtResource("20_portrait")

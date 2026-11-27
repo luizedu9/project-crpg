@@ -15,6 +15,12 @@ public partial class EncounterResource : Resource
     /// <summary>Cells that start wet (Flow, Rulebook §4.9); each must be walkable.</summary>
     [Export] public Godot.Collections.Array<Vector2I> Water { get; set; } = [];
 
+    /// <summary>Cells that start oiled (Rulebook §4.9); each must be walkable.</summary>
+    [Export] public Godot.Collections.Array<Vector2I> Oil { get; set; } = [];
+
+    /// <summary>Cells that start as rubble (Rulebook §4.9); each must be walkable.</summary>
+    [Export] public Godot.Collections.Array<Vector2I> Rubble { get; set; } = [];
+
     /// <summary>
     /// True: the party starts out of combat and explores until enemies see it (Rulebook §18); false: a plain battle.
     /// </summary>

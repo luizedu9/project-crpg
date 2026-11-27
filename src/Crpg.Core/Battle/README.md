@@ -54,6 +54,7 @@
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
 - `BattleMode Mode`; `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
   combat (Rulebook §18).
+- `IReadOnlyList<Drop> Drops` — what defeated units dropped and nobody collected yet, in drop order (Rulebook §8.6).
 - `TerrainLayer<GroundState> Ground`, `TerrainLayer<AreaEffect> AreaEffects` (Rulebook §4.9); shortcuts
   `IReadOnlyList<GridPos> Water`, `bool IsWet(cell)`, `IReadOnlyList<GridPos> Steam`, `bool IsDark(cell)` (darkness not
   lit by a burning cell within 1 or a Luminous Aura's bearer within its radius, Rulebook §15). `Map` is derived: living objects are walls, steam and smoke block sight, rubble and
@@ -70,6 +71,10 @@ rebuilt when the living object cells or a layer's `Version` change.
 Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (Rulebook §4.9); `Ground` / `AreaEffects`: other
 ground states and area effects the map starts with (timed ones get their full round ends); null = none. `Mode`: a plain
 battle or an exploration encounter (PROJECT_SPEC §4.7).
+
+### `Drop.cs` — `sealed record Drop(int Id, GridPos Cell, UnitId From, ItemStack Stack)`
+One stack a defeated unit dropped (Rulebook §8.6); `Id` unique in the battle (from 1). `IReadOnlyBattleState.Drops`
+holds the ones not collected yet; `CollectDropCommand` takes one.
 
 ### `BattleMode.cs` — `enum BattleMode`
 `Battle` (everyone fights from `Start()`), `Exploration` (combats come and go until one side is gone).
@@ -211,7 +216,7 @@ Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when t
 own spell or an ally's spell `aimed` at the unit, else — and always for a `BearerClock` condition — the unit; refreshes or stacks; ends what it `Cancels`),
 `TickConditions(state, ending, events)` (end of `ending`'s turn: every condition it is the clock of, on any unit, and the
 unit's own whose clock left the fight; `ConditionRemoved`),
-`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP — an object then leaves its terrain — then `CheckVictory` → `BattleEnded`;
+`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP — an object then leaves its terrain, a creature drops everything it carries (`ItemsDropped`, Rulebook §8.6) — then `CheckVictory` → `BattleEnded`;
 objects don't count for victory).
 
 ### `TerrainEffects.cs` — internal static class `TerrainEffects` (Rulebook §4.9, §5.4, §18)
@@ -248,8 +253,10 @@ false when nobody moved).
   seeing) join at their initiative place (`InitiativeRolling` → rolls → `CombatJoined`; Rulebook §18). After
   that, when no hero fighter stands while others live, or no enemy combatant stands but enemies remain: `TurnEnded` →
   `CombatEnded` → Cryo Barriers melt (`ObjectMelted`, `UnitDefeated`), steam clears, kinetic and thermal to 0
-  (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → `ExplorationStarted`. The last enemy falling is the
-  usual `BattleEnded`.
+  (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → after a victory only: `FieldRest` → `UnitHealed`
+  (each living hero, `RulesConfig.Exploration.FieldRestPercent` of max HP rounded up) → `ResourceChanged(Mana,
+  Attunement)` (+`AttunementMana`; Rulebook §18, §9.3) → `ExplorationStarted`. The last enemy falling is the usual
+  `BattleEnded` (no rest). While exploring, `CollectDropCommand` → `DropCollected`; `UseItemCommand` is free.
 - Turn flow (Rulebook §5): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
   is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.
@@ -262,6 +269,8 @@ false when nobody moved).
   stands → `UnitDefeated` → `BattleEnded`) as applicable.
 - Equip (Rulebook §8): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
   `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipTokenCost` (1) in combat.
-- Use item (Rulebook §8): `UseItemCommand` → pays the item's `ItemUseCost` → `ItemUsed` → its effects
-  (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Shard, `UnitHealed` for a Vitality Salve).
+- Use item (Rulebook §8): `UseItemCommand` → pays the item's `ItemUseCost` (in combat) → `ItemUsed` → its effects
+  (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Shard, `UnitHealed` for a Vitality Salve,
+  whose roll adds Might).
+- Defeat (Rulebook §3.3, §8.6): `UnitDefeated` → `ItemsDropped` (a creature carrying anything: equipment, then bag).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (Rulebook §3.3).

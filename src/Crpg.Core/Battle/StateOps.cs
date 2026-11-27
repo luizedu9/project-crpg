@@ -193,6 +193,10 @@ internal static class StateOps
             {
                 TerrainEffects.LeaveTerrain(state, unit, events); // Rulebook §4.8
             }
+            else
+            {
+                DropAll(state, unit, events);
+            }
 
             any = true;
         }
@@ -201,6 +205,22 @@ internal static class StateOps
         {
             CheckVictory(state, events);
         }
+    }
+
+    /// <summary>
+    /// A defeated unit drops everything it carries on its cell (Rulebook §3.3, §8.6): its equipment, then its bag; what it
+    /// spent in the fight (ammunition, a thrown Javelin) is already gone. Nothing is recorded when it carries nothing.
+    /// </summary>
+    private static void DropAll(BattleState state, Unit unit, List<IBattleEvent> events)
+    {
+        var stacks = unit.Inventory.TakeAll();
+        if (stacks.Count == 0)
+        {
+            return;
+        }
+
+        var drops = stacks.Select(s => state.AddDrop(unit.Position, unit.Id, s)).ToList();
+        events.Add(new ItemsDropped(unit.Id, unit.Position, drops));
     }
 
     /// <summary>Ends the battle when only one faction has living units (objects don't count).</summary>

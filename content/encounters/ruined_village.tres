@@ -83,6 +83,7 @@ script = ExtResource("2_spawn")
 Unit = ExtResource("u_ash_kin_marauder")
 Faction = 1
 Cell = Vector2i(50, 28)
+Elite = true
 Facing = 7
 
 [sub_resource type="Resource" id="Spawn_11"]

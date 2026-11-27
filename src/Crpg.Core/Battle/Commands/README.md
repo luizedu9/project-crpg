@@ -27,8 +27,12 @@ Pays `RulesConfig.EquipTokenCost` (1) in combat and ends the Stride under way (R
 Put the item in `Slot` back in the bag; same cost.
 
 ### `UseItemCommand.cs` — `sealed record UseItemCommand(UnitId Unit, string ItemId) : ICommand`
-Use one consumable from the bag on the user (Rulebook §8.4); pays the item's `ItemUseCost` tokens (1 for every
-shard and salve).
+Use one consumable from the bag on the user (Rulebook §8.4); pays the item's `ItemUseCost` tokens in combat (1 for
+every shard and salve); free for a party member while exploring.
+
+### `CollectDropCommand.cs` — `sealed record CollectDropCommand(UnitId Unit, int Drop) : ICommand`
+A living hero takes the drop `Drop` (its `Drop.Id`) into its bag (Rulebook §8.6): only while exploring, from anywhere,
+free. Also: `UseItemCommand` is free while exploring (Rulebook §8.1).
 
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 

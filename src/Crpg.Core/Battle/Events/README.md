@@ -66,6 +66,9 @@ All are `sealed record … : IBattleEvent`.
 ### `CombatStarted.cs` — `CombatStarted(UnitId Spotter, UnitId Seen, IReadOnlyList<UnitId> Combatants)` — combatants in placement order; initiative and `BattleStarted` follow.
 ### `CombatJoined.cs` — `CombatJoined(IReadOnlyList<UnitId> Units, IReadOnlyList<UnitId> TurnOrder)` — bystanders joined at a round start (or when the last combatant fell), after their initiative rolls; `TurnOrder` is the whole order now.
 ### `CombatEnded.cs` — `CombatEnded()` — the combat is won but enemies remain; clean-up events and `ExplorationStarted` follow.
+### `FieldRest.cs` — `FieldRest()` — after a won combat (Rulebook §18): each living hero's `UnitHealed` (Field Rest), then `ResourceChanged(Mana, Attunement)` (Rulebook §9.3) follow.
+### `ItemsDropped.cs` — `ItemsDropped(UnitId Unit, GridPos Cell, IReadOnlyList<Drop> Drops)` — a defeated unit dropped everything it carried (Rulebook §8.6); follows its `UnitDefeated`.
+### `DropCollected.cs` — `DropCollected(UnitId Unit, Drop Drop, int Total)` — a hero took a drop into its bag after the fight; `Total` = its count of that item now.
 
 ## Notes
 Records holding lists compare those lists by reference; compare contents explicitly in tests.

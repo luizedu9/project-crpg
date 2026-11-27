@@ -138,6 +138,11 @@ internal sealed class CommandExecutor
             case WorldTickCommand tick:
                 WorldTick(unit, tick.Destination, events);
                 break;
+            case CollectDropCommand collect:
+                var drop = _state.Drops.First(d => d.Id == collect.Drop);
+                _state.RemoveDrop(drop.Id);
+                events.Add(new DropCollected(unit.Id, drop, unit.Inventory.Add(drop.Stack)));
+                break;
             default:
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
         }
@@ -327,6 +332,7 @@ internal sealed class CommandExecutor
             events.Add(new TurnEnded(active));
         }
 
+        var won = !Fighting(Faction.Enemy) && Fighting(Faction.Player);
         events.Add(new CombatEnded());
         foreach (var wall in _state.Units
                      .Where(u => u.IsObject && u.IsAlive && u.Definition.BattleObject?.LastsAfterCombat != true).ToList())
@@ -352,7 +358,35 @@ internal sealed class CommandExecutor
             }
         }
 
+        if (won)
+        {
+            RecoverAfterVictory(events);
+        }
+
         StartExploring(events);
+    }
+
+    /// <summary>
+    /// After a victory (Rulebook §18, §9.3): Field Rest — each surviving hero heals 25% of its max HP, rounded up — then
+    /// Attunement — each recovers 1 Mana; both capped at the max. Heroes outside the fight count too.
+    /// </summary>
+    private void RecoverAfterVictory(List<IBattleEvent> events)
+    {
+        var rules = _state.Rules.Exploration;
+        var heroes = _state.Units.Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player).ToList();
+        events.Add(new FieldRest());
+        foreach (var hero in heroes.Where(h => h.Hp < h.MaxHp))
+        {
+            var rest = ((hero.MaxHp * rules.FieldRestPercent) + 99) / 100;
+            var hpAfter = Math.Min(hero.MaxHp, hero.Hp + rest);
+            events.Add(new UnitHealed(hero.Id, hpAfter - hero.Hp, hpAfter));
+            hero.Hp = hpAfter;
+        }
+
+        foreach (var hero in heroes)
+        {
+            StateOps.ChangePool(hero, PoolKind.Mana, rules.AttunementMana, ResourceChangeCause.Attunement, events);
+        }
     }
 
     /// <summary>
@@ -516,14 +550,18 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// A consumable (Rulebook §8): pays its cost, spends one from the bag, then applies its effects to the user (dice
-    /// rolled, capped at max mana / max HP).
+    /// A consumable (Rulebook §8.4): pays its cost (free while exploring), spends one from the bag, then applies its
+    /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP).
     /// </summary>
     private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
     {
         var item = (ConsumableDefinition)(unit.Inventory.FindInBag(use.ItemId)?.Item
             ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
-        unit.Resources = unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
+        if (_state.Phase != BattlePhase.Exploring)
+        {
+            unit.Resources = unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
+        }
+
         var remaining = unit.Inventory.ConsumeFromBag(item.Id);
         events.Add(new ItemUsed(unit.Id, item.Id, remaining));
         foreach (var effect in item.Effects)
@@ -535,7 +573,9 @@ internal sealed class CommandExecutor
                     StateOps.ChangePool(unit, PoolKind.Mana, mana, ResourceChangeCause.Item, events);
                     break;
                 case HealEffect heal:
-                    var healed = RollEvents.Roll(unit.Id, RollPurpose.Healing, heal.Amount, _dice, events);
+                    var amount = new DiceExpression( // a Vitality Salve adds Might (Rulebook §8.4)
+                        heal.Amount.Count, heal.Amount.Sides, heal.Amount.Bonus + unit.Attributes.Might);
+                    var healed = RollEvents.Roll(unit.Id, RollPurpose.Healing, amount, _dice, events);
                     var hpAfter = Math.Min(unit.MaxHp, unit.Hp + healed);
                     events.Add(new UnitHealed(unit.Id, hpAfter - unit.Hp, hpAfter));
                     unit.Hp = hpAfter;

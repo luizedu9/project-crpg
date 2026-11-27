@@ -29,4 +29,7 @@ public enum ResourceChangeCause
 
     /// <summary>A consumable's effect on its user (a Mana Shard's mana, Rulebook §8).</summary>
     Item,
+
+    /// <summary>Attunement after a victory (Rulebook §9.3).</summary>
+    Attunement,
 }

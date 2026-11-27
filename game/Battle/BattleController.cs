@@ -67,7 +67,7 @@ public partial class BattleController : Node
         BattleEngine engine = null!;
         var toggles = new ReactionToggles();
         engine = new BattleEngine(
-            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode),
+            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode, Ground: content.Ground),
             new SeededDiceRoller(seed),
             toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
         var itemSprites = new ItemSprites(content.ItemSprites);
@@ -147,12 +147,13 @@ public partial class BattleController : Node
     private void Restart() => GetTree().ReloadCurrentScene();
 
     /// <summary>
-    /// The vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the
+    /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the
     /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (Rulebook §18).
     /// </summary>
     private void ShowVision(BattleEngine engine)
     {
         var state = engine.State;
+        Board.Drops.SetCells(state.Drops.Select(d => d.Cell));
         Board.CombatRange.SetArea(!Settings.ShowCombatRange || state.Mode != BattleMode.Exploration
             || state.Phase != BattlePhase.InProgress
                 ? []

@@ -23,7 +23,7 @@ stream — there is no separate spell system. Numbers live in `MagicRules` or in
 ### `ResourceChangeCause.cs` — `enum ResourceChangeCause`
 `Cost` (spell payment), `Gain` (steps walked, weapon hits), `Decay` (end of the unit's own turn), `Transfer` (a spell
 effect on a target), `Overload` (thermal passed a limit and reset to 0), `Consequence` (a spell's thermal shift on its
-own caster), `Ambient` (an object warming at a round's end), `Item` (a consumable's effect: a Mana Shard's mana).
+own caster), `Ambient` (an object warming at a round's end), `Item`, `Attunement` (+1 Mana after a victory, Rulebook §9.3) (a consumable's effect: a Mana Shard's mana).
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8 (+ Might), `KineticPerStride` 2, `StrideKineticDistance` 2, `KineticMeleeHit` 4, `KineticMeleeGraze` 2,

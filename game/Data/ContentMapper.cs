@@ -4,6 +4,7 @@ using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using Godot;
 using GridMap = Crpg.Core.Grid.GridMap;
@@ -21,6 +22,9 @@ public static class ContentMapper
 
     /// <summary>Tile custom-data layer that marks sight-blocking tiles.</summary>
     public const string BlocksSightLayer = "blocks_sight";
+
+    /// <summary>The extra item an Elite carries (Rulebook §19: a Standard Vitality Salve).</summary>
+    public const string EliteSalvePath = "res://content/consumables/vitality_salve_standard.tres";
 
     /// <summary>
     /// Builds a <see cref="GridMap"/> from a terrain layer authored from cell (0, 0). Cell (x, y) of the layer is
@@ -71,8 +75,18 @@ public static class ContentMapper
             var unit = spawn!.Unit;
             counters[unit.Id] = counters.GetValueOrDefault(unit.Id) + 1;
             var id = new UnitId(spawn.Id.Length > 0 ? spawn.Id : $"{unit.Id}-{counters[unit.Id]}");
+            var definition = ToUnit(unit);
+            if (spawn.Elite)
+            {
+                Require(spawn.Faction != Faction.Player, encounter, $"makes the hero '{unit.Id}' an Elite");
+                var salve = GD.Load<ConsumableResource>(EliteSalvePath)
+                    ?? throw new InvalidOperationException($"Missing Elite salve '{EliteSalvePath}'.");
+                definition = EliteTemplate.Apply(definition, ToConsumable(salve));
+                itemSprites[salve.Id] = salve.Sprite;
+            }
+
             placements.Add(new UnitPlacement(
-                id, ToUnit(unit), spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius));
+                id, definition, spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
             foreach (var stack in unit.Items)
@@ -104,7 +118,10 @@ public static class ContentMapper
 
         var water = encounter.Water.Select(c => new GridPos(c.X, c.Y)).ToList();
         var mode = encounter.Exploration ? BattleMode.Exploration : BattleMode.Battle;
-        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water, mode);
+        var ground = encounter.Oil.Select(c => (new GridPos(c.X, c.Y), GroundState.Oil))
+            .Concat(encounter.Rubble.Select(c => (new GridPos(c.X, c.Y), GroundState.Rubble)))
+            .ToList();
+        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water, mode, ground);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>

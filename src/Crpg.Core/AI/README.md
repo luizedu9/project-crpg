@@ -49,7 +49,7 @@ after every use; each costs a token (Rulebook §8.4). Otherwise `Inner` decides.
    adjacent). Units without spells (Ash-Kin Skirmisher) skip this.
 Built around the preferred **reusable** ranged weapon (falls back to `MeleeBrain` when it has none).
 1. No token left → end turn. 2. A shot is valid now → shoot (again for 2 tokens). 3. Could shoot from here with the ranged weapon → equip it.
-4. Enemy adjacent and a melee weapon is carried → strike, equipping it first. 5. Re-equip the ranged weapon, then move to the
+4. Enemy adjacent and a melee weapon is carried → strike, equipping it first (never the unarmed Strike: a shooter steps away instead). 5. Re-equip the ranged weapon, then move to the
    reachable firing cell (least movement, then farthest from enemies), else approach the cheapest one
    (`AiTactics.MoveToFire`); none → end turn.
 

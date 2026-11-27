@@ -78,6 +78,7 @@ Quantity = 2
 script = ExtResource("5_unit")
 Id = "stonewright"
 Name = "Stonewright"
+Stride = 4
 MaxHp = 20
 Defense = 14
 Might = 1

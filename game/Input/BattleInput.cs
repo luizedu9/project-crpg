@@ -30,6 +30,9 @@ public partial class BattleInput : Node2D
     /// <summary>I pressed (open/close the inventory).</summary>
     [Signal] public delegate void InventoryToggledEventHandler();
 
+    /// <summary>L pressed (exploration: open/close the loot window, Rulebook §8.6).</summary>
+    [Signal] public delegate void LootToggledEventHandler();
+
     /// <summary>Cell currently under the mouse; null before <see cref="Initialize"/>.</summary>
     public GridPos? HoveredCell { get; private set; }
 
@@ -86,6 +89,9 @@ public partial class BattleInput : Node2D
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }:
                 EmitSignal(SignalName.InventoryToggled);
+                return true;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.L }:
+                EmitSignal(SignalName.LootToggled);
                 return true;
             default:
                 return false;

@@ -149,24 +149,25 @@ public sealed class ActionEconomyTests
     }
 
     [Fact]
-    public void RangedOnlyUnits_AndAllies_DoNotReact()
+    public void RangedOnlyUnits_ReactWithTheUnarmedStrike_AlliesDoNotReact()
     {
-        var emberwarden = Started(["c...", "A..."], new FixedDiceRoller(20, 1), ('A', Walker, P), ('c', Walker, E));
+        var archer = Started(["c...", "A..."], new FixedDiceRoller(20, 1), ('A', Walker, P), ('c', Walker, E));
         var ally = Started(["c...", "A...", "..e."], new FixedDiceRoller(20, 1, 1),
             ('A', Walker, P), ('c', Guard, P), ('e', Walker, E));
 
-        Assert.Empty(emberwarden.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
+        // every character can strike unarmed (Rulebook §8.1), so a bow-only unit still makes opportunity attacks (§6.2)
+        Assert.Equal(archer.State.Rules.UnarmedStrike.Id, archer.Engine.GetOpportunityAttack(Id('c'))?.Id);
         Assert.Empty(ally.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
     }
 
     [Fact]
-    public void AnUnarmedUnitWithoutInnateAttacks_DoesNotReact_ButOneHoldingAMeleeWeaponDoes()
+    public void AnUnarmedUnit_ReactsWithItsStrike_OneHoldingAMeleeWeaponWithTheWeapon()
     {
-        var unarmed = TestContent.Armed();
-        var armed = TestContent.Armed(weapons: TestContent.Scimitar);
+        var unarmed = WalkerBesideGuard(TestContent.Armed());
+        var armed = WalkerBesideGuard(TestContent.Armed(weapons: TestContent.Scimitar));
 
-        Assert.Empty(WalkerBesideGuard(unarmed).Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
-        Assert.Single(WalkerBesideGuard(armed, rolls: [1]).Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
+        Assert.Equal(unarmed.State.Rules.UnarmedStrike.Id, unarmed.Engine.GetOpportunityAttack(Id('c'))?.Id);
+        Assert.Equal(TestContent.Scimitar.Abilities[0].Id, armed.Engine.GetOpportunityAttack(Id('c'))?.Id);
     }
 
     [Fact]

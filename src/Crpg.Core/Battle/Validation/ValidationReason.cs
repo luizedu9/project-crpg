@@ -169,4 +169,7 @@ public enum ValidationReason
 
     /// <summary>Refine with fewer rubble cells within 1 of the caster than it takes (Rulebook §17).</summary>
     NotEnoughRubble,
+
+    /// <summary>A collect command for a drop that isn't on the ground (never dropped, or already collected; Rulebook §8.6).</summary>
+    NoSuchDrop,
 }

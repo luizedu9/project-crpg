@@ -1,4 +1,5 @@
 using Crpg.Core.Conditions;
+using Crpg.Core.Dice;
 using Crpg.Core.Exploration;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
@@ -61,4 +62,16 @@ public sealed record RulesConfig
 
     /// <summary>Vision, joining and following outside combat (Rulebook §18).</summary>
     public ExplorationRules Exploration { get; init; } = ExplorationRules.Default;
+
+    /// <summary>The Elite template's numbers (Rulebook §19).</summary>
+    public EliteRules Elite { get; init; } = EliteRules.Default;
+
+    /// <summary>
+    /// The unarmed Strike every character can make without a free hand (Rulebook §8.1, §8.2): melee, `1d4` Physical,
+    /// Finesse. Every non-object unit has it after its weapon's and innate abilities (<c>Unit.Abilities</c>).
+    /// </summary>
+    public AbilityDefinition UnarmedStrike { get; init; } = new(
+        new AbilityId("unarmed"), "Strike", "Unarmed strike: melee, 1d4 + Might Physical.", AbilitySource.Innate,
+        Delivery.Melee, 1, 1, true, TargetRule.Enemy, new DiceExpression(1, 4), DamageType.Physical,
+        AbilityCost.Tokens, "strike");
 }

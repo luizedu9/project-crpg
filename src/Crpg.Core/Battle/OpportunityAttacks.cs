@@ -12,8 +12,8 @@ internal static class OpportunityAttacks
 {
     /// <summary>
     /// The attack <paramref name="reactor"/> reacts with: its first melee weapon or innate attack against enemies (never a
-    /// spell, a thrown weapon or one needing ammunition). Null = it can't make opportunity attacks (unarmed without an
-    /// innate attack, ranged only).
+    /// spell, a thrown weapon or one needing ammunition), else the unarmed Strike every character has (Rulebook §6.2,
+    /// §8.1). Null only for objects.
     /// </summary>
     internal static AbilityDefinition? ReactionAttack(Unit reactor) =>
         reactor.Abilities.FirstOrDefault(a => a.IsAttack
@@ -21,6 +21,13 @@ internal static class OpportunityAttacks
             && a.TargetRule == TargetRule.Enemy
             && !a.ConsumesWeapon
             && a.Ammunition is null);
+
+    /// <summary>
+    /// The melee attack Momentum Strike swings (Rulebook §10: "needs a melee weapon"): <see cref="ReactionAttack"/>, but
+    /// never the unarmed Strike. Null = none.
+    /// </summary>
+    internal static AbilityDefinition? MeleeWeaponAttack(Unit unit, RulesConfig rules) =>
+        ReactionAttack(unit) is { } attack && attack.Id != rules.UnarmedStrike.Id ? attack : null;
 
     /// <summary>
     /// Opportunity attacks walking <paramref name="path"/> (origin first) would provoke, in path order: for each step,

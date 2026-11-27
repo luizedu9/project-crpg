@@ -10,7 +10,8 @@
 ### `BattleController.cs` — `partial class BattleController : Node`
 - `[Export] BoardView Board`, `[Export] BattleInput PlayerInput`, `[Export] Hud Hud`, `[Export] BattleSettings Settings`
 - `TurnFlowState FlowState`
-- `_Ready()` starts the guarded loop: load the settings' encounter map → `ContentMapper` (grid map + placements) →
+- `_Ready()` starts the guarded loop: load the settings' encounter map → `ContentMapper` (grid map + placements +
+  starting water, oil and rubble) →
   engine (seeded; reactions answered by `ReactionToggles.Wrap(ReactionBrain.Policy(…))`: AI units react, switched-off
   player reactions are declined, the rest are asked) → spawn views with their visuals →
   `Start()`; then repeat present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → if a
@@ -85,7 +86,7 @@ Reactions the player switched off, per unit (a UI preference; Core never sees it
   off by default; when on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
   `[Export] bool PlayersAreAi`.
 - Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`ash_kin_ambush`, `ruined_village` (exploration), `first_encounter`,
-  `training_ground`).
+  `training_ground`, `sandbox`).
 
 ### `RunOverrides.cs` — `sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)`
 Per-run overrides of `BattleSettings` from the command line after `--`: `--encounter=res://…tres`, `--players-ai`,
@@ -108,7 +109,10 @@ Routes player intents outside combat; the action bar stays hidden.
   (leader gold) and makes the camera follow the leader. A click sets the destination at any time (the party walks one
   step per tick); Esc closes the inventory, else stops; hover on a unit shows its summary, on a reachable cell the path
   (`GetExploreReachable`) and "Walk N cells", else why it can't be reached; Tab / a portrait click changes the leader
-  (and stops); I opens the leader's inventory (equip / unequip free, reopened afterwards).
+  (and stops); I opens the leader's inventory (equip / unequip and consumables free, reopened afterwards). Loot
+  (Rulebook §8.6): entering exploration with drops on the field (after a fight) opens `Hud.Loot`; L toggles it; Take /
+  Take all queue `CollectDropCommand`s for the picked hero (sent one per request, before any tick) and the window
+  reopens while drops remain. Esc closes the inventory, else the loot window, else stops.
 - `WorldTickCommand CombatTick()` — the combat-time clock's tick: the selected outside hero walks toward its destination
   (the others follow), else a patrol-only tick; refreshes the turn-order bar's Exploring strip and drops a selection
   that joined or fell. In a combat a portrait click on an outside hero selects it (the board is its: clicks walk it,

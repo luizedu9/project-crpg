@@ -120,7 +120,8 @@ public sealed class AttributeTests
     public void Frostbite_LeavesTheHoldersFireSpellsAlone()
     {
         // A grasps enemy mage B twice (limit −3): Frostbite. B steps back; its Thermal Bolt deals Fire, so it still hits.
-        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
+        // (the second 1: A's unarmed opportunity attack as B steps back misses)
+        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 1, 15, 4), Tight,
             ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
         battle.Use('A', TestContent.IceGrasp, 'B');
         battle.EndTurn('A');

@@ -74,6 +74,9 @@ public static class EventPlayerFactory
         player.Ignore<ItemUsed>();
         player.Ignore<ReagentSpent>(); // the combat log and the inventory tell them (Rulebook §8.5)
         player.Ignore<ReagentGained>();
+        player.Ignore<ItemsDropped>(); // the drop markers show them (Rulebook §8.6), drawn after each presentation
+        player.Ignore<DropCollected>(); // the combat log and the loot window tell them
+        player.Ignore<FieldRest>(); // the heals and mana that follow float over the heroes
         if (dice is null)
         {
             player.Ignore<DiceRolled>();

@@ -10,9 +10,10 @@
 script = ExtResource("4_q05aj")
 Id = "crag_hound"
 Name = "Crag Hound"
+MaxMana = 0
 MaxHp = 2
 Defense = 14
-Stride = 8
+Stride = 6
 InnateAbilities = Array[ExtResource("1_wermi")]([ExtResource("2_fqpq6")])
 Might = 2
 Finesse = 3

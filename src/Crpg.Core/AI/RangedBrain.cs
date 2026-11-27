@@ -71,7 +71,10 @@ public sealed class RangedBrain : IAiBrain
 
     private static ICommand? BackupMelee(AiContext context, Unit self)
     {
-        var strike = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Melee);
+        // a shooter never punches (the unarmed Strike, Rulebook §8.1): it steps away and shoots, or draws a melee weapon
+        var unarmed = context.State.Rules.UnarmedStrike.Id;
+        var strike = AiTactics.BestAttack(
+            context, self, a => a.IsAttack && a.Delivery == Delivery.Melee && a.Id != unarmed);
         if (strike is not null)
         {
             return strike;

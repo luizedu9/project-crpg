@@ -16,6 +16,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
+- `LootPanel Loot` (created in code, added under `Root`; closed by `ShowResult`).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
   AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (Rulebook §6.1),
   each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
@@ -65,6 +66,14 @@ The action bar shows water as `water N`.
 ### `TooltipButton.cs` — `partial class TooltipButton : Button`
 `Func<Control>? TooltipContent` — built on hover as the tooltip (`_MakeCustomTooltip`); null = plain `TooltipText`
 (which must stay non-empty for any tooltip to show).
+
+### `LootPanel.cs` — `partial class LootPanel : PanelContainer` (code-only)
+The after-victory loot window (Rulebook §8.6, §18): one row per drop (icon, item, quantity, who dropped it, Take), a
+"Give to" picker of the living heroes (the leader first; the pick is kept while it stays open), Take all, Close (L).
+- `static LootPanel Create()` (hidden), `bool IsOpen`, `void ShowDrops(IReadOnlyBattleState state, UnitId leader,
+  Func<string, Texture2D?> spriteFor)` (centered; closes when nothing is left), `void Close()`.
+- Events `CollectRequested(int drop, UnitId hero)`, `CollectAllRequested(IReadOnlyList<int> drops, UnitId hero)` — it
+  only asks; `ExplorationController` sends the `CollectDropCommand`s.
 
 ### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
 The reaction question, below the screen center: who may react, what happened, then one column per hero with a radio

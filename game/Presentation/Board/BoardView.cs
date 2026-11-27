@@ -56,6 +56,9 @@ public partial class BoardView : Node2D
     /// <summary>Debug view of a fight's combat range, above the cones; available after <see cref="Initialize"/>.</summary>
     public CombatRangeLayer CombatRange { get; private set; } = null!;
 
+    /// <summary>Markers on the cells holding drops (Rulebook §8.6), above the ground tints.</summary>
+    public DropLayer Drops { get; private set; } = null!;
+
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
@@ -90,6 +93,10 @@ public partial class BoardView : Node2D
         AddChild(CombatRange);
         MoveChild(CombatRange, Vision.GetIndex() + 1);
         CombatRange.Initialize(Layout);
+        Drops = new DropLayer { Name = "Drops" };
+        AddChild(Drops);
+        MoveChild(Drops, CombatRange.GetIndex() + 1);
+        Drops.Initialize(Layout);
         Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }

@@ -267,9 +267,12 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   step; all walkers of a tick play together (`UnitsWalked`, `UnitTurned`). Dice come from the battle's roller, so a
   seeded run repeats only with the same timing.
 - **Events:** `ExplorationStarted`, `CombatStarted(Spotter, Seen, Combatants)` → `InitiativeRolling` → `BattleStarted`
-  → `RoundStarted(1)` → `TurnStarted`; at the end `TurnEnded` → `CombatEnded` → clean-up → `ExplorationStarted`.
+  → `RoundStarted(1)` → `TurnStarted`; at the end `TurnEnded` → `CombatEnded` → clean-up → (a victory: `FieldRest` and
+  its heals and mana) → `ExplorationStarted`.
+- **Drops:** a defeated unit's items become `Drop`s on its cell (`IReadOnlyBattleState.Drops`, `ItemsDropped`); while
+  exploring a hero takes one with `CollectDropCommand` (from anywhere, free); consumables are free then too.
 - **Game side:** `ExplorationController` — click-to-move with a path preview, Tab / portrait for the leader, I for the
-  inventory; the camera follows the leader until the player pans. During a fight an **Exploring** strip lists the
+  inventory, L for the loot window (`LootPanel`, opened by itself after a fight; drop markers: `DropLayer`); the camera follows the leader until the player pans. During a fight an **Exploring** strip lists the
   outside heroes; clicking one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the
   nearest enemy so headless runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
 - **Map content:** placeholder village tiles (source 1 of `terrain_tileset.tres`). `ruined_village` is a 60×40 map.

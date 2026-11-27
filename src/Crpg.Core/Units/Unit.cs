@@ -179,8 +179,14 @@ public sealed class Unit
         };
     }
 
-    /// <summary>Added to every damage roll: Might.</summary>
-    public int DamageBonus => Attributes.Might;
+    /// <summary>
+    /// Added to every damage roll that adds Might (Rulebook §2.3): Might, plus an Elite's flat bonus (Rulebook §19).
+    /// Healing adds <see cref="Attributes"/>' Might only.
+    /// </summary>
+    public int DamageBonus => Attributes.Might + Definition.FlatDamageBonus;
+
+    /// <summary>Stride (Rulebook §3.2): base + Finesse; points per Stride action before conditions.</summary>
+    public int Stride => Definition.Stride + (Attributes.Finesse * _attributeRules.StridePerFinesse);
 
     /// <summary>
     /// Current Defense against an attack of <paramref name="delivery"/> (Rulebook §2.2): base, + the highest bonus —
@@ -196,7 +202,7 @@ public sealed class Unit
     /// Movement points one Stride action gives now (Rulebook §4.3): Stride after conditions (Arrested halves it), plus
     /// Surge's bonus this turn.
     /// </summary>
-    public int StridePerToken => ConditionRules.ModifyStride(_conditions, Definition.Stride) + Resources.StrideBonus;
+    public int StridePerToken => ConditionRules.ModifyStride(_conditions, Stride) + Resources.StrideBonus;
 
     /// <summary>
     /// Action tokens <paramref name="ability"/> costs now (Rulebook §5.2): a weapon, unarmed or natural attack costs
@@ -211,9 +217,17 @@ public sealed class Unit
             : ability.Tokens;
     }
 
-    /// <summary>Abilities usable now: the equipped weapon's, then innate ones, then known spells.</summary>
+    /// <summary>
+    /// Abilities usable now: the equipped weapon's, then innate ones, then the unarmed Strike every character has
+    /// (Rulebook §8.1; not objects), then known spells.
+    /// </summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>
-        (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Definition.KnownSpells).ToList();
+        (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Unarmed).Concat(Definition.KnownSpells)
+            .ToList();
+
+    /// <summary>The unarmed Strike (<c>RulesConfig.UnarmedStrike</c>); none for objects or a unit with an ability of its id.</summary>
+    private IEnumerable<AbilityDefinition> Unarmed =>
+        IsObject || Definition.AllAbilities.Any(a => a.Id == _rules.UnarmedStrike.Id) ? [] : [_rules.UnarmedStrike];
 
     /// <summary>The usable ability with <paramref name="id"/>, or null.</summary>
     public AbilityDefinition? FindAbility(AbilityId id) => Abilities.FirstOrDefault(a => a.Id == id);

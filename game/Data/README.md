@@ -22,7 +22,8 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 
 ### `AmmunitionResource.cs` — `[GlobalClass] partial class AmmunitionResource : ItemResource` (`content/ammunition/*.tres`)
 `AmmoType AmmoType`, `string BonusDamage` (extra damage dice, empty = none; Lead Slug `1d4`),
-`Array<SpellEffectResource> OnHit` (Thermite Arrow: thermal +3).
+`Array<SpellEffectResource> OnHit` (Thermite Arrow: thermal +3). Shot ammunition (`scraps`, `lead_slug`) feeds the
+Sling (`content/weapons/sling.tres`: Sling Shot, ranged 2–6, `1d4`, Rulebook §8.2) and Fling.
 
 ### `ReagentResource.cs` — `[GlobalClass] partial class ReagentResource : ItemResource` (`content/reagents/*.tres`)
 No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to `ReagentDefinition`.
@@ -102,21 +103,25 @@ Each throws on malformed values (non-positive numbers, unparsable dice, empty id
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
 `UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `Facing Facing` (East; the vision cone in exploration), `int PatrolRadius` (2; how far an enemy wanders from its cell
 outside combat, 0 = stands still), `string Id`
-(empty → generated `<unit id>-<n>`).
+(empty → generated `<unit id>-<n>`), `bool Elite` (the Elite version, Rulebook §19: `EliteTemplate` with the Standard
+Vitality Salve at `ContentMapper.EliteSalvePath`; enemies only — the Ruined Village's last Marauder).
 
 ### `EncounterResource.cs` — `[GlobalClass] partial class EncounterResource : Resource` (`content/encounters/*.tres`)
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `bool Exploration` (the party
 starts out of combat, Rulebook §18; `ruined_village.tres`), `Array<Vector2I> Water` (cells
-that start wet, Rulebook §4.9; each must be walkable), `Array<UnitSpawnResource> Spawns` (placement order = final
+that start wet, Rulebook §4.9; each must be walkable), `Array<Vector2I> Oil`, `Array<Vector2I> Rubble` (cells that start
+oiled / as rubble), `Array<UnitSpawnResource> Spawns` (placement order = final
 initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Crag Hound swapped for the Tide-Shaper
 (`content/units/tide_shaper.tres`: Water Lash, Gust, Draw Water, Quench; the Volt-Caller's numbers, visual and
 portrait as placeholders) and a stream down column 9 plus four pools.
 
-### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode)`
+### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode, IReadOnlyList<(GridPos Cell, GroundState State)> Ground)`
+`Ground`: the encounter's oil and rubble (`BattleSetup.Ground`).
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ContentMapper.cs` — static class `ContentMapper`
-- `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`)
+- `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`), `const string
+  EliteSalvePath` (the Elite's extra Standard Vitality Salve, Rulebook §19)
 - `GridMap ToGridMap(TileMapLayer terrain)` — cell (x, y) → `GridPos(x, y)`; empty cells unwalkable and see-through;
   throws if empty or not starting at (0, 0).
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
@@ -149,7 +154,7 @@ unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `surge.tres`, `momen
 `tremor.tres`, `pin.tres`, `stoneskin.tres`, `ground_slide.tres`, `stone_pillar.tres`, `stone_wall.tres`, `fracture.tres`,
 `bulwark.tres` — the Stonewright (`content/units/stonewright.tres`, Rulebook §19: Longsword, every Matter spell; in every
 party encounter) knows all ten (Vanguard: every Kinetic spell — Push, Fling, Surge, Momentum Strike, Arrest, Accelerate Shot, Deflect,
-Absorb Impact; Emberwarden and Ash-Kin Pyromancer: every Thermal spell but Cryo Barrier; Arcwright: all twenty). Thermal spells set
+Absorb Impact, and every Gravity spell; Emberwarden: every Thermal and Flow spell; Ash-Kin Pyromancer: every Thermal spell; Arcwright: every Electric and Light spell — Sling (equipped), Dagger, Scraps ×20; every unit's numbers and supplies follow Rulebook §19). `content/encounters/sandbox.tres` (the four heroes, two Training Constructs and one of each enemy on the first_encounter map with water, oil and rubble) is where every spell can be tried. Thermal spells set
 `CasterThermal` to the inverse of what they give (conservation). Every spell sets `CostMana`; Kinetic spells also `CostKinetic` (except Absorb Impact,
 which produces kinetic).
 

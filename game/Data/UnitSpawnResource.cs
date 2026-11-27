@@ -28,4 +28,10 @@ public partial class UnitSpawnResource : Resource
 
     /// <summary>Battle id; empty generates <c>&lt;unit id&gt;-&lt;n&gt;</c>.</summary>
     [Export] public string Id { get; set; } = "";
+
+    /// <summary>
+    /// Spawns the Elite version of the unit (Rulebook §19: HP × 2.5, Defense +1, +1 damage, an extra Standard Vitality
+    /// Salve — <c>Crpg.Core.Units.EliteTemplate</c>); for non-hero creatures only.
+    /// </summary>
+    [Export] public bool Elite { get; set; }
 }

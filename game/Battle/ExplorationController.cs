@@ -30,10 +30,11 @@ public sealed class ExplorationController
     private readonly Func<double, Task> _pause;
     private readonly double _tickSeconds;
     private TaskCompletionSource? _wake;
-    private ICommand? _queued;
+    private readonly Queue<ICommand> _queued = new();
     private ReachableArea? _reachable;
     private bool _exploring;
     private bool _reopenInventory;
+    private bool _reopenLoot;
     private UnitId? _leader;
     private UnitId? _outside;
     private GridPos? _destination;
@@ -68,6 +69,11 @@ public sealed class ExplorationController
         hud.TurnOrderBar.PortraitClicked += OnPortraitClicked;
         hud.Inventory.ItemSelected += id => QueueFromInventory(new EquipItemCommand(Leader, id));
         hud.Inventory.SlotSelected += slot => QueueFromInventory(new UnequipItemCommand(Leader, (EquipmentSlot)slot));
+        hud.Inventory.ItemUsed += id => QueueFromInventory(new UseItemCommand(Leader, id)); // free (Rulebook §8.1)
+        input.LootToggled += ToggleLoot;
+        hud.Loot.CollectRequested += (drop, hero) => QueueFromLoot([new CollectDropCommand(hero, drop)]);
+        hud.Loot.CollectAllRequested += (drops, hero) =>
+            QueueFromLoot(drops.Select(d => (ICommand)new CollectDropCommand(hero, d)).ToList());
     }
 
     /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
@@ -124,6 +130,10 @@ public sealed class ExplorationController
             _hud.ActionBar.SetInteractive(false);
             _hud.TurnOrderBar.ShowOutside([], null);
             Refresh(followLeader: true);
+            if (_engine.State.Drops.Count > 0)
+            {
+                ShowLoot(); // after a fight: the drops (Rulebook §8.6)
+            }
         }
         else
         {
@@ -136,18 +146,26 @@ public sealed class ExplorationController
             _hud.Inventory.ShowInventory(_engine.State.GetUnit(Leader), _itemSprites.For);
         }
 
+        if (_reopenLoot && _queued.Count == 0)
+        {
+            _reopenLoot = false;
+            ShowLoot();
+        }
+
         var elapsed = (Time.GetTicksMsec() - _lastTick) / 1000.0;
-        if (_queued is null && elapsed < _tickSeconds)
+        if (_queued.Count == 0 && elapsed < _tickSeconds)
         {
             _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             await Task.WhenAny(_pause(_tickSeconds - elapsed), _wake.Task);
             _wake = null;
         }
 
-        if (_queued is { } queued)
+        while (_queued.TryDequeue(out var queued))
         {
-            _queued = null;
-            return queued;
+            if (_engine.Validate(queued).IsValid)
+            {
+                return queued;
+            }
         }
 
         _lastTick = Time.GetTicksMsec();
@@ -192,10 +210,12 @@ public sealed class ExplorationController
 
         _exploring = false;
         _destination = null;
-        _queued = null;
+        _queued.Clear();
+        _reopenLoot = false;
         _highlights.Clear();
         _hud.Tooltip.HideText();
         _hud.Inventory.Close();
+        _hud.Loot.Close();
         _hud.TurnOrderBar.ShowOutside(Party, null);
     }
 
@@ -339,6 +359,10 @@ public sealed class ExplorationController
         {
             _hud.Inventory.Close();
         }
+        else if (_exploring && _hud.Loot.IsOpen)
+        {
+            _hud.Loot.Close();
+        }
         else if (OwnsBoard && _destination is not null)
         {
             _destination = null;
@@ -402,9 +426,48 @@ public sealed class ExplorationController
         if (_exploring && _engine.Validate(command).IsValid)
         {
             _reopenInventory = true;
-            _queued = command;
+            _queued.Enqueue(command);
             _hud.Inventory.Close();
             _wake?.TrySetResult();
         }
     }
+
+    /// <summary>Queues collecting drops (Rulebook §8.6); the window reopens afterwards while drops are left.</summary>
+    private void QueueFromLoot(IReadOnlyList<ICommand> commands)
+    {
+        var valid = commands.Where(c => _exploring && _engine.Validate(c).IsValid).ToList();
+        if (valid.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var command in valid)
+        {
+            _queued.Enqueue(command);
+        }
+
+        _reopenLoot = true;
+        _hud.Loot.Close();
+        _wake?.TrySetResult();
+    }
+
+    /// <summary>L while exploring: opens the loot window (when something lies on the ground) or closes it.</summary>
+    private void ToggleLoot()
+    {
+        if (!_exploring)
+        {
+            return;
+        }
+
+        if (_hud.Loot.IsOpen)
+        {
+            _hud.Loot.Close();
+        }
+        else
+        {
+            ShowLoot();
+        }
+    }
+
+    private void ShowLoot() => _hud.Loot.ShowDrops(_engine.State, Leader, _itemSprites.For);
 }

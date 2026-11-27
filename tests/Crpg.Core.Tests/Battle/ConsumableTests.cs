@@ -117,11 +117,11 @@ public sealed class ConsumableTests
             new IBattleEvent[]
             {
                 new ItemUsed(Id('A'), "vitality_salve_standard", 0),
-                new UnitHealed(Id('A'), 3, 17),
+                new UnitHealed(Id('A'), 5, 19), // 1d4 + 1d4 + Might 2 (Rulebook §8.4)
             },
             result.Events.Where(e => e is not DiceRolled));
-        Assert.Equal("DiceRolled A Healing [d4 1, d4 2] +0 = 3", EventText.Describe(result.Events[1]));
-        Assert.Equal(17, battle.UnitOf('A').Hp);
+        Assert.Equal("DiceRolled A Healing [d4 1, d4 2] +2 = 5", EventText.Describe(result.Events[1]));
+        Assert.Equal(19, battle.UnitOf('A').Hp);
     }
 
     [Fact]

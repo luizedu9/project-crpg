@@ -17,6 +17,8 @@ internal sealed class BattleState : IReadOnlyBattleState
     private GridMap _map;
     private string _mapKey = "";
     private HashSet<UnitId> _combatants = [];
+    private readonly List<Drop> _drops = [];
+    private int _nextDropId = 1;
 
     internal BattleState(BattleSetup setup)
     {
@@ -57,6 +59,19 @@ internal sealed class BattleState : IReadOnlyBattleState
     public TerrainLayer<AreaEffect> AreaEffects { get; } = new();
 
     public BattleMode Mode { get; }
+
+    public IReadOnlyList<Drop> Drops => _drops;
+
+    /// <summary>Puts <paramref name="stack"/> on <paramref name="cell"/> as a new drop of <paramref name="from"/>.</summary>
+    internal Drop AddDrop(GridPos cell, UnitId from, Items.ItemStack stack)
+    {
+        var drop = new Drop(_nextDropId++, cell, from, stack);
+        _drops.Add(drop);
+        return drop;
+    }
+
+    /// <summary>Takes the drop <paramref name="id"/> off the ground.</summary>
+    internal void RemoveDrop(int id) => _drops.RemoveAll(d => d.Id == id);
 
     /// <summary>
     /// A battle: every unit fights. Exploration (Rulebook §18): only the units of the running combat; nobody

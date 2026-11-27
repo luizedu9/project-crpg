@@ -44,6 +44,9 @@ public partial class Hud : CanvasLayer
     /// <summary>The reaction question (created in code; shown by <see cref="AskReactionAsync"/>).</summary>
     public ReactionPrompt ReactionPrompt { get; } = ReactionPrompt.Create();
 
+    /// <summary>The after-victory loot window (created in code; Rulebook §8.6).</summary>
+    public LootPanel Loot { get; } = LootPanel.Create();
+
     /// <summary>
     /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
     /// icons by ability id (the reaction prompt shows them).
@@ -56,6 +59,7 @@ public partial class Hud : CanvasLayer
         _state = state;
         _abilityIcons = abilityIcons;
         GetNode<Control>("Root").AddChild(ReactionPrompt);
+        GetNode<Control>("Root").AddChild(Loot);
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
@@ -108,6 +112,7 @@ public partial class Hud : CanvasLayer
         ActionBar.SetInteractive(false);
         Tooltip.HideText();
         Inventory.Close();
+        Loot.Close();
         _hovered = null;
         _hoveredPortrait = null;
         UnitPanel.ShowUnit(null);

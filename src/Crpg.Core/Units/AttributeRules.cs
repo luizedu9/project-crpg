@@ -24,4 +24,7 @@ public sealed record AttributeRules
 
     /// <summary>Max kinetic per point of Might.</summary>
     public int KineticPerMight { get; init; } = 1;
+
+    /// <summary>Stride points per point of Finesse (Rulebook §3.2: Stride = base + Finesse).</summary>
+    public int StridePerFinesse { get; init; } = 1;
 }

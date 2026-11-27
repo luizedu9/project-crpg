@@ -240,7 +240,8 @@ public sealed class FlowTests
     {
         // c steps onto the water at (1, 1); A's fire boils it: steam on (0..2, 0..2), so B at (0, 0) is diagonal to c
         // with both corner cells in steam.
-        var battle = Started(["B....", ".,.c.", "....A"], new FixedDiceRoller(20, 2, 1, 15, 3, 15, 2),
+        // (the fourth roll: A's unarmed opportunity attack as c walks off misses)
+        var battle = Started(["B....", ".,.c.", "....A"], new FixedDiceRoller(20, 2, 1, 1, 15, 3, 15, 2),
             Arcwright(TestContent.ThermalBolt), Foe('c'), ('B', TestContent.Dummy(hp: 30), P));
         battle.EndTurn('A');
         battle.Move('c', new GridPos(1, 1));

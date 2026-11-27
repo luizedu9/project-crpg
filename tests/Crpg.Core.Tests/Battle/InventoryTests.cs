@@ -19,6 +19,7 @@ public sealed class InventoryTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
     private static readonly AbilityId Slash = new("slash");
+    private static readonly AbilityId Unarmed = RulesConfig.Default.UnarmedStrike.Id;
     private static readonly AbilityId Thrust = new("thrust");
     private static readonly AbilityId Hurl = new("hurl");
     private static readonly AbilityId Shoot = new("shoot");
@@ -77,7 +78,7 @@ public sealed class InventoryTests
             result.Events);
         Assert.Equal("javelin", battle.UnitOf('F').EquippedWeapon?.Id);
         Assert.Equal(new[] { "longsword" }, InventoryOf(battle).Bag.Select(s => s.Id));
-        Assert.Equal(new[] { Thrust, Hurl }, battle.UnitOf('F').Abilities.Select(a => a.Id));
+        Assert.Equal(new[] { Thrust, Hurl, Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id));
         Assert.Equal(ValidationReason.UnknownAbility, Use(battle, Slash, new GridPos(4, 0)).Reason);
     }
 
@@ -100,7 +101,7 @@ public sealed class InventoryTests
 
         Assert.Equal(new ItemEquipped(Id('F'), "dagger", EquipmentSlot.LeftHand), Assert.Single(result.Events));
         Assert.Equal("longsword", InventoryOf(battle).Weapon?.Id);
-        Assert.Equal(new[] { Slash }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // the left hand grants nothing yet
+        Assert.Equal(new[] { Slash, Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // the left hand grants nothing yet
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class InventoryTests
 
         Assert.Equal(new ItemUnequipped(Id('F'), "longsword", EquipmentSlot.RightHand), Assert.Single(result.Events));
         Assert.Null(battle.UnitOf('F').EquippedWeapon);
-        Assert.Empty(battle.UnitOf('F').Abilities);
+        Assert.Equal(new[] { Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // only the Strike (Rulebook §8.1)
         Assert.Equal(new[] { "javelin", "longsword" }, InventoryOf(battle).Bag.Select(s => s.Id));
         Assert.Equal(ValidationReason.SlotEmpty, Unequip(battle, EquipmentSlot.RightHand).Reason);
     }
@@ -210,7 +211,7 @@ public sealed class InventoryTests
         var vanguard = battle.UnitOf('F');
         Assert.Null(vanguard.EquippedWeapon);
         Assert.Equal(new[] { "longsword" }, vanguard.Inventory.Bag.Select(s => s.Id));
-        Assert.Empty(vanguard.Abilities);
+        Assert.Equal(new[] { Unarmed }, vanguard.Abilities.Select(a => a.Id));
     }
 
     [Fact]

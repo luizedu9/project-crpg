@@ -76,10 +76,16 @@ public static class CombatLogText
             + $"{string.Join(", ", e.Combatants.Where(id => state.GetUnit(id).Faction != Faction.Player).Select(id => Name(state, id)))} attack",
         CombatJoined e => $"{string.Join(", ", e.Units.Select(id => Name(state, id)))} {(e.Units.Count == 1 ? "joins" : "join")} the fight!",
         CombatEnded => "The fight is over",
+        ItemsDropped e => $"  {Name(state, e.Unit)} drops {Stacks(e.Drops.Count)}",
+        DropCollected e => $"{Name(state, e.Unit)} takes {e.Drop.Stack.Item.Name}"
+            + (e.Drop.Stack.Quantity > 1 ? $" ×{e.Drop.Stack.Quantity}" : "") + $" ({e.Total} now)",
+        FieldRest => "Field Rest and Attunement",
         _ => battleEvent.ToString(),
     };
 
     private static string Cells(int count) => count == 1 ? "1 cell" : $"{count} cells";
+
+    private static string Stacks(int count) => count == 1 ? "1 item" : $"{count} items";
 
     private static string? GroundLine(GroundChanged e) => (e.State, e.Cause) switch
     {
@@ -174,7 +180,8 @@ public static class CombatLogText
                 $"(thermal {e.After:+0;-0;0})";
         }
 
-        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer or ResourceChangeCause.Item))
+        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer or ResourceChangeCause.Item
+            or ResourceChangeCause.Attunement))
         {
             return null;
         }

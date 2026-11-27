@@ -236,7 +236,7 @@ public sealed class BattleEngine
             : rolls ? AttackResolver.HitChance(bonusToHit, defense, _state.Rules, downgraded)
             : 1;
         var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules, downgraded) : 0;
-        var damage = DamageDice(user, definition);
+        var damage = DamageDice(user, definition, _state.Rules);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage ?? MomentumDice(user, definition);
         var rules = _state.Rules;
         var bonus = user.DamageBonus;
@@ -292,11 +292,12 @@ public sealed class BattleEngine
     /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, Push's
     /// or Gravitic Pull's collision dice, Gravity Well's or Drop's damage; null for spells that deal none.
     /// </summary>
-    private static DiceExpression? DamageDice(Unit user, AbilityDefinition ability) => ability.Spell is not { } spell
+    private static DiceExpression? DamageDice(Unit user, AbilityDefinition ability, RulesConfig rules) =>
+        ability.Spell is not { } spell
         ? ability.Damage
         : spell.Effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
-                ? OpportunityAttacks.ReactionAttack(user)?.Damage
+                ? OpportunityAttacks.MeleeWeaponAttack(user, rules)?.Damage
                 : null)
             ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? spell.Effects.OfType<PullEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()

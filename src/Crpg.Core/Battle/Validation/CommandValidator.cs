@@ -29,6 +29,7 @@ internal sealed class CommandValidator
         UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         WorldTickCommand tick => ValidateWorldTick(tick),
+        CollectDropCommand collect => ValidateCollect(collect),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
@@ -124,8 +125,8 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// The actor of an equip / unequip: on its turn in combat, or any living party member while exploring (free then,
-    /// PROJECT_SPEC §4.7).
+    /// The actor of an equip / unequip / item use: on its turn in combat, or any living party member while exploring (free
+    /// then, Rulebook §8.1, §18).
     /// </summary>
     private ValidationResult ValidateItemActor(UnitId id, out Unit unit)
     {
@@ -242,7 +243,7 @@ internal sealed class CommandValidator
                 && !(_state.UnitAt(target) is { IsObject: true } struck && f.Objects.Contains(struck.Definition.Id))
                 ? ValidationReason.InvalidTarget
             : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
-                && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
+                && OpportunityAttacks.MeleeWeaponAttack(unit, _state.Rules) is null ? ValidationReason.NoMeleeAttack
             : ability.Spell is { TargetCondition: not null } required && _state.UnitAt(target) is { } held
                 && !Magic.Lightning.MeetsTargetCondition(required, held) ? ValidationReason.TargetLacksCondition
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
@@ -320,6 +321,28 @@ internal sealed class CommandValidator
             : ValidationReason.None;
     }
 
+    /// <summary>
+    /// Collecting a drop (Rulebook §8.6, §18): only while exploring (<c>InCombat</c> during a combat), by a living hero, a
+    /// drop still on the ground.
+    /// </summary>
+    private ValidationResult ValidateCollect(CollectDropCommand collect)
+    {
+        var reason = _state.Phase switch
+        {
+            BattlePhase.NotStarted => ValidationReason.BattleNotStarted,
+            BattlePhase.Ended => ValidationReason.BattleOver,
+            BattlePhase.InProgress => ValidationReason.InCombat,
+            _ => ValidationReason.None,
+        };
+        reason = reason != ValidationReason.None ? reason
+            : _state.FindUnit(collect.Unit) is not { } unit ? ValidationReason.UnknownUnit
+            : !unit.IsAlive ? ValidationReason.UnitDefeated
+            : unit.Faction != Faction.Player || unit.IsObject ? ValidationReason.NotInParty
+            : _state.Drops.All(d => d.Id != collect.Drop) ? ValidationReason.NoSuchDrop
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
     private ValidationResult ValidateEquip(EquipItemCommand equip)
     {
         var actor = ValidateItemActor(equip.Unit, out var unit);
@@ -358,7 +381,7 @@ internal sealed class CommandValidator
 
     private ValidationResult ValidateUseItem(UseItemCommand use)
     {
-        var actor = ValidateActor(use.Unit, out var unit);
+        var actor = ValidateItemActor(use.Unit, out var unit);
         if (!actor.IsValid)
         {
             return actor;
@@ -368,7 +391,7 @@ internal sealed class CommandValidator
         var reason = stack is null
             ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
             : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
-            : unit.Resources.Tokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
+            : PaysCosts && unit.Resources.Tokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
             : !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
             : ValidationReason.None;
         return new ValidationResult(reason);

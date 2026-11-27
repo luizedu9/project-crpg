@@ -73,7 +73,7 @@ public sealed class WeaponChoiceTests
     {
         var battle = AshKinMarauder(["A..........................c"]);
 
-        Assert.Equal(new MoveCommand(Id('A'), new GridPos(18, 0)), Decide(new MeleeBrain(), battle)); // 3 Strides
+        Assert.Equal(new MoveCommand(Id('A'), new GridPos(26, 0)), Decide(new MeleeBrain(), battle)); // beside c: Strides of 6 + Finesse 4 (Rulebook §3.2)
         Assert.Equal("scimitar", battle.UnitOf('A').EquippedWeapon?.Id);
     }
 

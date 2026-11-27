@@ -25,24 +25,25 @@ public sealed class CasterBrainTests
             ('A', TestContent.Arcwright(maxMana: maxMana), E), ('c', TestContent.Dummy(hp: 30), P));
 
     [Fact]
-    public void OutOfMana_NextToAnEnemy_StaysAndEndsItsTurn()
+    public void OutOfMana_NextToAnEnemy_StrikesUnarmed()
     {
-        // No mana and no weapon: the melee fallback can't attack, but it is already beside c, so it must not step from
-        // one enemy-adjacent cell to the next (it used to pace until its movement ran out).
+        // No mana and no weapon: the melee fallback strikes unarmed (Rulebook §8.1) where it stands.
         var battle = ArcwrightVsDummy([".....", ".Ac..", "....."], maxMana: 0);
 
-        Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
+        Assert.Equal(
+            new UseAbilityCommand(Id('A'), battle.State.Rules.UnarmedStrike.Id, new GridPos(2, 1)), Decide(battle));
     }
 
     [Fact]
-    public void OutOfMana_AwayFromEnemies_StillWalksUpToThem_OnceThenStops()
+    public void OutOfMana_AwayFromEnemies_WalksUpToThem_OnceThenStrikesUnarmed()
     {
-        var battle = ArcwrightVsDummy(["A.......c"], maxMana: 0);
+        var battle = ArcwrightVsDummy(["A.......c"], maxMana: 0, 1); // the Strike misses (natural 1)
 
         var events = AiDriver.PlayTurn(battle.Engine, _ => Brain, () => { });
 
         Assert.Single(events.OfType<Crpg.Core.Battle.Events.UnitMoved>());
         Assert.Equal(new GridPos(7, 0), battle.UnitOf('A').Position); // two Strides: right beside it
+        Assert.Single(events.OfType<Crpg.Core.Battle.Events.AttackRolled>()); // its last token: Strike (Rulebook §8.1)
     }
 
     [Fact]

@@ -23,4 +23,10 @@ public sealed record ExplorationRules
 
     /// <summary>Most world ticks between two actions of a patrolling enemy.</summary>
     public int PatrolMaxTicks { get; init; } = 10;
+
+    /// <summary>Field Rest after a victory (Rulebook §18): each surviving hero heals this % of its max HP, rounded up.</summary>
+    public int FieldRestPercent { get; init; } = 25;
+
+    /// <summary>Attunement after a victory (Rulebook §9.3): each surviving hero recovers this much Mana.</summary>
+    public int AttunementMana { get; init; } = 1;
 }

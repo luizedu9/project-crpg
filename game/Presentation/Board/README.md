@@ -25,7 +25,7 @@
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
-  initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it) — after `Initialize`.
+  initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it), `DropLayer Drops` (above that) — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
@@ -82,6 +82,11 @@ drawn by code above the water, under the highlights.
 Debug view of a fight's combat range (Rulebook §18): one area, a faint red fill (`FillColor`) with a red border
 (`BorderColor`, `BorderWidth`) on its outside edges only; drawn above the vision cones.
 - `void Initialize(GridLayout layout)`; `void SetArea(IEnumerable<GridPos> cells)` — shows exactly those cells.
+
+### `DropLayer.cs` — `partial class DropLayer : Node2D`
+Placeholder drop markers (Rulebook §8.6): a small sack (`SackColor`, `OutlineColor`) in the lower-right corner of each
+cell holding a drop. `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those
+(`BattleController` passes `State.Drops`' cells after each presentation).
 
 ## Notes
 The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start

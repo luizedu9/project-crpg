@@ -52,6 +52,9 @@ public sealed record UnitDefinition(
     /// </summary>
     public bool RubbleImmunity { get; init; }
 
+    /// <summary>Flat bonus added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.</summary>
+    public int FlatDamageBonus { get; init; }
+
     /// <summary>True for objects (<see cref="BattleObject"/> set).</summary>
     public bool IsObject => BattleObject is not null;
 

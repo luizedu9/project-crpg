@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Grid;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using Godot;
 
@@ -18,4 +19,5 @@ public sealed record EncounterContent(
     IReadOnlyDictionary<string, Texture2D?> AbilityIcons,
     IReadOnlyDictionary<UnitId, Texture2D?> Portraits,
     IReadOnlyList<GridPos> Water,
-    BattleMode Mode);
+    BattleMode Mode,
+    IReadOnlyList<(GridPos Cell, GroundState State)> Ground);

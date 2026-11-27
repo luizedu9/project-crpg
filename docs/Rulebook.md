@@ -70,7 +70,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Burning | 2 round ends; entering or starting a turn there: `1d4` Fire, +2 heat | 4.9 |
 | Oil | Walking in ends that Stride; any heating effect ignites it, spreading through connected oil | 4.9 |
 | Items | `◆` in combat (equip, reload, salve, shard), free in exploration; individual bags only | 8.1 |
-| Loot | Defeated units drop everything; collected after the fight; casters drop a Mana Shard (`1d6`: 1–3 Minor, 4–5 Standard, 6 Major) | 8.6 |
+| Loot | Defeated units drop everything they carry; collected after the fight | 8.6 |
 | After a victory | Collect drops, Field Rest (+25% max HP), Attunement (+1 Mana) | 18 |
 | Combat join | Within 10 cells of a fighter, or seeing or seen by one; no surprise round | 18 |
 | Elite | Total HP × 2.5, Defense +1, +1 damage, extra Standard Salve; replaces two ordinary enemies | 19 |
@@ -398,7 +398,7 @@ Chemistry spells spend Reagents from the caster's bag; they need no slot. Reagen
 
 ### 8.6 Loot
 
-A defeated unit drops everything it carries (equipped items and bag) on its cell; ammunition and Javelins already spent in the fight are gone. A defeated enemy caster also drops one Mana Shard, sized by `1d6`: 1–3 Minor, 4–5 Standard, 6 Major. Drops can't be collected during combat; after the fight, heroes collect them and share them out.
+A defeated unit drops everything it carries (equipped items and bag) on its cell; ammunition and Javelins already spent in the fight are gone. What a creature carries is fixed by its profile (§19); nothing is rolled. Drops can't be collected during combat; after the fight, heroes collect them and share them out.
 
 ## 9. Magic
 
@@ -664,9 +664,9 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
-**Starting supplies:** every hero carries one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. Enemy casters carry the Mana Shard of §8.6; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing.
+**Starting supplies:** every hero carries one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing.
 
-**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Training Ground (constructs), and the Ruined Village exploration map (four Ash-Kin groups and a fountain).
+**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), and the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite).
 
 ### Elites
 

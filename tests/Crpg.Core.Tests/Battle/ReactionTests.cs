@@ -108,13 +108,13 @@ public sealed class ReactionTests
     }
 
     [Fact]
-    public void GetOpportunityAttack_IsTheFirstMeleeAttack_OrNullWithoutOne()
+    public void GetOpportunityAttack_IsTheFirstMeleeAttack_ElseTheUnarmedStrike()
     {
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Kineticist(), P), ('c', TestContent.Arcwright(), E));
 
         Assert.Equal(TestContent.Longsword.Abilities[0], battle.Engine.GetOpportunityAttack(Id('A')));
-        Assert.Null(battle.Engine.GetOpportunityAttack(Id('c')));
+        Assert.Equal(battle.State.Rules.UnarmedStrike, battle.Engine.GetOpportunityAttack(Id('c'))); // Rulebook §6.2, §8.1
     }
 
     [Fact]
