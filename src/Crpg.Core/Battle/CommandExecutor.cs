@@ -629,6 +629,7 @@ internal sealed class CommandExecutor
     {
         var armor = target.DefenseAgainst(ability.Delivery);
         var attack = new AttackResult();
+        var venom = Chemistry.CoatWeapon(user, ability, events); // Venom Coating is used up, whatever the roll (§17)
         foreach (var pending in _reactions.RollAttack(user, target, ability, armor, attack, events))
         {
             yield return pending;
@@ -665,6 +666,24 @@ internal sealed class CommandExecutor
             ApplyOnHit(user, target, ammunition, roll.Outcome, events);
         }
 
+        foreach (var conditionId in roll.Graze ? Array.Empty<string>() : venom) // a Graze never poisons (Rulebook §2.2)
+        {
+            if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
+            {
+                break;
+            }
+
+            foreach (var pending in _reactions.OfferNeutralize(user, target, conditionId, events))
+            {
+                yield return pending; // Neutralize (Rulebook §17)
+            }
+
+            if (_reactions.NeutralizedLast is null)
+            {
+                StateOps.ApplyCondition(_state, target, _state.Rules.Conditions.Get(conditionId), user, events);
+            }
+        }
+
         StateOps.ResolveDefeats(_state, [target], events);
     }
 
@@ -691,6 +710,7 @@ internal sealed class CommandExecutor
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
         var shot = new AttackResult();
+        Chemistry.CoatWeapon(user, ability, events); // used up on the object: objects aren't poisoned
         Reactions.LoadShot(user, ability, shot, events); // Thermal Tip
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, RollOutcome.Hit, ammunition?.BonusDamage,
@@ -766,11 +786,16 @@ internal sealed class CommandExecutor
         unit.Resources = TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
-        ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
-        TerrainEffects.StartOfTurn(_state, unit, _dice, events); // water, steam, fire (Rulebook §5.3)
+        Chemistry.StartOfTurn(_state, unit, _dice, events); // Poisoned first (Rulebook §5.3)
+        if (unit.IsAlive && _state.Phase == BattlePhase.InProgress)
+        {
+            ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
+            TerrainEffects.StartOfTurn(_state, unit, _dice, events); // water, steam, fire (Rulebook §5.3)
+        }
+
         if (!unit.IsAlive && _state.Phase == BattlePhase.InProgress)
         {
-            events.Add(new TurnEnded(unit.Id)); // burnt down at its turn start
+            events.Add(new TurnEnded(unit.Id)); // burnt or poisoned down at its turn start
             AdvanceTurn(events);
         }
     }

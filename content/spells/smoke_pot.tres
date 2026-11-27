@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/SmokeEffectResource.cs" id="e_smoke"]
+[ext_resource type="Script" path="res://game/Data/ReagentResource.cs" id="3_reagent"]
+[ext_resource type="Resource" path="res://content/reagents/naphtha.tres" id="r_naphtha"]
+[ext_resource type="Resource" path="res://content/reagents/lime.tres" id="r_lime"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_smoke")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "smoke_pot"
+Name = "Smoke Pot"
+Description = "1 Naphtha, 1 Lime and 1 mana. Smoke fills a cell 2–6 away and its 8 neighbours for 2 round ends: it blocks all sight through it (melee still works)."
+School = 7
+DamageType = 4
+AttackAttribute = 2
+Tokens = 2
+MinRange = 2
+MaxRange = 6
+Delivery = 1
+TargetRule = 4
+CostMana = 1
+AreaShape = 1
+AreaSize = 1
+CostReagents = Array[ExtResource("3_reagent")]([ExtResource("r_naphtha"), ExtResource("r_lime")])
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "smoke_pot"

@@ -10,7 +10,8 @@ namespace Crpg.Core.Magic;
 /// AI share it): Flashpoint's wet cells of its area, Condense's dry cells next to its target, Draw Water's dry cells next
 /// to its target when the cost takes 2 water; a Matter spell's stone cells (Rulebook §16: plain ground within 1, the
 /// caster's cell first, then row by row — the cells it doesn't pick are taken in that order); a Light spell's Charged
-/// unit (Rulebook §15: the cell of the unit that pays; unpicked, the suggested one).
+/// unit (Rulebook §15: the cell of the unit that pays; unpicked, the suggested one); Refine's rubble cells (Rulebook §17,
+/// like stone).
 /// </summary>
 public static class CellChoices
 {
@@ -32,6 +33,11 @@ public static class CellChoices
         if (spell.Cost is StoneAndManaCost)
         {
             return StoneAndManaCost.Sources(state, caster.Position); // Matter: suggested order, own cell first
+        }
+
+        if (spell.Cost is RubbleAndManaCost)
+        {
+            return RubbleAndManaCost.Sources(state, caster.Position); // Refine: its rubble, own cell first (Rulebook §17)
         }
 
         if (spell.Cost is ChargedAndManaCost charge)
@@ -56,6 +62,11 @@ public static class CellChoices
         if (spell.Cost is StoneAndManaCost stone)
         {
             return stone.Stone; // the caster picks the stone cells (Rulebook §16)
+        }
+
+        if (spell.Cost is RubbleAndManaCost rubble)
+        {
+            return rubble.Rubble; // Refine: the caster picks the rubble cells (Rulebook §17)
         }
 
         if (spell.Cost is ChargedAndManaCost)

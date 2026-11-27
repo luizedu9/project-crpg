@@ -44,6 +44,15 @@ public enum GroundChangeCause
 
     /// <summary>Eclipse put out a fire (Rulebook §15).</summary>
     Eclipse,
+
+    /// <summary>Refine harvested rubble back to plain ground (Rulebook §17).</summary>
+    Refined,
+
+    /// <summary>Quicklime dried a wet cell without steam (Rulebook §17).</summary>
+    Dried,
+
+    /// <summary>Oil Slick oiled the cells (Rulebook §17).</summary>
+    Oiled,
 }
 
 /// <summary>

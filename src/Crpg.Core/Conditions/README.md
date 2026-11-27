@@ -23,8 +23,8 @@ Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`
 `ChargeAura` of radius 2), `Dazzled`, `Veiled` (`Veil(1)`), `LuminousAura` (`LightAura(2, "dazzled")`), `Pinned`,
 `Stoneskin`, `VenomCoating`, `Poisoned`, `Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id);
 `static Default`. Thermal Tip carries a `ProjectileHeat(2)`, Static Bolt a `ProjectileCharge("charged")`; Magnetic Aura
-also charges its bearer. Effects that need a later school's mechanic are added with that school (Venom Coating,
-Poisoned's damage). Levitated: `NoStride`, `NoMeleeAttacks`, `IncomingAttackModifier(Ranged, +2)`,
+also charges its bearer. Venom Coating carries a `WeaponPoison("poisoned")`, Poisoned a
+`StartOfTurnDamage(1d4, Chemical)` (Rulebook §17). Levitated: `NoStride`, `NoMeleeAttacks`, `IncomingAttackModifier(Ranged, +2)`,
 `IgnoresGroundStates`, `BearerClock`.
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
@@ -65,6 +65,15 @@ The holder ignores ground states (Buoyant, Levitated): no rubble cost, oil slip,
 ### `ProjectileHeat.cs` — `ProjectileHeat(int Heat) : ConditionEffect`
 The bearer's next physical projectile carries `Heat` to its target on a Hit (half on a Graze); the condition ends when
 that shot is fired, whatever it rolls (Thermal Tip, Rulebook §12.1) — `Battle/Reactions.LoadShot`.
+
+### `WeaponPoison.cs` — `WeaponPoison(string ConditionId) : ConditionEffect`
+The bearer's next basic attack — weapon, unarmed, natural or opportunity, melee or projectile; not a spell — gives its
+target `ConditionId` on a Hit (never on a Graze or an object); the condition ends when that attack is made, whatever it
+rolls (Venom Coating, Rulebook §17) — `Magic/Chemistry.CoatWeapon`.
+
+### `StartOfTurnDamage.cs` — `StartOfTurnDamage(DiceExpression Damage, DamageType Type) : ConditionEffect`
+At the start of the bearer's turn, before everything else, it takes `Damage` of `Type` — no roll, no Might (Poisoned
+`1d4` Chemical, Rulebook §5.3) — `Magic/Chemistry.StartOfTurn`.
 
 ### `ProjectileCharge.cs` — `ProjectileCharge(string ConditionId) : ConditionEffect`
 The bearer's next physical projectile gives its target `ConditionId` on a Hit (never on a Graze); the condition ends when

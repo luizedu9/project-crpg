@@ -120,6 +120,17 @@ public sealed class Inventory
         return stack;
     }
 
+    /// <summary>How many of <paramref name="itemId"/> the bag holds (0 when none).</summary>
+    public int CountInBag(string itemId) => _bag.Where(s => s.Id == itemId).Sum(s => s.Quantity);
+
+    /// <summary>Puts <paramref name="quantity"/> of <paramref name="item"/> in the bag (Refine's Reagents); returns the count now.</summary>
+    internal int Add(ItemDefinition item, int quantity = 1)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        AddToBag(new ItemStack(item, quantity));
+        return CountInBag(item.Id);
+    }
+
     /// <summary>Spends one of the bag stack <paramref name="itemId"/>; the entry goes at 0. Returns the quantity left.</summary>
     internal int ConsumeFromBag(string itemId)
     {

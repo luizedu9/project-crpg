@@ -163,4 +163,10 @@ public enum ValidationReason
 
     /// <summary>Only a living party member can lead or use the inventory outside combat.</summary>
     NotInParty,
+
+    /// <summary>A Chemistry spell whose Reagents aren't all in the caster's bag (Rulebook §8.5).</summary>
+    NotEnoughReagents,
+
+    /// <summary>Refine with fewer rubble cells within 1 of the caster than it takes (Rulebook §17).</summary>
+    NotEnoughRubble,
 }

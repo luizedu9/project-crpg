@@ -29,4 +29,10 @@ public enum RollPurpose
 
     /// <summary>Damage prevented by Absorb Impact (Rulebook §10).</summary>
     Absorb,
+
+    /// <summary>Chemical damage from Poisoned at the start of the unit's turn (Rulebook §7).</summary>
+    PoisonDamage,
+
+    /// <summary>Refine's 1d4 picking a random Reagent (Rulebook §17).</summary>
+    ReagentRoll,
 }

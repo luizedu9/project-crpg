@@ -19,6 +19,8 @@ public static class DiceRollText
         RollPurpose.Healing => "Healing",
         RollPurpose.ManaRestore => "Mana",
         RollPurpose.Absorb => "Absorbed",
+        RollPurpose.PoisonDamage => "Poison (Chemical)",
+        RollPurpose.ReagentRoll => "Refine: 1 Vitriol · 2 Naphtha · 3 Lime · 4 Salts",
         _ => roll.Purpose.ToString(),
     };
 

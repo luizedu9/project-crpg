@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/HealingEffectResource.cs" id="e_healing"]
+[ext_resource type="Script" path="res://game/Data/RemoveConditionEffectResource.cs" id="e_removecondition"]
+[ext_resource type="Script" path="res://game/Data/ReagentResource.cs" id="3_reagent"]
+[ext_resource type="Resource" path="res://content/reagents/salts.tres" id="r_salts"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_healing")
+Amount = "1d4"
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("e_removecondition")
+ConditionId = "poisoned"
+
+[resource]
+script = ExtResource("1_spell")
+Id = "tincture"
+Name = "Tincture"
+Description = "1 Salts and 2 mana. You or an adjacent ally heal 1d4 + Might and are no longer Poisoned."
+School = 7
+DamageType = 4
+AttackAttribute = 2
+Tokens = 2
+MinRange = 0
+MaxRange = 1
+Delivery = 0
+TargetRule = 6
+CostMana = 2
+CostReagents = Array[ExtResource("3_reagent")]([ExtResource("r_salts")])
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1")])
+VisualId = "tincture"

@@ -33,6 +33,18 @@ public sealed record CostPlan(
     /// </summary>
     public (Units.UnitId Unit, string ConditionId)? SpentCondition { get; init; }
 
+    /// <summary>The Reagents a Chemistry cost spends from the caster's bag (Rulebook §8.5). Null = none.</summary>
+    public IReadOnlyList<ReagentCost>? Reagents { get; init; }
+
+    /// <summary>The Reagents this plan spends (empty for costs without them).</summary>
+    public IReadOnlyList<ReagentCost> ReagentItems => Reagents ?? [];
+
+    /// <summary>The rubble cells Refine harvests; they become plain ground (Rulebook §17). Null = none.</summary>
+    public IReadOnlyList<GridPos>? Rubble { get; init; }
+
+    /// <summary>The rubble cells this plan takes (empty for costs without rubble).</summary>
+    public IReadOnlyList<GridPos> RubbleCells => Rubble ?? [];
+
     /// <summary>True when the cost can be paid.</summary>
     public bool IsAffordable => Reason == ValidationReason.None;
 

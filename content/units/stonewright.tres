@@ -18,6 +18,20 @@
 [ext_resource type="Resource" path="res://content/spells/stone_wall.tres" id="m_stone_wall"]
 [ext_resource type="Resource" path="res://content/spells/fracture.tres" id="m_fracture"]
 [ext_resource type="Resource" path="res://content/spells/bulwark.tres" id="m_bulwark"]
+[ext_resource type="Resource" path="res://content/reagents/vitriol.tres" id="r_vitriol"]
+[ext_resource type="Resource" path="res://content/reagents/naphtha.tres" id="r_naphtha"]
+[ext_resource type="Resource" path="res://content/reagents/lime.tres" id="r_lime"]
+[ext_resource type="Resource" path="res://content/reagents/salts.tres" id="r_salts"]
+[ext_resource type="Resource" path="res://content/spells/acid_flask.tres" id="c_acid_flask"]
+[ext_resource type="Resource" path="res://content/spells/dissolve.tres" id="c_dissolve"]
+[ext_resource type="Resource" path="res://content/spells/venom_coating.tres" id="c_venom_coating"]
+[ext_resource type="Resource" path="res://content/spells/quicklime.tres" id="c_quicklime"]
+[ext_resource type="Resource" path="res://content/spells/oil_slick.tres" id="c_oil_slick"]
+[ext_resource type="Resource" path="res://content/spells/smoke_pot.tres" id="c_smoke_pot"]
+[ext_resource type="Resource" path="res://content/spells/tincture.tres" id="c_tincture"]
+[ext_resource type="Resource" path="res://content/spells/purge.tres" id="c_purge"]
+[ext_resource type="Resource" path="res://content/spells/refine.tres" id="c_refine"]
+[ext_resource type="Resource" path="res://content/spells/neutralize.tres" id="c_neutralize"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -40,6 +54,26 @@ Item = ExtResource("96_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("97_potion")
 
+[sub_resource type="Resource" id="ItemStack_vitriol"]
+script = ExtResource("90_stack")
+Item = ExtResource("r_vitriol")
+Quantity = 2
+
+[sub_resource type="Resource" id="ItemStack_naphtha"]
+script = ExtResource("90_stack")
+Item = ExtResource("r_naphtha")
+Quantity = 2
+
+[sub_resource type="Resource" id="ItemStack_lime"]
+script = ExtResource("90_stack")
+Item = ExtResource("r_lime")
+Quantity = 2
+
+[sub_resource type="Resource" id="ItemStack_salts"]
+script = ExtResource("90_stack")
+Item = ExtResource("r_salts")
+Quantity = 2
+
 [resource]
 script = ExtResource("5_unit")
 Id = "stonewright"
@@ -50,6 +84,6 @@ Might = 1
 Finesse = 2
 Intellect = 2
 Resilience = 3
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark"), ExtResource("c_acid_flask"), ExtResource("c_dissolve"), ExtResource("c_venom_coating"), ExtResource("c_quicklime"), ExtResource("c_oil_slick"), ExtResource("c_smoke_pot"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_refine"), ExtResource("c_neutralize")])
 MaxMana = 8

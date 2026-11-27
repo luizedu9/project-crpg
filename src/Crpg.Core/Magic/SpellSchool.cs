@@ -23,4 +23,7 @@ public enum SpellSchool
 
     /// <summary>Light and darkness; spends Charged units, and its darkness spells charge the caster (Rulebook §15).</summary>
     Light,
+
+    /// <summary>Reactions; spends Reagents from the caster's bag, and Refine turns rubble into Reagents (Rulebook §17).</summary>
+    Chemistry,
 }

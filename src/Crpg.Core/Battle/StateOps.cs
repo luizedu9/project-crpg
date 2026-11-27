@@ -41,6 +41,18 @@ internal static class StateOps
     {
         Water.Take(state, plan.WaterCells, events);
         Stone.Take(state, plan.StoneCells, events); // Matter: the stone taken leaves rubble (Rulebook §16)
+        Stone.Smooth(state, plan.RubbleCells, events, GroundChangeCause.Refined); // Refine harvests rubble (§17)
+        foreach (var reagent in plan.ReagentItems)
+        {
+            var left = 0;
+            for (var i = 0; i < reagent.Count; i++)
+            {
+                left = caster.Inventory.ConsumeFromBag(reagent.ItemId); // Chemistry: from its own bag (Rulebook §8.5)
+            }
+
+            events.Add(new ReagentSpent(caster.Id, reagent.ItemId, reagent.Count, left));
+        }
+
         if (plan.SpentCondition is { } charge && state.GetUnit(charge.Unit) is var unit
             && unit.Conditions.FirstOrDefault(c => c.Definition.Id == charge.ConditionId) is { } held)
         {

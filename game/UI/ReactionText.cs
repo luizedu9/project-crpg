@@ -69,6 +69,8 @@ public static class ReactionText
             ReactionTrigger.ForcedMovement => $"{source.Definition.Name} is about to move {target.Definition.Name}.",
             ReactionTrigger.AttackLanded =>
                 $"{source.Definition.Name}'s attack would land on {target.Definition.Name} ({reaction.Amount}).",
+            ReactionTrigger.Condition =>
+                $"{source.Definition.Name}'s acid or poison is about to afflict {target.Definition.Name}.",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -105,6 +107,7 @@ public static class ReactionText
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",
             AnchorEffect => "it doesn't move",
             MirageEffect => "the attack drops one tier",
+            NeutralizeEffect => "no Corroded or Poisoned (the damage still applies)",
             _ => ability.Name,
         };
         return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor, state))} → {effect}";

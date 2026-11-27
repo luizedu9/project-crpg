@@ -12,7 +12,8 @@ namespace Crpg.Game.UI;
 /// <paramref name="Kinetic"/>, one <paramref name="Ammunition"/> and the <paramref name="Thermal"/> paid (+4 = 4 heat,
 /// −4 = 4 cold; Rulebook §9.5), then the <paramref name="Water"/> cells a Flow spell takes (Rulebook §4.9) and the
 /// <paramref name="Stone"/> cells a Matter spell takes (Rulebook §16), the <paramref name="Charged"/> a Light spell
-/// spends (Rulebook §15), and the
+/// spends (Rulebook §15), the <paramref name="Rubble"/> Refine harvests and the <paramref name="Reagents"/> a Chemistry
+/// spell spends (Rulebook §17), and the
 /// <paramref name="Hp"/> paid instead of the Mana when casting with HP (Rulebook §9.3). Zero /
 /// null = not needed.
 /// <paramref name="KineticAtLeast"/>: the kinetic is a minimum (the spell spends all of it; shown <c>4+</c>).
@@ -28,7 +29,9 @@ public sealed record CostLine(
     int Water = 0,
     int Hp = 0,
     int Stone = 0,
-    int Charged = 0)
+    int Charged = 0,
+    int Rubble = 0,
+    IReadOnlyList<ReagentCost>? Reagents = null)
 {
     /// <summary>
     /// The cost of <paramref name="ability"/> for <paramref name="caster"/>: what it would pay now when it can, otherwise
@@ -46,7 +49,7 @@ public sealed record CostLine(
 
         line = line with { Thermal = spell.Cost is ThermalAndManaCost paid ? paid.Thermal : 0 };
         var plan = state is null ? spell.Cost.Plan(caster) : spell.Cost.Plan(caster, state);
-        if (plan.IsAffordable && (state is not null || spell.Cost is not (WaterAndManaCost or StoneAndManaCost or ChargedAndManaCost)))
+        if (plan.IsAffordable && (state is not null || spell.Cost is not (WaterAndManaCost or StoneAndManaCost or ChargedAndManaCost or RubbleAndManaCost)))
         {
             return line with
             {
@@ -55,6 +58,8 @@ public sealed record CostLine(
                 Water = plan.WaterCells.Count,
                 Stone = plan.StoneCells.Count,
                 Charged = plan.SpentCondition is null ? 0 : 1,
+                Rubble = plan.RubbleCells.Count,
+                Reagents = plan.Reagents,
                 Hp = plan.Hp,
             };
         }
@@ -68,6 +73,8 @@ public sealed record CostLine(
             WaterAndManaCost c => line with { Mana = c.Mana, Water = c.Water },
             StoneAndManaCost c => line with { Mana = c.Mana, Stone = c.Stone },
             ChargedAndManaCost c => line with { Mana = c.Mana, Charged = 1 },
+            RubbleAndManaCost c => line with { Mana = c.Mana, Rubble = c.Rubble },
+            ReagentAndManaCost c => line with { Mana = c.Mana, Reagents = c.Reagents },
             _ => line,
         };
     }

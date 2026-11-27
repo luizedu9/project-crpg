@@ -72,6 +72,8 @@ public static class EventPlayerFactory
         player.Ignore<BattleStarted>();
         player.Ignore<TurnEnded>();
         player.Ignore<ItemUsed>();
+        player.Ignore<ReagentSpent>(); // the combat log and the inventory tell them (Rulebook §8.5)
+        player.Ignore<ReagentGained>();
         if (dice is null)
         {
             player.Ignore<DiceRolled>();

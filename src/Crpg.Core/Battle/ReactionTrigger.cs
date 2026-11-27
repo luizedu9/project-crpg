@@ -32,4 +32,7 @@ public enum ReactionTrigger
 
     /// <summary>An attack roll against the reactor would Hit, Graze or Critical-hit it (Mirage, Rulebook §15).</summary>
     AttackLanded,
+
+    /// <summary>Acid or poison is about to give the reactor or an ally within 3 Corroded or Poisoned (Neutralize, Rulebook §17).</summary>
+    Condition,
 }

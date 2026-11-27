@@ -81,7 +81,7 @@ internal static class SpellExecutor
 
         // Light (Rulebook §15): Shroud darkens its area, Eclipse absorbs the light in its own; neither rolls
         var board = spell.Area is { } boardArea
-            && spell.Effects.Any(e => e is DarknessEffect or EclipseEffect)
+            && spell.Effects.Any(e => e is DarknessEffect or EclipseEffect or OilEffect or SmokeEffect)
             ? boardArea.Cells(state.MapFor(ability.Delivery), caster.Position, cell)
             : null;
         if (board is not null && spell.Effects.Any(e => e is DarknessEffect))
@@ -92,6 +92,24 @@ internal static class SpellExecutor
         if (board is not null && spell.Effects.OfType<EclipseEffect>().FirstOrDefault() is { } eclipse)
         {
             Light.Eclipse(state, caster, board, eclipse, events);
+        }
+
+        // Chemistry (Rulebook §17): Oil Slick oils its square, Smoke Pot fills its area; neither rolls
+        if (board is not null && spell.Effects.Any(e => e is OilEffect))
+        {
+            Chemistry.Oil(state, board, events);
+        }
+
+        if (board is not null && spell.Effects.Any(e => e is SmokeEffect))
+        {
+            TerrainEffects.AddEffect(state, board, Terrain.AreaEffect.Smoke, events);
+        }
+
+        // Quicklime aimed at a wet cell with no enemy on it only dries the cell: no roll, no heat (Rulebook §17)
+        var drying = spell.Effects.Any(e => e is QuicklimeEffect) && (target is null || target.Faction == caster.Faction);
+        if (drying)
+        {
+            Chemistry.Dry(state, [cell], events);
         }
 
         var walls = spell.Effects.OfType<WallEffect>().ToList();
@@ -110,7 +128,8 @@ internal static class SpellExecutor
             Water.Evaporate(state, [cell], events); // Rulebook §13
         }
 
-        var cellSpell = walls.Count > 0 || board is not null || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect or BoilEffect);
+        var cellSpell = walls.Count > 0 || board is not null || drying
+            || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect or BoilEffect);
         var landing = new List<GridPos> { cell }; // where the water the cost took lands (Rulebook §4.9)
         if (spell.Effects.Any(e => e is DrawWaterEffect))
         {
@@ -380,6 +399,11 @@ internal static class SpellExecutor
                 var dealt = RollEvents.Damage(
                     caster, target, RollPurpose.Damage, cast.Damage ?? damage.DiceFor(target), cast.Outcome,
                     cast.ExtraDice, 0, ability.DamageType, cast.Dice, state.Rules, cast.Events);
+                if (target.IsObject)
+                {
+                    dealt *= damage.ObjectMultiplier; // Acid Flask: objects take double, before Resistance (Rulebook §17)
+                }
+
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
                     caster, target, dealt, ability.DamageType, melee, cast.Events, meleeHit: melee, graze: cast.Graze))
@@ -458,6 +482,21 @@ internal static class SpellExecutor
                 break; // a graze never applies a condition (Rulebook §2.2)
             case ApplyConditionEffect condition:
                 var applied = state.Rules.Conditions.Get(condition.ConditionId);
+                if (target.IsObject)
+                {
+                    break; // objects hold no conditions (Acid Flask's Corroded, Rulebook §2.4)
+                }
+
+                foreach (var pending in cast.Reactions.OfferNeutralize(caster, target, applied.Id, cast.Events))
+                {
+                    yield return pending; // Neutralize (Rulebook §17) may prevent Corroded or Poisoned
+                }
+
+                if (cast.Reactions.NeutralizedLast is not null)
+                {
+                    break;
+                }
+
                 StateOps.ApplyCondition(state, target, applied, caster, cast.Events, aimed: !cast.IsArea);
                 if (applied.Effects.Any(e => e is Conditions.ChargeAura))
                 {
@@ -520,6 +559,18 @@ internal static class SpellExecutor
                 }
 
                 break;
+            case QuicklimeEffect quicklime:
+                foreach (var pending in Quicklime(cast, quicklime))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case RefineEffect refine:
+                Chemistry.Refine(caster, refine, cast.Dice, cast.Events);
+                break;
+            case OilEffect:
+            case SmokeEffect:
             case GravityWellEffect:
             case FlareEffect:
             case DarknessEffect:
@@ -546,6 +597,52 @@ internal static class SpellExecutor
             default:
                 throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
         }
+    }
+
+    /// <summary>
+    /// Quicklime against a Wet target (Rulebook §17): the extra Fire (no Might; halved on a Graze), then the heat — offered
+    /// to Quench first; unquenched, the target's cell dries without steam, its oil ignites and its ice thaws, and the heat
+    /// (half on a Graze) removes Wet; quenched, only the oil still ignites.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Quicklime(CastContext cast, QuicklimeEffect quicklime)
+    {
+        var (state, caster, target) = (cast.State, cast.Caster, cast.Target);
+        if (target.IsObject || !target.IsAlive || !target.HasCondition(quicklime.WetCondition))
+        {
+            yield break;
+        }
+
+        var fire = RollEvents.Damage(
+            caster, target, RollPurpose.Damage, quicklime.FireDamage, cast.Outcome, [], -caster.DamageBonus,
+            DamageType.Fire, cast.Dice, state.Rules, cast.Events);
+        foreach (var pending in cast.Reactions.TakeDamage(
+            caster, target, fire, DamageType.Fire, absorbable: false, cast.Events))
+        {
+            yield return pending;
+        }
+
+        if (!target.IsAlive || state.Phase == BattlePhase.Ended)
+        {
+            yield break;
+        }
+
+        foreach (var pending in cast.Reactions.OfferQuench(caster, target, cast.Events))
+        {
+            yield return pending; // Quench (Rulebook §13) may cancel the heat
+        }
+
+        if (cast.Reactions.QuenchedLast is not null)
+        {
+            TerrainEffects.Ignite(state, [target.Position], cast.Events);
+            yield break;
+        }
+
+        Chemistry.Dry(state, [target.Position], cast.Events);
+        TerrainEffects.HeatWithoutBoiling(state, [target.Position], cast.Events); // oil ignites, ice thaws
+        Chemistry.Dry(state, [target.Position], cast.Events); // thawed ice dries too: no steam (Rulebook §17)
+        Water.ThermalHit(
+            state, target, AttackResolver.Reduce(quicklime.Heat, cast.Outcome), ResourceChangeCause.Transfer, cast.Dice,
+            cast.Events, heatsCell: false);
     }
 
     /// <summary>

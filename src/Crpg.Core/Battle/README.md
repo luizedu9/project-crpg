@@ -156,7 +156,10 @@ object; `outcome` for a hit on an object, which has no roll); internal static
 allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
 the heat; a quenched single target's oil still ignites); `OfferAnchor(source, mover, cells, events)` — Anchor by the mover,
 then its allies within the spell's range of it, when `cells` (after its conditions) > 0 and the source is another unit
-(`MovementAnchored`; `AnchoredLast` set: the caller skips the movement). The roll adds the target's
+(`MovementAnchored`; `AnchoredLast` set: the caller skips the movement); `OfferNeutralize(source, target, conditionId,
+events)` — Neutralize by the target, then its allies within the spell's range of it (no sight), when their spell lists
+`conditionId` (`ReactionTrigger.Condition`; `NeutralizedLast` set: the caller skips the condition; never for an object or
+a fallen unit). The roll adds the target's
 `IncomingAttackBonus` (Levitated: ranged +2). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
@@ -175,7 +178,10 @@ reaction). Each command runs as an iterator that stops at a reaction; a `ReactCo
 `Policy` answers without stopping. Moves gain kinetic per step paid with the unit's own points (not Surge's) and are
 split by opportunity attacks (Rulebook §6.2: walk so far → the reactor is asked → attack → rest; a defeated mover stops;
 a declined one walks on); a unit defeated on its own
-turn ends it (`TurnEnded` → next turn). Turn start gives `RulesConfig.TokensPerTurn` tokens and refreshes the reaction.
+turn ends it (`TurnEnded` → next turn). Turn start gives `RulesConfig.TokensPerTurn` tokens and refreshes the reaction,
+then Poisoned deals its damage (`Magic/Chemistry.StartOfTurn`), then — if the unit stands — Magnetic Aura and the cells
+(Rulebook §5.3). A basic attack first uses up Venom Coating (`Magic/Chemistry.CoatWeapon`, whatever it rolls); on a Hit
+its Poisoned follows the damage, after Neutralize is offered.
 Moves pay through `Units/StrideSteps` (a new Stride action — one token — when the points left can't pay the next step;
 Rulebook §4.3). Abilities, equips and items pay their tokens and end the Stride under way; weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
@@ -198,7 +204,8 @@ holds the cell left but not the next; each reactor once. A Levitated mover provo
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
 Hits / Grazes and Absorb Impact; reaching the max gives Charged, Rulebook §9.4), `PayCost(state, caster, plan, events)`
-(a spell's cost: water, stone — its cells become rubble —, a Light cost's Charged (`SpentCondition`), pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
+(a spell's cost: water, stone — its cells become rubble —, Refine's rubble — back to plain ground —, Reagents from the
+caster's bag (`ReagentSpent`), a Light cost's Charged (`SpentCondition`), pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
 Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition(state, unit, condition, source, events, aimed = false)` (`ConditionApplied`; its clock is `source` for one's
 own spell or an ally's spell `aimed` at the unit, else — and always for a `BearerClock` condition — the unit; refreshes or stacks; ends what it `Cancels`),

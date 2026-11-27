@@ -139,11 +139,13 @@ public sealed record ConditionCatalog
 
     /// <summary>The next weapon attack poisons (Rulebook §17); until used or the caster's next turn ends.</summary>
     public ConditionDefinition VenomCoating { get; init; } = new(
-        "venom_coating", "Venom Coating", "Its next weapon attack applies Poisoned on a Hit; then it ends.", 1, []);
+        "venom_coating", "Venom Coating", "Its next weapon attack applies Poisoned on a Hit; then it ends.", 1,
+        [new WeaponPoison("poisoned")]);
 
-    /// <summary>1d4 Chemical at the start of its turn, 2 turns (Rulebook §17; the damage comes with the Chemistry school).</summary>
+    /// <summary>1d4 Chemical at the start of its turn (no Might), 2 turns (Rulebook §7, §17).</summary>
     public ConditionDefinition Poisoned { get; init; } = new(
-        "poisoned", "Poisoned", "At the start of its turn, takes 1d4 Chemical damage.", 2, []);
+        "poisoned", "Poisoned", "At the start of its turn, takes 1d4 Chemical damage.", 2,
+        [new StartOfTurnDamage(new Dice.DiceExpression(1, 4), DamageType.Chemical)]);
 
     /// <summary>−2 Defense, 2 turns (Rulebook §17).</summary>
     public ConditionDefinition Corroded { get; init; } = new(

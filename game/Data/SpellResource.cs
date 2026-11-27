@@ -90,6 +90,15 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public bool CostCharged { get; set; }
 
+    /// <summary>
+    /// Reagents spent from the caster's bag on every cast, Chemistry school only (Rulebook §8.5): one entry per Reagent
+    /// (Smoke Pot: Naphtha and Lime). Empty = none.
+    /// </summary>
+    [Export] public Godot.Collections.Array<ReagentResource> CostReagents { get; set; } = [];
+
+    /// <summary>Rubble cells within 1 of the caster harvested on every cast (Refine: 2, Rulebook §17); 0 = none.</summary>
+    [Export] public int CostRubble { get; set; }
+
     /// <summary>The cost includes the target's <see cref="TargetCondition"/>, spent whatever the roll (Flare, Rulebook §15).</summary>
     [Export] public bool SpendsTargetCondition { get; set; }
 

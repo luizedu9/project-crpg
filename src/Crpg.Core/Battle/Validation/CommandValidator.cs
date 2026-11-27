@@ -235,6 +235,9 @@ internal sealed class CommandValidator
                 && !Magic.Water.IsDry(_state, target) ? ValidationReason.InvalidTarget
             : ability.Spell is { } boil && boil.Effects.Any(e => e is Magic.BoilEffect) && !_state.IsWet(target)
                 ? ValidationReason.InvalidTarget
+            : ability.Spell is { } quicklime && quicklime.Effects.Any(e => e is Magic.QuicklimeEffect)
+                && !(_state.UnitAt(target) is { } limed && limed.Faction != unit.Faction) && !_state.IsWet(target)
+                ? ValidationReason.InvalidTarget // Quicklime: an enemy, or a wet cell (Rulebook §17)
             : ability.Spell is { } fracture && fracture.Effects.OfType<Magic.FractureEffect>().FirstOrDefault() is { } f
                 && !(_state.UnitAt(target) is { IsObject: true } struck && f.Objects.Contains(struck.Definition.Id))
                 ? ValidationReason.InvalidTarget

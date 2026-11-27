@@ -69,6 +69,9 @@ order, picks, refusals — rubble and Rubble Immunity, and one or more tests per
 bearer's clock — and one or more tests per spell, Anchor included — Rulebook §11, §7), `LightTests.cs` (the Light
 school: spending one Charged — yours first, a picked unit, an enemy's within 2 — Flare into darkness, Overglow's Blind,
 Luminous Aura's Dazzle, light and unveiling, Mirage, Bend Light and Veiled, Shroud's darkness, Eclipse — Rulebook §15),
+`ChemistryTests.cs` (the Chemistry school: Reagent costs from the bag, Acid Flask on units and objects, Dissolve, Venom
+Coating and Poisoned, Quicklime on Wet targets and wet cells, Oil Slick on fire, Smoke Pot, Tincture, Purge, Refine's
+picks and random Reagents, Neutralize — Rulebook §17, §8.5; `&` oil, `*` fire, `%` rubble),
 `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
 the combat range spreading at a fight's start, free equipping, combats ending into exploration or victory, a fighter
 walking within range pulling an enemy in at its initiative place, patrols staying within their radius, a patrol turning to spot the idle party,

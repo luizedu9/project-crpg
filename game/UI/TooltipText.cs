@@ -133,6 +133,7 @@ public static class TooltipText
                 + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
                     : a.BonusDamage is null ? " · no extra effect" : ""),
             ConsumableDefinition c => string.Join(", ", c.Effects.Select(ConsumableEffectText)) + UseCostText(c.Cost),
+            ReagentDefinition => "Spent by Chemistry spells",
             _ => "",
         };
         var description = item.Description.Length > 0 ? $"\n{item.Description}" : "";
@@ -172,6 +173,8 @@ public static class TooltipText
         var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
         water = plan.StoneCells.Count > 0 ? [.. water, $"{plan.StoneCells.Count} stone"] : water;
         water = plan.SpentCondition is not null ? [.. water, "1 Charged"] : water;
+        water = plan.RubbleCells.Count > 0 ? [.. water, $"{plan.RubbleCells.Count} rubble"] : water;
+        water = [.. water, .. plan.ReagentItems.Select(r => $"{r.Count} {ReagentName(r.ItemId)}")];
         var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
             ? string.Join(" + ", hp.Concat(water).Concat(
@@ -204,7 +207,15 @@ public static class TooltipText
         {
             DamageEffect { BoostCondition: { } boost, BoostedDamage: { } boosted } d =>
                 $"{d.Damage} damage ({boosted} against a {ConditionName(boost)} target)",
+            DamageEffect { ObjectMultiplier: > 1 } d => $"{d.Damage} damage (objects: ×{d.ObjectMultiplier})",
             DamageEffect d => $"{d.Damage} damage",
+            QuicklimeEffect q => $"against a Wet target also {q.FireDamage} Fire and +{q.Heat} heat, drying its cell; "
+                + "aimed at a wet cell, dries it",
+            OilEffect => "the cells become oiled (oil on a fire catches at once)",
+            SmokeEffect => "smoke fills the area",
+            RefineEffect r => $"the rubble becomes plain ground; gain {r.Count} random Reagents (1d{r.Table.Count}: "
+                + $"{string.Join(", ", r.Table.Select((t, i) => $"{i + 1} {t.Name}"))})",
+            NeutralizeEffect n => $"prevent {string.Join(" or ", n.Conditions.Select(ConditionName))}; damage still applies",
             PullEffect p => $"pull up to {p.Cells} toward you, stopping beside you (Graze {p.GrazeCells}; collision "
                 + $"{p.CollisionDamage} + Might)",
             GravityWellEffect g => $"each unit slides up to {g.Cells} toward the center, farthest first (Graze "
@@ -266,6 +277,10 @@ public static class TooltipText
             ? $"\nSpends the target's {ConditionName(spent)}"
             : spell.Cost is ChargedAndManaCost charge
                 ? $"\nSpends one {ConditionName(charge.ConditionId)}: yours or a unit's within {charge.Reach}"
+            : spell.Cost is ReagentAndManaCost reagents
+                ? $"\nSpends {string.Join(" + ", reagents.Reagents.Select(r => $"{r.Count} {ReagentName(r.ItemId)}"))} "
+                    + "from your bag"
+            : spell.Cost is RubbleAndManaCost rubble ? $"\nHarvests {rubble.Rubble} rubble within 1 of you"
                 : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var ammo = ability.Ammunition is { } type
@@ -343,6 +358,14 @@ public static class TooltipText
     public static string ForStonePicking(int picked, int max) =>
         $"Stone: picked {picked} of {max} — click plain ground beside you, or the target to cast (the rest as outlined)";
 
+    /// <summary>The rubble pick of Refine (Rulebook §17), like the stone pick.</summary>
+    public static string ForRubblePicking(int picked, int max) =>
+        $"Rubble: picked {picked} of {max} — click rubble beside you, or yourself to cast (the rest as outlined)";
+
+    /// <summary>A Reagent's display name by item id (<c>vitriol</c> → <c>Vitriol</c>).</summary>
+    public static string ReagentName(string itemId) =>
+        itemId.Length == 0 ? itemId : char.ToUpperInvariant(itemId[0]) + itemId[1..];
+
     /// <summary>
     /// The Charged pick of a Light spell (Rulebook §15): <c>Charged: click the unit that pays, or the target to cast
     /// (the nearest yours first)</c>.
@@ -407,6 +430,7 @@ public static class TooltipText
             BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
             MirageEffect => "when an attack would Hit, Graze or Crit you",
+            NeutralizeEffect => "when acid or poison is about to give you or an ally in range a condition",
             _ => "never",
         };
     }
@@ -497,6 +521,8 @@ public static class TooltipText
         ValidationReason.NotInCombat => "Only in combat",
         ValidationReason.InCombat => "Not during combat",
         ValidationReason.NotInParty => "Not a party member",
+        ValidationReason.NotEnoughReagents => "Missing Reagents in your bag",
+        ValidationReason.NotEnoughRubble => "Not enough rubble beside you",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

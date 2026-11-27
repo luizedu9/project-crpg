@@ -14,4 +14,7 @@ public enum ItemCategory
 
     /// <summary>Used up from the bag for an effect on its user (Mana Shard); stacks.</summary>
     Consumable,
+
+    /// <summary>Spent from the bag by Chemistry spells (Rulebook §8.5); stacks, not usable on its own.</summary>
+    Reagent,
 }

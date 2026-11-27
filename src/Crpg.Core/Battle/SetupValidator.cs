@@ -74,7 +74,8 @@ internal static class SetupValidator
             {
                 // Rulebook §9.2: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
                 // may pay heat or cold — then they have no thermal consequence (Rulebook §9.5); Flow spells cost mana or
-                // water and mana; Matter spells mana, or stone and mana (Rulebook §16).
+                // water and mana; Matter spells mana, or stone and mana (Rulebook §16); Chemistry spells Reagents or
+                // rubble, and mana (Rulebook §17).
                 var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
@@ -90,10 +91,20 @@ internal static class SetupValidator
                             ? spell.Cost is Magic.ManaCost or Magic.StoneAndManaCost
                         : spell.School == Magic.SpellSchool.Light
                             ? spell.Cost is Magic.ManaCost or Magic.ChargedAndManaCost
+                        : spell.School == Magic.SpellSchool.Chemistry
+                            ? spell.Cost is Magic.ReagentAndManaCost or Magic.RubbleAndManaCost
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
                     "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Electric spells cost only mana; Flow spells mana or water and mana; Matter " +
-                    "spells mana or stone and mana; Light spells mana, or a Charged and mana.");
+                    "spells mana or stone and mana; Light spells mana, or a Charged and mana; Chemistry spells Reagents and mana, " +
+                    "or rubble and mana.");
+                Require(
+                    spell.Cost is not Magic.ReagentAndManaCost reagents
+                        || (reagents.Reagents.Count > 0 && reagents.Reagents.All(r => r.Count > 0)),
+                    $"Spell '{ability.Id}' of '{placement.Id}' costs Reagents, so it needs at least one, each 1 or more.");
+                Require(
+                    spell.Effects.OfType<Magic.RefineEffect>().All(r => r.Table.Count > 0 && r.Count > 0),
+                    $"Refine spell '{ability.Id}' of '{placement.Id}' needs a Reagent table and a count.");
                 Require(
                     !spell.SpendsTargetCondition || spell.TargetCondition is not null,
                     $"Spell '{ability.Id}' of '{placement.Id}' spends its target's condition, so it needs a target condition.");

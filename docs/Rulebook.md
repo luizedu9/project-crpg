@@ -332,7 +332,7 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Luminous Aura** | Units within 2 cannot be Veiled (existing Veiled ends, and Veiled gained there ends at once); darkness within 2 is lit while the aura is there (it moves with the bearer; the darkness itself stays); an enemy within 2 that aims an attack roll at it (not an area roll or a lightning jump) becomes Dazzled before the roll. | 2 turns |
 | **Pinned** | Cannot Stride; cannot be shoved or pulled (forced-movement spells still deal their other damage). Doesn't stop Levitate, Drop, or Ground Slide. | 1 turn |
 | **Stoneskin** | `+2` Defense. | 1 turn |
-| **Venom Coating** | Its next weapon attack (melee or projectile) applies Poisoned on a Hit; then it ends. | Until used, or the end of the caster's next turn |
+| **Venom Coating** | Its next weapon attack (melee or projectile; unarmed, natural, and opportunity attacks too, not spells) applies Poisoned on a Hit; it ends with that attack, whatever it rolls. | Until used, or the end of the caster's next turn |
 | **Poisoned** | At the start of its turn, takes `1d4` Chemical damage (no Might). | 2 turns |
 | **Corroded** | `−2` Defense. | 2 turns |
 | **Corruption** | No effect by itself. Stacks; sets the HP cost of casting with HP (§9.3). | Until combat ends |
@@ -605,12 +605,12 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Acid Flask** | Damage | INT | `◆ ◆` · 1 Vitriol + 1 Mana | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`, with Resistance or Weakness applied after doubling. |
 | **Dissolve** | Damage | INT | `◆ ◆` · 1 Vitriol + 2 Mana | 1, Corroded enemy | `3d6 + Might` Chemical; on a Hit, ends Corroded. |
 | **Venom Coating** | Utility | — | `◆` · 1 Salts + 1 Mana | 0–1, self or ally | Venom Coating. |
-| **Quicklime** | Damage | INT | `◆ ◆` · 1 Lime + 1 Mana | 2–6, enemy, or a wet cell | `1d6 + Might` Chemical. Against a Wet target, also `1d6` Fire and `+2` heat (Graze `+1`), and it removes Wet and dries the target's cell without steam. Aimed at a wet cell, it dries the cell without a roll or steam. |
-| **Oil Slick** | Utility | — | `◆ ◆` · 1 Naphtha + 1 Mana | 1–5, Square 2 | The four cells become oiled. |
+| **Quicklime** | Damage | INT | `◆ ◆` · 1 Lime + 1 Mana | 2–6, enemy, or a wet cell | `1d6 + Might` Chemical. Against a Wet target, also `1d6` Fire (no Might) and `+2` heat (Graze `+1`), and it removes Wet and dries the target's cell without steam; the heat ignites oil under it. Aimed at a wet cell with no enemy on it, it dries the cell without a roll, heat, or steam. |
+| **Oil Slick** | Utility | — | `◆ ◆` · 1 Naphtha + 1 Mana | 1–5, Square 2 | The four cells become oiled (not walls or objects). Oil on a burning cell catches fire at once. |
 | **Smoke Pot** | Utility | — | `◆ ◆` · 1 Naphtha + 1 Lime + 1 Mana | 2–6, cell | Smoke on the cell and its 8 neighbours. |
 | **Tincture** | Utility | — | `◆ ◆` · 1 Salts + 2 Mana | 0–1, self or ally | Heal `1d4 + Might`; ends Poisoned. |
 | **Purge** | Utility | — | `◆` · 1 Lime + 1 Mana | 0–1, self or ally | Ends Poisoned, Corroded, Wet, and Charged. |
-| **Refine** | Utility | — | `◆` · 2 rubble within 1 + 1 Mana | Self | The 2 rubble cells become plain ground. Gain one Reagent of your choice and one random one (`1d4`: 1 Vitriol, 2 Naphtha, 3 Lime, 4 Salts). |
+| **Refine** | Utility | — | `◆` · 2 rubble within 1 + 1 Mana | Self | The 2 rubble cells become plain ground. Gain two random Reagents (`1d4` each: 1 Vitriol, 2 Naphtha, 3 Lime, 4 Salts). |
 | **Neutralize** | Utility | — | `↺` · 1 Lime + 1 Mana | Acid or poison is about to give you or an ally within 3 a condition | Prevent Corroded or Poisoned; damage still applies. |
 
 ### Cross-school combinations

@@ -18,13 +18,20 @@ internal static class Stone
         }
     }
 
-    /// <summary>The rubble on <paramref name="cells"/> goes back to plain ground (<c>GroundChanged(Rubble, Smoothed)</c>).</summary>
-    internal static void Smooth(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
+    /// <summary>
+    /// The rubble on <paramref name="cells"/> goes back to plain ground (<c>GroundChanged(Rubble, cause)</c>: Ground Slide
+    /// <c>Smoothed</c>, Refine <c>Refined</c>).
+    /// </summary>
+    internal static void Smooth(
+        BattleState state,
+        IReadOnlyList<GridPos> cells,
+        List<IBattleEvent> events,
+        GroundChangeCause cause = GroundChangeCause.Smoothed)
     {
         var removed = Sorted(cells.Where(c => state.Ground.Remove(c, GroundState.Rubble)));
         if (removed.Count > 0)
         {
-            events.Add(new GroundChanged(GroundState.Rubble, [], removed, GroundChangeCause.Smoothed));
+            events.Add(new GroundChanged(GroundState.Rubble, [], removed, cause));
         }
     }
 

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/RefineEffectResource.cs" id="e_refine"]
+[ext_resource type="Script" path="res://game/Data/ReagentResource.cs" id="3_reagent"]
+[ext_resource type="Resource" path="res://content/reagents/vitriol.tres" id="r_vitriol"]
+[ext_resource type="Resource" path="res://content/reagents/naphtha.tres" id="r_naphtha"]
+[ext_resource type="Resource" path="res://content/reagents/lime.tres" id="r_lime"]
+[ext_resource type="Resource" path="res://content/reagents/salts.tres" id="r_salts"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_refine")
+Table = Array[ExtResource("3_reagent")]([ExtResource("r_vitriol"), ExtResource("r_naphtha"), ExtResource("r_lime"), ExtResource("r_salts")])
+Count = 2
+
+[resource]
+script = ExtResource("1_spell")
+Id = "refine"
+Name = "Refine"
+Description = "2 rubble within 1 of you and 1 mana. The rubble becomes plain ground; you gain two random Reagents (1d4 each: 1 Vitriol, 2 Naphtha, 3 Lime, 4 Salts)."
+School = 7
+DamageType = 4
+AttackAttribute = 2
+Tokens = 1
+MinRange = 0
+MaxRange = 0
+Delivery = 0
+TargetRule = 2
+CostMana = 1
+CostRubble = 2
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "refine"

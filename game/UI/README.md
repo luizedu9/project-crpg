@@ -35,7 +35,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   and dim = off: declined without asking; dim = on but not usable now); the popup stays open across rebuilds until the
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
-  (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light): Weapon's buttons sit in the bar; each school (a group
+  (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry): Weapon's buttons sit in the bar; each school (a group
   with an `Icon`: kinetic spark — also Gravity's —, plain thermometer…; without one, Matter and Light, its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
   per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
   one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
@@ -56,7 +56,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 
 ### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0, int Hp = 0, int Stone = 0, int Charged = 0)`
 `Stone`: the plain ground cells a Matter spell takes (Rulebook §16; `stone N` on the button, like water). `Charged`: the
-Charged a Light spell spends (Rulebook §15; `charged 1`).
+Charged a Light spell spends (Rulebook §15; `charged 1`), the rubble Refine harvests (`rubble 2`) and the Reagents a Chemistry spell spends (`vitriol 1`; Rulebook §17).
 `Hp`: casting with HP (Rulebook §9.3) — shown as a red "N HP" on the button instead of the Mana.
 What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster, IReadOnlyBattleState?
 state = null)` — what it would pay now when affordable (water needs the state), otherwise the spell's listed amounts.
@@ -186,7 +186,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 3)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", "2 HP (not enough mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForStonePicking(picked, max)` (a Matter spell's stone pick, Rulebook §16), `ForChargePicking()` (a Light spell's Charged pick, §15), `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForStonePicking(picked, max)` (a Matter spell's stone pick, Rulebook §16), `ForChargePicking()` (a Light spell's Charged pick, §15), `ForRubblePicking(picked, max)` (Refine's rubble pick, §17), `ReagentName(id)`, `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
   Crag Hound`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:
   Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).

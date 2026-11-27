@@ -57,6 +57,9 @@ internal sealed class Reactions
     /// <summary>The unit the last <see cref="OfferQuench"/> protected; null when nobody quenched.</summary>
     internal Unit? QuenchedLast { get; private set; }
 
+    /// <summary>The unit the last <see cref="OfferNeutralize"/> protected; null when nobody neutralized.</summary>
+    internal Unit? NeutralizedLast { get; private set; }
+
     /// <summary>Whether the last <see cref="OfferAnchor"/> stopped the movement.</summary>
     internal bool AnchoredLast { get; private set; }
 
@@ -589,6 +592,49 @@ internal sealed class Reactions
         {
             unit.RemoveCondition(conditionId);
             events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
+        }
+    }
+
+    /// <summary>
+    /// Neutralize (Rulebook §17): <paramref name="source"/>'s acid or poison is about to give <paramref name="target"/>
+    /// <paramref name="conditionId"/> — <paramref name="target"/> and its allies within the spell's range of it (no line of
+    /// sight) whose Neutralize lists that condition are offered it as one group (one may take it). Taken: the cost, and
+    /// <see cref="NeutralizedLast"/> is set so the caller skips the condition. Nothing for objects or fallen units.
+    /// </summary>
+    internal IEnumerable<PendingReaction> OfferNeutralize(
+        Unit source, Unit target, string conditionId, List<IBattleEvent> events)
+    {
+        NeutralizedLast = null;
+        if (target.IsObject || !target.IsAlive)
+        {
+            yield break;
+        }
+
+        var offers = new List<(PendingReaction Offer, Action Apply)>();
+        foreach (var (reactor, spell, neutralize) in Offers<NeutralizeEffect>(target))
+        {
+            var distance = Grid.Octagonal.Distance(reactor.Position, target.Position);
+            if (!neutralize.Conditions.Contains(conditionId) || distance < spell.MinRange || distance > spell.MaxRange)
+            {
+                continue;
+            }
+
+            var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.Condition, source.Id, target.Id);
+            offers.Add((offer, () =>
+            {
+                if (NeutralizedLast is not null)
+                {
+                    return;
+                }
+
+                Spend(reactor, spell, offer, events);
+                NeutralizedLast = target;
+            }));
+        }
+
+        foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+        {
+            yield return pending;
         }
     }
 

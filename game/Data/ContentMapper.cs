@@ -153,8 +153,17 @@ public static class ContentMapper
             WeaponResource weapon => ToWeapon(weapon),
             AmmunitionResource ammunition => ToAmmunition(ammunition),
             ConsumableResource consumable => ToConsumable(consumable),
+            ReagentResource reagent => ToReagent(reagent),
             _ => throw new InvalidOperationException($"Content error: {item.ResourcePath} is an unknown item kind."),
         };
+    }
+
+    /// <summary>Maps Reagent content (Rulebook §8.5).</summary>
+    public static ReagentDefinition ToReagent(ReagentResource reagent)
+    {
+        ArgumentNullException.ThrowIfNull(reagent);
+        RequireIdentity(reagent, reagent.Id, reagent.Name);
+        return new ReagentDefinition(reagent.Id, reagent.Name) { Description = reagent.Description };
     }
 
     /// <summary>Maps weapon content: right hand, plus the left hand when it can be dual wielded.</summary>
@@ -340,6 +349,23 @@ public static class ContentMapper
         }
 
         Require(!spell.CostCharged || spell.School == SpellSchool.Light, spell, "costs a Charged but is not a Light spell");
+        Require(spell.CostRubble >= 0 && (spell.School == SpellSchool.Chemistry || spell.CostRubble == 0), spell,
+            "costs rubble but is not a Chemistry spell");
+        Require(spell.CostReagents.Count == 0 || spell.School == SpellSchool.Chemistry, spell,
+            "costs Reagents but is not a Chemistry spell");
+        if (spell.CostRubble > 0)
+        {
+            return new RubbleAndManaCost(spell.CostRubble, spell.CostMana);
+        }
+
+        if (spell.CostReagents.Count > 0)
+        {
+            Require(spell.CostReagents.All(r => r is not null && r.Id.Length > 0), spell, "has an empty Reagent cost slot");
+            return new ReagentAndManaCost(
+                spell.CostReagents.GroupBy(r => r.Id).Select(g => new ReagentCost(g.Key, g.Count())).ToList(),
+                spell.CostMana);
+        }
+
         if (spell.CostCharged)
         {
             return new ChargedAndManaCost(spell.CostMana);

@@ -185,7 +185,7 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light groups (PROJECT_SPEC §5); a disabled button's tooltip
+    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry groups (PROJECT_SPEC §5); a disabled button's tooltip
     /// says why.
     /// </summary>
     private List<ActionGroup> BuildActionGroups()
@@ -211,6 +211,7 @@ public sealed class PlayerTurnController
             new ActionGroup(
                 "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.KineticIcon),
             new ActionGroup("Light", Group(a => a.Spell?.School == SpellSchool.Light && !a.IsReaction)),
+            new ActionGroup("Chemistry", Group(a => a.Spell?.School == SpellSchool.Chemistry && !a.IsReaction)),
         ];
     }
 
@@ -284,6 +285,8 @@ public sealed class PlayerTurnController
                     TooltipText.ForWaterShortfall(water, _engine.State.Rules.Magic.WaterReach),
                 StoneAndManaCost stone when plan.Reason == ValidationReason.NotEnoughStone =>
                     $"{TooltipText.ForReason(ValidationReason.NotEnoughStone)} (needs {stone.Stone} cells within 1)",
+                RubbleAndManaCost rubble when plan.Reason == ValidationReason.NotEnoughRubble =>
+                    $"{TooltipText.ForReason(ValidationReason.NotEnoughRubble)} (needs {rubble.Rubble} cells within 1)",
                 _ => TooltipText.ForCost(plan),
             });
         }
@@ -338,7 +341,7 @@ public sealed class PlayerTurnController
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
         var cost = _engine.PreviewCost(_unit, Self.Abilities[index].Id);
         _highlights.ShowWaterSources(cost?.WaterCells ?? []);
-        _highlights.ShowStoneSources(cost?.StoneCells ?? []); // the suggested stone (Rulebook §16)
+        _highlights.ShowStoneSources(cost is null ? [] : [.. cost.StoneCells, .. cost.RubbleCells]); // suggested stone / rubble
         UpdateHover();
     }
 
@@ -360,7 +363,8 @@ public sealed class PlayerTurnController
             _firstTarget = null;
             _picked.Clear();
             _highlights.ShowPicked([]);
-            _highlights.ShowStoneSources(_engine.PreviewCost(_unit, picking.Id)?.StoneCells ?? []);
+            _highlights.ShowStoneSources(
+                _engine.PreviewCost(_unit, picking.Id) is { } shown ? [.. shown.StoneCells, .. shown.RubbleCells] : []);
             _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, picking.Id));
             UpdateHover();
         }
@@ -481,7 +485,8 @@ public sealed class PlayerTurnController
             _highlights.ShowPicked(_picked.ToList());
             if (HasStonePick(spell))
             {
-                _highlights.ShowStoneSources(_engine.PreviewCost(_unit, spell.Id, _picked.ToList())?.StoneCells ?? []);
+                var preview = _engine.PreviewCost(_unit, spell.Id, _picked.ToList());
+                _highlights.ShowStoneSources((IsRubbleSpell(spell) ? preview?.RubbleCells : preview?.StoneCells) ?? []);
             }
 
             UpdateHover();
@@ -498,8 +503,12 @@ public sealed class PlayerTurnController
         Complete(new UseAbilityCommand(_unit, spell.Id, center, _pickSecond, _picked.ToList()));
     }
 
-    /// <summary>A spell whose stone cells the player picks (Matter, Rulebook §16).</summary>
-    private static bool IsStoneSpell(AbilityDefinition ability) => ability.Spell?.Cost is StoneAndManaCost;
+    /// <summary>A spell whose stone cells (Matter, Rulebook §16) or rubble cells (Refine, §17) the player picks.</summary>
+    private static bool IsStoneSpell(AbilityDefinition ability) =>
+        ability.Spell?.Cost is StoneAndManaCost or RubbleAndManaCost;
+
+    /// <summary>Refine: the cells picked are rubble (Rulebook §17).</summary>
+    private static bool IsRubbleSpell(AbilityDefinition ability) => ability.Spell?.Cost is RubbleAndManaCost;
 
     /// <summary>Whether the player picks this spell's stone cells (a Matter spell with stone).</summary>
     private static bool HasStonePick(AbilityDefinition ability) => IsStoneSpell(ability);
@@ -534,6 +543,8 @@ public sealed class PlayerTurnController
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
             _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
+                : IsRubbleSpell(picker)
+                ? TooltipText.ForRubblePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
                 : IsStoneSpell(picker)
                 ? TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));

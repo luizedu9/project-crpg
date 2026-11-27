@@ -13,7 +13,7 @@
 `Ammunition`, body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`, `Ring2` (no items yet).
 
 ### `ItemCategory.cs` — `enum ItemCategory`
-`Weapon`, `Ammunition`, `Body`, `Consumable`.
+`Weapon`, `Ammunition`, `Body`, `Consumable`, `Reagent`.
 
 ### `AmmoType.cs` — `enum AmmoType`
 `Arrow` (bows), `Shot` (Fling: Scraps, Lead Slug).
@@ -35,6 +35,10 @@ doubled on a critical with the rest (Lead Slug `1d4`); used by weapon attacks an
 No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default),
 then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality Salves: Small / Medium /
 Large = `1d4` / `2d4` / `3d4`.
+
+### `ReagentDefinition.cs` — `sealed record ReagentDefinition(string Id, string Name) : ItemDefinition`
+A Reagent (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts): no slots (bag only), stackable, category `Reagent`; spent by
+Chemistry costs (`Magic/ReagentAndManaCost`), gained by Refine; not usable on its own (`NotUsable`).
 
 ### `ItemUseCost.cs` — `sealed record ItemUseCost(int Tokens = 0)`
 Action tokens a consumable's use takes in combat; `static Free`. Content: every shard and salve costs 1 (Rulebook §8.4). Negative values are rejected at setup.
@@ -58,7 +62,8 @@ What left a slot for the bag when something else was equipped.
   spend, or null).
 - `EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)` — the requested slot, else the first free
   (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
-- Internal: `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
+- `int CountInBag(itemId)` — how many the bag holds (Reagent costs).
+- Internal: `Add(item, quantity = 1)` (into the bag, merging stacks; returns the count — Refine), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
   two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left).
 
 ## Notes

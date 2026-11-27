@@ -16,6 +16,12 @@ public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
     /// <summary>The dice against a target with <see cref="BoostCondition"/>.</summary>
     public DiceExpression? BoostedDamage { get; init; }
 
+    /// <summary>
+    /// An object takes this many times the rolled damage, before its Resistance or Weakness (Acid Flask: 2, Rulebook §17);
+    /// 1 = normal.
+    /// </summary>
+    public int ObjectMultiplier { get; init; } = 1;
+
     /// <summary>The dice against <paramref name="target"/>.</summary>
     public DiceExpression DiceFor(Unit target)
     {

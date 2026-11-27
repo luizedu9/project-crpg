@@ -78,7 +78,18 @@ plan's `SpentCondition` names it and `StateOps.PayCost` removes it. Refusals `No
 `NotEnoughResources`. `Plan(caster)` alone is the mana part only.
 ### `Stone.cs` — internal static class `Stone`
 `Take(state, cells, events)` — a stone cost's cells become rubble (`GroundChanged(Rubble, Stone)`, before the mana);
-`Smooth(state, cells, events)` — Ground Slide: their rubble goes back to plain ground (`GroundChanged(Rubble, Smoothed)`).
+`Smooth(state, cells, events, cause = Smoothed)` — their rubble goes back to plain ground (`GroundChanged(Rubble, cause)`:
+Ground Slide `Smoothed`, Refine `Refined`).
+### `ReagentCost.cs` — `ReagentCost(string ItemId, int Count)` — one Reagent of a Chemistry cost.
+### `ReagentAndManaCost.cs` — `ReagentAndManaCost(IReadOnlyList<ReagentCost> Reagents, int Mana)`
+Chemistry (Rulebook §8.5, §17): the Reagents from the caster's own bag (`Inventory.CountInBag`) and `Mana`; all or
+nothing. Refusals `NotEnoughReagents`, then `NotEnoughResources`. The plan's `Reagents` are spent by `StateOps.PayCost`
+(`ReagentSpent`).
+### `RubbleAndManaCost.cs` — `RubbleAndManaCost(int Rubble, int Mana)`
+Refine (Rulebook §17): `Rubble` rubble cells within 1 of the caster (`static Sources(state, from)`: its own cell, then the
+8 around it row by row; no sight; a unit on it doesn't matter) and `Mana`; picked like stone (`Plan(caster, state,
+chosen)`). Refusals `NotEnoughRubble`, then `NotEnoughResources`. The plan's `Rubble` cells become plain ground
+(`Stone.Smooth`, `Refined`). `Plan(caster)` alone is the mana part only.
 ### `WaterAndManaCost.cs` — `WaterAndManaCost(int Water, int Mana, bool UpTo = false)`
 Flow (Rulebook §4.9): `Water` wet cells within `MagicRules.WaterReach` (3) of the caster — nearest first, ties row then
 column, no line of sight — and `Mana`; `UpTo` takes what there is up to `Water`, at least 1 (Draw Water). Refusals
@@ -92,7 +103,8 @@ nothing. A spell with it has `CasterThermal` 0 (setup).
 
 ### `SpellSchool.cs` — `enum SpellSchool`
 `Kinetic`, `Thermal`, `Electric` (mana only; checked at setup), `Flow` (mana, or water and mana; a thermal consequence),
-`Matter` (mana, or stone and mana), `Gravity` (kinetic and mana, or mana: Drop), `Light` (mana, or one Charged and mana).
+`Matter` (mana, or stone and mana), `Gravity` (kinetic and mana, or mana: Drop), `Light` (mana, or one Charged and mana),
+`Chemistry` (Reagents and mana, or rubble and mana: Refine).
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
 `SpellArea? Area` (init) — an area of effect: the spell targets a cell (or, with `TargetRule.Self`, its caster's cell:
@@ -114,7 +126,7 @@ the spell, hit or miss, once per cast, also for an area (Thermal Bolt −3, Ice 
 blocks; past the limit the caster overloads; only spells that pay no thermal have one.
 
 ### `SpellEffect.cs` — `abstract record SpellEffect`
-### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), at least 1; type from the ability (`Untyped`). Init `string? BoostCondition` + `DiceExpression? BoostedDamage` — the dice against a target holding that condition (Crush: `heavy` → `3d6`); `DiceFor(target)`.
+### `DamageEffect.cs` — `DamageEffect(DiceExpression Damage)` — dice + the caster's Might (dice twice on a critical), at least 1; type from the ability (`Untyped`). Init `string? BoostCondition` + `DiceExpression? BoostedDamage` — the dice against a target holding that condition (Crush: `heavy` → `3d6`); `DiceFor(target)`; `int ObjectMultiplier` (1; Acid Flask 2) — an object takes that many times the rolled damage, before its Resistance.
 ### `ThermalEffect.cs` — `ThermalEffect(int TargetDelta)` — target thermal shift, cause `Transfer`, through `ThermalShock`.
 ### `SlideEffect.cs` — `SlideEffect(int Cells, DiceExpression CollisionDamage, bool AddsMight)`
 Gust (1, `1d4`, no Might), Tidal Wave (2, `1d6`, + Might): the unit hit slides away from the caster (`GridDirection.Snap`
@@ -169,6 +181,18 @@ slides and casts); `Unveil(unit, events)`; `BreakVeil(user, ability, targets, ev
 attacks, casts a damaging spell, or casts a spell that rolls against an enemy among `targets` (after `AbilityUsed`, and
 for opportunity attacks); `Flare(state, center, flare, caught, events)`; `Eclipse(state, caster, cells, eclipse,
 events)`. Lit darkness (aura, fire) isn't removed: `BattleState.IsDark` ignores it.
+### Chemistry (Rulebook §17)
+### `OilEffect.cs` — `OilEffect` — Oil Slick: a board effect on its area — every walkable cell without an object becomes oiled (`GroundChanged(Oil, Oiled)`); oil on a burning cell catches at once and spreads (`Chemistry.Oil`). No roll.
+### `SmokeEffect.cs` — `SmokeEffect` — Smoke Pot: a board effect — smoke fills the area (`TerrainEffects.AddEffect`). No roll.
+### `QuicklimeEffect.cs` — `QuicklimeEffect(DiceExpression FireDamage, int Heat, string WetCondition = "wet")` — after the spell's damage, against a Wet target: `FireDamage` Fire (no Might, halved on a Graze), then Quench is offered; unquenched, the target's cell dries without steam (`GroundChanged(Water, Dried)`), its oil ignites, its ice thaws (and dries), and `Heat` (half on a Graze) heats it, removing Wet; quenched, only the oil ignites. On a cell spell (the validator: an enemy, or a wet cell) with no enemy on it, the cell only dries — no roll.
+### `RefineEffect.cs` — `RefineEffect(IReadOnlyList<ItemDefinition> Table, int Count = 2)` — Refine: `Count` times `1d`(table size) picks a Reagent into the caster's bag (`DiceRolled(ReagentRoll)`, `ReagentGained`; `Chemistry.Refine`).
+### `NeutralizeEffect.cs` — `NeutralizeEffect(IReadOnlyList<string> Conditions) : ReactionEffect` — Neutralize: when one of `Conditions` (Corroded, Poisoned) is about to be given to the caster or an ally in range (no sight), it isn't (`Reactions.OfferNeutralize`, `ReactionTrigger.Condition`); the damage still applies. Offered for every `ApplyConditionEffect` and for Venom Coating's poison.
+### `Chemistry.cs` — internal static class `Chemistry`
+`Oil(state, cells, events)`; `Dry(state, cells, events)`; `Refine(caster, refine, dice, events)`; `CoatWeapon(attacker,
+ability, events)` — a basic attack (not a spell) uses up every `WeaponPoison` condition, whatever it rolls, and returns
+what it gives on a Hit; `StartOfTurn(state, unit, dice, events)` — every `StartOfTurnDamage` (Poisoned) deals its dice
+(`DiceRolled(PoisonDamage)`, `DamageDealt`), defeats resolved.
+
 ### Areas of effect (Rulebook §4.7)
 
 ### `SpellArea.cs` — `abstract record SpellArea`
@@ -218,6 +242,10 @@ resolved; a `FlareEffect` area runs `Light.Flare` before its rolls; at the end, 
 Ground Slide carries its target to `destination` (`GroundSlideEffect`); `LoseReactionEffect` takes a hit unit's reaction.
 Single-target rolls pass `aimed` to `Reactions.RollAttack` (not for area units, Fracture's burst or Arc Discharge jumps),
 so only they can be Bulwarked.
+**Chemistry** (Rulebook §17): an `OilEffect` or `SmokeEffect` area touches only the board (`Chemistry.Oil`, smoke); a
+Quicklime cast at a cell with no enemy only dries it; a `DamageEffect` on an object multiplies by its `ObjectMultiplier`;
+before an `ApplyConditionEffect`, Neutralize is offered (`Reactions.OfferNeutralize`; taken, the condition is skipped);
+`QuicklimeEffect` and `RefineEffect` apply as described above.
 **Cell spells** touch no unit: a `WallEffect` raises its wall on `cell`'s side; Condense wets `cell` and the `chosen`
 cells; Boil boils `cell`; Draw Water lands its water on `cell`, then the `chosen` cell. An **area** spell (Gust clears the
 air of its area first; Freeze freezes the area's wet cells first and keeps only the units on them that don't ignore ground

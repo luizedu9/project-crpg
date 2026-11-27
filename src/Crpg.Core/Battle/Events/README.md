@@ -20,14 +20,16 @@
 ### `DiceRolled.cs` — `DiceRolled(UnitId Roller, UnitId? Target, RollPurpose Purpose, IReadOnlyList<DieResult> Dice, int Modifier, int Total, RollCheck? Check = null, DamageType? DamageType = null)`
 Every roll, just before the event it decides. `Dice` in roll order; `Modifier` = expression bonus + attribute; `Total` = the
 value used (raised by the minimum damage on hit; before condition changes and the HP/mana cap). `Check` only for rolls vs Defense.
-### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`, `Absorb` (damage Absorb Impact prevents).
+### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`, `Absorb` (damage Absorb Impact prevents), `PoisonDamage` (Poisoned at a turn
+start), `ReagentRoll` (Refine's `1d4`).
 ### `RollCheck.cs` — `RollCheck(int TargetNumber, RollOutcome Outcome)` — the Defense a roll had to reach and its tier; `bool Success` (Hit or Critical), `Critical`, `Graze`.
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an object (Cryo Barrier) appeared on `Cells` (its position first).
 ### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` and `GroundChanged(Water, ObjectGone)` (its cells become wet) follow.
 
-### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Freeze`, `Expire`, `Stone` — a Matter cost left rubble, `Smoothed` — Ground Slide removed it, `Eclipse` — Eclipse put a fire out) — a ground state appeared or left, row by row (Rulebook §4.9).
+### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Freeze`, `Expire`, `Stone` — a Matter cost left rubble, `Smoothed` — Ground Slide removed it, `Eclipse` — Eclipse put a fire out, `Refined` — Refine harvested rubble, `Dried` —
+Quicklime dried water without steam, `Oiled` — Oil Slick) — a ground state appeared or left, row by row (Rulebook §4.9).
 
 ### `AreaEffectChanged.cs` — `AreaEffectChanged(AreaEffect Effect, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed)` — steam, smoke or darkness filled or cleared (round end, Gust, end of combat).
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
@@ -36,6 +38,8 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ItemUnequipped.cs` — `ItemUnequipped(UnitId Unit, string ItemId, EquipmentSlot Slot)` — the item left `Slot` for the bag (unequipped or displaced).
 ### `ItemConsumed.cs` — `ItemConsumed(UnitId Unit, string ItemId, EquipmentSlot Slot, int Remaining)` — one was spent from `Slot` (thrown javelin, shot arrow); `Remaining` 0 = the slot is empty.
 ### `ItemUsed.cs` — `ItemUsed(UnitId Unit, string ItemId, int Remaining)` — one consumable was used from the bag; `Remaining` 0 = gone. Its effects follow (`ResourceChanged(Item)`, `UnitHealed`).
+### `ReagentSpent.cs` — `ReagentSpent(UnitId Unit, string ItemId, int Count, int Remaining)` — a Chemistry cost spent `Count` of a Reagent from the caster's bag (Rulebook §8.5), after the stone / rubble and before the mana.
+### `ReagentGained.cs` — `ReagentGained(UnitId Unit, string ItemId, string Name, int Total)` — Refine put one Reagent in the caster's bag (Rulebook §17); its `DiceRolled(ReagentRoll)` comes first.
 ### `UnitHealed.cs` — `UnitHealed(UnitId Unit, int Amount, int HpAfter)` — HP regained; `Amount` is after the cap at max HP.
 ### `ResourceChanged.cs` — `ResourceChanged(UnitId Unit, PoolKind Pool, int Before, int After, ResourceChangeCause Cause)` — a magic pool changed (only emitted when the value changes); `int Delta`.
 ### `ConditionApplied.cs` — `ConditionApplied(UnitId Unit, string ConditionId, string Name, int Turns, UnitId Clock, int Stacks = 1)` — gained or refreshed; `Clock` = whose turns count it (Rulebook §7); `Stacks` for Corruption; `Turns` 0 = this turn only or until combat ends.

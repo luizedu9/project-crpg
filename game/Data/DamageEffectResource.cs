@@ -17,8 +17,15 @@ public partial class DamageEffectResource : SpellEffectResource
     /// <summary>The dice against a target with <see cref="BoostCondition"/> (Crush: <c>3d6</c>).</summary>
     [Export] public string BoostedDamage { get; set; } = "";
 
+    /// <summary>An object takes this many times the damage, before its Resistance (Acid Flask: 2, Rulebook §17).</summary>
+    [Export] public int ObjectMultiplier { get; set; } = 1;
+
     /// <inheritdoc />
-    public override SpellEffect ToEffect()
+    public override SpellEffect ToEffect() => ObjectMultiplier >= 1
+        ? Parsed() with { ObjectMultiplier = ObjectMultiplier }
+        : throw new InvalidOperationException($"Content error: {ResourcePath} needs an ObjectMultiplier of 1 or more.");
+
+    private DamageEffect Parsed()
     {
         if (!DiceExpression.TryParse(Damage, out var dice))
         {

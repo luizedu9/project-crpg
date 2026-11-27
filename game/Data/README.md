@@ -24,6 +24,9 @@ Exports: `Id`, `Name`, `Description`, `Delivery` (melee / ranged), `MinRange`, `
 `AmmoType AmmoType`, `string BonusDamage` (extra damage dice, empty = none; Lead Slug `1d4`),
 `Array<SpellEffectResource> OnHit` (Thermite Arrow: thermal +3).
 
+### `ReagentResource.cs` — `[GlobalClass] partial class ReagentResource : ItemResource` (`content/reagents/*.tres`)
+No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to `ReagentDefinition`.
+
 ### `ConsumableResource.cs` — `[GlobalClass] partial class ConsumableResource : ItemResource` (`content/consumables/*.tres`)
 `string RestoreMana` (mana dice; Mana Shard Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
 Vitality Salve, same sizes) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
@@ -55,7 +58,7 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
 
-### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added), `string BoostCondition` + `string BoostedDamage` (Crush: `heavy`, `3d6`; empty = none).
+### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added), `string BoostCondition` + `string BoostedDamage` (Crush: `heavy`, `3d6`; empty = none), `int ObjectMultiplier` (1; Acid Flask 2).
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Thermal Bolt +3, Ice Grasp −3).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`), `int GrazeRecoil` (2).
 ### `ChosenBoilEffectResource.cs` — `ChosenBoilEffectResource : SpellEffectResource` — `int MaxCells` (2; Flashpoint, Rulebook §12.3).
@@ -82,6 +85,11 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `AnchorEffectResource.cs` — no fields (Anchor, a reaction; Rulebook §11).
 ### `RepelEffectResource.cs` — `RepelEffectResource : SpellEffectResource` — `int Cells` (2), `string Damage` (`1d4`), `string ConditionId` (`charged`) (Rulebook §14).
 ### `FlareEffectResource.cs` — `int Radius` (1): Flare lights the darkness near its target and ends Veiled in its area (Rulebook §15).
+### `OilEffectResource.cs` — no fields (Oil Slick: the area becomes oiled; Rulebook §17).
+### `SmokeEffectResource.cs` — no fields (Smoke Pot: smoke fills the area; Rulebook §17).
+### `QuicklimeEffectResource.cs` — `string FireDamage` (`1d6`), `int Heat` (2) (Quicklime against a Wet target; Rulebook §17).
+### `RefineEffectResource.cs` — `Array<ReagentResource> Table` (die order: Vitriol, Naphtha, Lime, Salts), `int Count` (2) (Refine; Rulebook §17).
+### `NeutralizeEffectResource.cs` — `string[] Conditions` (`corroded`, `poisoned`) (Neutralize, reaction; Rulebook §17).
 ### `DarknessEffectResource.cs` — no fields (Shroud: darkness fills the area; Rulebook §15).
 ### `EclipseEffectResource.cs` — `string[] Conditions` (`dazzled`, `luminous_aura`), `string CasterCondition` (`charged`) (Eclipse; Rulebook §15).
 ### `MirageEffectResource.cs` — no fields (Mirage, a reaction; Rulebook §15).
@@ -114,7 +122,7 @@ portrait as placeholders) and a stream down column 9 plus four pools.
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
 - `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8; `Equipped` stacks go to the item's first
   slot, two in one slot throw), `ItemDefinition ToItem(ItemResource)`, `WeaponDefinition ToWeapon(WeaponResource)` (right
-  hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (mana effect,
+  hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ReagentDefinition ToReagent(ReagentResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (mana effect,
   then heal; throws with no effect, unparsable dice or a negative cost),
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
   — throw on empty `Id`/`Name`, empty array slots, or unparsable `Damage` / `BonusDamage`.

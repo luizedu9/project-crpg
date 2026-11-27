@@ -569,6 +569,22 @@ public partial class ActionBar : PanelContainer
             row.AddChild(new Label { Text = $"stone {cost.Stone}", VerticalAlignment = VerticalAlignment.Center });
         }
 
+        if (cost.Rubble > 0)
+        {
+            Gap();
+            row.AddChild(new Label { Text = $"rubble {cost.Rubble}", VerticalAlignment = VerticalAlignment.Center });
+        }
+
+        foreach (var reagent in cost.Reagents ?? [])
+        {
+            Gap();
+            row.AddChild(new Label
+            {
+                Text = $"{reagent.ItemId} {reagent.Count}",
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
         if (cost.Charged > 0)
         {
             Gap();

@@ -62,6 +62,9 @@ public static class CombatLogText
             : $"  {Name(state, e.Unit)}'s {ItemName(state, e.Unit, e.ItemId)} is gone",
         UnitHealed e => $"  {Name(state, e.Unit)} heals {e.Amount} ({e.HpAfter} HP)",
         ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
+        ReagentSpent e => $"  Spends {e.Count} {TooltipText.ReagentName(e.ItemId)} ({e.Remaining} left)",
+        ReagentGained e => $"  {Name(state, e.Unit)} refines {e.Name} ({e.Total} now)",
+        DiceRolled { Purpose: RollPurpose.PoisonDamage } e => $"{Name(state, e.Roller)} suffers the poison: {Dice(e)}",
         TurnEnded => null,
         DiceRolled => null, // other rolls: shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
@@ -96,6 +99,9 @@ public static class CombatLogText
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
         (GroundState.Rubble, GroundChangeCause.Stone) => $"  Takes stone: {Cells(e.Added.Count)} become rubble",
         (GroundState.Rubble, GroundChangeCause.Smoothed) => $"  The ground smooths ({Cells(e.Removed.Count)})",
+        (GroundState.Rubble, GroundChangeCause.Refined) => $"  Refines the rubble ({Cells(e.Removed.Count)})",
+        (GroundState.Water, GroundChangeCause.Dried) => $"  The lime dries the water ({Cells(e.Removed.Count)})",
+        (GroundState.Oil, GroundChangeCause.Oiled) => $"  Oil spreads ({Cells(e.Added.Count)})",
         (GroundState.Rubble, GroundChangeCause.ObjectGone) => $"  The stone crumbles into rubble ({Cells(e.Added.Count)})",
         _ => e.Added.Count > 0
             ? $"  {e.State} on {Cells(e.Added.Count)}"
@@ -135,6 +141,7 @@ public static class CombatLogText
             ReactionTrigger.RangedAttack => $" ({Name(state, e.Source)}'s attack on {Name(state, e.Target)})",
             ReactionTrigger.ForcedMovement => $" ({Name(state, e.Source)} moving {Name(state, e.Target)})",
             ReactionTrigger.AttackLanded => $" ({Name(state, e.Source)}'s attack)",
+            ReactionTrigger.Condition => $" ({Name(state, e.Source)}'s acid or poison on {Name(state, e.Target)})",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";
