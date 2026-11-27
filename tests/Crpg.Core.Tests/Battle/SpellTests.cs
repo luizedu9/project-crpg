@@ -15,7 +15,7 @@ public sealed class SpellTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static UnitDefinition Target(int hp = 12, int ac = 12) => TestContent.Dummy(hp: hp, ac: ac);
+    private static UnitDefinition Target(int hp = 12, int defense = 12) => TestContent.Dummy(hp: hp, defense: defense);
 
     /// <summary>
     /// Lab mage 'A' (Push needs no kinetic, no thermal consequence) acts first against enemy 'c'; rolls follow initiative.
@@ -245,10 +245,10 @@ public sealed class SpellTests
     [InlineData(11, 12, false)]
     [InlineData(20, 25, true)]
     [InlineData(1, 2, false)]
-    public void SpellRoll_IsAPlainD20_AgainstAc(int natural, int ac, bool hit)
+    public void SpellRoll_IsAPlainD20_AgainstDefense(int natural, int defense, bool hit)
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, natural, 1, 1),
-            ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30, ac: ac), E));
+            ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30, defense: defense), E));
 
         var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
@@ -278,7 +278,7 @@ public sealed class SpellTests
         Assert.Equal(Crpg.Core.Battle.Validation.ValidationReason.NoLineOfSight, result.Reason);
     }
 
-    // ---- S5: Push's Graze (Rulebook §10)
+    // ---- Push's Graze (Rulebook §10)
 
     [Theory]
     [InlineData("..Ac.....", 0)] // open behind: the caster slides back 2

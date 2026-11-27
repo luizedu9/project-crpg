@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/overglow.png" id="icon_overglow"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/RemoveConditionEffectResource.cs" id="e_remove"]
@@ -15,6 +16,7 @@ ConditionId = "blinded"
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_overglow")
 Id = "overglow"
 Name = "Overglow"
 Description = "1 mana. A Charged enemy 2–6 away, rolled against with Intellect. On a Hit its Charged is spent and it is Blind for 1 turn (no ranged attacks or ranged spells). On a Graze or Miss it keeps its Charged."

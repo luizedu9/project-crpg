@@ -56,7 +56,7 @@ public sealed class AttributeTests
     [Theory]
     [InlineData(true, 15)]  // vs the Vanguard: base 15
     [InlineData(false, 11)] // vs the Emberwarden: base 11
-    public void MeleeAttack_TargetsTheCurrentDefense(bool vanguard, int expectedAc)
+    public void MeleeAttack_TargetsTheCurrentDefense(bool vanguard, int expectedDefense)
     {
         var hero = vanguard ? TestContent.Vanguard : TestContent.Emberwarden;
         var battle = Started(["gh"], new FixedDiceRoller(20, 1, 15, 3),
@@ -65,7 +65,7 @@ public sealed class AttributeTests
         var result = battle.Use('g', TestContent.Scimitar.Abilities[0], 'h');
 
         var roll = Assert.Single(result.Events.OfType<AttackRolled>());
-        Assert.Equal(expectedAc, roll.TargetDefense);
+        Assert.Equal(expectedDefense, roll.TargetDefense);
         Assert.Equal(Delivery.Melee, roll.Delivery);
     }
 
@@ -73,7 +73,7 @@ public sealed class AttributeTests
     public void RangedAttack_TargetsTheCurrentDefense_FinesseAddsNothing()
     {
         var battle = Started(["A....c"], new FixedDiceRoller(20, 1, 15, 3),
-            ('A', TestContent.Emberwarden, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
+            ('A', TestContent.Emberwarden, P), ('c', TestContent.Dummy(defense: 12, finesse: 4), E));
 
         var result = battle.Use('A', TestContent.Emberwarden.Weapons[0].Abilities[0], 'c');
 
@@ -83,10 +83,10 @@ public sealed class AttributeTests
     }
 
     [Fact]
-    public void Preview_UsesFinesseMightAndTheTargetsEffectiveAc()
+    public void Preview_UsesFinesseMightAndTheTargetsEffectiveDefense()
     {
         var battle = Started(["F.....c"], new FixedDiceRoller(20, 1),
-            ('F', TestContent.Vanguard with { Equipment = TestContent.InHand("javelin") }, P), ('c', TestContent.Dummy(ac: 12, finesse: 4), E));
+            ('F', TestContent.Vanguard with { Equipment = TestContent.InHand("javelin") }, P), ('c', TestContent.Dummy(defense: 12, finesse: 4), E));
 
         var preview = battle.Engine.PreviewAbility(Id('F'), new AbilityId("hurl"), battle.UnitOf('c').Position);
 

@@ -116,7 +116,7 @@ public static class TestContent
         "cryo_barrier", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
         new ThermalAndManaCost(-4, 4), 0, new WallEffect("cryo_barrier", "Cryo Barrier", 20, -4, 0, 1)));
 
-    /// <summary>Surge (Rulebook §10): bonus action, self, 2 kinetic and 1 mana; +2 movement points this turn.</summary>
+    /// <summary>Surge (Rulebook §10): ◆, self, 2 kinetic and 1 mana; +2 movement points this turn.</summary>
     public static readonly AbilityDefinition Surge = Spell(
         "surge", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
         new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new SurgeEffect(2)) with { Cost = AbilityCost.Tokens };
@@ -170,7 +170,7 @@ public static class TestContent
         "cauterize", SpellSchool.Thermal, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
         new ThermalAndManaCost(2, 2), 0, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2)));
 
-    /// <summary>Cryo Shell (Rulebook §12.3): bonus action, self, 2 cold and 1 mana; Cryo Shell condition.</summary>
+    /// <summary>Cryo Shell (Rulebook §12.3): ◆◆, self, 2 cold and 1 mana; Cryo Shell condition.</summary>
     public static readonly AbilityDefinition CryoShell = WithTokens(2, Spell(
         "cryo_shell", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
         new ThermalAndManaCost(-2, 1), 0, new ApplyConditionEffect("cryo_shell")) with { Cost = AbilityCost.Tokens });
@@ -436,7 +436,7 @@ public static class TestContent
         $"chill_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
         new ManaCost(0), -amount) with { Tokens = 0 };
 
-    /// <summary>Lab spell: bonus action, free, ranged 1–6 at an enemy, target thermal +<paramref name="delta"/> (overloads).</summary>
+    /// <summary>Lab spell: ◆, free, ranged 1–6 at an enemy, target thermal +<paramref name="delta"/> (overloads).</summary>
     public static AbilityDefinition Scald(int delta) => Spell(
         $"scald_{delta}", SpellSchool.Thermal, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
         new ManaCost(0), 0, new ThermalEffect(delta)) with { Cost = AbilityCost.Tokens };
@@ -546,16 +546,16 @@ public static class TestContent
             Spell: new SpellDefinition(school, cost, effects, casterThermal));
 
     /// <summary>A unit carrying <paramref name="weapons"/> (first in hand) with no innate abilities and no attributes.</summary>
-    public static UnitDefinition Armed(int hp = 10, int ac = 12, params WeaponDefinition[] weapons) =>
-        new("armed", "Armed", hp, ac, 6, default, UnitDefinition.Carry(weapons), []);
+    public static UnitDefinition Armed(int hp = 10, int defense = 12, params WeaponDefinition[] weapons) =>
+        new("armed", "Armed", hp, defense, 6, default, UnitDefinition.Carry(weapons), []);
 
     /// <summary>
     /// A plain unit with innate <paramref name="abilities"/> (default: Strike and Bow) and Finesse
-    /// <paramref name="finesse"/> (attack bonus, initiative and ranged defense); other attributes 0.
+    /// <paramref name="finesse"/> (attack bonus, Stride and initiative); other attributes 0.
     /// </summary>
     public static UnitDefinition Dummy(
-        int hp = 10, int ac = 12, int speed = 6, int finesse = 0, params AbilityDefinition[] abilities) =>
-        new("dummy", "Dummy", hp, ac, speed, new Attributes(0, finesse, 0, 0), [],
+        int hp = 10, int defense = 12, int stride = 6, int finesse = 0, params AbilityDefinition[] abilities) =>
+        new("dummy", "Dummy", hp, defense, stride, new Attributes(0, finesse, 0, 0), [],
             (abilities.Length > 0 ? abilities : [Strike, Bow]).Select(a => a with { Source = AbilitySource.Innate }).ToList());
 
     /// <summary>A melee weapon ability.</summary>
@@ -577,6 +577,6 @@ public static class TestContent
     public static WeaponDefinition Weapon(string id, params AbilityDefinition[] abilities) => new(id, id, abilities);
 
     private static UnitDefinition MakeUnit(
-        string id, int hp, int ac, Attributes attributes, IReadOnlyList<ItemStack> items) =>
-        new(id, id, hp, ac, Stride: 6, attributes, items, []);
+        string id, int hp, int defense, Attributes attributes, IReadOnlyList<ItemStack> items) =>
+        new(id, id, hp, defense, Stride: 6, attributes, items, []);
 }

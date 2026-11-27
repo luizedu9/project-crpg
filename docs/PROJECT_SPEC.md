@@ -1,15 +1,11 @@
 # Project-CRPG — Technical Reference
 
-> **What this is:** how the project is built: architecture, modules, data models, conventions, documentation and
-> testing. It contains **no game rules**. Every rule and rule number is in [`Rulebook.md`](Rulebook.md), which is the
-> supreme authority; this document comes second and never repeats it.
+> **What this is:** how the project is built: architecture, modules, data models, the content pipeline, conventions,
+> documentation, testing and tooling. It contains **no game rules**. Every rule and rule number is in
+> [`Rulebook.md`](Rulebook.md), which is the supreme authority; this document comes second and never repeats it.
 >
 > **Companion documents:** [`Rulebook.md`](Rulebook.md) (the rules), [`CODEMAP.md`](CODEMAP.md) (index of code
-> folders), the `README.md` of each code folder, `checklists/` (manual test lists), and
-> [`v0.2_SPEC.md`](v0.2_SPEC.md) (the implementation plan in progress).
->
-> **During v0.2** the code is being brought to the Rulebook step by step. Sections marked *(v0.2)* describe code that
-> a later step replaces.
+> folders), the `README.md` of each code folder, and [`CHECKLIST.md`](CHECKLIST.md) (what only a person can check).
 
 ---
 
@@ -35,7 +31,7 @@
 - **One rules pipeline.** Weapons, spells, items and reactions share the same commands, validator, previews and event
   stream (§3.3).
 - **Effects are data.** Content (`.tres`) defines units, items, abilities and spells; a new kind of effect is the only
-  thing that needs code.
+  thing that needs code (§4.10).
 - **Art can change, rules don't.** Visuals are swappable without touching game logic (§7).
 
 ---
@@ -47,7 +43,7 @@ Technical terms only; game terms are defined in the Rulebook.
 | Term | Meaning |
 |---|---|
 | **Cell** | One grid square. Position = `GridPos(X, Y)`, origin top-left, X right, Y down. |
-| **Unit** | A runtime `Unit`: anything that takes turns in combat. |
+| **Unit** | A runtime `Unit`: anything that takes turns in combat, and objects (walls, pillars) created by spells. |
 | **Definition** | Immutable content data (`UnitDefinition`, `AbilityDefinition`, `ItemDefinition`, `SpellDefinition`, `ConditionDefinition`). |
 | **Ability** | An `AbilityDefinition`: a weapon attack, an innate attack or a spell (§4.2). |
 | **Delivery** | Whether an ability is `Melee` or `Ranged`; set in content (§4.2). |
@@ -55,6 +51,7 @@ Technical terms only; game terms are defined in the Rulebook.
 | **Command** | An `ICommand`: the only way to request a state change (§3.3). |
 | **Battle event** | An immutable `IBattleEvent` describing what happened; drives all visuals. |
 | **Reaction group** | A set of reaction offers raised by one trigger (§4.6). |
+| **Terrain layer** | A `TerrainLayer`: the ground states or the area effects on the cells, with their round ends left. |
 
 ---
 
@@ -72,8 +69,8 @@ Technical terms only; game terms are defined in the Rulebook.
 │                                  ▼                               │
 ├──────────────────────────────────────────────────────────────────┤
 │ Crpg.Core  (pure C# class library — NO Godot references)         │
-│  Dice · Grid · Units · Abilities · Items · Conditions · Magic ·  │
-│  Exploration · Battle · AI                                       │
+│  Dice · Grid · Units · Abilities · Items · Conditions · Terrain · │
+│  Magic · Exploration · Battle · AI                               │
 └──────────────────────────────────────────────────────────────────┘
           ▲
           │ references
@@ -94,21 +91,22 @@ Technical terms only; game terms are defined in the Rulebook.
 |---|---|---|
 | `Dice` | Dice expressions and rolling | `DiceExpression`, `IDiceRoller`, `SeededDiceRoller`, `FixedDiceRoller` |
 | `Grid` | Map, distance, paths, reachability, LOS, directions | `GridMap`, `Octagonal`, `Pathfinder`, `ReachableArea`, `LineOfSight`, `GridDirection` |
-| `Units` | Unit definitions, attributes and runtime state | `UnitDefinition`, `Attributes`, `Unit`, `Faction`, `TurnResources` |
+| `Units` | Unit definitions, attributes, runtime state, Stride steps | `UnitDefinition`, `Attributes`, `Unit`, `Faction`, `TurnResources`, `StrideSteps` |
 | `Abilities` | Ability definitions, targeting, attack resolution, rule numbers | `AbilityDefinition`, `AttackResolver`, `RulesConfig` |
-| `Items` | Items, equipment slots, a unit's inventory | `ItemDefinition`, `WeaponDefinition`, `AmmunitionDefinition`, `Inventory` |
+| `Items` | Items, equipment slots, a unit's inventory | `ItemDefinition`, `WeaponDefinition`, `AmmunitionDefinition`, `ReagentDefinition`, `Inventory` |
 | `Conditions` | Timed statuses and their effects | `ConditionDefinition`, `ConditionCatalog`, `ConditionRules` |
-| `Magic` | Pools, energy costs, spells and their execution | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
+| `Terrain` | Ground states and area effects on cells, their layers and numbers | `TerrainLayer`, `GroundState`, `TerrainRules` |
+| `Magic` | Pools, energy costs, spells and their execution, forced movement | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
 | `Exploration` | Out-of-combat helpers: vision cones, combat range | `VisionCone`, `CombatRange`, `ExplorationRules` |
-| `Battle` | Battle state, turn order, commands, validation, events | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
+| `Battle` | Battle state, turn order, commands, validation, events (sub-folders `Commands`, `Events`, `Validation`) | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
 | `AI` | Commands for AI units | `IAiBrain`, `BrainSelector`, the brains (§4.8) |
 
 ### 3.3 The Core public API (the contract)
 
 `BattleEngine` (`src/Crpg.Core/Battle/README.md`) is the only entry point: `Start()`; pure **queries** for highlights,
 previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewArea`, `PreviewCost`, `PreviewMove`,
-`GetVisionCells`, `Validate`); and `Execute(ICommand)`. Commands and events are listed in `Battle/Commands/README.md`
-and `Battle/Events/README.md`.
+`GetWallCells`, `GetVisionCells`, `Odds`, `Validate`); and `Execute(ICommand)`. Commands and events are listed in
+`Battle/Commands/README.md` and `Battle/Events/README.md`.
 
 - `Execute` is **synchronous and instant**: invalid → `Rejected(reason)` with no state change, nothing spent, no dice
   rolled; valid → `Accepted` + an ordered list of immutable events with enough data to animate without querying state.
@@ -123,18 +121,18 @@ and `Battle/Events/README.md`.
 
 | Area | Responsibility | Key nodes / types |
 |---|---|---|
-| `Battle/` | Owns the `BattleEngine`; runs the turn flow; routes player intents and AI commands; feeds events to the presenter | `BattleController`, `TurnFlow`, `PlayerTurnController`, `ExplorationController`, `BattleSettings` |
-| `Presentation/Board/` | Terrain view, cell↔pixel mapping, highlights, camera | `BoardView`, `GridLayout`, `HighlightLayer`, `BoardCamera` |
-| `Presentation/Units/` | One view per unit; visuals behind an interface | `UnitView`, `IUnitVisual`, `ShapeUnitVisual`, `SpriteUnitVisual` |
+| `Battle/` | Owns the `BattleEngine`; runs the turn flow; routes player intents and AI commands; feeds events to the presenter | `BattleController`, `TurnFlow`, `PlayerTurnController`, `ExplorationController`, `BattleSettings`, `RunOverrides` |
+| `Presentation/Board/` | Terrain view, ground and area-effect overlays, cell↔pixel mapping, highlights, camera | `BoardView`, `GroundLayer`, `GridLayout`, `HighlightLayer`, `BoardCamera` |
+| `Presentation/Units/` | One view per unit; visuals behind an interface; condition chips | `UnitView`, `IUnitVisual`, `ShapeUnitVisual`, `SpriteUnitVisual` |
 | `Presentation/Events/` | Plays battle events in order, one presenter per event type | `EventPlayer`, `IEventPresenter<T>` |
 | `Presentation/Feedback/` | Floating text, projectiles, VFX | `FeedbackLayer`, `ProjectileView`, `VfxLibrary` |
 | `Input/` | Mouse / keyboard → player intents; targeting modes | `BattleInput`, `InputMode` |
-| `UI/` | HUD: turn order, action bar, unit panel, log, tooltip, inventory, reaction prompt, end screen | `Hud`, `ActionBar`, `UnitPanel`, `CombatLog` |
-| `Data/` | Godot Resources for content + mapping to Core | `UnitResource`, `ItemResource`, `AbilityResource`, `SpellResource`, `EncounterResource`, `ContentMapper` |
+| `UI/` | HUD: turn order, action bar, unit panel, log, tooltip, dice tray, inventory, loot, reaction prompt, end screen | `Hud`, `ActionBar`, `UnitPanel`, `CombatLog`, `TooltipText` |
+| `Data/` | Godot Resources for content + mapping to Core (§4.10) | `UnitResource`, `ItemResource`, `AbilityResource`, `SpellResource`, `EncounterResource`, `ContentMapper` |
 
 `content/settings/battle_settings.tres` picks the encounter, the seed (0 = random), the AI "thinking" delay,
 `WorldTickSeconds`, `ShowCombatRange` and `PlayersAreAi`. Command-line overrides after `--` (`--encounter=…`,
-`--players-ai`, `--seed=N`; `game/Battle/RunOverrides.cs`) change them for one run without editing the file.
+`--players-ai`, `--seed=N`; `game/Battle/RunOverrides.cs`) change them for one run without editing the file (§12).
 
 ### 3.5 Turn flow (controller state machine)
 
@@ -161,6 +159,7 @@ and `Battle/Events/README.md`.
 - While `Presenting`, input is disabled; highlights are recomputed afterwards.
 - AI "thinking" waits a short configurable delay for readability.
 - A pending reaction (§4.6) pauses the flow until the reactors answer.
+- While exploring there are no turns: the `ExplorationController` sends world ticks instead (§4.7).
 
 ---
 
@@ -184,21 +183,23 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | `RequiresLineOfSight` | Whether the target must be visible. |
 | `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit`, `Cell`, `SelfOrAlly`. |
 | `Damage`, `DamageType` | Dice only; bonuses come from attributes. |
-| `Cost` | The turn resource it spends *(v0.2: action tokens from S2)*. |
+| `Cost`, `Tokens` | `Tokens` (action tokens, `Tokens` 1–3 for spells) or `Reaction`. |
+| `Attack` | The attack attribute (`Finesse`, `Intellect` or none). |
 | `VisualId` | Presentation key (animation / VFX). No gameplay effect. |
 | `ConsumesWeapon` | Using it removes the granting weapon from the inventory. |
 | `Spell` | Spell data for `Source = Spell` (§4.5). |
 | `Ammunition` | Ammo type each use spends from the Ammunition slot. |
 
-- Usable abilities = the right-hand weapon's abilities + innate abilities + known spells.
+- Usable abilities = the right-hand weapon's abilities + innate abilities + the unarmed Strike
+  (`RulesConfig.UnarmedStrike`) + known spells.
 - Abilities belong to weapons and are generic: every holder of a bow uses the same ability.
-- Setup rejects content that breaks a rule the code can check (e.g. a ranged ability below the ranged minimum range
-  in `RulesConfig.RangedMinRange`).
+- Setup rejects content that breaks a rule the code can check (e.g. a ranged weapon ability below
+  `RulesConfig.RangedMinRange`).
 
 ### 4.3 Items and inventory
 - Every item is an `ItemDefinition` (`Id`, `Name`, `Description`, `Category`, `Slots`, `Stackable`; the sprite lives in
   content) with category data: `WeaponDefinition` (`Abilities`, `TwoHanded`), `AmmunitionDefinition` (`AmmoType`,
-  `BonusDamage`, `OnHit` effects), `ConsumableDefinition` (`Effects`, use cost).
+  `BonusDamage`, `OnHit` effects), `ConsumableDefinition` (`Effects`, use cost), `ReagentDefinition` (bag only).
 - Each unit has an `Inventory`: a **bag** (stacks; stackable items merge) and **equipment** (slot → stack); equipped
   items are not in the bag.
 - With no slot named, an item goes to the first free slot of its list, else its first slot (swap).
@@ -214,8 +215,10 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   `ConditionEffect`. The rules never ask "is this unit Overheated?"; they ask `ConditionRules` for the combined effect.
   A new condition is new data; only a new *kind* of effect needs code.
 - The catalog is `RulesConfig.Conditions` (`ConditionCatalog`).
-- Runtime: `ActiveCondition` on the unit (turns left, source); expiry is handled at turn end (Rulebook §5.3).
-- The HUD lists conditions with turns left and effect; gaining and losing one floats text and logs a line.
+- Runtime: `ActiveCondition` on the unit (turns left, whose turns count, source); expiry is handled at turn end
+  (Rulebook §5.3).
+- The HUD lists conditions with turns left and effect; gaining and losing one floats text, logs a line and updates the
+  unit's chips.
 
 ### 4.5 Magic
 
@@ -224,11 +227,11 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Pools | `ResourcePool` values owned by each runtime `Unit`; every change emits `ResourceChanged(…, cause)` |
 | Rule numbers | `RulesConfig.Magic` (`MagicRules`); spell numbers in spell content |
 | Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, caster consequence, area, targeting extras) |
-| Costs | `EnergyCost` subtypes (`ManaCost`, `ResourceAndManaCost`, `AllKineticAndManaCost`, `ThermalAndManaCost`, `WaterAndManaCost`), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor |
-| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor` |
+| Costs | `EnergyCost` subtypes (Mana, Kinetic, Thermal, water, stone, Charged, Reagents, rubble), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
+| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (wet cells, stone, rubble, a second unit, the Charged that pays) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
-| Forced movement | `PushResolver` (conditions scale it, oil stops it, Heavy doubles collisions), `SlideEffect`; `UnitPushed` events |
+| Forced movement | `PushResolver` (conditions scale it, oil stops it, Heavy doubles collisions), slides and pulls; `UnitPushed` events |
 | Thermal overload | `ThermalShock`; conditions from the catalog |
 | Lightning | `Lightning` (chains and lines through conductors) |
 | Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles water spells; the derived `Map` flags rubble and oil for `Pathfinder` / `StrideSteps`; `GroundChanged` / `AreaEffectChanged` events |
@@ -238,11 +241,15 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 
 - Setup rejects spell content that breaks a school's cost rules.
 - If the battle ends during a cast, the remaining effects are skipped.
+- **Content choice until progression exists:** each hero knows its whole basic *and* advanced school (Vanguard:
+  Kinetic + Gravity, Emberwarden: Thermal + Flow, Arcwright: Electric + Light, Stonewright: Matter + Chemistry). This is
+  unit data only (`content/units/*.tres`); Rulebook §9.1 describes learning.
 
 ### 4.6 Reactions
 - At a trigger, the command stops with every reaction offered at that moment as one **group**
-  (`BattleEngine.PendingReactions`). Only a `ReactCommand` from one of its reactors is accepted (`ReactionPending`
-  otherwise). Taken reactions apply in order; declined ones are kept, and the command goes on.
+  (`BattleEngine.PendingReactions`); the prompt names its window (Rulebook §6.1, `UI/ReactionText`). Only a `ReactCommand` from one of its
+  reactors is accepted (`ReactionPending` otherwise). Taken reactions apply in order; declined ones are kept, and the
+  command goes on.
 - A `ReactionPolicy` given to the engine answers without stopping: the game answers for AI units (`ReactionBrain`) and
   asks the player for player units with a prompt — unless the player switched that reaction off in the action bar's
   reactions panel.
@@ -272,9 +279,10 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 - **Drops:** a defeated unit's items become `Drop`s on its cell (`IReadOnlyBattleState.Drops`, `ItemsDropped`); while
   exploring a hero takes one with `CollectDropCommand` (from anywhere, free); consumables are free then too.
 - **Game side:** `ExplorationController` — click-to-move with a path preview, Tab / portrait for the leader, I for the
-  inventory, L for the loot window (`LootPanel`, opened by itself after a fight; drop markers: `DropLayer`); the camera follows the leader until the player pans. During a fight an **Exploring** strip lists the
-  outside heroes; clicking one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the
-  nearest enemy so headless runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
+  inventory, L for the loot window (`LootPanel`, opened by itself after a fight; drop markers: `DropLayer`); the camera
+  follows the leader until the player pans. During a fight an **Exploring** strip lists the outside heroes; clicking
+  one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the nearest enemy so headless
+  runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
 - **Map content:** placeholder village tiles (source 1 of `terrain_tileset.tres`). `ruined_village` is a 60×40 map.
 
 ### 4.8 AI
@@ -288,32 +296,60 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   protection) counts once; the caster is never caught in its own area. It adds the board (igniting oil under units,
   laying oil, steam), lightning jumps and Drop's shockwave, a combo bonus for a condition its side can cash in (Charged
   and Wet for lightning, Heavy for Crush, Overheated / Frostbite / Levitated for their payoffs, oil for heat), and
-  subtracts its cost to the caster (thermal, Mana, other resources). Options are compared **per action token**.
-  Conditions are valued from their effects (`ConditionValue`). Spells needing real planning (walls and pillars, Ground
-  Slide, Shroud, Eclipse, Refine, Condense, Fracture, Smoke Pot, Surge, two-target spells) are not used.
+  subtracts its cost to the caster (thermal, Mana, other resources). Options are compared **per action token**; a cast
+  needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
+  needing real planning (walls and pillars, Ground Slide, Shroud, Eclipse, Refine, Condense, Fracture, Smoke Pot,
+  Surge, Conduit Line, Shift Mass) are not used.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
   otherwise equips a carried ranged weapon and throws.
 - **RangedBrain:** casts when its best cast beats its best shot per token; shoots when a target is in range with LOS,
   otherwise moves to the reachable cell with range + LOS that needs the least planned movement and is farthest from
   enemies. A bow with no ammunition loaded is not a ranged option; a shooter never punches.
-- **CasterBrain:** takes the best cast; otherwise moves to the cheapest casting cell. `FlowTactics` handles water
-  (walking to water, Draw Water setup).
-- **Hazards:** planned paths (`AiContext.ReachableIgnoringBudget`) count each burning cell entered as 4 extra movement
-  points and opportunity attacks as 6; walks are issued in legs so the engine's cheapest path keeps to the plan. Oil is
-  already a path end, and a ranged unit never counts a steam cell as a firing cell.
+- **CasterBrain:** takes the best cast; otherwise moves to the cheapest casting cell; out of Mana it uses its weapon or
+  the unarmed Strike. `FlowTactics` handles water (walking to water, Draw Water setup).
+- **Hazards:** planned paths (`AiContext.ReachableIgnoringBudget`, `Pathfinder` `extraCost`) count each burning cell
+  entered as 4 extra movement points and opportunity attacks as 6; walks are issued in legs so the engine's cheapest
+  path keeps to the plan. Oil is already a path end, and a ranged unit never counts a steam cell as a firing cell.
 - **ConsumableBrain:** uses a healing or mana item when nothing would be wasted, or in an emergency.
-- **No casting with HP:** `AiContext.Validate` refuses a cast the unit could only pay with HP, `AiScoring` and
-  `FlowTactics` skip such spells, and `ReactionBrain.Policy` declines such reactions (v0.2 decision).
-- **ReactionBrain:** AI units take every reaction offered.
+- **No casting with HP** (project decision: the AI doesn't weigh Corruption): `AiContext.Validate` refuses a cast the
+  unit could only pay with HP, `AiScoring` and `FlowTactics` skip such spells, and `ReactionBrain.Policy` declines such
+  reactions.
+- **ReactionBrain:** AI units take every other reaction offered.
 - `AiContext` caches the planned and walkable areas until the board changes; `AiTactics` holds shared helpers.
 
 ### 4.9 Configuration
 - Rule numbers live in `RulesConfig` (`Magic`, `Attributes`, `Conditions`, `Exploration`) or in content
-  (`content/units`, `weapons`, `ammunition`, `consumables`, `abilities`, `spells`, `encounters`). Code has no rule
-  numbers of its own; the values are the Rulebook's.
-- Spell numbers are fields of the spell resources (`CostMana`, `CostKinetic`, `CostThermal`, `CasterThermal`,
-  `CostWater`, area shape and size, effect resources).
+  (`content/units`, `weapons`, `ammunition`, `consumables`, `reagents`, `abilities`, `spells`, `encounters`). Code has
+  no rule numbers of its own; the values are the Rulebook's.
+- Spell numbers are fields of the spell resources (costs, caster consequence, `Tokens`, range, area shape and size,
+  effect resources).
+
+### 4.10 Content pipeline
+
+```
+content/*.tres  ──(Godot loads)──►  game/Data Resources  ──ContentMapper──►  Core definitions
+                                                                                │
+   BattleSetup(map, placements, water, ground, mode) ◄──────────────────────────┘
+        │  SetupValidator (throws on content errors)
+        ▼
+   BattleEngine
+```
+
+1. **Resources:** every content file is a `[GlobalClass]` Resource in `game/Data` (`UnitResource`, `WeaponResource`,
+   `AmmunitionResource`, `ConsumableResource`, `ReagentResource`, `AbilityResource`, `SpellResource` with one
+   `SpellEffectResource` subtype per effect kind, `EncounterResource` with `UnitSpawnResource`s). Resources hold data
+   only.
+2. **Mapping:** `ContentMapper` turns the encounter into `EncounterContent` (placements, water, ground, mode) and the
+   board's `TileMapLayer` into a `GridMap` (tile custom data `walkable`, `blocks_sight`). Malformed data (bad dice, a
+   missing field) throws with the resource path.
+3. **Validation:** Core's `SetupValidator` rejects content that breaks a rule the code can check (start cells, ranges,
+   duplicate ids, attributes, school costs, inventory rules) with an exception naming the unit or cell.
+4. **Adding content:** a new unit, weapon, spell or encounter is a new `.tres` built in the inspector from existing
+   resource types (`game/Data/README.md` → "Adding a new enemy"). Only a new *kind* of effect needs a Core
+   `SpellEffect`, its executor case and a matching `SpellEffectResource`.
+5. **Visuals:** a unit's `VisualScene` and `Portrait`, an item's `Sprite` and an ability's `Icon` are content too; the
+   visual libraries are in `content/visuals/` and `content/themes/`.
 
 ---
 
@@ -323,32 +359,35 @@ All highlight and preview data comes from **Core queries** (§3.3), so visuals n
 
 | Mode | What is shown |
 |---|---|
-| **Idle (my turn)** | Active unit marked. Hovering a unit shows its tooltip (HP, Defense, thermal, conditions). |
-| **Move** | Border around the reachable area. Hovering a cell shows the **real path** and its cost. |
-| **Targeting** | Border around the cells in range; **valid targets** outlined; for a ranged ability that needs LOS, a line to the hovered target (red and cut at the first blocking cell when blocked). Hovering a target: outcome chances, damage range, cost to pay, or why it is not allowed. Area spells tint the cells they would hit and list who is caught. |
+| **Idle (my turn)** | Active unit marked. Hovering a unit shows its tooltip (HP, Defense, thermal, conditions); hovering a cell shows its terrain. |
+| **Move** | Border around the reachable area. Hovering a cell shows the **real path**, its cost and the Stride tokens it needs, and warns about opportunity attacks. |
+| **Targeting** | Border around the cells in range; **valid targets** outlined; for a ranged ability that needs LOS, a line to the hovered target (red and cut at the first blocking cell when blocked). Hovering a target: Hit and Graze chances, damage range, cost to pay, the conditions a Hit gives, or why it is not allowed. Area spells tint their cells and list each unit reached with its odds (`PreviewArea`); wall and cell spells tint the cells they would fill. |
+| **Extra picks** | After the target, spells that need choices (wet cells, stone cells, rubble, a slide destination, a second unit, the Charged that pays) outline the valid cells; clicking picks, clicking the target again casts, Escape goes back one step. |
 | **Enemy turn** | Input disabled. The active enemy is marked; its moves and attacks are animated. |
 
 **Controls**
 - Left click a cell → move. **Click** an action bar button → select an ability (no number-key shortcuts). Left click
   a target → use it. Clicking the selected button again, right click or `Esc` cancels.
-- `Space` / **End Turn** → end the turn. `I` → inventory (own turn only; click a bag item to equip, double-click a
-  consumable to use it, click a filled slot to unequip).
+- `Space` / **End Turn** → end the turn. `I` → inventory (own turn or exploring; click a bag item to equip,
+  double-click a consumable to use it, click a filled slot to unequip). `L` → loot window (exploring). `Tab` → next
+  leader (exploring).
 - Camera: `WASD` pan, mouse wheel zoom, middle-drag pan (edge pan available, off by default).
 
-**Action bar:** the unit's status (weapon, turn resources, pools), then buttons grouped by weapon and by school (empty
-groups hidden), then End Turn. Buttons show damage, range and the cost that would be paid now; disabled buttons
-explain why on hover. A **reactions button** opens a panel of the unit's reactions as toggles (on: the prompt asks;
-off: declined without asking).
+**Action bar:** the unit's status (weapon, token pips, Stride points, pools), then buttons grouped by weapon and by
+school (empty groups hidden), then the bag and End Turn. Buttons show damage, range and the cost that would be paid now
+(token pips, Mana, school resource, or HP when casting with HP); disabled buttons explain why on hover. A **reactions
+button** opens a panel of the unit's reactions as toggles (on: the prompt asks; off: declined without asking).
 
-**Reaction prompt:** when a player unit may react, the battle pauses and a panel names the reactor, the trigger and
-each option with its cost; one click resumes. The action bar is hidden meanwhile.
+**Reaction prompt:** when a player unit may react, the battle pauses and a panel names the window, the reactor, the
+trigger and each option with its cost (one column per reactor); one click resumes. The action bar is hidden meanwhile.
 
-**HUD:** turn order (top), unit panel with stats, resource bars (thermal centred on zero) and conditions (top-left),
-combat log (right), target tooltip (follows the mouse), end screen with restart.
+**HUD:** turn order with portraits (top; hovering one shows the unit's info), resource bars (thermal centred on zero),
+combat log (right), target tooltip (follows the mouse), dice tray (center), loot window, end screen with restart.
 
 **Feedback:** floating text for costs, resource changes, conditions gained and lost, reactions and pushes; a round-end
-summary floats one net result per unit; thermal tints units blue (cold) or red (hot); Charged and Wet units show
-rings; wet cells, steam and other terrain are tinted overlays; pushed units slide cell by cell.
+summary floats one net result per unit; thermal tints units blue (cold) or red (hot); condition chips above the HP bar
+(`ConditionBadges`); ground states and area effects are tinted overlays (`GroundLayer`); pushed units slide cell by
+cell.
 
 All highlight colors live in a theme resource (`HighlightStyles.tres`), not in code.
 
@@ -359,8 +398,8 @@ All highlight colors live in a theme resource (`HighlightStyles.tres`), not in c
 | Phase | Visuals | State |
 |---|---|---|
 | v1 | Colored shapes, tinted squares, labels, built-in UI theme | Kept as the fallback visual |
-| v2 | Sprites with idle / walk / attack / hit / death, 8 facings; tile art via `TileMapLayer` | Placeholder sprite sheets for every unit; pipeline for real art ready |
-| v3 | VFX per ability, sound, UI art | Projectiles and impact rings; bolt projectiles for spells |
+| v2 | Sprites with idle / walk / attack / hit / death, 8 facings; tile art via `TileMapLayer` | Placeholder sprite sheets and portraits for every unit; placeholder icons for every ability; pipeline for real art ready |
+| v3 | VFX per ability, sound, UI art | Projectiles and impact rings; bolt projectiles for spells; placeholder terrain overlays and condition chips |
 
 **Rule:** going from one phase to the next touches only the `Presentation` folders and data resources — never Core,
 never the battle controller's logic (§7).
@@ -390,7 +429,7 @@ never the battle controller's logic (§7).
    the visual scene a `UnitResource` points to. No other code changes.
 5. Abilities carry a `VisualId` (`"slash"`, `"arrow"`…). `VfxLibrary` maps it to an effect scene; unknown ids fall
    back to a default effect.
-6. A unit view is `UnitView` → visual (implements `IUnitVisual`) + `HealthBar`. The health bar and markers update from
+6. A unit view is `UnitView` → visual (implements `IUnitVisual`) + `HealthBar` + condition chips. They update from
    events, not from Core objects.
 7. **Never** put timing (timers, tweens) in `Battle/` or Core. Never decide game outcomes in a presenter.
 8. Map art: terrain is a `TileMapLayer` whose tile custom data has `walkable` and `blocks_sight`; `ContentMapper`
@@ -403,11 +442,12 @@ never the battle controller's logic (§7).
 ```
 /                    Godot project root (project.godot, ProjectCRPG.sln, ProjectCRPG.csproj, Directory.Build.props)
 ├── CLAUDE.md        how an agent session starts (reading order, commands, rules)
-├── docs/            Rulebook, PROJECT_SPEC (this file), CODEMAP, v0.2_SPEC, checklists/
+├── docs/            Rulebook, PROJECT_SPEC (this file), CODEMAP, CHECKLIST
 ├── src/Crpg.Core/   pure C# rules library — folders listed in CODEMAP
-├── tests/Crpg.Core.Tests/   xUnit; mirrors Core folders; includes DocsCoverageTests
+├── tests/Crpg.Core.Tests/   xUnit; mirrors Core folders; includes the docs tests
 ├── game/            Godot-side code + scenes, by feature — folders listed in CODEMAP
-├── content/         data only: units/ weapons/ ammunition/ consumables/ abilities/ spells/ encounters/ maps/ visuals/ themes/ settings/
+├── content/         data only: units/ weapons/ ammunition/ consumables/ reagents/ abilities/ spells/ encounters/ maps/
+│                    visuals/ themes/ settings/
 ├── addons/crpg_tools/   editor tools (sprite frames builder)
 └── assets/          art (placeholder sheets, weapon and item sprites, tiles)
 ```
@@ -425,8 +465,8 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 - **Reading protocol:** CODEMAP → the target folder's README → open a `.cs` file only to change it or when the README is
   missing or wrong (then fix the README in the same task). Never read `.godot/`, `bin/`, `obj/`.
 - **Enforcement:** `DocsCoverageTests` fails if a folder under `src/` or `game/` with `.cs` files has no README, a `.cs`
-  file isn't mentioned in its README, or a folder is missing from CODEMAP. `DocsReferences` fails if a file mentions
-  the deleted magic spec, or a `Rulebook §` / `PROJECT_SPEC §` citation names a section that doesn't exist.
+  file isn't mentioned in its README, or a folder is missing from CODEMAP. `DocsReferencesTests` fails if a file
+  mentions the deleted magic spec, or a `Rulebook §` / `PROJECT_SPEC §` citation names a section that doesn't exist.
 
 ---
 
@@ -445,11 +485,12 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 - Size limits: file ≤ 300 lines, method ≤ 40 lines. Exceeding means split.
 - Comments explain **why**, never restate code. Public members get a one-line `///` summary.
 - No dead code. Removing a system means deleting its files and README entries in the same change.
+- Names are the Rulebook's (units, items, spells, conditions, terms) in types, members, content ids and UI text.
 
 **Godot-specific**
 - Godot 4 API only. Node and Resource classes are `public partial class` with file name = class name.
 - UI and unit views are **scenes** (`.tscn`) with scripts attached. Code-only node trees only for tiny dynamic things
-  (floating text, highlight quads, resource bars).
+  (floating text, highlight quads, resource bars, chips).
 - Containers / anchors for UI — no hard-coded screen positions.
 - Signals for UI → controller intents.
 - `[Export]` references instead of `GetNode("path")` strings where possible.
@@ -462,25 +503,47 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 ### 11.1 Core unit tests
 - Every Rulebook rule the code implements has at least one test, named after the rule, e.g.
   `Attack_Natural20_AlwaysCriticalAndDoublesDice`, `Octagonal_ThreeDiagonals_Costs4`, `Move_CannotCutCornerBetweenWalls`.
-- `FixedDiceRoller` makes every roll deterministic.
+- `FixedDiceRoller` makes every roll deterministic. Battles are built from text maps with `TestContent` helpers
+  (`tests/Crpg.Core.Tests/README.md`).
 
 ### 11.2 Scenario tests
 - Full battles simulated headless with seeds: AI vs AI ends with a winner, no exceptions, no two units in one cell, no
   negative resources, and the same seed replays the same battle.
+- AI scenario tests check choices on small maps (who to attack, friendly fire, hazards).
 
-### 11.3 Manual checklists
-- One checklist per milestone in `docs/checklists/` for what only a person can check in Godot (looks, feel, input).
+### 11.3 Manual checklist
+- [`CHECKLIST.md`](CHECKLIST.md) is the one list of what only a person can check in Godot (looks, feel, input, UI
+  flows, AI behaviour). A change that touches one of those adds or edits the matching item and leaves it unticked; the
+  user ticks them. Items that no longer apply are removed.
 
 ### 11.4 Definition of done (every task)
 1. `dotnet build` succeeds with zero warnings.
-2. `dotnet test` passes (includes docs coverage).
+2. `dotnet test` passes (includes the docs tests).
 3. Folder READMEs and `CODEMAP.md` updated for any added / changed / removed public member.
-4. The Rulebook updated for any rule change; this document for any structural change.
+4. The Rulebook updated for any rule change; this document for any structural change; `CHECKLIST.md` for any visible
+   change.
 5. No unrelated changes.
 
 ---
 
-## 12. Development history
+## 12. Tooling and commands
+
+| Task | Command |
+|---|---|
+| Build (zero warnings) | `dotnet build` |
+| Tests | `dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj` |
+| Headless battle | `<Godot console exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai` |
+| Sprite frames | Godot editor: **Project → Tools → CRPG: Build unit sprite frames** (also a CLI entry, `addons/crpg_tools/README.md`) |
+
+- **Run overrides** (`game/Battle/RunOverrides.cs`): `--encounter=res://…`, `--players-ai`, `--seed=N` after `--`
+  change `battle_settings.tres` for one run; the settings file is never edited for a test run.
+- Headless runs print `Encounter: …, seed: N` and `Battle over in round R: <Faction> wins.`; `--quit-after` ends them
+  if the battle doesn't. Agents never open the game window (no windowed runs, screenshots or movie captures).
+- The Godot executable's path is in `CLAUDE.md`.
+
+---
+
+## 13. Development history
 
 | # | Milestone | What it delivered |
 |---|---|---|
@@ -498,19 +561,20 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | M11 | Attributes | Four attributes on every unit; dice-only abilities; melee / ranged delivery. |
 | M12 | Inventory & ammunition | Equipment slots, two-handed weapons, ammunition, inventory window. |
 | M13 | AI casting & spell costs | Caster brain; every spell costs mana; thermal consequences. |
-| M17 | Action economy | Bonus action, reactions with opportunity attacks, path warning. |
+| M16 | Consumables & HUD | Salves and shards, dice tray, action bar icons, portrait turn order. |
+| M17 | Action economy | Reactions with opportunity attacks, path warning. |
 | M18 | Kinetic spells & reaction choice | Reaction prompts; the Kinetic school. |
 | M19 | Thermal spells | The Thermal school. |
 | M20 | Areas of effect | Radius and cone areas, area previews, AI area casts. |
 | M21 | Electric school | Charged condition and lightning. |
 | M22 | Exploration | Real-time exploration, vision cones, joining combat, patrols. |
-| v0.2 | Rulebook implementation | In progress — see [`v0.2_SPEC.md`](v0.2_SPEC.md). |
+| v0.2 | Rulebook implementation | Code, content and docs brought to the Rulebook: Rulebook names; 3 action tokens and Stride; Critical / Hit / Graze / Miss; terrain layers and objects; all eight schools; the Stonewright; Reagents, Sling, unarmed Strike, loot and Field Rest; the §19 bestiary and Elites; the sandbox encounter; the expected-value AI; previews, terrain hover and condition chips. |
 
 Ideas not in the game yet are listed in Rulebook §20.
 
 ---
 
-## 13. AI agent working rules
+## 14. AI agent working rules
 
 - One task = one small, testable change. Don't add features not asked for; list suggestions at the end instead.
 - Follow the reading protocol (§9). If you've opened more than ~6 source files for one task, stop and say why.

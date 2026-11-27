@@ -45,7 +45,7 @@ public sealed class AiScoringTests
         // c has less HP but Defense 25 (only a natural 20 hits); d is likely to be hit (Rulebook §2.2).
         var battle = Started(["cAd"], new FixedDiceRoller(20, 1, 1),
             ('A', TestContent.Armed(10, 12, TestContent.Longsword), E),
-            ('c', TestContent.Dummy(hp: 5, ac: 25), P), ('d', TestContent.Dummy(hp: 8, ac: 10), P));
+            ('c', TestContent.Dummy(hp: 5, defense: 25), P), ('d', TestContent.Dummy(hp: 8, defense: 10), P));
 
         var command = Assert.IsType<UseAbilityCommand>(new MeleeBrain().ChooseNext(new AiContext(battle.Engine)));
 

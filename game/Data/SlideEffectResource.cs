@@ -8,7 +8,7 @@ namespace Crpg.Game.Data;
 [GlobalClass]
 public partial class SlideEffectResource : SpellEffectResource
 {
-    /// <summary>Cells slid (Gust 1, Tidal Wave 2); mass doesn't matter.</summary>
+    /// <summary>Cells slid (Gust 1, Tidal Wave 2).</summary>
     [Export] public int Cells { get; set; } = 1;
 
     /// <summary>Collision dice when the unit stops early (Gust <c>1d4</c>, Tidal Wave <c>1d6</c>).</summary>

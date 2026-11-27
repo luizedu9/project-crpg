@@ -16,8 +16,8 @@ namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
 /// The M19 Thermal spells (Rulebook §12.1). 'A' is a thermalist: the test mage (Might 2, Finesse 0, thermal ±6,
-/// 10 mana, Defense 12) with lab spells that set its thermal (Warm: bonus action; Chill: the Action) or overload an enemy
-/// (Scald, bonus action). 'c' is a dummy (Defense 12, Strike 1d6+2).
+/// 10 mana, Defense 12) with lab spells that set its thermal (Warm and Chill: free, no tokens) or overload an enemy
+/// (Scald, ◆). 'c' is a dummy (Defense 12, Strike 1d6+2).
 /// </summary>
 public sealed class ThermalSpellTests
 {
@@ -228,7 +228,7 @@ public sealed class ThermalSpellTests
         Assert.Equal(TestContent.RecurveBow.Abilities[0].Id, Assert.IsType<UseAbilityCommand>(command).Ability);
     }
 
-    // ---- S5: strong spells and Cryo Barrier (Rulebook §12.3, §12.4)
+    // ---- Strong spells and Cryo Barrier (Rulebook §12.3, §12.4)
 
     [Fact]
     public void Flashpoint_IgnitesTheOilInItsArea_EvenWhenEveryRollMisses()

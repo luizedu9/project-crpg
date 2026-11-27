@@ -1,9 +1,9 @@
 namespace Crpg.Core.Units;
 
 /// <summary>
-/// A unit's four attributes (Rulebook §3), each 0..<c>AttributeRules.Max</c>: Might (damage, melee defense,
-/// kinetic), Finesse (attack rolls, ranged defense, initiative), Intellect (condition duration, mana) and Resilience
-/// (HP, thermal range).
+/// A unit's four attributes (Rulebook §3), each 0..<c>AttributeRules.Max</c>: Might (damage, healing,
+/// kinetic), Finesse (attack rolls, Stride, initiative), Intellect (spell attack rolls, mana) and Resilience (HP,
+/// thermal range).
 /// </summary>
 public readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)
 {

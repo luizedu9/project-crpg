@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/gravity_well.png" id="icon_gravity_well"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/GravityWellEffectResource.cs" id="e_well"]
@@ -9,6 +10,7 @@ script = ExtResource("e_well")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_gravity_well")
 Id = "gravity_well"
 Name = "Gravity Well"
 Description = "6 kinetic and 3 mana. Everyone within 3 of a cell 3–8 away (allies too, a roll each) slides up to 2 cells toward its center (Graze: 1), farthest first, stopping before anything in the way. Each unit moved takes 1d8 + Might Physical (half on a Graze). No collision damage."

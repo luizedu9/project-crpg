@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="UnitResource" format=3]
 
+[ext_resource type="PackedScene" path="res://content/visuals/stonewright_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/stonewright.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="5_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="20_spell"]
 [ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="80_item"]
@@ -88,3 +90,5 @@ Resilience = 3
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark"), ExtResource("c_acid_flask"), ExtResource("c_dissolve"), ExtResource("c_venom_coating"), ExtResource("c_quicklime"), ExtResource("c_oil_slick"), ExtResource("c_smoke_pot"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_refine"), ExtResource("c_neutralize")])
 MaxMana = 8
+VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

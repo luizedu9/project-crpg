@@ -43,7 +43,7 @@ internal static class FlowTactics
     }
 
     /// <summary>
-    /// Draw Water under an enemy (bonus action, Rulebook §13): the nearest enemy in its range on a dry cell and not
+    /// Draw Water under an enemy (◆, Rulebook §13): the nearest enemy in its range on a dry cell and not
     /// already Wet, so it starts its turn soaked. Null when no such cast is valid.
     /// </summary>
     internal static ICommand? DrawWaterUnderEnemy(AiContext context, Unit self)

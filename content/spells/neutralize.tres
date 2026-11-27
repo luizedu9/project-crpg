@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/neutralize.png" id="icon_neutralize"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/NeutralizeEffectResource.cs" id="e_neutralize"]
@@ -12,6 +13,7 @@ Conditions = PackedStringArray("corroded", "poisoned")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_neutralize")
 Id = "neutralize"
 Name = "Neutralize"
 Description = "Reaction, 1 Lime and 1 mana. When acid or poison is about to make you or an ally within 3 Corroded or Poisoned: it doesn't. The damage still applies."

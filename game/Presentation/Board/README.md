@@ -20,7 +20,7 @@
 - `const string TerrainNodeName` (`"Terrain"`)
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
-  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (ambient-object content id → visual; `cryo_barrier` →
+  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (object content id → visual; `cryo_barrier` →
   `CryoBarrierVisual.tscn`, `stone_pillar` / `stone_wall` → `StoneObjectVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.

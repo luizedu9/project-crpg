@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/eclipse.png" id="icon_eclipse"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/EclipseEffectResource.cs" id="e_eclipse"]
@@ -9,6 +10,7 @@ script = ExtResource("e_eclipse")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_eclipse")
 Id = "eclipse"
 Name = "Eclipse"
 Description = "1 mana. Within 2 of you, Dazzled and Luminous Aura end on every unit and fires go out. If it absorbed at least one of them, you become Charged."

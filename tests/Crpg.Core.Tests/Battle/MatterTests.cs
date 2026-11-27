@@ -21,7 +21,7 @@ public sealed class MatterTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static (char, UnitDefinition, Faction) Mage(params AbilityDefinition[] spells) =>
+    private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) =>
         ('A', TestContent.Arcwright() with { Spells = spells }, P);
 
     private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
@@ -42,7 +42,7 @@ public sealed class MatterTests
     public void Stone_TakesTheCastersCellFirst_ThenRowOrder_AndLeavesRubble()
     {
         var battle = Started([".....", ".A...", ".....", "....c"], new FixedDiceRoller(20, 1),
-            Mage(TestContent.Stoneskin), Foe('c'));
+            Caster(TestContent.Stoneskin), Foe('c'));
 
         var result = battle.Use('A', TestContent.Stoneskin, 'A');
 
@@ -59,7 +59,7 @@ public sealed class MatterTests
     {
         // A's neighbours: rubble, water and a wall don't count; the ally's cell does
         var battle = Started(["%,b", "#A.", "..c"], new FixedDiceRoller(20, 1, 1),
-            Mage(TestContent.Stoneskin), Friend('b'), Foe('c'));
+            Caster(TestContent.Stoneskin), Friend('b'), Foe('c'));
 
         battle.Use('A', TestContent.Stoneskin, 'A');
 
@@ -71,7 +71,7 @@ public sealed class MatterTests
     [Fact]
     public void Stone_TooFewPlainCells_IsRefused_AndNothingIsPaid()
     {
-        var battle = Started(["###.", "#A#.", "###c"], new FixedDiceRoller(20, 1), Mage(TestContent.Stoneskin), Foe('c'));
+        var battle = Started(["###.", "#A#.", "###c"], new FixedDiceRoller(20, 1), Caster(TestContent.Stoneskin), Foe('c'));
 
         var result = battle.Use('A', TestContent.Stoneskin, 'A');
 
@@ -84,7 +84,7 @@ public sealed class MatterTests
     public void Stone_PickedCellsAreTakenFirst_TheRestInTheSuggestedOrder()
     {
         var battle = Started([".....", ".A...", ".....", "....c"], new FixedDiceRoller(20, 1),
-            Mage(TestContent.StoneShard), Foe('c'));
+            Caster(TestContent.StoneShard), Foe('c'));
 
         var self = battle.UnitOf('A').Position;
         Assert.Equal(
@@ -96,7 +96,7 @@ public sealed class MatterTests
             battle.Engine.PreviewCost(Id('A'), TestContent.StoneShard.Id, [new GridPos(2, 2)])!.StoneCells);
 
         var dice = new FixedDiceRoller(20, 1, 1); // the shot misses: the stone is spent anyway (Rulebook §2.5)
-        battle = Started([".....", ".A...", ".....", "....c"], dice, Mage(TestContent.StoneShard), Foe('c'));
+        battle = Started([".....", ".A...", ".....", "....c"], dice, Caster(TestContent.StoneShard), Foe('c'));
         Assert.True(Cast(battle, TestContent.StoneShard, new GridPos(4, 3), chosen: [new GridPos(2, 2), new GridPos(0, 2)])
             .IsAccepted);
 
@@ -109,7 +109,7 @@ public sealed class MatterTests
     public void Stone_PickingACellThatIsntPlainGround_IsRefused()
     {
         var battle = Started([",....", ".A...", ".....", "....c"], new FixedDiceRoller(20, 1),
-            Mage(TestContent.StoneShard), Foe('c'));
+            Caster(TestContent.StoneShard), Foe('c'));
 
         var result = Cast(battle, TestContent.StoneShard, new GridPos(4, 3), chosen: [new GridPos(0, 0)]);
 
@@ -119,7 +119,7 @@ public sealed class MatterTests
     [Fact]
     public void RubbleImmunity_RemovesTheRubbleCost()
     {
-        var plain = Started(["A%%%.c"], new FixedDiceRoller(20, 1), Mage(), Foe('c'));
+        var plain = Started(["A%%%.c"], new FixedDiceRoller(20, 1), Caster(), Foe('c'));
         var immune = Started(["A%%%.c"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Arcwright() with { RubbleImmunity = true }, P), Foe('c'));
 
@@ -135,7 +135,7 @@ public sealed class MatterTests
     [Fact]
     public void StoneShard_Hits_ForD8PlusMight()
     {
-        var battle = Started(["A...c", "....."], new FixedDiceRoller(20, 1, 15, 5), Mage(TestContent.StoneShard), Foe('c'));
+        var battle = Started(["A...c", "....."], new FixedDiceRoller(20, 1, 15, 5), Caster(TestContent.StoneShard), Foe('c'));
 
         Assert.True(battle.Use('A', TestContent.StoneShard, 'c').IsAccepted);
 
@@ -146,8 +146,8 @@ public sealed class MatterTests
     [Fact]
     public void PiezoSpike_Hit_DamagesAndCharges_AGraze_DoesntCharge()
     {
-        var hit = Started(["Ac", ".."], new FixedDiceRoller(20, 1, 15, 3), Mage(TestContent.PiezoSpike), Foe('c'));
-        var graze = Started(["Ac", ".."], new FixedDiceRoller(20, 1, 10, 3), Mage(TestContent.PiezoSpike), Foe('c'));
+        var hit = Started(["Ac", ".."], new FixedDiceRoller(20, 1, 15, 3), Caster(TestContent.PiezoSpike), Foe('c'));
+        var graze = Started(["Ac", ".."], new FixedDiceRoller(20, 1, 10, 3), Caster(TestContent.PiezoSpike), Foe('c'));
 
         hit.Use('A', TestContent.PiezoSpike, 'c');
         graze.Use('A', TestContent.PiezoSpike, 'c');
@@ -161,7 +161,7 @@ public sealed class MatterTests
     {
         // b (ally, Hit: 2 + 2) then c (Graze: half of 3 + 2); the caster is spared, d is out of reach
         var battle = Started(["b...", ".Ac.", "...d"], new FixedDiceRoller(20, 1, 1, 1, 15, 2, 10, 3),
-            Mage(TestContent.Tremor), Friend('b'), Foe('c'), Foe('d'));
+            Caster(TestContent.Tremor), Friend('b'), Foe('c'), Foe('d'));
 
         var result = battle.Use('A', TestContent.Tremor, 'A');
 
@@ -177,7 +177,7 @@ public sealed class MatterTests
     [Fact]
     public void Pin_RollsAgainstAnEnemy_AndAnAllyIsPinnedWithoutARoll()
     {
-        var battle = Started(["A..c", "b..."], new FixedDiceRoller(20, 1, 1, 15), Mage(TestContent.Pin), Friend('b'), Foe('c'));
+        var battle = Started(["A..c", "b..."], new FixedDiceRoller(20, 1, 1, 15), Caster(TestContent.Pin), Friend('b'), Foe('c'));
 
         battle.Use('A', TestContent.Pin, 'c');
         battle.Use('A', TestContent.Pin, 'b'); // no roll: the dice would run out
@@ -189,7 +189,7 @@ public sealed class MatterTests
     [Fact]
     public void Stoneskin_GivesTwoDefense()
     {
-        var battle = Started(["A...", "...c"], new FixedDiceRoller(20, 1), Mage(TestContent.Stoneskin), Foe('c'));
+        var battle = Started(["A...", "...c"], new FixedDiceRoller(20, 1), Caster(TestContent.Stoneskin), Foe('c'));
 
         battle.Use('A', TestContent.Stoneskin, 'A');
 
@@ -199,7 +199,7 @@ public sealed class MatterTests
     [Fact]
     public void GroundSlide_CarriesTheTarget_AndSmoothsTheRubbleItEnters()
     {
-        var battle = Started(["....", "A%%.", "...c"], new FixedDiceRoller(20, 1), Mage(TestContent.GroundSlide), Foe('c'));
+        var battle = Started(["....", "A%%.", "...c"], new FixedDiceRoller(20, 1), Caster(TestContent.GroundSlide), Foe('c'));
 
         var result = Cast(battle, TestContent.GroundSlide, new GridPos(0, 1), new GridPos(3, 1));
 
@@ -216,7 +216,7 @@ public sealed class MatterTests
     public void GroundSlide_CarriesAPinnedAlly()
     {
         var battle = Started(["A.b...", "......", ".....c"], new FixedDiceRoller(20, 1, 1),
-            Mage(TestContent.GroundSlide, TestContent.Pin), Friend('b'), Foe('c'));
+            Caster(TestContent.GroundSlide, TestContent.Pin), Friend('b'), Foe('c'));
         battle.Use('A', TestContent.Pin, 'b');
 
         Assert.True(Cast(battle, TestContent.GroundSlide, new GridPos(2, 0), new GridPos(5, 0)).IsAccepted);
@@ -231,7 +231,7 @@ public sealed class MatterTests
     public void GroundSlide_BadDestination_IsRefused(int x, int y)
     {
         var battle = Started(["..b..", "A....", "....c"], new FixedDiceRoller(20, 1, 1),
-            Mage(TestContent.GroundSlide), Friend('b'), Foe('c'));
+            Caster(TestContent.GroundSlide), Friend('b'), Foe('c'));
 
         var target = x == 3 ? new GridPos(2, 0) : new GridPos(0, 1);
         var to = x == 3 ? new GridPos(2, 0) : new GridPos(x, y); // b to its own cell: no cell moved
@@ -242,7 +242,7 @@ public sealed class MatterTests
     [Fact]
     public void GroundSlide_StopsBeforeAUnit()
     {
-        var battle = Started(["Ab..", "...c"], new FixedDiceRoller(20, 1, 1), Mage(TestContent.GroundSlide), Friend('b'), Foe('c'));
+        var battle = Started(["Ab..", "...c"], new FixedDiceRoller(20, 1, 1), Caster(TestContent.GroundSlide), Friend('b'), Foe('c'));
 
         Assert.Equal(ValidationReason.InvalidDestination,
             Cast(battle, TestContent.GroundSlide, new GridPos(0, 0), new GridPos(2, 0)).Reason);
@@ -254,7 +254,7 @@ public sealed class MatterTests
     [Fact]
     public void StonePillar_RaisesAPermanentTwelveHpObject_OnAnEmptyCell()
     {
-        var battle = Started(["A...", "..c.", "...."], new FixedDiceRoller(20, 1), Mage(TestContent.StonePillar), Foe('c'));
+        var battle = Started(["A...", "..c.", "...."], new FixedDiceRoller(20, 1), Caster(TestContent.StonePillar), Foe('c'));
 
         Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.StonePillar, 'c').Reason);
         Assert.True(battle.Use('A', TestContent.StonePillar, new GridPos(2, 0)).IsAccepted);
@@ -271,7 +271,7 @@ public sealed class MatterTests
     public void StoneWall_RaisesThreeCellsAcross_ThirtyHp_ReplacingTheRubbleUnderIt()
     {
         var battle = Started([".....", ".A...", ".....", "....c"], new FixedDiceRoller(20, 1),
-            Mage(TestContent.StoneWall), Foe('c'));
+            Caster(TestContent.StoneWall), Foe('c'));
 
         Assert.True(battle.Use('A', TestContent.StoneWall, new GridPos(2, 1)).IsAccepted);
 
@@ -287,7 +287,7 @@ public sealed class MatterTests
     {
         // Pillar (turn 1); Fracture (turn 2): the pillar takes 6 + 6 + 2 (destroyed), c is hit for 3 + 3 + 2
         var battle = Started(["A....", "...c."], new FixedDiceRoller(20, 1, 6, 6, 15, 3, 3),
-            Mage(TestContent.StonePillar, TestContent.Fracture), Foe('c'));
+            Caster(TestContent.StonePillar, TestContent.Fracture), Foe('c'));
         battle.Use('A', TestContent.StonePillar, new GridPos(3, 0));
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -306,7 +306,7 @@ public sealed class MatterTests
     {
         // c shoots A: d20 14 is a Hit against 12 but a Graze against 16 → half of 4
         var battle = Started(["A...c", "....."], new FixedDiceRoller(20, 1, 14, 4),
-            Mage(TestContent.Bulwark), Foe('c'));
+            Caster(TestContent.Bulwark), Foe('c'));
         battle.EndTurn('A');
 
         var result = battle.Use('c', TestContent.Bow, 'A');
@@ -323,13 +323,13 @@ public sealed class MatterTests
     public void Bulwark_CoversAnAdjacentAlly_ButNotAMeleeAttack()
     {
         var ranged = Started(["Ab..c", "....."], new FixedDiceRoller(20, 1, 1, 14, 4),
-            Mage(TestContent.Bulwark), Friend('b'), Foe('c'));
+            Caster(TestContent.Bulwark), Friend('b'), Foe('c'));
         ranged.EndTurn('A');
         ranged.EndTurn('b');
         var shot = ranged.Use('c', TestContent.Bow, 'b');
 
         var melee = Started(["A.c..b", "......"], new FixedDiceRoller(20, 1, 1, 14, 4),
-            Mage(TestContent.Bulwark), Foe('c'), Friend('b'));
+            Caster(TestContent.Bulwark), Foe('c'), Friend('b'));
         melee.EndTurn('A');
         melee.EndTurn('b'); // ties go to the Player side first (Rulebook §5.1)
         melee.Move('c', new GridPos(1, 0));

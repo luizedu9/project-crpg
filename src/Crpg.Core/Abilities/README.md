@@ -48,7 +48,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
   Shot and Deflect act on. `bool IsReaction` — `Cost == Reaction`.
 
 ### `RulesConfig.cs` — `sealed record RulesConfig`
-- `static RulesConfig Default` — the spec's rules.
+- `static RulesConfig Default` — the Rulebook's numbers.
 - `ExplorationRules Exploration` — vision, joining and following outside combat (`Exploration/`).
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `GrazeBand` (4), `TokensPerTurn` (3),

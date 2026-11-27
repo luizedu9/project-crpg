@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/anchor.png" id="icon_anchor"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/AnchorEffectResource.cs" id="e_anchor"]
@@ -9,6 +10,7 @@ script = ExtResource("e_anchor")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_anchor")
 Id = "anchor"
 Name = "Anchor"
 Description = "Reaction. When another unit is about to shove, pull or slide you or an adjacent ally, spend 2 kinetic and 1 mana: the movement doesn't happen."

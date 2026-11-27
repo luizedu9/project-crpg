@@ -1,0 +1,188 @@
+# Manual checklist
+
+What only a person can check in Godot: looks, feel, input and UI flows. Rule numbers and outcomes are covered by the
+Core tests (`dotnet test`) and are not repeated here. Untick an item when a change touches it; add new items to the
+matching section and remove the ones that no longer apply (PROJECT_SPEC §11.3).
+
+**How to run:** pick an encounter with `-- --encounter=res://content/encounters/<name>.tres` (add `--players-ai` to
+watch AI vs AI, `--seed=N` to replay). `sandbox` has every hero and enemy on water, oil and rubble; `training_ground`
+has constructs that never act; `ruined_village` is the exploration map.
+
+## 1. Start and run
+- [ ] The project opens in Godot with no import or C# errors in the Output panel; the FileSystem dock doesn't show
+      `src/` or `tests/`.
+- [ ] A battle prints `Encounter: <name>, seed: N` at the start and `Battle over in round R: <Faction> wins.` at the end, with no
+      errors in between; `--seed=N` with that number replays the same opening.
+- [ ] Every encounter opens: First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford, Training Ground, Sandbox,
+      Ruined Village. Each party encounter starts with the four heroes.
+
+## 2. Board and camera
+- [ ] The map is centered; floor, walls and village tiles are crisp (no blur); highlights stay aligned with the cells
+      while panning and zooming.
+- [ ] Camera: WASD and middle-drag pan, the mouse wheel zooms.
+- [ ] Move mode: a blue border around the reachable area, no fill; the ground is readable inside it.
+- [ ] Targeting: one orange border around the whole range; inner corners are closed (no notches); every border has a
+      thin dark edge that reads on grass and stone.
+- [ ] A ranged ability hovering a valid target draws a white line to it; a blocked line turns red and stops at the
+      first blocking cell.
+- [ ] Editing `content/themes/HighlightStyles.tres` changes the highlight colors.
+- [ ] Clicking HUD buttons never also clicks the board underneath.
+
+## 3. Units and animation
+- [ ] Every unit shows its sprite and portrait; the Stonewright is the Vanguard's figure in a brown tunic with a dark
+      belt and a sandstone helmet, readable next to the Vanguard. The Sling has no sprite yet (its name shows in the
+      inventory slot).
+- [ ] Idle breathing while waiting, a walk cycle cell by cell, facing the way it walks or attacks (8 facings, mirrored
+      where missing).
+- [ ] Attacks: wind-up → strike or release → recover; projectiles fly to the target before the hit or miss plays; melee
+      hits show a white impact ring.
+- [ ] Hit: red flinch (gold flash on a Critical); Miss: the target sidesteps; defeat: death animation, fade-out, and the
+      cell is free.
+- [ ] The weapon in hand is the weapon's own sprite and changes when equipping another.
+- [ ] The acting unit has a yellow ring at its feet; HP bars follow each sprite's height and update in step with hits
+      and heals.
+- [ ] Pushed, pulled and slid units move cell by cell; a collision reads clearly.
+- [ ] Clearing `VisualScene` on a unit in `content/units/*.tres` brings back its shape; setting it again brings back the
+      sprite.
+
+## 4. HUD
+**Turn order**
+- [ ] One square portrait per unit in initiative order with `hp/max` under it; ally frames blue, enemy frames red; the
+      acting unit's frame gold, thicker and larger; units without a portrait show initials on a faction-tinted square.
+- [ ] HP under a portrait changes in step with the board; a defeated unit's portrait disappears.
+- [ ] Hovering a portrait shows the unit's full info just below it (HP, Defense, Stride, attributes, weapon, pools,
+      conditions).
+- [ ] No empty turn order bar shows while the initiative dice roll.
+
+**Action bar** (own turn only; hidden on enemy turns, while actions play and after the battle)
+- [ ] Status row: weapon icon (fist when unarmed), three token pips (spent ones dark), Stride points, Mana, Kinetic and
+      the thermometer (ice below 0, fire above, plain at 0) with `value/limit`; each has a tooltip.
+- [ ] Buttons are grouped by weapon and by school popup (Kinetic, Gravity, Thermal, Flow, Electric, Light, Matter,
+      Chemistry); empty groups are hidden. Every hero has the unarmed Strike. The Stonewright's Matter button shows a
+      boulder and its Chemistry button a green flask; the Arcwright's Light button a sun with a dark crescent;
+      the Vanguard's Gravity button a purple orb (not the Kinetic spark).
+- [ ] Every button's tooltip: name, cost icons as token pips plus `Mana`, `Kinetic`, `heat` / `cold`, `water N`,
+      `stone N`, `charged 1`, `rubble 2` or the Reagent; school · delivery, range and roll; a readable effect line (no
+      raw type names); the description. A second weapon attack shows ◆◆ after the first.
+- [ ] Disabled buttons say why on hover (e.g. "No ammunition", "Missing Reagents in your bag", "Not enough plain ground
+      beside you (needs N cells within 1)", "No Charged unit within 2 (you included) to spend").
+- [ ] With too little Mana a spell shows a red `N HP` cost and "+1 Corruption".
+- [ ] The reactions button opens a panel of the unit's reactions as toggles; "offered when…" texts match the Rulebook
+      triggers.
+- [ ] Every spell button has its own icon (no blank or fallback square), readable at bar size: the Gravity (purple),
+      Light (gold; darkness spells violet), Matter (stone), Chemistry (green) icons, Repel, Boil and Freeze.
+- [ ] The bag button (tooltip "Inventory (I)") and the hourglass End Turn ("End Turn (Space)") work; icons are crisp,
+      centered, and dimmed when disabled.
+
+**Inventory (I)**
+- [ ] Equipment slots on the left (body slots, hands, Ammunition), the bag on the right with icons and quantities;
+      a two-handed weapon shows the left hand as blocked.
+- [ ] Hovering an item shows its tooltip (kind, slots, abilities or effect; Reagents "Spent by Chemistry spells") and
+      the slots it fits turn green.
+- [ ] Clicking a bag item equips or loads it; clicking a filled slot unequips it; double-clicking a salve or shard uses
+      it (nothing happens when it would have no effect); the window stays open after each change.
+- [ ] `I`, `Esc` or right click close it; it doesn't open on enemy turns or while actions play; opening it while
+      targeting cancels the targeting.
+
+**Dice tray, log, floating text, end screen**
+- [ ] Initiative cards roll side by side at the start; attack cards show `Against Defense N`, the d20 lands, then the
+      outcome; damage, collision, healing and mana cards follow; Space skips a tumbling die (it never also ends the
+      turn); `Advance = Wait For Key` on `Root/DiceTray` waits for Space.
+- [ ] The combat log keeps pace with the animations and auto-scrolls; it reads in Rulebook terms: `Critical!`, `Hit`,
+      `Graze (half damage, no condition)`, `Miss`; `strides (N movement)`; `is moved N cells` / `collides with …`;
+      `spends 2 Mana`, `spends 4 Kinetic`.
+- [ ] Floating text for damage, heals, costs, resource changes, conditions gained and lost, reactions and pushes; a
+      round-end summary floats one net result per unit; thermal tints units blue (cold) or red (hot).
+- [ ] When one side is wiped out, a dimmed `Victory!` or `Defeat` overlay shows the round; the board can't be clicked;
+      Restart starts a fresh battle with no errors.
+
+## 5. Player turn and targeting
+**Moving**
+- [ ] Hovering a reachable cell draws the real path and shows `Move N · Stride ◆ · X left` (or "no token" while the
+      current Stride still has points); rubble on the path shows its double cost; a path never continues past oil.
+- [ ] A long click-move spends two or three Stride tokens in one go; the border grows to what the tokens allow.
+- [ ] A path that provokes an Opportunity Attack warns about it.
+- [ ] Space or End Turn passes the turn; turns never end by themselves.
+
+**Previews**
+- [ ] Single target: `Hit N% · Graze N%` (or `No roll`), the damage range, `Cost: ◆◆ + 1 Mana + 4 Kinetic`, and for a
+      condition spell `On a Hit: <condition> (a Graze gives none)`; a buff on an ally shows `Gives <condition>`; an
+      invalid target shows the reason instead.
+- [ ] Areas (Flashpoint, Endothermic Cone, Tidal Wave, Gust, Freeze, Gravity Well, Tremor, Eclipse, Flare): the cells are
+      tinted; each unit reached is listed with its odds, allies marked `(ally!)`, objects `(object): no roll`; then the
+      damage with `(Graze: half)` and your thermal afterwards; an empty area says `… reaches nobody here`.
+- [ ] The area odds on a unit match its single-target odds (a Dazzled caster or a Levitated target changes both).
+- [ ] Cell spells: Cryo Barrier and Stone Wall tint the 3 cells on a straight neighbour; Stone Pillar, Condense, Draw
+      Water, Boil and Quicklime tint the hovered cell with name and cost, or say why not.
+- [ ] Arc Discharge: "Then may jump to: …" lists up to 3 enemies and tints their cells.
+
+**Multi-step picks** (Escape always goes back one step)
+- [ ] Flashpoint over wet cells: after the target, the wet cells are outlined; clicking marks them orange (again to
+      unmark); clicking the target again, or the second pick, casts. With no water it casts at once.
+- [ ] Condense and Draw Water: the dry cells beside the target are outlined; pick them, then click the target again.
+- [ ] Stone spells: the suggested stone cells are outlined (your cell first); after the target, click cells to pick
+      stone, then the target again; the used cells show rubble.
+- [ ] Refine: the rubble cells are outlined and the tooltip counts the picks.
+- [ ] Ground Slide: the unit, then a cell up to 3 away in a straight line (path tinted), then the stone.
+- [ ] Shift Mass and Conduit Line: the second click shows the valid second units.
+- [ ] Light spells with two Charged units within 2: their cells are outlined and the tooltip asks which one pays.
+
+## 6. Terrain, objects and conditions
+- [ ] Ground: water (ripples), ice (pale cyan, cracks), rubble (stones), oil (dark sheen), burning (flicker); area
+      effects: steam and smoke (puffs), darkness (dark veil). Each is distinct and readable under units and highlights;
+      "Fire!", "Smoke!", "Darkness!" float where they appear.
+- [ ] Hovering a cell shows its terrain lines with the round ends left, which count down each round; move and unit
+      tooltips add the lines for their cell.
+- [ ] Cryo Barrier, Stone Pillar and Stone Wall show their own visuals; a melting barrier turns into water tiles; a
+      destroyed stone object leaves rubble.
+- [ ] Condition chips above the HP bar: red harmful, green helpful, blue Wet / Charged / Levitated; several sit side by
+      side, centered; Corruption shows its stacks (`Cr2`); Heavy replacing Buoyant swaps the chips; they don't overlap
+      the turn order or floating text badly; all clear when combat ends.
+
+## 7. Reactions
+- [ ] When a player unit may react, the battle pauses and a prompt opens; the title starts with the window:
+      `Opportunity attack · …`, `Before the roll · …` ("The d20 hasn't been rolled yet."), `Before effects · …` ("The
+      outcome is known; no damage, condition or movement has applied yet."). The action bar is hidden meanwhile.
+- [ ] Several heroes able to react get one column each; picking a spell in one column greys it out in the others;
+      two different reactions confirmed together both apply.
+- [ ] A reaction switched off in the reactions panel is declined without a prompt.
+
+## 8. Exploration (`ruined_village`)
+- [ ] The party stands on the west road; no fight starts; each Ash-Kin has a pale yellow vision cone cut by walls; no
+      action bar; the leader's portrait frame is gold.
+- [ ] Clicking walks the leader with no limit and the others follow in single file; clicking elsewhere mid-walk changes
+      course; Esc stops; walking back through the line swaps places; after a fight the next walk gathers the line.
+- [ ] The camera follows the leader until you pan; Tab or a portrait click changes the leader.
+- [ ] Patrols keep stepping, turning and waiting near their posts, cones turning with them.
+- [ ] Walking into a cone stops the party, "!" floats over the spotter, the log says who spotted whom; the initiative
+      dice of everyone in the fight land together.
+- [ ] A hero far from the fight is left out: the Exploring strip lists it; clicking it walks it in real time while the
+      fight goes on; coming within 10 cells of a fighter makes it join (its die rolls). Enemies outside join the same
+      way.
+- [ ] `ShowCombatRange` in battle settings draws one red area around all fighters.
+- [ ] The fountain: water to draw for Flow spells; fire on a wet unit there raises steam.
+- [ ] A fallen unit leaves a sack marker; after a won fight the Loot window opens by itself (one row per stack, "Give
+      to" with the leader first); Take and Take all give the stacks; Close / L / Esc leave the rest; L reopens it while
+      exploring and does nothing during a fight.
+- [ ] After a won fight: "Field Rest and Attunement" in the log; steam clears, barriers melt into water; water, oil,
+      rubble, pillars and walls stay on the map. No Field Rest after a lost fight.
+- [ ] While exploring, equipping and double-clicking consumables in the inventory are free.
+- [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group shows the Victory screen.
+
+## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
+- [ ] A `sandbox` fight reaches "Battle over … wins": no unit freezes on its turn (each AI turn ends within a few
+      seconds) and none repeats a useless action every turn.
+- [ ] Units usually spend all three tokens; melee units swing at the enemy they're likely to hit.
+- [ ] Heroes use their schools: the Vanguard casts sometimes, the Stonewright uses Matter / Chemistry, the Arcwright
+      mixes Sling shots with Spark / Arc Discharge / Searing Beam; a hurt ally near a healer gets healed.
+- [ ] Setups get paid off (lightning on Charged or Wet groups, Detonate on Overheated, Crush on Heavy).
+- [ ] An area spell catches an ally only when it hits several enemies; no caster stands in its own area.
+- [ ] Units walk around burning cells when a similar route exists; heat goes to an enemy on oil; shooters step out of
+      steam to fire.
+- [ ] An AI caster out of Mana never casts with HP (no Corruption on enemies).
+
+## 10. Content changes without code
+- [ ] Changing a number in `content/units/*.tres` or an ability's damage shows up in the panel and previews on the next
+      run.
+- [ ] A broken value (damage `abc`, a spawn on a wall) prints a content or setup error naming the file, unit or cell.
+      (Revert afterwards.)

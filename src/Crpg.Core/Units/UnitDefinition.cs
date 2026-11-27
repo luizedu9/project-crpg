@@ -5,13 +5,13 @@ namespace Crpg.Core.Units;
 
 /// <summary>
 /// Immutable unit content (Rulebook §3.2, §8): attributes, base stats,
-/// starting items and equipment, innate abilities, known spells and mass.
+/// starting items and equipment, innate abilities and known spells.
 /// </summary>
 /// <param name="Id">Content id (e.g. <c>ash_kin_marauder</c>); several units may share a definition.</param>
 /// <param name="Name">UI name.</param>
 /// <param name="MaxHp">Base hit points; the unit's max HP adds Resilience.</param>
-/// <param name="Defense">Base Defense; Might (melee) or Finesse (ranged) is added when an attack is resolved.</param>
-/// <param name="Stride">Movement points per turn.</param>
+/// <param name="Defense">Base Defense; conditions and reactions modify it when an attack is resolved.</param>
+/// <param name="Stride">Base movement points per Stride token; the unit's Stride adds Finesse.</param>
 /// <param name="Attributes">Might, Finesse, Intellect, Resilience (each 0..max).</param>
 /// <param name="Items">Starting items with quantities (ids unique), equipped ones included.</param>
 /// <param name="InnateAbilities">Abilities not tied to a weapon (e.g. a Crag Hound's bite); always usable.</param>

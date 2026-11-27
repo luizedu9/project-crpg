@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/repel.png" id="icon_repel"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/RepelEffectResource.cs" id="3_repel"]
@@ -9,6 +10,7 @@ script = ExtResource("3_repel")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_repel")
 Id = "repel"
 Name = "Repel"
 DamageType = 3

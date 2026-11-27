@@ -31,7 +31,7 @@ area, not wet, or a spell that picks none)
 
 ### `CommandValidator.cs` — internal class `CommandValidator`
 - `ValidationResult Validate(ICommand command)` — throws for null or unknown command types.
-- `ReachableArea Reachable(Unit unit)` — remaining move points and parity, on the current map (Cryo Barriers are walls);
+- `ReachableArea Reachable(Unit unit)` — Stride points and tokens left and parity, on the current map (Cryo Barriers are walls);
   other living units block.
 
 ### Exploration (PROJECT_SPEC §4.7)

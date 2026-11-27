@@ -14,9 +14,9 @@ public sealed class MoveTests
     private const Faction E = Faction.Enemy;
     private static readonly string[] Field = ["A.......", "........", "........", "...#...c"];
 
-    private static TestBattle Battle(string[]? rows = null, int speed = 6) =>
+    private static TestBattle Battle(string[]? rows = null, int stride = 6) =>
         Started(rows ?? Field, new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(speed: speed), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Dummy(stride: stride), P), ('c', TestContent.Dummy(), E));
 
     [Fact]
     public void Move_SpendsPathCost_AndEmitsPath()
@@ -62,7 +62,7 @@ public sealed class MoveTests
     [Fact]
     public void Move_BeyondThePointsAndTokensLeft_IsRejectedAndSpendsNothing()
     {
-        var battle = Battle(["A..............c"], speed: 4);
+        var battle = Battle(["A..............c"], stride: 4);
         battle.Move('A', new GridPos(2, 0)); // 1 token: 2 of 4 points left, 2 tokens
 
         var result = battle.Move('A', new GridPos(13, 0)); // 11 > 2 + 2 × 4
@@ -77,7 +77,7 @@ public sealed class MoveTests
     [Fact]
     public void Move_LongerThanTheStrideLeft_StartsNewStrideActions_AndTheOldPointsAreLost()
     {
-        var battle = Battle(["A..........c"], speed: 4);
+        var battle = Battle(["A..........c"], stride: 4);
         battle.Move('A', new GridPos(3, 0)); // 1 token: 1 point left
 
         var result = battle.Move('A', new GridPos(7, 0)); // 1 step on the old point, then a new Stride for 3 more
@@ -89,7 +89,7 @@ public sealed class MoveTests
     [Fact]
     public void Move_WithNoPointsAndNoTokensLeft_IsRejected()
     {
-        var battle = Battle(["A.........c"], speed: 2);
+        var battle = Battle(["A.........c"], stride: 2);
         battle.Move('A', new GridPos(2, 0));
         battle.Move('A', new GridPos(4, 0));
         battle.Move('A', new GridPos(6, 0));
@@ -140,7 +140,7 @@ public sealed class MoveTests
     [Fact]
     public void GetReachable_UsesRemainingPointsAndParity()
     {
-        var battle = Battle(speed: 3);
+        var battle = Battle(stride: 3);
         battle.Move('A', new GridPos(1, 1));
 
         var area = battle.Engine.GetReachable(Id('A'));

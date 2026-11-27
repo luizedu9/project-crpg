@@ -169,4 +169,4 @@ The AI party's walk when players are AI (demo / headless runs).
 - Every Stride, attack, cast, equip and item spends tokens (3 per turn) and moves spend points, so a turn always
   terminates. A brain asking for something it can't pay gets null from the helpers (`EquipIfNeeded`, `MoveAlong`)
   and falls through to the next option or ends the turn.
-- Not used by the AI (S12): the spells `ScorableSpells` leaves out, and reactions beyond "take every offer".
+- Not used by the AI: the spells `ScorableSpells` leaves out, and reactions beyond "take every offer".

@@ -40,7 +40,7 @@ public sealed class TurnTests
     public void Start_EmitsBattleRoundAndTurnStarted_AndRefreshesResources()
     {
         var battle = Create(Field, new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(speed: 5), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Dummy(stride: 5), P), ('c', TestContent.Dummy(), E));
 
         var events = battle.Engine.Start();
 
@@ -111,7 +111,7 @@ public sealed class TurnTests
     public void Turn_DoesNotAutoEnd_WhenMoveAndActionAreSpent()
     {
         var battle = Started(["Ac....."], new FixedDiceRoller(20, 1, 2),
-            ('A', TestContent.Dummy(speed: 0), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Dummy(stride: 0), P), ('c', TestContent.Dummy(), E));
 
         Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
 

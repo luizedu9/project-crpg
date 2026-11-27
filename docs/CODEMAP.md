@@ -17,7 +17,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Magic/` | Magic pools, energy costs, spell data/effects, spell execution and Push | `SpellDefinition`, `EnergyCost`, `SpellExecutor` | [README](../src/Crpg.Core/Magic/README.md) |
 | `src/Crpg.Core/Exploration/` | Out-of-combat rules: vision cones, exploration numbers | `VisionCone`, `ExplorationRules` | [README](../src/Crpg.Core/Exploration/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |
-| `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / Equip / Unequip / EndTurn commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
+| `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / UseItem / Equip / Unequip / React / EndTurn / WorldTick / CollectDrop commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
 | `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
 | `src/Crpg.Core/Battle/Validation/` | The single command validator and reasons | `ValidationReason` | [README](../src/Crpg.Core/Battle/Validation/README.md) |
 | `src/Crpg.Core/AI/` | Command selection for AI units (melee / ranged / caster brains) | `IAiBrain`, `BrainSelector` | [README](../src/Crpg.Core/AI/README.md) |
@@ -46,5 +46,3 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
 | `tests/Crpg.Core.Tests/` | Core unit/scenario tests, docs coverage | `DocsCoverageTests` | [README](../tests/Crpg.Core.Tests/README.md) |
-
-Milestone in parentheses = the folder is still empty and gets its first code then (PROJECT_SPEC §12).

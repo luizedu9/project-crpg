@@ -328,7 +328,7 @@ public static class TooltipText
                 + $"{r.Damage} + Might",
             BoilEffect => "the wet cell boils into steam",
             FreezeEffect => "wet cells become ice; units on them are rolled against",
-            SlideEffect s => $"slides {s.Cells} away from you, any mass (collision {s.CollisionDamage}"
+            SlideEffect s => $"slides {s.Cells} away from you (collision {s.CollisionDamage}"
                 + $"{(s.AddsMight ? " + Might" : "")})",
             ClearSteamEffect => "blows the steam and smoke away",
             CondenseEffect c => $"the dry cell and up to {c.MaxCells} dry cells you pick beside it become wet",

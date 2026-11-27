@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/flare.png" id="icon_flare"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/FlareEffectResource.cs" id="e_flare"]
@@ -14,6 +15,7 @@ ConditionId = "dazzled"
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_flare")
 Id = "flare"
 Name = "Flare"
 Description = "1 mana and the target's Charged. A Charged unit 2–6 away (any side) and every unit within 1 of it are rolled against with Intellect, allies included, and become Dazzled (-2 to attack rolls). Lights the darkness within 1 of the target and ends Veiled in the area. A target in darkness needs no line of sight."

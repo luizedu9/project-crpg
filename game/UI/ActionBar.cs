@@ -95,6 +95,18 @@ public partial class ActionBar : PanelContainer
     /// <summary>The Flow school group's icon (water and air, Rulebook §4.9).</summary>
     [Export] public Texture2D? FlowIcon { get; set; }
 
+    /// <summary>The Matter school group's icon (a boulder, Rulebook §16).</summary>
+    [Export] public Texture2D? MatterIcon { get; set; }
+
+    /// <summary>The Gravity school group's icon (a purple orb with an orbit, Rulebook §11).</summary>
+    [Export] public Texture2D? GravityIcon { get; set; }
+
+    /// <summary>The Light school group's icon (a sun and a dark crescent, Rulebook §15).</summary>
+    [Export] public Texture2D? LightIcon { get; set; }
+
+    /// <summary>The Chemistry school group's icon (a flask, Rulebook §17).</summary>
+    [Export] public Texture2D? ChemistryIcon { get; set; }
+
     /// <summary>The inventory (bag) button, before End Turn.</summary>
     [Export] public Button InventoryButton { get; set; } = null!;
 
@@ -165,7 +177,7 @@ public partial class ActionBar : PanelContainer
             ToggleMode = true,
             FocusMode = FocusModeEnum.None,
             Icon = group.Icon,
-            Text = group.Icon is null ? title[..1] : "", // a school without an icon yet (Matter) shows its initial
+            Text = group.Icon is null ? title[..1] : "", // a group without an icon shows its initial
             IconAlignment = HorizontalAlignment.Center,
             ExpandIcon = true,
             TextureFilter = TextureFilterEnum.Nearest,

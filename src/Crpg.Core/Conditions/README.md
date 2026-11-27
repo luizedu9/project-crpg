@@ -45,7 +45,7 @@ The holder gives `ConditionId` to itself and to every other unit within `Radius`
 `Magic/ChargeField` when the aura starts, at turn starts and after walks.
 
 ### `StrideModifier.cs` — `StrideModifier(int Numerator, int Denominator) : ConditionEffect`
-Scales the points of each Stride action, rounded down (Arrested, Heavy: 6 → 3); `int Apply(int speed)`.
+Scales the points of each Stride action, rounded down (Arrested, Heavy: 6 → 3); `int Apply(int stride)`.
 
 ### `StrideAdjustment.cs` — `StrideAdjustment(int Points) : ConditionEffect`
 Adds points to each Stride action after the scaling (Buoyant +2).

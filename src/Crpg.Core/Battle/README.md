@@ -15,7 +15,7 @@
   `ReactionGroup? PendingReactions` — that group (every reaction offered at that moment). While set, only a
   `ReactCommand` from one of its reactors is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
-- `ReachableArea GetReachable(UnitId unit)` — with remaining move points and diagonal parity; other living units block.
+- `ReachableArea GetReachable(UnitId unit)` — with the Stride points and tokens left and the diagonal parity; other living units block.
 - `ReachableArea GetExploreReachable(UnitId unit)` — exploring (PROJECT_SPEC §4.7): no movement limit; only units
   outside the party block. `IReadOnlyList<GridPos> GetVisionCells(UnitId unit)` — the cells it sees now (Rulebook §18).
 - `IReadOnlyList<OpportunityThreat> PreviewMove(UnitId unit, GridPos destination)` — opportunity attacks the move would
@@ -89,7 +89,7 @@ holds the ones not collected yet; `CollectDropCommand` takes one.
 
 ### `SetupValidator.cs` — internal static class `SetupValidator`
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
-  water on a non-walkable cell, non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
+  water on a non-walkable cell, non-positive HP, negative Stride, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
   attributes outside 0..max, ranged weapon or innate abilities with `MinRange` below `RangedMinRange` (spells use their
   printed range, Rulebook §4.6), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,

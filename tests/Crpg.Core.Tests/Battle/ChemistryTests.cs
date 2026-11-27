@@ -104,7 +104,7 @@ public sealed class ChemistryTests
     private static UnitDefinition Chemist(params AbilityDefinition[] spells) =>
         TestContent.Arcwright() with { Items = Reagents(), Spells = spells };
 
-    private static (char, UnitDefinition, Faction) Mage(params AbilityDefinition[] spells) => ('A', Chemist(spells), P);
+    private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) => ('A', Chemist(spells), P);
 
     private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
 
@@ -121,7 +121,7 @@ public sealed class ChemistryTests
     [Fact]
     public void AcidFlask_SpendsAVitriolAndMana_Deals1d6PlusMightChemical_AndCorrodes()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Mage(AcidFlask), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Caster(AcidFlask), Foe('c'));
 
         var result = battle.Use('A', AcidFlask, 'c');
 
@@ -149,7 +149,7 @@ public sealed class ChemistryTests
     [Fact]
     public void AcidFlask_Graze_HalvesTheDamage_AndGivesNoCorroded_ButSpendsTheVitriol()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 9, 3), Mage(AcidFlask), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 9, 3), Caster(AcidFlask), Foe('c'));
 
         battle.Use('A', AcidFlask, 'c');
 
@@ -163,7 +163,7 @@ public sealed class ChemistryTests
     {
         var pillar = TestContent.StonePillar with { Tokens = 1 };
         var battle = Started(["A....", ".....", "....c"], new FixedDiceRoller(20, 1, 3),
-            Mage(pillar, AcidFlask with { Tokens = 1 }), Foe('c'));
+            Caster(pillar, AcidFlask with { Tokens = 1 }), Foe('c'));
         battle.Use('A', pillar, new GridPos(3, 0));
 
         var result = battle.Use('A', AcidFlask with { Tokens = 1 }, new GridPos(3, 0));
@@ -178,7 +178,7 @@ public sealed class ChemistryTests
     public void Dissolve_NeedsACorrodedEnemy_Deals3d6PlusMight_AndEndsCorroded()
     {
         var corrode = Mark("corroded");
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 1, 2, 3), Mage(corrode, Dissolve), Foe('c'));
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 1, 2, 3), Caster(corrode, Dissolve), Foe('c'));
         Assert.Equal(
             ValidationReason.TargetLacksCondition,
             battle.Engine.Validate(new UseAbilityCommand(Id('A'), Dissolve.Id, battle.UnitOf('c').Position)).Reason);
@@ -196,7 +196,7 @@ public sealed class ChemistryTests
     [Fact]
     public void VenomCoating_TheNextBasicAttackPoisonsOnAHit_AndPoisonedDeals1d4ChemicalAtTurnStart()
     {
-        var battle = Started(["Abc"], new FixedDiceRoller(20, 10, 5, 15, 3, 2), Mage(VenomCoating), Friend('b'), Foe('c'));
+        var battle = Started(["Abc"], new FixedDiceRoller(20, 10, 5, 15, 3, 2), Caster(VenomCoating), Friend('b'), Foe('c'));
         battle.Use('A', VenomCoating, 'b');
         Assert.True(battle.UnitOf('b').HasCondition("venom_coating"));
         battle.EndTurn('A');
@@ -213,7 +213,7 @@ public sealed class ChemistryTests
     [Fact]
     public void VenomCoating_IsUsedUpOnAMiss_WithoutPoisoning()
     {
-        var battle = Started(["Abc"], new FixedDiceRoller(20, 10, 5, 1), Mage(VenomCoating), Friend('b'), Foe('c'));
+        var battle = Started(["Abc"], new FixedDiceRoller(20, 10, 5, 1), Caster(VenomCoating), Friend('b'), Foe('c'));
         battle.Use('A', VenomCoating, 'b');
         battle.EndTurn('A');
 
@@ -229,7 +229,7 @@ public sealed class ChemistryTests
     public void Quicklime_AgainstAWetTarget_AddsFireWithoutMightAndHeat_RemovesWet_AndDriesItsCellWithoutSteam()
     {
         // c steps onto the water (Wet), then A throws the lime
-        var battle = Started(["A..,c"], new FixedDiceRoller(20, 1, 15, 3, 4), Mage(Quicklime), Foe('c'));
+        var battle = Started(["A..,c"], new FixedDiceRoller(20, 1, 15, 3, 4), Caster(Quicklime), Foe('c'));
         battle.EndTurn('A');
         battle.Move('c', new GridPos(3, 0));
         Assert.True(battle.UnitOf('c').HasCondition("wet"));
@@ -249,7 +249,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Quicklime_AgainstADryTarget_IsOnlyItsChemicalDamage()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Mage(Quicklime), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Caster(Quicklime), Foe('c'));
 
         battle.Use('A', Quicklime, 'c');
 
@@ -260,7 +260,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Quicklime_AimedAtAWetCell_DriesItWithoutARollOrSteam()
     {
-        var battle = Started(["A..,", "z..."], new FixedDiceRoller(20, 1), Mage(Quicklime), Foe('z'));
+        var battle = Started(["A..,", "z..."], new FixedDiceRoller(20, 1), Caster(Quicklime), Foe('z'));
 
         var result = battle.Use('A', Quicklime, new GridPos(3, 0));
 
@@ -275,7 +275,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Quicklime_NeedsAnEnemyOrAWetCell()
     {
-        var battle = Started(["A...", "z..."], new FixedDiceRoller(20, 1), Mage(Quicklime), Foe('z'));
+        var battle = Started(["A...", "z..."], new FixedDiceRoller(20, 1), Caster(Quicklime), Foe('z'));
 
         var result = battle.Engine.Validate(new UseAbilityCommand(Id('A'), Quicklime.Id, new GridPos(3, 0)));
 
@@ -288,7 +288,7 @@ public sealed class ChemistryTests
     public void OilSlick_OilsTheSquare_AndOilOnAFireCatchesAtOnce_SpreadingThroughConnectedOil()
     {
         // the square toward A from (3,2): (2,1) (3,1) (2,2) (3,2); (2,1) burns; (4,1) is oil beside it
-        var battle = Started(["A....", "..*.&", "z...."], new FixedDiceRoller(20, 1), Mage(OilSlick), Foe('z'));
+        var battle = Started(["A....", "..*.&", "z...."], new FixedDiceRoller(20, 1), Caster(OilSlick), Foe('z'));
 
         var result = battle.Use('A', OilSlick, new GridPos(3, 2));
 
@@ -304,7 +304,7 @@ public sealed class ChemistryTests
     [Fact]
     public void OilSlick_OnPlainGround_LeavesOil()
     {
-        var battle = Started(["A....", ".....", "z...."], new FixedDiceRoller(20, 1), Mage(OilSlick), Foe('z'));
+        var battle = Started(["A....", ".....", "z...."], new FixedDiceRoller(20, 1), Caster(OilSlick), Foe('z'));
 
         battle.Use('A', OilSlick, new GridPos(3, 2));
 
@@ -315,7 +315,7 @@ public sealed class ChemistryTests
     [Fact]
     public void SmokePot_FillsTheCellAndItsNeighboursWithSmoke_SpendingNaphthaAndLime()
     {
-        var battle = Started(["A.....", "......", "z....."], new FixedDiceRoller(20, 1), Mage(SmokePot), Foe('z'));
+        var battle = Started(["A.....", "......", "z....."], new FixedDiceRoller(20, 1), Caster(SmokePot), Foe('z'));
 
         var result = battle.Use('A', SmokePot, new GridPos(4, 1));
 
@@ -332,7 +332,7 @@ public sealed class ChemistryTests
     public void Tincture_HealsAnAlly1d4PlusMight_AndEndsPoisoned()
     {
         var poison = Mark("poisoned");
-        var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1, 1, 1, 2), Mage(Hurt, poison, Tincture), Friend('b'), Foe('z'));
+        var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1, 1, 1, 2), Caster(Hurt, poison, Tincture), Friend('b'), Foe('z'));
         battle.Use('A', Hurt, 'b');
         battle.Use('A', Hurt, 'b');
         battle.Use('A', poison, 'b');
@@ -350,7 +350,7 @@ public sealed class ChemistryTests
     public void Purge_EndsPoisonedCorrodedWetAndCharged()
     {
         var mark = Mark("poisoned", "corroded", "wet", "charged");
-        var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1), Mage(mark, Purge), Friend('b'), Foe('z'));
+        var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1), Caster(mark, Purge), Friend('b'), Foe('z'));
         battle.Use('A', mark, 'b');
 
         battle.Use('A', Purge, 'b');
@@ -366,7 +366,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Refine_HarvestsTwoRubbleWithinOne_AndGainsTwoRandomReagents()
     {
-        var battle = Started(["%A%", "...", "z.."], new FixedDiceRoller(20, 1, 1, 4), Mage(Refine), Foe('z'));
+        var battle = Started(["%A%", "...", "z.."], new FixedDiceRoller(20, 1, 1, 4), Caster(Refine), Foe('z'));
 
         var result = battle.Use('A', Refine, 'A');
 
@@ -382,7 +382,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Refine_TakesThePickedRubble_AndNeedsTwo()
     {
-        var battle = Started(["%A%", "..%", "z.."], new FixedDiceRoller(20, 1, 2, 3), Mage(Refine), Foe('z'));
+        var battle = Started(["%A%", "..%", "z.."], new FixedDiceRoller(20, 1, 2, 3), Caster(Refine), Foe('z'));
 
         var result = battle.Engine.Execute(new UseAbilityCommand(
             Id('A'), Refine.Id, new GridPos(1, 0), Chosen: [new GridPos(2, 1), new GridPos(2, 0)]));
@@ -390,7 +390,7 @@ public sealed class ChemistryTests
         Assert.True(result.IsAccepted);
         Assert.True(Has(battle, 0, 0, GroundState.Rubble));
         Assert.False(Has(battle, 2, 1, GroundState.Rubble));
-        var lean = Started(["%A.", "z.."], new FixedDiceRoller(20, 1), Mage(Refine), Foe('z'));
+        var lean = Started(["%A.", "z.."], new FixedDiceRoller(20, 1), Caster(Refine), Foe('z'));
         Assert.Equal(
             ValidationReason.NotEnoughRubble,
             lean.Engine.Validate(new UseAbilityCommand(Id('A'), Refine.Id, new GridPos(1, 0))).Reason);
@@ -401,7 +401,7 @@ public sealed class ChemistryTests
     [Fact]
     public void Neutralize_PreventsCorroded_ButTheDamageStillApplies()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Mage(AcidFlask), ('c', Chemist(Neutralize), E));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Caster(AcidFlask), ('c', Chemist(Neutralize), E));
 
         var result = battle.Use('A', AcidFlask, 'c');
 
@@ -416,7 +416,7 @@ public sealed class ChemistryTests
     public void Neutralize_ProtectsAnAllyWithinThree_FromVenomCoatingsPoison()
     {
         var battle = Started(["Abc.d"], new FixedDiceRoller(20, 10, 5, 1, 15, 3),
-            Mage(VenomCoating), Friend('b'), Foe('c'), ('d', Chemist(Neutralize), E));
+            Caster(VenomCoating), Friend('b'), Foe('c'), ('d', Chemist(Neutralize), E));
         battle.Use('A', VenomCoating, 'b');
         battle.EndTurn('A');
 

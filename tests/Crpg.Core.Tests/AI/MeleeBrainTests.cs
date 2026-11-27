@@ -70,7 +70,7 @@ public sealed class MeleeBrainTests
     public void Melee_EnemyTooFar_WalksAsFarAsMovementAllows()
     {
         var battle = Started(["A.........................c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(speed: 6, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+            ('A', TestContent.Dummy(stride: 6, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
 
         Assert.Equal(new MoveCommand(Id('A'), new GridPos(18, 0)), Decide(battle)); // 3 Strides of 6
     }
@@ -95,7 +95,7 @@ public sealed class MeleeBrainTests
     public void Melee_GoesAroundWalls_AndArrivesOverTurns()
     {
         var battle = Started(["A#....", ".#.##.", ".#.#c.", "...#..", "......"], new FixedDiceRoller(20, 1, 2),
-            ('A', TestContent.Dummy(speed: 4, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
+            ('A', TestContent.Dummy(stride: 4, abilities: TestContent.Strike), E), ('c', TestContent.Dummy(), P));
         var context = new AiContext(battle.Engine);
 
         for (var turn = 0; turn < 6 && battle.UnitOf('A').Resources.WeaponAttacks == 0; turn++)

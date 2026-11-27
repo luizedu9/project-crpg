@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/fracture.png" id="icon_fracture"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/FractureEffectResource.cs" id="e_fracture"]
@@ -9,6 +10,7 @@ script = ExtResource("e_fracture")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_fracture")
 Id = "fracture"
 Name = "Fracture"
 Description = "2 mana. Crack a Stone Pillar, Stone Wall or Cryo Barrier 2–6 away: it takes 2d6 + Might Physical, and each unit within 1 of it (allies too) is rolled against for 2d6 + Might Physical."

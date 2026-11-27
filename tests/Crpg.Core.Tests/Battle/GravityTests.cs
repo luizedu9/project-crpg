@@ -77,7 +77,7 @@ public sealed class GravityTests
 
     private static readonly AbilityDefinition LabPush = Free(TestContent.Push);
 
-    private static (char, UnitDefinition, Faction) Mage(params AbilityDefinition[] spells) =>
+    private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) =>
         ('A', TestContent.Arcwright() with { Spells = spells }, P);
 
     private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
@@ -96,7 +96,7 @@ public sealed class GravityTests
     public void WeighDown_PaysKineticAndMana_AndMakesAnAllyHeavy_WithoutARoll()
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 3 } };
-        var battle = Started(["A....b", "....z."], new FixedDiceRoller(20, 1, 1), rules, Mage(WeighDown), Friend('b'), Foe('z'));
+        var battle = Started(["A....b", "....z."], new FixedDiceRoller(20, 1, 1), rules, Caster(WeighDown), Friend('b'), Foe('z'));
         Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', WeighDown, 'b').Reason);
         battle.Move('A', new GridPos(2, 0)); // a Stride ending 2 away: +3 kinetic
 
@@ -113,7 +113,7 @@ public sealed class GravityTests
     [Fact]
     public void Lighten_OnYourself_MakesYouBuoyant_AndWeighDownThenRemovesIt()
     {
-        var battle = Started(["A..b", "...z"], new FixedDiceRoller(20, 1, 1), Mage(Free(Lighten), Free(WeighDown)), Friend('b'),
+        var battle = Started(["A..b", "...z"], new FixedDiceRoller(20, 1, 1), Caster(Free(Lighten), Free(WeighDown)), Friend('b'),
             Foe('z'));
 
         Assert.True(battle.Use('A', Free(Lighten), 'A').IsAccepted);
@@ -129,7 +129,7 @@ public sealed class GravityTests
     [Fact]
     public void WeighDown_OnAnEnemy_IsRolledWithIntellect_AndAGrazeGivesNothing()
     {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10), Mage(Free(WeighDown)), Foe('c'));
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10), Caster(Free(WeighDown)), Foe('c'));
 
         var result = battle.Use('A', Free(WeighDown), 'c');
 
@@ -142,7 +142,7 @@ public sealed class GravityTests
     [Fact]
     public void GraviticPull_PullsThreeCellsStraightTowardTheCaster()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15), Mage(Free(Pull)), Foe('c'));
+        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
 
         var result = battle.Use('A', Free(Pull), 'c');
 
@@ -155,7 +155,7 @@ public sealed class GravityTests
     [Fact]
     public void GraviticPull_StopsBesideTheCaster_WithoutACollision()
     {
-        var battle = Started(["A.c..."], new FixedDiceRoller(20, 1, 15), Mage(Free(Pull)), Foe('c'));
+        var battle = Started(["A.c..."], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
 
         var result = battle.Use('A', Free(Pull), 'c');
 
@@ -168,7 +168,7 @@ public sealed class GravityTests
     [Fact]
     public void GraviticPull_Graze_PullsOneCell()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 10), Mage(Free(Pull)), Foe('c'));
+        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 10), Caster(Free(Pull)), Foe('c'));
 
         battle.Use('A', Free(Pull), 'c');
 
@@ -179,7 +179,7 @@ public sealed class GravityTests
     public void GraviticPull_StoppedByAUnit_SplitsTheCollision()
     {
         // c is pulled from 4 to 3 and hits b on 2: 1d6 (4) + Might 2 = 6, half (3) each
-        var battle = Started(["A.b.c"], new FixedDiceRoller(20, 1, 1, 15, 4), Mage(Free(Pull)), Friend('b'), Foe('c'));
+        var battle = Started(["A.b.c"], new FixedDiceRoller(20, 1, 1, 15, 4), Caster(Free(Pull)), Friend('b'), Foe('c'));
 
         battle.Use('A', Free(Pull), 'c');
 
@@ -191,7 +191,7 @@ public sealed class GravityTests
     [Fact]
     public void GraviticPull_OnAHeavyUnit_IsHalved()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15, 15), Mage(Free(WeighDown), Free(Pull)), Foe('c'));
+        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15, 15), Caster(Free(WeighDown), Free(Pull)), Foe('c'));
         battle.Use('A', Free(WeighDown), 'c');
 
         battle.Use('A', Free(Pull), 'c');
@@ -204,11 +204,11 @@ public sealed class GravityTests
     [Fact]
     public void Crush_Deals2d6PlusMight_Or3d6AgainstAHeavyTarget()
     {
-        var plain = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 2, 2), Mage(Free(Crush)), Foe('c'));
+        var plain = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 2, 2), Caster(Free(Crush)), Foe('c'));
         plain.Use('A', Free(Crush), 'c');
         Assert.Equal(30 - 6, plain.UnitOf('c').Hp);
 
-        var heavy = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 15, 2, 2, 2), Mage(Free(WeighDown), Free(Crush)), Foe('c'));
+        var heavy = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 15, 2, 2, 2), Caster(Free(WeighDown), Free(Crush)), Foe('c'));
         heavy.Use('A', Free(WeighDown), 'c');
         heavy.Use('A', Free(Crush), 'c');
         Assert.Equal(30 - 8, heavy.UnitOf('c').Hp);
@@ -220,7 +220,7 @@ public sealed class GravityTests
     public void ShiftMass_MakesTheFirstBuoyantAndTheSecondHeavy()
     {
         var lab = Free(ShiftMass);
-        var battle = Started(["A.b.d", "....z"], new FixedDiceRoller(20, 1, 1, 1), Mage(lab), Friend('b'), Friend('d'), Foe('z'));
+        var battle = Started(["A.b.d", "....z"], new FixedDiceRoller(20, 1, 1, 1), Caster(lab), Friend('b'), Friend('d'), Foe('z'));
 
         var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'b'), At(battle, 'd')));
 
@@ -234,7 +234,7 @@ public sealed class GravityTests
     {
         // c is missed (d20 2), e is hit (15)
         var lab = Free(ShiftMass);
-        var battle = Started(["A.c.e"], new FixedDiceRoller(20, 1, 1, 2, 15), Mage(lab), Foe('c'), Foe('e'));
+        var battle = Started(["A.c.e"], new FixedDiceRoller(20, 1, 1, 2, 15), Caster(lab), Foe('c'), Foe('e'));
 
         var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'c'), At(battle, 'e')));
 
@@ -247,7 +247,7 @@ public sealed class GravityTests
     public void ShiftMass_TargetsMoreThanSixApart_AreRefused()
     {
         var lab = Free(ShiftMass);
-        var battle = Started(["d.....A.....b", "............z"], new FixedDiceRoller(20, 1, 1, 1), Mage(lab), Friend('b'),
+        var battle = Started(["d.....A.....b", "............z"], new FixedDiceRoller(20, 1, 1, 1), Caster(lab), Friend('b'),
             Friend('d'), Foe('z'));
 
         var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'b'), At(battle, 'd')));
@@ -260,7 +260,7 @@ public sealed class GravityTests
     [Fact]
     public void Levitated_CantMakeOrReceiveMeleeAttacks()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15), Mage(Free(Levitate), TestContent.IceGrasp), Foe('c'));
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15), Caster(Free(Levitate), TestContent.IceGrasp), Foe('c'));
 
         Assert.True(battle.Use('A', Free(Levitate), 'c').IsAccepted);
         Assert.True(battle.UnitOf('c').HasCondition("levitated"));
@@ -276,7 +276,7 @@ public sealed class GravityTests
     {
         // Thermal Bolt's d20 10 (+0) would Graze Defense 12; +2 against a Levitated target makes it a Hit
         var bolt = TestContent.ThermalBolt with { Tokens = 1 };
-        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 10, 1), Mage(Free(Levitate), bolt), Foe('c'));
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 10, 1), Caster(Free(Levitate), bolt), Foe('c'));
         var before = battle.Engine.PreviewAbility(Id('A'), bolt.Id, At(battle, 'c'));
         battle.Use('A', Free(Levitate), 'c');
         var after = battle.Engine.PreviewAbility(Id('A'), bolt.Id, At(battle, 'c'));
@@ -290,7 +290,7 @@ public sealed class GravityTests
     [Fact]
     public void Levitated_FromAnAlly_LastsUntilTheEndOfTheBearersNextTurn()
     {
-        var battle = Started(["A.b...c"], new FixedDiceRoller(20, 1, 1), Mage(Free(Levitate)), Friend('b'), Foe('c'));
+        var battle = Started(["A.b...c"], new FixedDiceRoller(20, 1, 1), Caster(Free(Levitate)), Friend('b'), Foe('c'));
         battle.Use('A', Free(Levitate), 'b');
 
         battle.EndTurn('A');
@@ -308,7 +308,7 @@ public sealed class GravityTests
     {
         // c (initiative 5) acts before b (1) and walks out of b's reach; a Levitated b can't strike it
         var battle = Started(["Ab...", "..c..", ".....", "....."], new FixedDiceRoller(20, 1, 5, 15, 1), // b's strike
-            Mage(Free(Levitate)), Friend('b'), Foe('c'));
+            Caster(Free(Levitate)), Friend('b'), Foe('c'));
         if (levitated)
         {
             battle.Use('A', Free(Levitate), 'b');
@@ -326,7 +326,7 @@ public sealed class GravityTests
     [Fact]
     public void Drop_NeedsALevitatedTarget()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1), Mage(Drop), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1), Caster(Drop), Foe('c'));
 
         Assert.Equal(ValidationReason.TargetLacksCondition, battle.Use('A', Drop, 'c').Reason);
     }
@@ -336,7 +336,7 @@ public sealed class GravityTests
     {
         // Levitate c (15); the fall 2d6 (3, 3) + 2; d beside c is rolled against (15) for 1d6 (4), no Might; b is an ally
         var battle = Started(["A..cd", "...b."], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3, 15, 4),
-            Mage(Free(Levitate), Drop), Foe('c'), Foe('d'), Friend('b'));
+            Caster(Free(Levitate), Drop), Foe('c'), Foe('d'), Friend('b'));
         battle.Use('A', Free(Levitate), 'c');
 
         var result = battle.Use('A', Drop, 'c');
@@ -353,7 +353,7 @@ public sealed class GravityTests
     public void Drop_OnAHeavyTarget_Falls4d6()
     {
         var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 15, 1, 1, 1, 1),
-            Mage(Free(WeighDown), Free(Levitate), Drop), Foe('c'));
+            Caster(Free(WeighDown), Free(Levitate), Drop), Foe('c'));
         battle.Use('A', Free(WeighDown), 'c');
         battle.Use('A', Free(Levitate), 'c');
 
@@ -370,7 +370,7 @@ public sealed class GravityTests
     {
         // center (5,0): c (dist 3) slides 2 and takes 1d8 (5) + 2; d on the center is hit but doesn't move
         var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 15, 5, 15),
-            Mage(Free(Well)), Foe('c'), Foe('d'));
+            Caster(Free(Well)), Foe('c'), Foe('d'));
 
         var result = battle.Use('A', Free(Well), new GridPos(5, 0));
 
@@ -385,7 +385,7 @@ public sealed class GravityTests
     [Fact]
     public void GravityWell_Graze_SlidesOneCell_ForHalfDamage()
     {
-        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 10, 6, 2), Mage(Free(Well)), Foe('c'), Foe('d'));
+        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 10, 6, 2), Caster(Free(Well)), Foe('c'), Foe('d'));
 
         battle.Use('A', Free(Well), new GridPos(5, 0));
 
@@ -397,7 +397,7 @@ public sealed class GravityTests
     public void GravityWell_ResolvesTheFarthestFirst_AndStopsBeforeOccupiedCells()
     {
         // c (dist 3) is resolved before e (dist 2): c can't move into e's cell; then e slides to the center's side
-        var battle = Started(["A......ec"], new FixedDiceRoller(20, 1, 1, 15, 15, 3), Mage(Free(Well)), Foe('c'), Foe('e'));
+        var battle = Started(["A......ec"], new FixedDiceRoller(20, 1, 1, 15, 15, 3), Caster(Free(Well)), Foe('c'), Foe('e'));
 
         battle.Use('A', Free(Well), new GridPos(5, 0));
 
@@ -412,7 +412,7 @@ public sealed class GravityTests
     [Fact]
     public void Anchor_StopsAPush()
     {
-        var battle = Started(["Ac..."], new FixedDiceRoller(20, 1, 15), Mage(LabPush), Anchored('c'));
+        var battle = Started(["Ac..."], new FixedDiceRoller(20, 1, 15), Caster(LabPush), Anchored('c'));
 
         var result = battle.Use('A', LabPush, 'c');
 
@@ -428,7 +428,7 @@ public sealed class GravityTests
     {
         // e anchors c (beside it); then e itself is drawn (its reaction is spent)
         var battle = Started(["A....d..c", "........e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 3, 15),
-            Mage(Free(Well)), Foe('c'), Foe('d'), Anchored('e'));
+            Caster(Free(Well)), Foe('c'), Foe('d'), Anchored('e'));
 
         var result = battle.Use('A', Free(Well), new GridPos(5, 0));
 
@@ -444,7 +444,7 @@ public sealed class GravityTests
     {
         // a Pinned target can't be moved: Anchor isn't offered (its reaction stays)
         var pin = TestContent.Pin with { Spell = TestContent.Pin.Spell! with { Cost = new ManaCost(0) } };
-        var battle = Started(["Ac..."], new FixedDiceRoller(20, 1, 15, 15), Mage(pin, LabPush), Anchored('c'));
+        var battle = Started(["Ac..."], new FixedDiceRoller(20, 1, 15, 15), Caster(pin, LabPush), Anchored('c'));
         battle.Use('A', pin, 'c');
 
         var result = battle.Use('A', LabPush, 'c');

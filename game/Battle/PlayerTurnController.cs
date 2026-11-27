@@ -33,7 +33,7 @@ public sealed class PlayerTurnController
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
-    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Lodestone; Rulebook §14)
+    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Rulebook §14; Shift Mass, §11)
     private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Condense, Draw Water; Rulebook §12.3, §13)
     private readonly List<GridPos> _picked = [];
     private GridPos? _pickSecond; // Ground Slide's destination while the player picks its stone (Rulebook §16)
@@ -207,11 +207,14 @@ public sealed class PlayerTurnController
                 "Electric", Group(a => a.Spell?.School == SpellSchool.Electric && !a.IsReaction), _actionBar.ElectricIcon),
             new ActionGroup(
                 "Flow", Group(a => a.Spell?.School == SpellSchool.Flow && !a.IsReaction), _actionBar.FlowIcon),
-            new ActionGroup("Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction)),
             new ActionGroup(
-                "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.KineticIcon),
-            new ActionGroup("Light", Group(a => a.Spell?.School == SpellSchool.Light && !a.IsReaction)),
-            new ActionGroup("Chemistry", Group(a => a.Spell?.School == SpellSchool.Chemistry && !a.IsReaction)),
+                "Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction), _actionBar.MatterIcon),
+            new ActionGroup(
+                "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.GravityIcon),
+            new ActionGroup(
+                "Light", Group(a => a.Spell?.School == SpellSchool.Light && !a.IsReaction), _actionBar.LightIcon),
+            new ActionGroup(
+                "Chemistry", Group(a => a.Spell?.School == SpellSchool.Chemistry && !a.IsReaction), _actionBar.ChemistryIcon),
         ];
     }
 

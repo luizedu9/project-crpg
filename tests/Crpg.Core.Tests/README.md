@@ -79,9 +79,9 @@ bystanders patrolling during a combat, heroes left out of a fight walking, joini
 round or the next, a fight whose heroes all fell ending into exploration — Rulebook §18), `HeadlessBattleTests.cs`
 (25 seeded full battles with the Rulebook §19 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Vanguard`, `Emberwarden`, `AshKinMarauder`, `AshKinSkirmisher`), weapons (`Longsword`,
-  `Javelin` with consumable Hurl, `Scimitar`), abilities (`Strike`, `Bow`, `Spear`), `Dummy(hp, ac, speed, finesse,
-  params abilities)` (innate only), `Armed(hp, ac, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
-  spells `Push`, `ThermalBolt`, `IceGrasp`, `Fling` (+ shot `Scraps`, `LeadSlug`), `Arcwright(mass, maxMana, attributes)` (knows
+  `Javelin` with consumable Hurl, `Scimitar`), abilities (`Strike`, `Bow`, `Spear`), `Dummy(hp, defense, stride, finesse,
+  params abilities)` (innate only), `Armed(hp, defense, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
+  spells `Push`, `ThermalBolt`, `IceGrasp`, `Fling` (+ shot `Scraps`, `LeadSlug`), `Arcwright(maxMana, attributes)` (knows
   Push, Thermal Bolt, Ice Grasp, no weapon; Might 2 by default), `Flinger(params items)` (the Arcwright knowing only Fling), `CryoBarrier`, `LabCryoBarrier(startThermal)` (mana only, no thermal
   cost), `WallArcwright(params spells)`, `PayThermal(thermal, spell)` (a thermal cost, no consequence),
   `LabArcwright(...)` (same, but no thermal consequence and a Push that needs no kinetic — isolates one rule),

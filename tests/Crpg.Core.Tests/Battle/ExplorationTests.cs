@@ -123,8 +123,8 @@ public sealed class ExplorationTests
         var engine = Explore(
             ["BA...................", ".....................", "....................g"],
             new FixedDiceRoller(),
-            ('A', TestContent.Dummy(speed: 2), P, Facing.East),
-            ('B', TestContent.Dummy(speed: 2), P, Facing.East),
+            ('A', TestContent.Dummy(stride: 2), P, Facing.East),
+            ('B', TestContent.Dummy(stride: 2), P, Facing.East),
             ('g', TestContent.Dummy(), E, Facing.East));
         engine.Start();
 
@@ -284,7 +284,7 @@ public sealed class ExplorationTests
     {
         // initiative A 20, g 1; f rolls 5 when it joins: between A and g, so it acts this round
         var engine = Explore(["g.......A................f"], new FixedDiceRoller(20, 1, 5),
-            ('A', TestContent.Dummy(speed: 10), P, Facing.East),
+            ('A', TestContent.Dummy(stride: 10), P, Facing.East),
             ('g', TestContent.Dummy(), E, Facing.East),
             ('f', TestContent.Dummy(), E, Facing.East)); // 17 cells from A, looking off the map
         engine.Start();

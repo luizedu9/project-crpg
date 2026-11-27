@@ -8,8 +8,7 @@ Turn-based tactical CRPG: Godot 4.7 .NET, C# 12 / .NET 8. Rules engine in `src/C
 2. Rules: `docs/Rulebook.md` — the supreme authority (start with its Quick reference; read only the section you
    need). If code disagrees with it, the code is wrong; if it is unclear, ask with options.
 3. Code and architecture: `docs/PROJECT_SPEC.md` (technical only; it never restates Rulebook rules).
-4. v0.2 in progress: `docs/v0.2_SPEC.md` — the step plan (S0–S14); deleted at the end.
-5. Open a `.cs` file only to change it or when its README isn't enough. Read file ranges, not whole files.
+4. Open a `.cs` file only to change it or when its README isn't enough. Read file ranges, not whole files.
 
 ## Commands
 - Build: `dotnet build` — must have **zero warnings**.
@@ -20,7 +19,7 @@ Turn-based tactical CRPG: Godot 4.7 .NET, C# 12 / .NET 8. Rules engine in `src/C
   **Never edit `content/settings/battle_settings.tres` for a test run** — use these overrides (`game/Battle/RunOverrides.cs`).
 - **Never open the game window in an agent task.** Every Godot run is `--headless` (with `--quit-after` so it ends by
   itself) — no windowed runs, screenshots or `--write-movie` captures; they pop up on the user's screen and wait. Visual
-  checks go in a checklist for the user.
+  checks go in `docs/CHECKLIST.md` for the user.
 
 ## Working rules
 - The user writes in English (sometimes Portuguese); reply in their language, briefly.
@@ -30,7 +29,8 @@ Turn-based tactical CRPG: Godot 4.7 .NET, C# 12 / .NET 8. Rules engine in `src/C
 - Keep READMEs in sync with code (coverage test). Cite rules as `Rulebook §N`, technical sections as
   `PROJECT_SPEC §N` (`DocsReferences` checks both exist). Rule changes go in the Rulebook, structural changes in
   PROJECT_SPEC — only the affected lines.
-- Manual checks go in `docs/checklists/M*.md` (the user ticks them). Skip optional verification (screenshots, long
+- Manual checks go in the matching section of `docs/CHECKLIST.md`, the one list of what only a person can check
+  (new or changed items unticked; the user ticks them; remove items that no longer apply). Skip optional verification (screenshots, long
   headless runs) unless the change is risky or the user asks.
 - Multi-line edits via Python: write the script to a file in the scratchpad (bash heredocs break on quotes and turn
   `\n` into newlines).

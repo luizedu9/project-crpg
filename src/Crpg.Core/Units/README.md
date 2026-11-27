@@ -58,7 +58,7 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
 - `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes.
-- `BattleObject? Ambient` (init) / `bool IsObject` — set for objects (created by spells, never placed).
+- `BattleObject? BattleObject` (init) / `bool IsObject` — set for objects (created by spells, never placed).
 - `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/smoke_pot.png" id="icon_smoke_pot"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" path="res://game/Data/SmokeEffectResource.cs" id="e_smoke"]
@@ -12,6 +13,7 @@ script = ExtResource("e_smoke")
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_smoke_pot")
 Id = "smoke_pot"
 Name = "Smoke Pot"
 Description = "1 Naphtha, 1 Lime and 1 mana. Smoke fills a cell 2–6 away and its 8 neighbours for 2 round ends: it blocks all sight through it (melee still works)."

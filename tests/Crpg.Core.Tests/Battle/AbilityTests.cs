@@ -16,7 +16,7 @@ public sealed class AbilityTests
 
     private static TestBattle Duel(string[] rows, params int[] rollsAfterInitiative) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rollsAfterInitiative]),
-            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(hp: 10, ac: 12), E));
+            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(hp: 10, defense: 12), E));
 
     [Fact]
     public void Attack_Hit_EmitsUsedRolledDamage_AndSpendsAction()

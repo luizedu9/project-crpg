@@ -23,7 +23,7 @@ public partial class BoardView : Node2D
     public PackedScene UnitViewScene { get; set; } = null!;
 
     /// <summary>
-    /// Visual scene per ambient-object content id (e.g. <c>cryo_barrier</c> → <c>CryoBarrierVisual.tscn</c>); objects without an
+    /// Visual scene per object content id (e.g. <c>cryo_barrier</c> → <c>CryoBarrierVisual.tscn</c>); objects without an
     /// entry use the view's default visual.
     /// </summary>
     [Export]

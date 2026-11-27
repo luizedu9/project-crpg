@@ -31,7 +31,7 @@ public partial class UnitPanel : PanelContainer
     }
 
     /// <summary>
-    /// Shows <paramref name="unit"/>, or hides the panel for null. Move / Action / bonus action left appear only when
+    /// Shows <paramref name="unit"/>, or hides the panel for null. Tokens and Stride points left appear only when
     /// <paramref name="isActive"/> (they are per turn); the reaction always shows (it lasts the round).
     /// </summary>
     public void ShowUnit(Unit? unit, bool isActive = false)

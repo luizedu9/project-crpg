@@ -17,7 +17,7 @@ public sealed class QueryTests
     public void Preview_ValidTarget_ShowsHitChanceAndDamageRange()
     {
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(ac: 12), E));
+            ('A', TestContent.Dummy(finesse: 4), P), ('c', TestContent.Dummy(defense: 12), E));
 
         var preview = battle.Engine.PreviewAbility(Id('A'), TestContent.Bow.Id, new GridPos(2, 0));
 

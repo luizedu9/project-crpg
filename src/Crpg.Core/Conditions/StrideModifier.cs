@@ -6,6 +6,6 @@ namespace Crpg.Core.Conditions;
 /// </summary>
 public sealed record StrideModifier(int Numerator, int Denominator) : ConditionEffect
 {
-    /// <summary><paramref name="speed"/> scaled and rounded down.</summary>
-    public int Apply(int speed) => speed * Numerator / Denominator;
+    /// <summary><paramref name="stride"/> scaled and rounded down.</summary>
+    public int Apply(int stride) => stride * Numerator / Denominator;
 }

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/stoneskin.png" id="icon_stoneskin"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
@@ -10,6 +11,7 @@ ConditionId = "stoneskin"
 
 [resource]
 script = ExtResource("1_spell")
+Icon = ExtResource("icon_stoneskin")
 Id = "stoneskin"
 Name = "Stoneskin"
 Description = "2 stone and 1 mana. You or an adjacent ally gain Stoneskin: +2 Defense for 1 turn."

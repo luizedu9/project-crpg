@@ -85,7 +85,7 @@ public sealed class LightTests
     /// <summary>A lab version of <paramref name="spell"/> costing 1 token.</summary>
     private static AbilityDefinition OneToken(AbilityDefinition spell) => spell with { Tokens = 1 };
 
-    private static (char, UnitDefinition, Faction) Mage(params AbilityDefinition[] spells) =>
+    private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) =>
         ('A', TestContent.Arcwright() with { Spells = spells }, P);
 
     private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
@@ -117,7 +117,7 @@ public sealed class LightTests
     [Fact]
     public void SearingBeam_SpendsTheCastersCharged_Deals1d8PlusMightLuminous_AndDazzles()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 5), Mage(Charge, SearingBeam), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 5), Caster(Charge, SearingBeam), Foe('c'));
         Assert.Equal(ValidationReason.NoChargeToSpend, battle.Use('A', SearingBeam, 'c').Reason);
         battle.Use('A', Charge, 'A');
 
@@ -135,7 +135,7 @@ public sealed class LightTests
     public void SearingBeam_AgainstADazzledTarget_Rolls2d8()
     {
         var beam = OneToken(SearingBeam);
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 5, 5), Mage(Charge, Dazzle, beam), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 5, 5), Caster(Charge, Dazzle, beam), Foe('c'));
         battle.Use('A', Charge, 'A');
         battle.Use('A', Dazzle, 'c');
 
@@ -148,7 +148,7 @@ public sealed class LightTests
     public void SpendingOneCharged_TakesYoursFirst_OrTheUnitYouPick_WithinTwo()
     {
         var beam = OneToken(SearingBeam);
-        var battle = Started(["Ab..c"], new FixedDiceRoller(20, 1, 1, 15, 5), Mage(Charge, beam), Friend('b'), Foe('c'));
+        var battle = Started(["Ab..c"], new FixedDiceRoller(20, 1, 1, 15, 5), Caster(Charge, beam), Friend('b'), Foe('c'));
         battle.Use('A', Charge, 'A');
         battle.Use('A', Charge, 'b');
         var target = battle.UnitOf('c').Position;
@@ -167,12 +167,12 @@ public sealed class LightTests
     public void SpendingOneCharged_CanTakeAnEnemysWithinTwo_ButNotFartherAway()
     {
         var beam = OneToken(SearingBeam);
-        var near = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 5), Mage(Charge, beam), Foe('c'));
+        var near = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 5), Caster(Charge, beam), Foe('c'));
         near.Use('A', Charge, 'c');
         Assert.True(near.Use('A', beam, 'c').IsAccepted); // the target's own Charged pays
         Assert.False(near.UnitOf('c').HasCondition(Charged));
 
-        var far = Started(["A..c"], new FixedDiceRoller(20, 1), Mage(Charge, beam), Foe('c'));
+        var far = Started(["A..c"], new FixedDiceRoller(20, 1), Caster(Charge, beam), Foe('c'));
         far.Use('A', Charge, 'c');
         Assert.Equal(ValidationReason.NoChargeToSpend, far.Use('A', beam, 'c').Reason);
     }
@@ -183,7 +183,7 @@ public sealed class LightTests
     public void Flare_SpendsTheTargetsCharged_DazzlesEveryUnitWithinOne_AlliesIncluded_AndLightsDarkness()
     {
         var battle = Started(["A.....", "......", "...bc!", "....d."], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 15),
-            Mage(Charge, Flare), Friend('b'), Foe('c'), Foe('d'));
+            Caster(Charge, Flare), Friend('b'), Foe('c'), Foe('d'));
         Assert.Equal(ValidationReason.TargetLacksCondition, battle.Use('A', Flare, 'c').Reason);
         battle.Use('A', Charge, 'c');
 
@@ -200,7 +200,7 @@ public sealed class LightTests
     [Fact]
     public void Flare_OnAMiss_StillSpendsTheTargetsCharged()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2), Mage(Charge, Flare), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2), Caster(Charge, Flare), Foe('c'));
         battle.Use('A', Charge, 'c');
 
         battle.Use('A', Flare, 'c');
@@ -213,7 +213,7 @@ public sealed class LightTests
     public void Flare_ReachesAUnitInDarkness_WithoutLineOfSight()
     {
         var engine = Dark(["A.#.c", "..#.."], new FixedDiceRoller(20, 1, 15), [new GridPos(4, 0)],
-            Mage(Charge, Flare), Foe('c'));
+            Caster(Charge, Flare), Foe('c'));
         Cast(engine, 'A', Charge, new GridPos(4, 0));
 
         var result = Cast(engine, 'A', Flare, new GridPos(4, 0));
@@ -228,7 +228,7 @@ public sealed class LightTests
     [Fact]
     public void Overglow_OnAHit_SpendsTheCharged_AndBlindsForOneTurn()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15), Mage(Charge, Overglow), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15), Caster(Charge, Overglow), Foe('c'));
         battle.Use('A', Charge, 'c');
 
         battle.Use('A', Overglow, 'c');
@@ -243,7 +243,7 @@ public sealed class LightTests
     [Fact]
     public void Overglow_OnAGraze_KeepsTheCharged_AndDoesNothing()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 10), Mage(Charge, Overglow), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 10), Caster(Charge, Overglow), Foe('c'));
         battle.Use('A', Charge, 'c');
 
         battle.Use('A', Overglow, 'c'); // 10 vs Defense 12: a Graze
@@ -257,7 +257,7 @@ public sealed class LightTests
     [Fact]
     public void LuminousAura_DazzlesAnEnemyWithinTwoBeforeItsAttack()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 13, 4), Mage(Charge, LuminousAura), Foe('c'));
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 13, 4), Caster(Charge, LuminousAura), Foe('c'));
         battle.Use('A', Charge, 'A');
         Assert.True(battle.Use('A', LuminousAura, 'A').IsAccepted);
         Assert.False(battle.UnitOf('A').HasCondition(Charged));
@@ -276,7 +276,7 @@ public sealed class LightTests
     public void LuminousAura_LightsDarknessWithinTwo_AndEndsVeiledThere()
     {
         var engine = Dark(["Ab..c"], new FixedDiceRoller(20, 1, 1), [new GridPos(2, 0), new GridPos(3, 0)],
-            Mage(Charge, LuminousAura, OneToken(BendLight)), Friend('b'), Foe('c'));
+            Caster(Charge, LuminousAura, OneToken(BendLight)), Friend('b'), Foe('c'));
         Cast(engine, 'A', OneToken(BendLight), new GridPos(1, 0));
         Assert.True(engine.State.GetUnit(Id('b')).HasCondition(Veiled));
 
@@ -292,7 +292,7 @@ public sealed class LightTests
     [Fact]
     public void Mirage_LowersAnAttackOnYouOneTier_AndSpendsOneCharged()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 4), Mage(Charge, Mirage), Foe('c'));
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 4), Caster(Charge, Mirage), Foe('c'));
         battle.Use('A', Charge, 'A');
         battle.EndTurn('A');
 
@@ -307,13 +307,13 @@ public sealed class LightTests
     [Fact]
     public void Mirage_LowersANatural20ToAHit_AndIsNotOfferedWithoutACharged()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 20, 4), Mage(Charge, Mirage), Foe('c'));
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 20, 4), Caster(Charge, Mirage), Foe('c'));
         battle.Use('A', Charge, 'A');
         battle.EndTurn('A');
         var crit = battle.Use('c', TestContent.Strike, 'A');
         Assert.Equal(RollOutcome.Hit, crit.Events.OfType<AttackRolled>().Single().Outcome);
 
-        var bare = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 4), Mage(Mirage), Foe('c'));
+        var bare = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 4), Caster(Mirage), Foe('c'));
         bare.EndTurn('A');
         var hit = bare.Use('c', TestContent.Strike, 'A');
         Assert.DoesNotContain(hit.Events, e => e is AttackMiraged);
@@ -325,7 +325,7 @@ public sealed class LightTests
     [Fact]
     public void BendLight_VeilsAnAlly_ChargesTheCaster_AndOnlyAdjacentEnemiesCanTargetIt()
     {
-        var battle = Started(["A..b.c", "....d."], new FixedDiceRoller(20, 3, 2, 1), Mage(BendLight), Friend('b'), Foe('c'),
+        var battle = Started(["A..b.c", "....d."], new FixedDiceRoller(20, 3, 2, 1), Caster(BendLight), Friend('b'), Foe('c'),
             Foe('d'));
 
         Assert.True(battle.Use('A', BendLight, 'b').IsAccepted);
@@ -343,7 +343,7 @@ public sealed class LightTests
     [Fact]
     public void Veiled_EndsWhenItsHolderAttacks()
     {
-        var battle = Started(["b...c", "A...."], new FixedDiceRoller(20, 2, 1, 15, 4), Mage(BendLight), Friend('b'), Foe('c'));
+        var battle = Started(["b...c", "A...."], new FixedDiceRoller(20, 2, 1, 15, 4), Caster(BendLight), Friend('b'), Foe('c'));
         battle.Use('A', BendLight, 'b');
         battle.EndTurn('A');
 
@@ -357,7 +357,7 @@ public sealed class LightTests
     [Fact]
     public void Shroud_FillsItsAreaWithDarkness_HidingUnitsInsideFromRangedTargeting_AndChargesTheCaster()
     {
-        var battle = Started(["A....", "....c", "....."], new FixedDiceRoller(20, 1), Mage(Shroud), Foe('c'));
+        var battle = Started(["A....", "....c", "....."], new FixedDiceRoller(20, 1), Caster(Shroud), Foe('c'));
 
         var result = battle.Use('A', Shroud, new GridPos(3, 1));
 
@@ -374,7 +374,7 @@ public sealed class LightTests
     [Fact]
     public void Eclipse_EndsDazzledAndLuminousAura_PutsOutFires_AndChargesTheCaster()
     {
-        var battle = Started(["Ab*..", ".c..."], new FixedDiceRoller(20, 1, 1), Mage(Dazzle, Eclipse), Friend('b'), Foe('c'));
+        var battle = Started(["Ab*..", ".c..."], new FixedDiceRoller(20, 1, 1), Caster(Dazzle, Eclipse), Friend('b'), Foe('c'));
         battle.Use('A', Dazzle, 'b');
         battle.Use('A', Dazzle, 'c');
 
@@ -390,7 +390,7 @@ public sealed class LightTests
     [Fact]
     public void Eclipse_WithNothingToAbsorb_DoesNotCharge()
     {
-        var battle = Started(["Ab.....c"], new FixedDiceRoller(20, 1, 1), Mage(Eclipse), Friend('b'), Foe('c'));
+        var battle = Started(["Ab.....c"], new FixedDiceRoller(20, 1, 1), Caster(Eclipse), Friend('b'), Foe('c'));
 
         Assert.True(battle.Use('A', Eclipse, 'A').IsAccepted);
 

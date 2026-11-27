@@ -52,7 +52,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Charged | Reaching max Kinetic, or spending 5+ Kinetic on one spell | 9.4 |
 | Distance | `max(dx,dy) + floor(min(dx,dy)/2)`; all 8 neighbours = 1 | 4.2 |
 | Diagonals | 1, 2, 1, 2… across the turn; resets at end of turn | 4.3 |
-| Ranged minimum | 2 for ranged weapons and Damage spells; Utility uses printed range | 4.6 |
+| Ranged minimum | 2 for ranged weapons; spells use their printed range | 4.6 |
 | Collisions | Stopped early → collision damage; unit vs unit: roll once, each takes half; Heavy doubles dice | 4.4 |
 | Turn | `◆ ◆ ◆` + `↺`; first weapon attack `◆`, each further one `◆ ◆` | 5.2 |
 | Initiative | `d20 + Finesse`, once per fight | 5.1 |
@@ -117,7 +117,7 @@ Roll `d20 +` the attribute in the ability's **Attack** column (`Finesse`, `Intel
 
 ### 2.4 Who rolls
 
-The **Damage / Utility** label in spell tables describes the spell and sets the ranged minimum (§4.6). Whether a unit is rolled against depends on the effect:
+The **Damage / Utility** label in spell tables describes the spell. Whether a unit is rolled against depends on the effect:
 
 * **Harmful effects** (damage, forced movement, hindering conditions) roll against **every unit they affect, allies included**, unless the spell excludes allies.
 * **Beneficial effects** (healing, protective or enhancing conditions, helpful movement) always succeed.
@@ -188,7 +188,7 @@ Distance between cells is `max(dx, dy) + floor(min(dx, dy) / 2)`. It is used for
 
 ### 4.4 Forced movement and collisions
 
-Shoves, pulls, and slides move a unit without Striding. They never provoke Opportunity Attacks, ignore rubble cost, and grant no Kinetic. Heavy halves them (rounded down), Buoyant doubles them, and Pinned and Anchor prevent them.
+Shoves, pulls, and slides move a unit without Striding. "Away from" and "toward" are taken per unit: the direction between the caster (or an area's center) and that unit, snapped to the nearest of the 8 directions. They never provoke Opportunity Attacks, ignore rubble cost, and grant no Kinetic. Heavy halves them (rounded down), Buoyant doubles them, and Pinned and Anchor prevent them.
 
 A **collision** happens when forced movement stops early at a wall, map edge, blocked corner, object, or unit:
 
@@ -207,7 +207,8 @@ A **collision** happens when forced movement stops early at a wall, map edge, bl
 ### 4.6 Range
 
 * Every ability has a minimum and a maximum range. Melee is range 1.
-* **Ranged weapons and ranged Damage spells have a minimum range of 2**; Utility spells use their printed range (`0–X`, `1–X`…).
+* **Ranged weapons have a minimum range of 2**; spells use their printed range (`0–X`, `1–X`…).
+* **Spell delivery:** every spell is melee or ranged, which decides Blind, Bulwark, Levitated's `+2`, and Repel. Ranged spells: Fling, Accelerate Shot; every Gravity spell except Anchor; Thermal Bolt, Detonate, Flashpoint; Water Lash; Spark, Arc Discharge, Conduit Line; Flare, Searing Beam, Overglow, Shroud; Stone Shard, Fracture; Acid Flask, Quicklime, Oil Slick, Smoke Pot. Every other spell is melee, cones and self spells included.
 * Range above 1 requires line of sight unless the ability says otherwise.
 
 ### 4.7 Areas
@@ -219,14 +220,15 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 | **Radius r** | Every cell within distance r of the target (radius 1 = 3×3). |
 | **Cone X** | From the caster toward the target, a 53° cone X long and as wide as it is long. Cone 3 is 7 cells straight, 6 diagonal. |
 | **Line X** | Up to X cells straight from the caster, stopping at walls and sight-blocking objects. |
-| **Square 2** | A 2×2 block with the target as one corner, extending toward the caster. |
+| **Square 2** | A 2×2 block with the target as one corner, extending toward the caster. On an axis where the caster is level with the target, it extends 90° clockwise from the caster → target direction. |
 
 * **Walls shelter:** a cell is affected only if the origin sees it (the target cell for radius and square; the caster for cones and lines).
 * Area damage is never a melee hit (it doesn't trigger Absorb Impact or Cryo Snap).
+* A caster inside its own area is affected without a roll, unless the spell excludes it (Tremor).
 
 ### 4.8 Objects
 
-Cryo Barrier, Stone Pillar, and Stone Wall are objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Weakness. At 0 HP it is destroyed and leaves its stated terrain (stone → rubble, Cryo Barrier → water). A unit pushed into an object takes full collision damage; the object takes none.
+Cryo Barrier, Stone Pillar, and Stone Wall are objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Weakness. At 0 HP it is destroyed and leaves its stated terrain (stone → rubble, Cryo Barrier → water). A unit pushed into an object takes full collision damage; the object takes none. Objects gain no conditions. Only Cryo Barriers have a temperature (§12.4): stone objects never melt and chill no one.
 
 ### 4.9 Terrain and area effects
 
@@ -234,7 +236,7 @@ Cryo Barrier, Stone Pillar, and Stone Wall are objects. An object has HP, occupi
 
 * A character becomes (or stays) **Wet** when it steps onto a wet cell, starts its turn on one, has water land under it, or is hit by a spell that applies Wet. A spell's Graze or Miss does not apply Wet immediately.
 * **Spending water:** a spell costing N water takes N wet cells within 3 of the caster, nearest first, without line of sight; those cells become dry.
-* **Placing water:** each unit goes on a distinct dry walkable cell: the spell's named destination if it qualifies, otherwise the next cell the spell names or the nearest dry walkable neighbour; if none exists, it splashes away. A character on the cell doesn't prevent placement. A Miss still spends and places the water.
+* **Placing water:** a dry cell has neither water nor ice. Each unit goes on a distinct dry walkable cell: the spell's named destination if it qualifies, otherwise the next cell the spell names or the nearest dry walkable neighbour; if none exists, it splashes away. Water beyond the cells a spell names goes beside the last named cell. A character on the cell doesn't prevent placement. A Miss still spends and places the water.
 * **Heat on a wet cell** boils it into steam, unless the ability says it dries without steam.
 
 **Steam.** A boiling cell dries, and steam fills it and its 8 neighbours for 2 round ends. Steam blocks ranged lines passing *through* it; a unit inside can still be targeted if the line reaches its cell (the first steam cell). A unit standing in steam is **Blind** until it leaves or the steam clears. Gust clears steam.
@@ -270,7 +272,7 @@ Tokens can be spent in any order. A turn ends when the character chooses; unused
 
 ### 5.3 Start and end of a character's turn
 
-* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, Magnetic Aura) before it acts.
+* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, Magnetic Aura) before it acts, Poisoned first.
 * **End:** Thermal moves 1 toward 0, then each of its condition durations counts down (§7). Kinetic does not decay.
 
 ### 5.4 End of the round
@@ -299,7 +301,7 @@ Reaction spells (`↺`) are listed in their school's table.
 
 ### 6.2 Opportunity Attack
 
-* When an enemy **walks** from a cell in your melee reach to a cell outside it, you may make one melee weapon, unarmed, or natural attack against it. Bows, slings, and thrown weapons can't be used.
+* When an enemy **walks** from a cell in your melee reach to a cell outside it, you may make one melee weapon, unarmed, or natural attack against it. Bows, slings, and thrown weapons can't be used; a unit holding one uses its unarmed Strike, so every unit can make Opportunity Attacks.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
@@ -316,7 +318,7 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Arrested** | Stride halved; cannot use Reactions. | 1 turn |
 | **Heavy** | Stride halved; forced movement on it halved; collisions it takes part in double their dice. | 2 turns |
 | **Buoyant** | Stride `+2`; forced movement on it doubled; ignores ground states. | 2 turns |
-| **Levitated** | Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get `+2`; ignores ground states. Floats down gently (no damage) when it ends, unless brought down by Drop. Removes no other conditions. | Until the end of its next turn |
+| **Levitated** | Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get `+2`; ignores ground states. Floats down gently (no damage) when it ends, unless brought down by Drop. Removes no other conditions. | Until the end of its next turn (always its own turn, whoever cast it) |
 | **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. | 2 turns |
 | **Frostbite** | Its attacks that deal physical damage are downgraded one tier. | 2 turns |
 | **Cryo Shell** | `+2` Defense against melee attacks. | 1 turn |
@@ -398,7 +400,7 @@ Chemistry spells spend Reagents from the caster's bag; they need no slot. Reagen
 
 ### 8.6 Loot
 
-A defeated unit drops everything it carries (equipped items and bag) on its cell; ammunition and Javelins already spent in the fight are gone. What a creature carries is fixed by its profile (§19); nothing is rolled. Drops can't be collected during combat; after the fight, heroes collect them and share them out.
+A defeated unit drops everything it carries (equipped items and bag) on its cell; ammunition and Javelins already spent in the fight are gone. What a creature carries is fixed by its profile (§19); nothing is rolled. Drops can't be collected during combat; after the fight, heroes collect them from anywhere on the map and share them out.
 
 ## 9. Magic
 
@@ -467,7 +469,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Push** | Utility | FIN | `◆ ◆` · 4 Kinetic + 1 Mana | 1, any other unit | Shove up to 4 cells away. Graze: target slides up to 2 and the caster slides back up to 2. Collision `2d6 + Might`. Against a Cryo Barrier, the barrier holds and the caster is bounced back the same distance instead. The caster's own slide never deals collision damage. |
 | **Fling** | Damage | FIN | `◆ ◆` · 2 Kinetic + 1 Mana + 1 Shot | 2–6, enemy | `1d6 + Might` Physical, plus the Shot's bonus. |
 | **Surge** | Utility | — | `◆` · 2 Kinetic + 1 Mana | Self | `+2` movement points to each Stride action this turn. |
-| **Momentum Strike** | Damage | FIN | `◆ ◆` · all Kinetic (min 3) + 1 Mana | 1, enemy; needs a melee weapon | Weapon dice + Might + `1d4` per 3 Kinetic spent. A spell, not a Basic Weapon Attack. |
+| **Momentum Strike** | Damage | FIN | `◆ ◆` · all Kinetic (min 3) + 1 Mana | 1, enemy; needs a melee weapon (not the unarmed Strike) | Weapon dice + Might + `1d4` per 3 Kinetic spent. A spell, not a Basic Weapon Attack. |
 | **Arrest** | Utility | FIN | `◆` · 3 Kinetic + 1 Mana | 1, enemy | Arrested. |
 | **Accelerate Shot** | Utility | — | `↺` · 2 Kinetic + 1 Mana | You or an ally within 6 fires a physical projectile | `+2` to the roll and `+1d4` Physical damage. |
 | **Deflect** | Utility | — | `↺` · 2 Kinetic + 1 Mana | A physical projectile would Hit, Graze, or Crit you or an adjacent ally | `+4` Defense against it; recalculate. A natural-20 Critical becomes a Hit. |
@@ -485,9 +487,9 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Crush** | Damage | FIN | `◆ ◆` · 4 Kinetic + 2 Mana | 2–6, enemy | `2d6 + Might` Physical; `3d6 + Might` against a Heavy target. |
 | **Shift Mass** | Utility | INT | `◆ ◆` · 4 Kinetic + 2 Mana | 1–6, two units within 6 of each other | The first becomes Buoyant and the second Heavy. Each is resolved on its own. |
 | **Levitate** | Utility | INT | `◆ ◆` · 4 Kinetic + 2 Mana | 1–6, any unit | Levitated. |
-| **Drop** | Damage | FIN | `◆` · 1 Mana | 1–8, a Levitated unit | Automatic Hit: it falls for `2d6 + Might` Physical (`4d6 + Might` if Heavy) and Levitated ends. Each enemy within 1 of the landing is rolled against for `1d6` Physical shockwave damage. |
-| **Gravity Well** | Damage | FIN | `◆ ◆ ◆` · 6 Kinetic + 3 Mana | 3–8, radius 3 | Each unit slides up to 2 cells toward the center (Graze 1), farthest first (ties by Initiative), stopping before blocked or occupied cells. Each unit actually moved at least 1 cell takes `1d8 + Might` Physical (half on Graze). No collision damage. |
-| **Anchor** | Utility | — | `↺` · 2 Kinetic + 1 Mana | You or an adjacent ally is about to be shoved or pulled | The movement doesn't happen. |
+| **Drop** | Damage | FIN | `◆` · 1 Mana | 1–8, a Levitated unit | Automatic Hit: it falls for `2d6 + Might` Physical (`4d6 + Might` if Heavy) and Levitated ends. Each enemy within 1 of the landing is rolled against for `1d6` Physical shockwave damage (not the dropped unit, allies, or objects). The landing doesn't soak or burn it. |
+| **Gravity Well** | Damage | FIN | `◆ ◆ ◆` · 6 Kinetic + 3 Mana | 3–8, radius 3 | Each unit slides up to 2 cells in a straight line toward the center (Graze 1), farthest first (ties by Initiative), stopping at the center or before blocked or occupied cells (a unit already moved can block one behind it). Each unit actually moved at least 1 cell takes `1d8 + Might` Physical (half on Graze). No collision damage. |
+| **Anchor** | Utility | — | `↺` · 2 Kinetic + 1 Mana | You or an adjacent ally is about to be shoved or pulled by another unit's spell | The movement doesn't happen. Offered for an ally's spell too. Not offered against Repel, against your own recoil or bounce, or when the movement would be 0 cells (Pinned). An anchored Push still slides its caster back on a Graze. |
 
 ## 12. Thermal
 
@@ -529,7 +531,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 ## 13. Flow
 
-*Advanced Thermal. Flow moves what is already there: air is everywhere but weak; water is strong but must be found and is conserved (§4.9). Each Flow spell shifts the caster's Thermal as a consequence (§9.5); there is no threshold to meet.*
+*Advanced Thermal. Flow moves what is already there: air is everywhere but weak; water is strong but must be found and is conserved (§4.9). Each Flow spell shifts the caster's Thermal as a consequence (§9.5), once per cast however many units it hits; there is no threshold to meet.*
 
 | Spell | Type | Atk | Cost | Range / target | Effect | Caster |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
@@ -538,16 +540,16 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Condense** (air) | Utility | — | `◆` · 2 Mana | 1–2, dry cell | The cell and up to 2 adjacent dry cells of your choice become wet. | `+2` |
 | **Water Lash** | Damage | FIN | `◆ ◆` · 1 water + 2 Mana | 2–6, enemy | `1d8 + Might` Physical; Wet. The water lands on the target's cell. | — |
 | **Tidal Wave** | Damage | FIN | `◆ ◆ ◆` · 3 water + 3 Mana | Cone 3 | Each unit becomes Wet and slides up to 2 cells away from you (Graze: 1 cell). Collision `1d6 + Might`. Then the 3 water land on the cone's far edge (distance 3), nearest the center line first. | — |
-| **Draw Water** | Utility | — | `◆` · up to 2 water + 1 Mana | 1–4, dry cell | Move 1–2 water to the target cell and, with 2, to one adjacent dry cell of your choice. | — |
+| **Draw Water** | Utility | — | `◆` · up to 2 water + 1 Mana | 1–4, dry cell | Move 1–2 water to the target cell and, with 2, to one adjacent dry cell of your choice (otherwise placed by §4.9). | — |
 | **Boil** | Utility | — | `◆` · 1 Mana | 1–4, wet cell | The cell boils into steam. | `−2` |
 | **Freeze** | Utility | INT | `◆ ◆` · 2 Mana | 1–4, radius 1 | Wet cells in the area become ice. Each unit on a freezing cell is rolled against and Pinned on a Hit; Levitated and Buoyant units are unaffected. | `+2` |
-| **Quench** | Utility | — | `↺` · 1 water + 1 Mana | A heating spell is about to affect you or an ally within 3 | Cancel that target's Thermal increase (and its Overload) and the steam from its wet cell; the target becomes Wet. Damage and oil ignition still happen. | `+1` |
+| **Quench** | Utility | — | `↺` · 1 water + 1 Mana | A heating spell is about to affect you or an ally within 3 | Cancel that target's Thermal increase (and its Overload) and the steam from its wet cell; the target becomes Wet and the water lands on its cell. Damage and oil ignition still happen. | `+1` |
 
 ## 14. Electric
 
 *No pool of its own: mark units Charged, then send lightning through them.*
 
-**Lightning** (Arc Discharge, Conduit Line) travels through units that are Charged or Wet, and **grounds** every unit it hits: Charged is removed, Wet stays. Light also spends Charged, so the two schools compete for the same charges.
+**Lightning** (Arc Discharge, Conduit Line) travels through units that are Charged or Wet, and **grounds** every unit it Hits: Charged is removed, Wet stays. A Graze or Miss doesn't ground. Light also spends Charged, so the two schools compete for the same charges.
 
 | Spell | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
@@ -556,7 +558,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Static Bolt** | Utility | — | `◆` · 1 Mana | 0–4, self or ally | Gain Static Bolt. |
 | **Arc Discharge** | Damage | INT | `◆ ◆` · 3 Mana | 2–8, enemy | `2d6 + Might` Electric. On a Hit, it chains to up to 3 more enemies, each Charged or Wet and within 2 of the last unit hit (nearest the caster on ties, then placement order), with no line of sight needed. Each jump is rolled against separately for `1d6 + Might`; a Graze deals half and stops the chain, a Miss stops it. No unit is hit twice; allies are never jump targets. |
 | **Conduit Line** | Damage | INT | `◆ ◆` · 2 Mana | 2–8, two Charged or Wet units | You must see both endpoints and they must see each other. Every unit on the line between them, endpoints and allies included, takes `1d8 + Might` Electric. |
-| **Repel** | Utility | — | `↺` · 1 Mana + your Charged | You are Charged and an enemy is about to attack you in melee | Automatic: the attacker slides 2 cells away and its attack is lost (tokens spent). If it was Charged, it loses Charged and takes `1d4 + Might` Electric. |
+| **Repel** | Utility | — | `↺` · 1 Mana + your Charged | You are Charged and an enemy is about to attack you in melee | Automatic: the attacker slides 2 cells away and its attack is lost (tokens spent). If it was Charged, it loses Charged and takes `1d4 + Might` Electric. The slide deals no collision damage. |
 
 ## 15. Light
 
@@ -580,21 +582,21 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 *Matter is never made, only moved: raise stone, pack it around a body, or crack it apart.*
 
-* **Stone:** a spell costing N stone takes N **plain ground** cells within 1 of the caster (its own cell and the 8 around it), chosen by the caster (the preview suggests its own cell first), without line of sight. A cell under a unit still counts. Rubble, water, oil, ice, burning, walls, and objects do not. Each cell used becomes **rubble** (§4.9).
+* **Stone:** a spell costing N stone takes N **plain ground** cells within 1 of the caster (its own cell and the 8 around it), chosen by the caster (the suggestion is its own cell, then the 8 around it row by row; Reactions always take the suggestion), without line of sight. A cell under a unit still counts. Rubble, water, oil, ice, burning, walls, and objects do not; steam, smoke, and darkness don't spoil it. Each cell used becomes **rubble** (§4.9).
 * At most 9 cells are available around a caster, so a Matter caster must move to fresh ground, repair the ground with Ground Slide, or use Rubble Immunity. The rubble it leaves slows enemies too.
 
 | Spell | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | **Stone Shard** | Damage | FIN | `◆ ◆` · 2 stone + 2 Mana | 2–6, enemy | `1d8 + Might` Physical. |
 | **Piezo Spike** | Damage | FIN | `◆` · 2 stone + 1 Mana | 1, enemy | `1d4 + Might` Physical; Charged. |
-| **Tremor** | Damage | FIN | `◆ ◆ ◆` · 4 stone + 3 Mana | Self, radius 1 | Every other unit: `1d6 + Might` Physical; on a Hit, it also loses its available Reaction until its next turn. |
+| **Tremor** | Damage | FIN | `◆ ◆ ◆` · 4 stone + 3 Mana | Self, radius 1 | Every other unit, allies and objects included: `1d6 + Might` Physical; on a Hit, it also loses its available Reaction until its next turn. |
 | **Pin** | Utility | INT | `◆` · 2 stone + 1 Mana | 1–4, any unit | Pinned. |
 | **Stoneskin** | Utility | — | `◆` · 2 stone + 1 Mana | 0–1, self or ally | Stoneskin. |
-| **Ground Slide** | Utility | — | `◆` · 1 stone + 1 Mana | 0–4, self or ally | Carry the target up to 3 cells in a straight line, stopping before walls, edges, blocked corners, and units. Smooths rubble along the path back to plain ground. No Kinetic, no Opportunity Attacks, ignores rubble cost; Pinned doesn't stop it. |
+| **Ground Slide** | Utility | — | `◆` · 1 stone + 1 Mana | 0–4, self or ally | Carry the target up to 3 cells in a straight line (any of the 8 directions), stopping before walls, edges, blocked corners, and units. Smooths the rubble of the cells it enters back to plain ground. No Kinetic, no Opportunity Attacks, ignores rubble cost; Pinned, Heavy, Buoyant, and oil don't change it; it soaks or burns like a slide. |
 | **Stone Pillar** | Utility | — | `◆ ◆` · 3 stone + 2 Mana | 1–3, empty walkable cell | A permanent 1-cell object, 12 HP. |
 | **Stone Wall** | Utility | — | `◆ ◆ ◆` · 5 stone + 3 Mana | Adjacent orthogonal cell | A permanent 3-cell line across the target cell, skipping blocked or occupied cells (at least one needed). One object, 30 HP. |
-| **Fracture** | Damage | FIN | `◆ ◆` · 2 Mana | 2–6, a Stone Pillar, Stone Wall, or Cryo Barrier | The object takes `2d6 + Might` Physical. Each unit within 1 of it is rolled against for `2d6 + Might` Physical. |
-| **Bulwark** | Utility | — | `↺` · 2 stone + 1 Mana | A ranged attack or ranged spell targets you or an adjacent ally | `+4` Defense against it. Doesn't downgrade a natural-20 Critical. |
+| **Fracture** | Damage | FIN | `◆ ◆` · 2 Mana | 2–6, a Stone Pillar, Stone Wall, or Cryo Barrier | The object takes `2d6 + Might` Physical. Each unit within 1 of any of its cells (allies, objects, and the caster included) is rolled against for `2d6 + Might` Physical. |
+| **Bulwark** | Utility | — | `↺` · 2 stone + 1 Mana | An enemy's single-target ranged attack or ranged spell targets you or an adjacent ally (not a unit in an area, a lightning jump, or Conduit Line) | `+4` Defense against it. Doesn't downgrade a natural-20 Critical. |
 
 ## 17. Chemistry
 
@@ -605,13 +607,13 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | **Acid Flask** | Damage | INT | `◆ ◆` · 1 Vitriol + 1 Mana | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`, with Resistance or Weakness applied after doubling. |
 | **Dissolve** | Damage | INT | `◆ ◆` · 1 Vitriol + 2 Mana | 1, Corroded enemy | `3d6 + Might` Chemical; on a Hit, ends Corroded. |
 | **Venom Coating** | Utility | — | `◆` · 1 Salts + 1 Mana | 0–1, self or ally | Venom Coating. |
-| **Quicklime** | Damage | INT | `◆ ◆` · 1 Lime + 1 Mana | 2–6, enemy, or a wet cell | `1d6 + Might` Chemical. Against a Wet target, also `1d6` Fire (no Might) and `+2` heat (Graze `+1`), and it removes Wet and dries the target's cell without steam; the heat ignites oil under it. Aimed at a wet cell with no enemy on it, it dries the cell without a roll, heat, or steam. |
+| **Quicklime** | Damage | INT | `◆ ◆` · 1 Lime + 1 Mana | 2–6, enemy, or a wet cell | `1d6 + Might` Chemical. Against a Wet target, also `1d6` Fire (no Might) and `+2` heat (Graze `+1`), and it removes Wet and dries the target's cell without steam; the heat (a heating effect: Quench can cancel it) ignites oil under it. Aimed at a wet cell with no enemy on it, it dries the cell without a roll, heat, or steam. |
 | **Oil Slick** | Utility | — | `◆ ◆` · 1 Naphtha + 1 Mana | 1–5, Square 2 | The four cells become oiled (not walls or objects). Oil on a burning cell catches fire at once. |
 | **Smoke Pot** | Utility | — | `◆ ◆` · 1 Naphtha + 1 Lime + 1 Mana | 2–6, cell | Smoke on the cell and its 8 neighbours. |
 | **Tincture** | Utility | — | `◆ ◆` · 1 Salts + 2 Mana | 0–1, self or ally | Heal `1d4 + Might`; ends Poisoned. |
 | **Purge** | Utility | — | `◆` · 1 Lime + 1 Mana | 0–1, self or ally | Ends Poisoned, Corroded, Wet, and Charged. |
 | **Refine** | Utility | — | `◆` · 2 rubble within 1 + 1 Mana | Self | The 2 rubble cells become plain ground. Gain two random Reagents (`1d4` each: 1 Vitriol, 2 Naphtha, 3 Lime, 4 Salts). |
-| **Neutralize** | Utility | — | `↺` · 1 Lime + 1 Mana | Acid or poison is about to give you or an ally within 3 a condition | Prevent Corroded or Poisoned; damage still applies. |
+| **Neutralize** | Utility | — | `↺` · 1 Lime + 1 Mana | Acid or poison (a spell, or Venom Coating's attack) is about to give you or an ally within 3 Corroded or Poisoned | Prevent the condition; damage still applies. No line of sight needed. |
 
 ### Cross-school combinations
 
@@ -642,7 +644,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 * **Patrols** wander within a small radius of their post; each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
 * **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins, spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter or see, or are seen by, one. There is no surprise round.
 * **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated.
-* **After a victory:** **Field Rest** — each surviving hero recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3). Neither applies after fleeing or a loss.
+* **After a victory:** **Field Rest** — each surviving hero, including those who stayed out of the fight, recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3), which reaches the same heroes. Neither applies after fleeing or a loss.
 
 ## 19. Bestiary and heroes
 
@@ -672,7 +674,7 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 
 An Elite is a stronger version of any non-hero creature:
 
-* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1`; `+1` flat to every damage roll; carries an extra Standard Vitality Salve.
+* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1`; `+1` flat to every damage roll that adds Might (not healing, Poisoned, or Quicklime's extra Fire); carries an extra Standard Vitality Salve.
 
 | Elite | HP | Def |
 | ----- | ----- | ----- |

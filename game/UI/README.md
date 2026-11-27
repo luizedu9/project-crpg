@@ -27,9 +27,12 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] HBoxContainer ReactionButtons` (left of the bag),
   `[Export] Texture2D? OpportunityAttackIcon` (`assets/placeholder/ui/opportunity_attack.png`), `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
   status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball),
-  `BonusReadyIcon` / `BonusSpentIcon` (orange / black triangle), `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
-  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire), `ElectricIcon`
-  (blue bolt, the Electric school button) — `assets/placeholder/ui/`
+  `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
+  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire), and the school
+  buttons `ElectricIcon` (blue bolt), `FlowIcon` (water drop and air), `MatterIcon` (boulder), `GravityIcon` (purple orb),
+  `LightIcon` (sun and crescent),
+  `ChemistryIcon` (flask)
+  — `assets/placeholder/ui/`
 - `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups, IReadOnlyList<ReactionIcon> reactions)` — the
   reactions button left of the bag (the reaction diamond, dark when spent; hidden when the unit has none) opens a
   top-level popup just above it with the reactions stacked vertically, one icon toggle each (pressed = on: asked; red
@@ -37,14 +40,15 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
   (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry): Weapon's buttons sit in the bar; each school (a group
-  with an `Icon`: kinetic spark — also Gravity's —, plain thermometer…; without one, Matter and Light, its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
+  with an `Icon`: kinetic spark, purple orb (Gravity), plain thermometer, boulder, sun, flask…; a group without one shows its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
   per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
   one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
 - `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Tokens, int TokensPerTurn, bool HasReaction, int MovePoints, int Stride, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)` — the status row: one pip per token (ready / spent), the reaction, the current Stride's points of one token's worth.
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null)` — `Icon` set = a
-  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon` / `ElectricIcon`); null = buttons inline.
+  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon` / `ElectricIcon` / `FlowIcon` / `MatterIcon` /
+  `GravityIcon` / `LightIcon` / `ChemistryIcon`); null = buttons inline.
 - `sealed record ReactionIcon(string Key, string Name, CostLine Cost, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
 - `sealed record ActionButton(int AbilityIndex, string Label, CostLine Cost, bool Enabled, string Tooltip, Texture2D? Icon = null, Texture2D? AmmunitionIcon = null)` —
   a disabled button's `Tooltip` says why first. Buttons are square icons (pixel-art scaled with nearest filtering; the
@@ -119,7 +123,7 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), speed, mass, attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), Stride, attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)

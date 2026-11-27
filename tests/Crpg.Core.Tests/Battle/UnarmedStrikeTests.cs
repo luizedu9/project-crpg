@@ -46,7 +46,7 @@ public sealed class UnarmedStrikeTests
     public void Stride_IsBasePlusFinesse()
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Dummy(speed: 4, finesse: 3), P), ('c', TestContent.Dummy(), E));
+            ('A', TestContent.Dummy(stride: 4, finesse: 3), P), ('c', TestContent.Dummy(), E));
 
         Assert.Equal(7, battle.UnitOf('A').Stride);
         Assert.Equal(7, battle.UnitOf('A').StridePerToken);

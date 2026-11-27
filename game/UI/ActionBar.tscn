@@ -17,6 +17,10 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/opportunity_attack.png" id="s_opportunity"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/electric.png" id="s_electric"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/flow.png" id="s_flow"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/matter.png" id="s_matter"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/chemistry.png" id="s_chemistry"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/light.png" id="s_light"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/gravity.png" id="s_gravity"]
 
 [node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "ReactionButtons", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
@@ -36,6 +40,10 @@ ThermalNeutralIcon = ExtResource("s_thermal_neutral")
 ThermalHotIcon = ExtResource("s_thermal_hot")
 ElectricIcon = ExtResource("s_electric")
 FlowIcon = ExtResource("s_flow")
+MatterIcon = ExtResource("s_matter")
+ChemistryIcon = ExtResource("s_chemistry")
+LightIcon = ExtResource("s_light")
+GravityIcon = ExtResource("s_gravity")
 OpportunityAttackIcon = ExtResource("s_opportunity")
 InventoryButton = NodePath("Margin/Row/Inventory")
 EndTurnButton = NodePath("Margin/Row/EndTurn")
