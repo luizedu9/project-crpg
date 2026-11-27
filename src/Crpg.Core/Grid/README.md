@@ -41,7 +41,7 @@ A walked path. `Cells` includes start and destination.
 ### `Pathfinder.cs` — class `Pathfinder`
 Dijkstra over (cell, diagonal parity) with the corner-cutting rule (Rulebook §4.2, §4.3); rubble costs double and a path
 never continues past an oiled cell (it may end there) — Rulebook §4.9.
-- `Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2)` — `ignoreGround`: Buoyant / Levitated walkers, exploration.
+- `Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2, Func<GridPos, int>? extraCost = null)` — `ignoreGround`: Buoyant / Levitated walkers, exploration; `extraCost`: added to entering each cell (the AI steers around burning cells with it — its costs are then not movement points).
 - `GridPath? FindPath(GridPos from, GridPos to, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`
   — null if unreachable within `maxCost`, or `to == from`.
 - `ReachableArea FindReachable(GridPos from, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`

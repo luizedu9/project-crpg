@@ -224,18 +224,9 @@ public sealed class BattleEngine
         var hasLos = _state.Map.Contains(target)
             && LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, target);
         var targetUnit = _state.UnitAt(target);
-        var rolls = targetUnit is not null && (definition.IsSpell
-            ? SpellExecutor.Rolls(user, targetUnit, definition, inArea: definition.Spell?.Area is not null)
-            : !targetUnit.IsObject);
-        var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions)
-            + (targetUnit is null ? 0 : ConditionRules.IncomingAttackBonus(targetUnit.Conditions, definition.Delivery));
-        var downgraded = definition.DealsDamage
-            && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
-        var defense = targetUnit?.DefenseAgainst(definition.Delivery) ?? 0;
-        var hitChance = targetUnit is null ? 0
-            : rolls ? AttackResolver.HitChance(bonusToHit, defense, _state.Rules, downgraded)
-            : 1;
-        var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules, downgraded) : 0;
+        var (hitChance, grazeChance) = targetUnit is null
+            ? (0, 0)
+            : Odds(_state.Rules, user, targetUnit, definition, inArea: definition.Spell?.Area is not null);
         var damage = DamageDice(user, definition, _state.Rules);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage ?? MomentumDice(user, definition);
         var rules = _state.Rules;
@@ -249,6 +240,29 @@ public sealed class BattleEngine
             damage is { } min ? AttackResolver.MinDamage(min, bonus, rules, extra) : 0,
             damage is { } max ? AttackResolver.MaxDamage(max, bonus, rules, extra) : 0,
             PreviewCost(unit, ability));
+    }
+
+    /// <summary>
+    /// The chances (0..1) that <paramref name="user"/>'s <paramref name="definition"/> Hits (or Crits) and Grazes
+    /// <paramref name="target"/> now (Rulebook §2.2, §2.4): (1, 0) when it isn't rolled against (objects, willing targets,
+    /// no-roll spells). Shared by the previews and the AI.
+    /// </summary>
+    internal static (double Hit, double Graze) Odds(
+        RulesConfig rules, Unit user, Unit target, AbilityDefinition definition, bool inArea)
+    {
+        var rolls = definition.IsSpell ? SpellExecutor.Rolls(user, target, definition, inArea) : !target.IsObject;
+        if (!rolls)
+        {
+            return (1, 0);
+        }
+
+        var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions)
+            + ConditionRules.IncomingAttackBonus(target.Conditions, definition.Delivery);
+        var downgraded = definition.DealsDamage
+            && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
+        var defense = target.DefenseAgainst(definition.Delivery);
+        return (AttackResolver.HitChance(bonusToHit, defense, rules, downgraded),
+            AttackResolver.GrazeChance(bonusToHit, defense, rules, downgraded));
     }
 
     /// <summary>For a spell, what its energy cost would take from the unit now (or why it can't); null otherwise.</summary>

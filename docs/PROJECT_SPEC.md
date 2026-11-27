@@ -277,24 +277,36 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   nearest enemy so headless runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
 - **Map content:** placeholder village tiles (source 1 of `terrain_tileset.tres`). `ruined_village` is a 60×40 map.
 
-### 4.8 AI *(v0.2: rewritten in S12)*
+### 4.8 AI
 - The AI produces the **same commands** a player would (§3.3); it never edits state.
 - **Brain choice** (`BrainSelector`): no ability at all → `IdleBrain`; otherwise by the starting weapon (ranged →
   `RangedBrain`, otherwise `MeleeBrain`); no weapon and no innate attack but offensive spells → `CasterBrain`.
-- **MeleeBrain:** attack in reach; otherwise move along the cheapest path to the best attack cell, then attack. Keeps
-  its melee weapon when it can strike this turn, otherwise equips a carried ranged weapon and throws.
-- **RangedBrain:** shoot when a target is in range with LOS, otherwise move to the reachable cell with range + LOS
-  that needs the least movement and is farthest from enemies. A bow with no ammunition loaded is not a ranged option.
-  A unit with spells compares its best shot with its best cast.
-- **CasterBrain:** scores every valid cast (damage, thermal setup and overload, conditions, chain targets, areas that
-  catch no ally) and takes the best; otherwise moves to the cheapest casting cell. `FlowTactics` handles water
+- **Shared scorer** (`AiScoring`): weapon attacks and every scorable cast are valued by **expected value** with the
+  real Hit and Graze chances (`BattleEngine.Odds`, the previews' numbers): damage in full on a Hit and half on a Graze,
+  conditions only on a Hit, a bonus for a defeat. A cast sums its harm over every unit it reaches — an ally's harm counts
+  1.5 times against it (allies in an area are rolled against, Rulebook §2.4), a benefit to an ally (healing,
+  protection) counts once; the caster is never caught in its own area. It adds the board (igniting oil under units,
+  laying oil, steam), lightning jumps and Drop's shockwave, a combo bonus for a condition its side can cash in (Charged
+  and Wet for lightning, Heavy for Crush, Overheated / Frostbite / Levitated for their payoffs, oil for heat), and
+  subtracts its cost to the caster (thermal, Mana, other resources). Options are compared **per action token**.
+  Conditions are valued from their effects (`ConditionValue`). Spells needing real planning (walls and pillars, Ground
+  Slide, Shroud, Eclipse, Refine, Condense, Fracture, Smoke Pot, Surge, two-target spells) are not used.
+- **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
+  reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
+  otherwise equips a carried ranged weapon and throws.
+- **RangedBrain:** casts when its best cast beats its best shot per token; shoots when a target is in range with LOS,
+  otherwise moves to the reachable cell with range + LOS that needs the least planned movement and is farthest from
+  enemies. A bow with no ammunition loaded is not a ranged option; a shooter never punches.
+- **CasterBrain:** takes the best cast; otherwise moves to the cheapest casting cell. `FlowTactics` handles water
   (walking to water, Draw Water setup).
+- **Hazards:** planned paths (`AiContext.ReachableIgnoringBudget`) count each burning cell entered as 4 extra movement
+  points and opportunity attacks as 6; walks are issued in legs so the engine's cheapest path keeps to the plan. Oil is
+  already a path end, and a ranged unit never counts a steam cell as a firing cell.
 - **ConsumableBrain:** uses a healing or mana item when nothing would be wasted, or in an emergency.
-- **No casting with HP:** `AiContext.Validate` refuses a cast the unit could only pay with HP, `CasterBrain` and
+- **No casting with HP:** `AiContext.Validate` refuses a cast the unit could only pay with HP, `AiScoring` and
   `FlowTactics` skip such spells, and `ReactionBrain.Policy` declines such reactions (v0.2 decision).
 - **ReactionBrain:** AI units take every reaction offered.
-- **Targets:** lowest HP, then nearest (casters weigh spell scores first). `AiContext` caches path costs;
-  `AiTactics` holds shared helpers.
+- `AiContext` caches the planned and walkable areas until the board changes; `AiTactics` holds shared helpers.
 
 ### 4.9 Configuration
 - Rule numbers live in `RulesConfig` (`Magic`, `Attributes`, `Conditions`, `Exploration`) or in content

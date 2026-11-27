@@ -7,8 +7,9 @@ namespace Crpg.Core.AI;
 
 /// <summary>
 /// Ranged brain (PROJECT_SPEC §4.8, Rulebook §8) around its preferred (reusable) ranged weapon:
-/// 0. a unit that knows offensive spells (the Emberwarden) casts instead when its best cast scores higher than its best shot
-///    (<see cref="CasterBrain.Score"/> vs <see cref="CasterBrain.AttackScore"/>; ties shoot), or when it has no shot;
+/// 0. a unit that knows spells (the Emberwarden, the Arcwright) casts instead when its best cast is worth more per token
+///    than its best shot (<see cref="AiScoring.BestCast"/> vs <see cref="AiScoring.BestAttack"/>; ties shoot), or when it
+///    has no shot;
 /// 1. shoot if a target is in range with LOS (equipping the ranged weapon first if needed);
 /// 2. if an enemy is adjacent and a melee weapon is carried, equip it and strike;
 /// 3. otherwise, with the ranged weapon in hand, move to the reachable cell that gives range + LOS, preferring
@@ -32,12 +33,12 @@ public sealed class RangedBrain : IAiBrain
         var weapon = AiTactics.PreferredWeapon(self, Delivery.Ranged);
         var ranged = AiTactics.AbilitiesWith(self, weapon, Delivery.Ranged).Where(a => !a.ConsumesWeapon).ToList();
         var shot = ranged.Count > 0
-            ? AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon)
+            ? AiScoring.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Ranged && !a.ConsumesWeapon)
             : null;
-        var cast = CasterBrain.BestScoredCast(context, self, CasterBrain.AffordableSpells(context.State, self));
-        if (cast is { } spell && (shot is null || spell.Score > ShotScore(context, self, shot)))
+        var cast = AiScoring.BestCast(context, self, AiScoring.AffordableSpells(context.State, self));
+        if (cast is { } spell && (shot is not { } best || spell.PerToken > best.PerToken))
         {
-            return spell.Command; // a valid cast now beats no shot, or a weaker one
+            return spell.Command; // a valid cast now beats no shot, or a weaker one (per token)
         }
 
         if (ranged.Count == 0)
@@ -45,9 +46,9 @@ public sealed class RangedBrain : IAiBrain
             return Fallback.ChooseNext(context);
         }
 
-        if (shot is not null)
+        if (shot is { } fire)
         {
-            return shot;
+            return fire.Command;
         }
 
         if (AiTactics.CanAttackFrom(context, self, ranged, self.Position)
@@ -61,13 +62,6 @@ public sealed class RangedBrain : IAiBrain
             ?? AiTactics.MoveToFire(context, self, ranged)
             ?? new EndTurnCommand(self.Id);
     }
-
-    private static double ShotScore(AiContext context, Unit self, ICommand shot) =>
-        shot is UseAbilityCommand use
-            && context.State.UnitAt(use.Target) is { } target
-            && self.FindAbility(use.Ability) is { } ability
-            ? CasterBrain.AttackScore(self, target, ability)
-            : 0;
 
     private static ICommand? BackupMelee(AiContext context, Unit self)
     {

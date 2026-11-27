@@ -368,17 +368,22 @@ public sealed class ElectricSpellTests
     // ---- AI
 
     [Fact]
-    public void CasterBrain_PrefersArcDischarge_WhenItWouldJump_ElseSpark()
+    public void CasterBrain_PrefersArcDischarge_WhenItsChainBeatsSpark_ElseSpark()
     {
-        var spells = TestContent.Electrician(TestContent.ChargeField(0), TestContent.Spark, TestContent.ArcDischarge);
+        // Per token (PROJECT_SPEC §4.8): Spark (◆, 1d6 + Might, Charged) beats a lone Arc Discharge (◆ ◆); a three-jump
+        // chain makes Arc Discharge worth more.
+        var spells = TestContent.Electrician(TestContent.ChargeField(1), TestContent.Spark, TestContent.ArcDischarge);
         var lone = Started(["A...c"], new FixedDiceRoller(20, 1), ('A', spells, E), ('c', TestContent.Dummy(hp: 30), P));
         Assert.Equal(TestContent.Spark.Id, ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(lone.Engine))).Ability);
 
-        var pair = Started(["A...cd"], new FixedDiceRoller(20, 1, 1, 20),
-            ('A', spells, E), ('c', TestContent.Dummy(hp: 30), P), ('d', TestContent.Dummy(hp: 30), P));
-        pair.Use('A', TestContent.ChargeField(0), new GridPos(5, 0));
+        var chain = Started(["A...cdef"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20),
+            ('A', spells, E), ('c', TestContent.Dummy(hp: 30), P), ('d', TestContent.Dummy(hp: 30), P),
+            ('e', TestContent.Dummy(hp: 30), P), ('f', TestContent.Dummy(hp: 30), P));
+        chain.Use('A', TestContent.ChargeField(1), new GridPos(6, 0)); // d, e and f Charged
         Assert.Equal(
-            TestContent.ArcDischarge.Id,
-            ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(pair.Engine))).Ability);
+            (TestContent.ArcDischarge.Id, new GridPos(4, 0)),
+            ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(chain.Engine))) is var cast
+                ? (cast.Ability, cast.Target)
+                : default);
     }
 }

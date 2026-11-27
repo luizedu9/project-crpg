@@ -38,7 +38,8 @@
   (Ground Slide: the destinations of the unit on `first`, `Magic/GroundSlide.Destinations`, all valid ones visible).
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
   lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetConduitLineCells(first, second)` — Conduit Line's line.
-- `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)`
+- `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)` — its Hit and
+  Graze chances come from internal static `Odds(rules, user, target, ability, inArea)`, which the AI shares (`AiContext.Odds`).
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
   `PreviewCost(unit, ability, chosen)` — the same with the cells picked so far (a Matter stone cost takes them first).
 - `ValidationResult Validate(ICommand command)`

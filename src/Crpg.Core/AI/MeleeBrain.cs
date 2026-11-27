@@ -26,18 +26,28 @@ public sealed class MeleeBrain : IAiBrain
             return end;
         }
 
-        var strike = AiTactics.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Melee);
-        if (strike is not null)
+        var strike = AiScoring.BestAttack(context, self, a => a.IsAttack && a.Delivery == Delivery.Melee);
+        var meleeWeapon = AiTactics.PreferredWeapon(self, Delivery.Melee);
+        var meleeAbilities = AiTactics.AbilitiesWith(self, meleeWeapon, Delivery.Melee).ToList();
+        var canMelee = meleeAbilities.Count > 0;
+        var goal = MeleeGoal(context, self);
+        var arrives = canMelee && goal is { } path && AiTactics.ArrivesWithTokens(context.State, self, path);
+        var cast = AiScoring.BestCast(context, self, AiScoring.AffordableSpells(context.State, self));
+        if (cast is { } spell
+            && spell.PerToken > (strike?.PerToken ?? (arrives ? ApproachValue(context, self, goal!, meleeAbilities) : 0)))
         {
-            return strike;
+            return spell.Command; // a spell beats the swing it has now, or the one it would walk to
         }
 
-        var meleeWeapon = AiTactics.PreferredWeapon(self, Delivery.Melee);
-        var canMelee = AiTactics.AbilitiesWith(self, meleeWeapon, Delivery.Melee).Any();
-        var goal = MeleeGoal(context, self);
-        if (canMelee && goal is { } reachable && AiTactics.ArrivesWithTokens(context.State, self, reachable))
+        if (strike is { } swing)
         {
-            return AiTactics.EquipIfNeeded(context, self, meleeWeapon) ?? AiTactics.MoveAlong(context.State, self, reachable) ?? end;
+            return swing.Command;
+        }
+
+        if (arrives)
+        {
+            var reachable = goal!;
+            return AiTactics.EquipIfNeeded(context, self, meleeWeapon) ?? AiTactics.MoveAlong(context, self, reachable) ?? end;
         }
 
         var ranged = RangedOption.Choose(context, self);
@@ -47,7 +57,7 @@ public sealed class MeleeBrain : IAiBrain
         }
 
         var equip = canMelee ? AiTactics.EquipIfNeeded(context, self, meleeWeapon) : null;
-        return equip ?? (goal is { } far ? AiTactics.MoveAlong(context.State, self, far) : null) ?? end;
+        return equip ?? (goal is { } far ? AiTactics.MoveAlong(context, self, far) : null) ?? end;
     }
 
     /// <summary>
@@ -80,6 +90,23 @@ public sealed class MeleeBrain : IAiBrain
             { } cell when cell == here => new GridPath([here], 0, self.Resources.DiagonalParity), // already there
             { } cell => area.PathTo(cell),
         };
+    }
+
+    /// <summary>
+    /// What walking along <paramref name="goal"/> and swinging is worth per token: the best expected melee attack on an
+    /// enemy beside its end (<see cref="AiScoring.AttackValue"/>), over the Stride and the attack's tokens.
+    /// </summary>
+    private static double ApproachValue(
+        AiContext context, Unit self, GridPath goal, IReadOnlyList<AbilityDefinition> abilities)
+    {
+        var end = goal.Cells[^1];
+        var value = AiTactics.Enemies(context, self)
+            .Where(e => Octagonal.Distance(e.Position, end) <= 1)
+            .SelectMany(e => abilities.Select(a => AiScoring.AttackValue(context, self, e, a)))
+            .DefaultIfEmpty(0)
+            .Max();
+        var tokens = (goal.Cells.Count > 1 ? 1 : 0) + abilities.Select(self.TokenCost).DefaultIfEmpty(1).Min();
+        return value / Math.Max(1, tokens);
     }
 
     private static IEnumerable<GridPos> Neighbours(GridMap map, GridPos center)

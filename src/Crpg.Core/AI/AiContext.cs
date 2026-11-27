@@ -11,6 +11,8 @@ namespace Crpg.Core.AI;
 public sealed class AiContext
 {
     private readonly BattleEngine _engine;
+    private (int Key, ReachableArea Area)? _planned;
+    private (int Key, ReachableArea Area)? _walkable;
 
     /// <summary>Wraps <paramref name="engine"/> for the currently active unit.</summary>
     public AiContext(BattleEngine engine)
@@ -37,17 +39,61 @@ public sealed class AiContext
 
     /// <summary>
     /// Cheapest paths from the active unit to every cell it could ever walk to (no movement budget, current parity,
-    /// other living units blocking) — for "nearest by path cost" decisions (PROJECT_SPEC §4.8).
+    /// other living units blocking) — for "nearest by path cost" decisions (PROJECT_SPEC §4.8). Hazards steer them: each
+    /// burning cell entered costs <see cref="AiTactics.BurningPenalty"/> more (Rulebook §4.9; not for a unit that ignores
+    /// ground states), so these costs are movement points plus that penalty. Cached until the board changes.
     /// </summary>
     public ReachableArea ReachableIgnoringBudget()
     {
         var self = Self;
+        var key = BoardKey();
+        if (_planned is { } cached && cached.Key == key)
+        {
+            return cached.Area;
+        }
+
         var rubble = self.RubbleMultiplier(State.Rules.Terrain.RubbleCostMultiplier);
-        return new Pathfinder(State.Map, self.IgnoresGroundStates, rubble).FindReachable(
+        var ground = State.Ground;
+        Func<GridPos, int>? hazard = self.IgnoresGroundStates
+            ? null
+            : cell => ground.Has(cell, Terrain.GroundState.Burning) ? AiTactics.BurningPenalty : 0;
+        var area = new Pathfinder(State.Map, self.IgnoresGroundStates, rubble, hazard).FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,
             self.Resources.DiagonalParity);
+        _planned = (key, area);
+        return area;
+    }
+
+    /// <summary>The path a <c>MoveCommand</c> to <paramref name="destination"/> would walk now (null = can't).</summary>
+    public GridPath? WalkPath(GridPos destination)
+    {
+        var key = BoardKey();
+        if (_walkable is not { } cached || cached.Key != key)
+        {
+            _walkable = (key, _engine.GetReachable(Self.Id));
+        }
+
+        return _walkable.Value.Area.TryGetPath(destination);
+    }
+
+    /// <summary>Everything the cached areas depend on: whose turn, its movement left, the units' cells, the ground.</summary>
+    private int BoardKey()
+    {
+        var hash = new HashCode();
+        hash.Add(State.ActiveUnit);
+        hash.Add(Self.Resources);
+        hash.Add(Self.Conditions.Count);
+        hash.Add(State.Ground.Version);
+        foreach (var unit in State.Units)
+        {
+            hash.Add(unit.Id);
+            hash.Add(unit.Position);
+            hash.Add(unit.IsAlive);
+        }
+
+        return hash.ToHashCode();
     }
 
     /// <summary>How many opportunity attacks the active unit would provoke walking <paramref name="path"/> (Rulebook §6.2).</summary>
@@ -75,6 +121,22 @@ public sealed class AiContext
     /// <summary>The cells an area spell would hit if the active unit cast it at <paramref name="target"/>.</summary>
     public IReadOnlyList<GridPos> AreaCells(AbilityId ability, GridPos target) =>
         _engine.GetAreaCells(Self.Id, ability, target);
+
+    /// <summary>
+    /// The chances (0..1) that the active unit's <paramref name="ability"/> Hits (or Crits) and Grazes
+    /// <paramref name="target"/> now — as part of an area when <paramref name="inArea"/> (Rulebook §2.2, §2.4); (1, 0)
+    /// when it isn't rolled against.
+    /// </summary>
+    public (double Hit, double Graze) Odds(AbilityDefinition ability, Unit target, bool inArea) =>
+        BattleEngine.Odds(State.Rules, Self, target, ability, inArea);
+
+    /// <summary>The previewed average non-critical damage of the active unit's ability on <paramref name="target"/> (Momentum Strike).</summary>
+    public double PreviewAverageDamage(AbilityDefinition ability, GridPos target)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        var preview = _engine.PreviewAbility(Self.Id, ability.Id, target);
+        return (preview.MinDamage + preview.MaxDamage) / 2.0;
+    }
 
     /// <summary>The cells the active unit could pick for its spell cast at <paramref name="target"/> (Flashpoint's wet cells).</summary>
     public IReadOnlyList<GridPos> ChoosableCells(AbilityId ability, GridPos target) =>

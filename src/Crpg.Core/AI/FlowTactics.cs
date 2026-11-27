@@ -7,56 +7,11 @@ using Crpg.Core.Units;
 namespace Crpg.Core.AI;
 
 /// <summary>
-/// How AI casters use the Flow school (PROJECT_SPEC §4.8, Rulebook §4.9): scoring what a slide or a soak does to the enemies in an
-/// area (Gust, Tidal Wave), walking to water when a water spell lacks it, and hauling water under an enemy with Draw Water.
+/// How AI casters use the Flow school (PROJECT_SPEC §4.8, Rulebook §4.9): walking to water when a water spell lacks it,
+/// hauling water under an enemy with Draw Water, and the slide path its scoring shares (<see cref="AiScoring"/>).
 /// </summary>
 internal static class FlowTactics
 {
-    private const double SoakBonus = 2;
-    private const double DamageWeight = 0.5;
-
-    /// <summary>
-    /// The Flow part of an area cast on <paramref name="units"/> toward <paramref name="cell"/>: per enemy, +2 for each
-    /// condition it gives that the enemy lacks (Tidal Wave's Wet), and for a slide +2 when the enemy would slide into water
-    /// (not yet Wet) and +0.5 per point of the average collision when it would stop early (a wall, an edge, a unit).
-    /// </summary>
-    internal static double AreaScore(AiContext context, Unit self, GridPos cell, IReadOnlyList<Unit> units, SpellDefinition spell)
-    {
-        var state = context.State;
-        var conditions = spell.Effects.OfType<ApplyConditionEffect>().ToList();
-        var slide = spell.Effects.OfType<SlideEffect>().FirstOrDefault();
-        var direction = cell == self.Position ? (0, 0) : GridDirection.Snap(self.Position, cell);
-        var score = 0.0;
-        foreach (var enemy in units.Where(u => u.Faction != self.Faction && !u.IsObject))
-        {
-            var soaked = false;
-            foreach (var condition in conditions.Where(c => !enemy.HasCondition(c.ConditionId)))
-            {
-                score += SoakBonus;
-                soaked |= condition.ConditionId == state.Rules.Conditions.Wet.Id;
-            }
-
-            if (slide is null || direction == (0, 0))
-            {
-                continue;
-            }
-
-            var (path, stopped) = SlidePath(context, enemy, direction, slide.Cells);
-            if (!soaked && !enemy.HasCondition(state.Rules.Conditions.Wet.Id) && path.Any(state.IsWet))
-            {
-                score += SoakBonus;
-            }
-
-            if (stopped)
-            {
-                var might = slide.AddsMight ? self.DamageBonus : 0;
-                score += (((slide.CollisionDamage.Min + slide.CollisionDamage.Max) / 2.0) + might) * DamageWeight;
-            }
-        }
-
-        return score;
-    }
-
     /// <summary>
     /// A move toward water (Rulebook §4.9) when the unit knows a water spell it can't cast only for lack of water:
     /// to the reachable cell with a wet cell within reach — cheapest, then nearest to an enemy, then by cell — else as
@@ -78,12 +33,12 @@ internal static class FlowTactics
         var here = Best(context, self, area, NearWater);
         if (here is { } cell && cell != self.Position)
         {
-            return new MoveCommand(self.Id, cell);
+            return AiTactics.MoveTo(context, self, cell);
         }
 
         var far = context.ReachableIgnoringBudget();
         return Best(context, self, far, NearWater) is { } goal && goal != self.Position
-            ? AiTactics.MoveAlong(context.State, self, far.PathTo(goal))
+            ? AiTactics.MoveAlong(context, self, far.PathTo(goal))
             : null;
     }
 
@@ -120,7 +75,7 @@ internal static class FlowTactics
             .FirstOrDefault();
 
     /// <summary>The cells <paramref name="unit"/> would slide onto (start excluded) and whether it would stop early.</summary>
-    private static (List<GridPos> Path, bool Stopped) SlidePath(AiContext context, Unit unit, (int Dx, int Dy) d, int cells)
+    internal static (List<GridPos> Path, bool Stopped) SlidePath(AiContext context, Unit unit, (int Dx, int Dy) d, int cells)
     {
         var path = new List<GridPos>();
         var current = unit.Position;

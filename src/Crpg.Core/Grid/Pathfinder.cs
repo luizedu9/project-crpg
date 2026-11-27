@@ -15,16 +15,20 @@ public sealed class Pathfinder
     private readonly GridMap _map;
     private readonly bool _ignoreGround;
     private readonly int _rubbleMultiplier;
+    private readonly Func<GridPos, int>? _extraCost;
 
     /// <summary>
     /// Creates a pathfinder for <paramref name="map"/>; <paramref name="ignoreGround"/> skips rubble and oil;
-    /// <paramref name="rubbleMultiplier"/> is the rubble cost factor (<c>TerrainRules.RubbleCostMultiplier</c>).
+    /// <paramref name="rubbleMultiplier"/> is the rubble cost factor (<c>TerrainRules.RubbleCostMultiplier</c>);
+    /// <paramref name="extraCost"/> (optional) is added to the cost of entering each cell — the AI's hazard steering, so
+    /// its costs are then no longer movement points.
     /// </summary>
-    public Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2)
+    public Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2, Func<GridPos, int>? extraCost = null)
     {
         _map = map ?? throw new ArgumentNullException(nameof(map));
         _ignoreGround = ignoreGround;
         _rubbleMultiplier = rubbleMultiplier;
+        _extraCost = extraCost;
     }
 
     /// <summary>
@@ -124,5 +128,6 @@ public sealed class Pathfinder
         }
     }
 
-    private int Enter(GridPos target, int cost) => _map.EnterCost(target, cost, _ignoreGround, _rubbleMultiplier);
+    private int Enter(GridPos target, int cost) =>
+        _map.EnterCost(target, cost, _ignoreGround, _rubbleMultiplier) + (_extraCost?.Invoke(target) ?? 0);
 }

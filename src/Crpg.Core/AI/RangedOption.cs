@@ -37,7 +37,7 @@ internal static class RangedOption
 
         return best.Cell == self.Position
             ? AiTactics.BestAttack(context, self, a => a.Id == best.Ability.Id)
-            : new MoveCommand(self.Id, best.Cell);
+            : AiTactics.MoveTo(context, self, best.Cell);
     }
 
     private static IEnumerable<(WeaponDefinition? Weapon, AbilityDefinition Ability)> Candidates(Unit self) =>
