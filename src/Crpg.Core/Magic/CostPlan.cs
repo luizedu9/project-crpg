@@ -22,6 +22,12 @@ public sealed record CostPlan(
     /// <summary>The wet cells this plan takes, nearest first (empty for costs without water).</summary>
     public IReadOnlyList<GridPos> WaterCells => Water ?? [];
 
+    /// <summary>The plain ground cells a Matter stone cost takes; they become rubble (Rulebook §16). Null = none.</summary>
+    public IReadOnlyList<GridPos>? Stone { get; init; }
+
+    /// <summary>The stone cells this plan takes (empty for costs without stone).</summary>
+    public IReadOnlyList<GridPos> StoneCells => Stone ?? [];
+
     /// <summary>True when the cost can be paid.</summary>
     public bool IsAffordable => Reason == ValidationReason.None;
 

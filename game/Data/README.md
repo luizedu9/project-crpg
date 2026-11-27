@@ -35,7 +35,7 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, base `int MaxMana`
-(default 0), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
+(default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, PROJECT_SPEC §4.5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
@@ -46,6 +46,7 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 `CostThermal`), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
 `string Conductor` (lightning's condition, `charged`; empty = none), `int JumpRange` (chain jumps, 0 = none),
 `int MaxJumps` (3), `string JumpDamage` (`1d6`; Arc Discharge), `bool SecondTarget` (Conduit Line) — Rulebook §14; Electric spells cost only mana,
+`int CostStone` — Matter school only: plain ground cells within 1 taken (`StoneAndManaCost`; Rulebook §16), `bool SparesCaster` (Tremor),
 `int CostWater` + `bool WaterUpTo` — Flow school only: wet cells within 3 taken (`WaterAndManaCost`; Water Lash 1, Tidal Wave 2,
 Draw Water up to 2), `SpellAreaShape AreaShape` + `int AreaSize` (Flashpoint: Radius 1; Endothermic Cone: Cone 3; Tidal Wave: Line 4;
 area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each cast spends one; Fling: Shot), `Array<SpellEffectResource> Effects`
@@ -58,7 +59,7 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Thermal Bolt +3, Ice Grasp −3).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`), `int GrazeRecoil` (2).
 ### `ChosenBoilEffectResource.cs` — `ChosenBoilEffectResource : SpellEffectResource` — `int MaxCells` (2; Flashpoint, Rulebook §12.3).
-### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`cryo_barrier`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1); throws on an empty id/name, MaxHp < 1 or StartThermal ≥ MeltThermal.
+### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`cryo_barrier`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1), `bool Stone` (never melts, leaves rubble, stays after combat: Stone Pillar, Stone Wall), `bool OneCell` (Stone Pillar); throws on an empty id/name, MaxHp < 1 or (not stone) StartThermal ≥ MeltThermal.
 
 ### `SlideEffectResource.cs` — `SlideEffectResource : SpellEffectResource` — `int Cells` (Gust 1, Tidal Wave 2), `string CollisionDamage` (`1d4` / `1d6`), `bool AddsMight` (Rulebook §13).
 ### `ClearSteamEffectResource.cs`, `BoilEffectResource.cs`, `FreezeEffectResource.cs`, `QuenchEffectResource.cs` — no fields (Gust, Boil, Freeze, Quench).
@@ -70,6 +71,10 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int DefenseBonus` (4).
 ### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line`, `Square` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea` / `SquareArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
+### `BulwarkEffectResource.cs` — `BulwarkEffectResource : SpellEffectResource` — `int DefenseBonus` (4) (Rulebook §16).
+### `GroundSlideEffectResource.cs` — `GroundSlideEffectResource : SpellEffectResource` — `int Cells` (3) (Rulebook §16).
+### `LoseReactionEffectResource.cs` — no fields (Tremor: the reaction lost on a Hit, Rulebook §16).
+### `FractureEffectResource.cs` — `FractureEffectResource : SpellEffectResource` — `string ObjectDamage` (`2d6`), `string BurstDamage` (`2d6`), `string[] Objects` (`stone_pillar`, `stone_wall`, `cryo_barrier`) (Rulebook §16).
 ### `RepelEffectResource.cs` — `RepelEffectResource : SpellEffectResource` — `int Cells` (2), `string Damage` (`1d4`), `string ConditionId` (`charged`) (Rulebook §14).
 ### `CryoSnapEffectResource.cs` — `CryoSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).
 ### `RemoveConditionEffectResource.cs` — `RemoveConditionEffectResource : SpellEffectResource` — `string ConditionId`.
@@ -123,7 +128,10 @@ portrait as placeholders) and a stream down column 9 plus four pools.
 unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `surge.tres`, `momentum_strike.tres`, `arrest.tres`,
 `accelerate_shot.tres`, `deflect.tres`, `absorb_impact.tres`, `thermal_bolt.tres`, `ice_grasp.tres`, `cryo_barrier.tres`,
 `thermal_transfer.tres`, `thermal_tip.tres`, `detonate.tres`, `cauterize.tres`, `cryo_shell.tres`, `shatter.tres`,
-`cryo_snap.tres`, `flashpoint.tres`, `endothermic_cone.tres` (Vanguard: every Kinetic spell — Push, Fling, Surge, Momentum Strike, Arrest, Accelerate Shot, Deflect,
+`cryo_snap.tres`, `flashpoint.tres`, `endothermic_cone.tres`; Matter (Rulebook §16): `stone_shard.tres`, `piezo_spike.tres`,
+`tremor.tres`, `pin.tres`, `stoneskin.tres`, `ground_slide.tres`, `stone_pillar.tres`, `stone_wall.tres`, `fracture.tres`,
+`bulwark.tres` — the Stonewright (`content/units/stonewright.tres`, Rulebook §19: Longsword, every Matter spell; in every
+party encounter) knows all ten (Vanguard: every Kinetic spell — Push, Fling, Surge, Momentum Strike, Arrest, Accelerate Shot, Deflect,
 Absorb Impact; Emberwarden and Ash-Kin Pyromancer: every Thermal spell but Cryo Barrier; Arcwright: all twenty). Thermal spells set
 `CasterThermal` to the inverse of what they give (conservation). Every spell sets `CostMana`; Kinetic spells also `CostKinetic` (except Absorb Impact,
 which produces kinetic).

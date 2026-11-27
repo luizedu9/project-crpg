@@ -590,7 +590,7 @@ internal sealed class CommandExecutor
         {
             foreach (var pending in SpellExecutor.Cast(
                 _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition,
-                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen))
+                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen, use.SecondTarget))
             {
                 yield return pending;
             }

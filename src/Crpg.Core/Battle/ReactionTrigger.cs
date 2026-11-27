@@ -23,4 +23,7 @@ public enum ReactionTrigger
 
     /// <summary>An enemy is about to roll a melee attack against the reactor (Repel, before the d20, Rulebook §14).</summary>
     MeleeAttack,
+
+    /// <summary>Before the d20 of an enemy's ranged attack or ranged spell aimed at you or an adjacent ally (Bulwark).</summary>
+    RangedAttack,
 }

@@ -14,4 +14,7 @@ public enum SpellSchool
 
     /// <summary>Water and air; moves what is on the ground and shifts the caster's thermal (Rulebook §4.9, §13).</summary>
     Flow,
+
+    /// <summary>Solids; takes stone from plain ground beside the caster, leaving rubble (Rulebook §16).</summary>
+    Matter,
 }

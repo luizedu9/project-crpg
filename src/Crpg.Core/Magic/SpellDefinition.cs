@@ -31,6 +31,9 @@ public sealed record SpellDefinition(
     /// </summary>
     public SpellArea? Area { get; init; }
 
+    /// <summary>The area never affects its caster (Tremor: "every other unit", Rulebook §16).</summary>
+    public bool SparesCaster { get; init; }
+
     /// <summary>
     /// Lightning (Rulebook §14): the condition it travels through (<c>charged</c>; Wet conducts too). Every unit the
     /// lightning hits loses it (grounded). Null = not lightning.

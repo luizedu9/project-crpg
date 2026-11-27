@@ -5,7 +5,8 @@ namespace Crpg.Game.Presentation.Units;
 /// <summary>
 /// Placeholder visual for a Cryo Barrier (Rulebook §12.4): one pale-blue block per covered cell, drawn around the view's
 /// origin (its first cell). It turns more transparent as it warms toward its melt point and fades out when it melts or
-/// breaks. Objects never walk, attack or face anywhere, so those calls do nothing.
+/// breaks. Objects never walk, attack or face anywhere, so those calls do nothing. With <see cref="FadesWithHeat"/> off
+/// and grey colours it is the stone objects' visual too (Stone Pillar, Stone Wall; <c>StoneObjectVisual.tscn</c>).
 /// </summary>
 public partial class CryoBarrierVisual : Node2D, IUnitVisual
 {
@@ -19,6 +20,9 @@ public partial class CryoBarrierVisual : Node2D, IUnitVisual
 
     /// <summary>Block outline.</summary>
     [Export] public Color EdgeColor { get; set; } = new("e8f7ff");
+
+    /// <summary>Whether warming makes it fainter (ice); stone stays solid.</summary>
+    [Export] public bool FadesWithHeat { get; set; } = true;
 
     /// <summary>Fraction of the cell the block leaves empty on each side.</summary>
     [Export] public float Inset { get; set; } = 0.06f;
@@ -109,7 +113,7 @@ public partial class CryoBarrierVisual : Node2D, IUnitVisual
     /// <inheritdoc />
     public override void _Draw()
     {
-        var alpha = 0.45f + (0.5f * _cold);
+        var alpha = FadesWithHeat ? 0.45f + (0.5f * _cold) : 0.95f;
         var fill = new Color(IceColor, alpha);
         var edge = new Color(EdgeColor, Mathf.Min(1f, alpha + 0.2f));
         var size = _cellSize * (1 - (2 * Inset));

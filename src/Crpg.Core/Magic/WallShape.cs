@@ -32,10 +32,12 @@ public static class WallShape
 
     /// <summary>
     /// The cells of the wall that can hold ice now: inside the map, walkable (not a wall, chasm or another Cryo Barrier) and
-    /// with no living unit. Empty when none (or the click is not a straight neighbour).
+    /// with no living unit. Empty when none (or the click is not a straight neighbour). With <paramref name="oneCell"/>
+    /// (Stone Pillar) only the clicked cell, wherever it is.
     /// </summary>
-    internal static IReadOnlyList<GridPos> FreeCells(BattleState state, GridPos caster, GridPos clicked) =>
-        (Cells(caster, clicked) ?? [])
-            .Where(c => state.Map.IsWalkable(c) && state.UnitAt(c) is null)
+    internal static IReadOnlyList<GridPos> FreeCells(
+        BattleState state, GridPos caster, GridPos clicked, bool oneCell = false) =>
+        (oneCell ? [clicked] : Cells(caster, clicked) ?? [])
+            .Where(c => state.Map.Contains(c) && state.Map.IsWalkable(c) && state.UnitAt(c) is null)
             .ToList();
 }

@@ -24,7 +24,7 @@
 - `AbilityDefinition? GetOpportunityAttack(UnitId unit)` — the attack it makes opportunity attacks with now; null = none.
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
 - `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
-  hit from the unit's cell (empty for other spells or its own cell).
+  hit from the unit's cell (empty for other spells or its own cell, unless the area is aimed at its caster: Tremor).
 - `IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)` — the cells the caster may
   pick for that cast (`Magic/CellChoices`: Flashpoint's wet cells of its area, Condense's and Draw Water's dry cells
   beside the target; row then column; empty for other spells); `int GetMaxChosenCells(UnitId unit, AbilityId ability)` —
@@ -34,11 +34,13 @@
 - `GridPos? GetSightBlocker(UnitId unit, AbilityId ability, GridPos target)` — the first cell blocking the line of sight
   to the target (`LineOfSight.FirstBlocker` on the delivery's map); null = clear, no LOS needed or off the map.
   A two-target spell's first targets count as valid when only the second is missing (and the cost is affordable).
-- `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now.
+- `TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)` — the second targets accepted now
+  (Ground Slide: the destinations of the unit on `first`, `Magic/GroundSlide.Destinations`, all valid ones visible).
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
   lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetConduitLineCells(first, second)` — Conduit Line's line.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)`
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
+  `PreviewCost(unit, ability, chosen)` — the same with the cells picked so far (a Matter stone cost takes them first).
 - `ValidationResult Validate(ICommand command)`
 - `CommandResult Execute(ICommand command)` — may stop at a reaction (`CommandResult.Pending`); a `ReactCommand`
   continues it and returns the events after the stop.
@@ -79,9 +81,10 @@ battle or an exploration encounter (PROJECT_SPEC §4.7).
   water on a non-walkable cell, non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
   attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange` (reaction spells excepted), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
-  a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a reaction spell
-  without exactly one effect that is a reaction effect, a reaction effect on another spell, or an area spell that
-  doesn't target a cell (or is a reaction).
+  a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a school cost that
+  doesn't fit (Matter: mana, or stone and mana), a reaction spell without exactly one effect that is a reaction effect, a
+  reaction effect on another spell, an area spell that doesn't target a cell or its caster (or is a reaction), or a spell
+  that spares its caster without an area.
 
 ### `BattlePhase.cs` — `enum BattlePhase`
 `NotStarted`, `InProgress` (a combat), `Exploring` (out of combat, PROJECT_SPEC §4.7), `Ended`.
@@ -115,7 +118,7 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 ### `ReactionTrigger.cs` — `enum ReactionTrigger`
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
 `MeleeDamage` (Absorb Impact), `MeleeHit` (Cryo Snap, before a melee attack's damage), `Heat` (Quench, before a heating
-spell effect), `MeleeAttack` (Repel, before an enemy's melee d20).
+spell effect), `MeleeAttack` (Repel, before an enemy's melee d20), `RangedAttack` (Bulwark, before an enemy's ranged d20).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
@@ -127,13 +130,15 @@ answers what it can (each reactor once, each ability once with `oneEachAbility`)
 (`Waiting`; `SetAnswer(ReactCommand)` before resuming); `Taken` holds every offer taken, in order. One moment = one
 group: before a melee roll Repel; before a shot Accelerate Shot (shooter and allies together); after the roll Deflect; Absorb Impact;
 Cryo Snap; Quench; a cell left (opportunity attacks, `CommandExecutor`). The offers taken then apply in order.
-`RollAttack(attacker, target, ability, armor, result, events)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; a melee attack by an
+`RollAttack(attacker, target, ability, armor, result, events, aimed = true)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; a melee attack by an
 enemy first offers the target Repel while it is Charged (`OfferRepel`: the Charged spent, the attacker `PushResolver.Slide`s
 away with no collision damage and, if Charged, loses it and takes the effect's dice + the reactor's Might; the attack is
 lost: `AttackResult.Repelled`, a Miss with no roll); physical projectiles first
 use up the shooter's Thermal Tip and Static Bolt (`LoadShot`: every `ProjectileHeat` / `ProjectileCharge` condition ends now; its heat rides on
 `AttackResult.OnHitThermal`, its condition on `OnHitConditions`), then offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20,
-dice to the damage), then after a
+dice to the damage) — in the same group, any ranged attack or spell `aimed` at the target by an enemy offers Bulwark to
+the target, then its allies in range of it (Rulebook §16: its bonus raises the Defense the roll is judged against; bonuses
+don't stack, so Deflect afterwards counts only if higher; `DefenseRaised`) — then after a
 Hit, Graze or Critical, Deflect (target, then its allies) when the raised Defense would lower the outcome (`AttackDeflected`; the roll is
 judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic); `ApplyOnHit(result, target, events, outcome?)` —
@@ -178,7 +183,7 @@ path order: hostile, living, able to react (`CanReact`), reach (range + LOS) hol
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
 Hits / Grazes and Absorb Impact; reaching the max gives Charged, Rulebook §9.4), `PayCost(state, caster, plan, events)`
-(a spell's cost: water, pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
+(a spell's cost: water, stone — its cells become rubble — pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
 Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition(state, unit, condition, source, events, aimed = false)` (`ConditionApplied`; its clock is `source` for one's
 own spell or an ally's spell `aimed` at the unit, else the unit; refreshes or stacks; ends what it `Cancels`),

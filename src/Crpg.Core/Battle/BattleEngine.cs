@@ -112,7 +112,8 @@ public sealed class BattleEngine
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
-        return definition.Spell?.Area is { } area && target != user.Position
+        return definition.Spell?.Area is { } area
+            && (target != user.Position || definition.TargetRule == TargetRule.Self) // Tremor: around its caster
             ? area.Cells(_state.MapFor(definition.Delivery), user.Position, target) // melee areas ignore steam
             : [];
     }
@@ -186,6 +187,15 @@ public sealed class BattleEngine
     {
         var area = GetTargetingArea(unit, ability);
         var cells = area.VisibleCells.Concat(area.BlockedCells);
+        var user = _state.GetUnit(unit);
+        if (RequireAbility(user, ability).Spell?.Effects.OfType<GroundSlideEffect>().FirstOrDefault() is { } slide)
+        {
+            // Ground Slide (Rulebook §16): the destinations around the first target, not the spell's range
+            cells = _state.UnitAt(first) is { } carried ? GroundSlide.Destinations(_state, carried, slide.Cells) : [];
+            var destinations = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
+            return new TargetingArea(destinations, [], destinations);
+        }
+
         var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
         return area with { ValidTargets = valid };
     }
@@ -241,10 +251,16 @@ public sealed class BattleEngine
     }
 
     /// <summary>For a spell, what its energy cost would take from the unit now (or why it can't); null otherwise.</summary>
-    public CostPlan? PreviewCost(UnitId unit, AbilityId ability)
+    public CostPlan? PreviewCost(UnitId unit, AbilityId ability) => PreviewCost(unit, ability, []);
+
+    /// <summary>
+    /// The same with the cells the caster picked so far (<paramref name="chosen"/>): a Matter stone cost takes them
+    /// first, then the suggested ones (Rulebook §16).
+    /// </summary>
+    public CostPlan? PreviewCost(UnitId unit, AbilityId ability, IReadOnlyList<GridPos> chosen)
     {
         var user = _state.GetUnit(unit);
-        return RequireAbility(user, ability).Spell?.Cost.Plan(user, _state);
+        return RequireAbility(user, ability).Spell?.Cost.Plan(user, _state, chosen);
     }
 
     /// <summary>Checks a command without changing anything.</summary>

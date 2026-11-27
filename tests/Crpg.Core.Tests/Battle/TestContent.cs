@@ -337,6 +337,72 @@ public static class TestContent
         "quench", SpellSchool.Flow, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
         new WaterAndManaCost(1, 1), 1, new QuenchEffect()) with { Cost = AbilityCost.Reaction };
 
+    // ---- Matter (Rulebook §16)
+
+    /// <summary>Stone Shard: 2 tokens, ranged 2–6, an enemy, 2 stone + 2 mana; 1d8 + Might Physical.</summary>
+    public static readonly AbilityDefinition StoneShard = WithTokens(2, Spell(
+        "stone_shard", SpellSchool.Matter, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d8",
+        new StoneAndManaCost(2, 2), 0, new DamageEffect(DiceExpression.Parse("1d8"))));
+
+    /// <summary>Piezo Spike: 1 token, melee 1, an enemy, 2 stone + 1 mana; 1d4 + Might Physical and Charged.</summary>
+    public static readonly AbilityDefinition PiezoSpike = Spell(
+        "piezo_spike", SpellSchool.Matter, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d4",
+        new StoneAndManaCost(2, 1), 0, new DamageEffect(DiceExpression.Parse("1d4")), new ApplyConditionEffect("charged"));
+
+    /// <summary>Tremor: 3 tokens, self, radius 1, 4 stone + 3 mana; every other unit 1d6 + Might, and loses its reaction on a Hit.</summary>
+    public static readonly AbilityDefinition Tremor = SparingCaster(WithTokens(3, WithArea(new RadiusArea(1), Spell(
+        "tremor", SpellSchool.Matter, Delivery.Melee, 0, 0, TargetRule.Self, "1d6",
+        new StoneAndManaCost(4, 3), 0, new DamageEffect(DiceExpression.Parse("1d6")), new LoseReactionEffect()))));
+
+    /// <summary><paramref name="spell"/> whose area never affects its caster (Tremor).</summary>
+    public static AbilityDefinition SparingCaster(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { SparesCaster = true } };
+
+    /// <summary>Pin: 1 token, 1–4, any unit, Intellect, 2 stone + 1 mana; Pinned.</summary>
+    public static readonly AbilityDefinition Pin = WithIntellect(Spell(
+        "pin", SpellSchool.Matter, Delivery.Melee, 1, 4, TargetRule.AnyUnit, "1d1",
+        new StoneAndManaCost(2, 1), 0, new ApplyConditionEffect("pinned")));
+
+    /// <summary>Stoneskin: 1 token, 0–1, self or ally, 2 stone + 1 mana; Stoneskin (+2 Defense).</summary>
+    public static readonly AbilityDefinition Stoneskin = Spell(
+        "stoneskin", SpellSchool.Matter, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
+        new StoneAndManaCost(2, 1), 0, new ApplyConditionEffect("stoneskin")) with { Attack = AttackAttribute.None };
+
+    /// <summary>Ground Slide: 1 token, 0–4, self or ally, 1 stone + 1 mana; carried up to 3 cells in a straight line.</summary>
+    public static readonly AbilityDefinition GroundSlide = Spell(
+        "ground_slide", SpellSchool.Matter, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
+        new StoneAndManaCost(1, 1), 0, new GroundSlideEffect(3)) with { Attack = AttackAttribute.None };
+
+    /// <summary>Stone Pillar: 2 tokens, 1–3, an empty cell, 3 stone + 2 mana; a permanent 12 HP one-cell object.</summary>
+    public static readonly AbilityDefinition StonePillar = WithTokens(2, Spell(
+        "stone_pillar", SpellSchool.Matter, Delivery.Melee, 1, 3, TargetRule.Cell, "1d1",
+        new StoneAndManaCost(3, 2), 0, StoneObject("stone_pillar", "Stone Pillar", 12) with { OneCell = true }))
+        with { Attack = AttackAttribute.None };
+
+    /// <summary>Stone Wall: 3 tokens, an adjacent orthogonal cell, 5 stone + 3 mana; a permanent 30 HP 3-cell object.</summary>
+    public static readonly AbilityDefinition StoneWall = WithTokens(3, Spell(
+        "stone_wall", SpellSchool.Matter, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
+        new StoneAndManaCost(5, 3), 0, StoneObject("stone_wall", "Stone Wall", 30)))
+        with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Fracture: 2 tokens, ranged 2–6, a Stone Pillar, Stone Wall or Cryo Barrier, 2 mana; the object takes 2d6 + Might,
+    /// every unit within 1 of it is rolled against for 2d6 + Might.
+    /// </summary>
+    public static readonly AbilityDefinition Fracture = WithTokens(2, Spell(
+        "fracture", SpellSchool.Matter, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "2d6", new ManaCost(2), 0,
+        new FractureEffect(
+            DiceExpression.Parse("2d6"), DiceExpression.Parse("2d6"), ["stone_pillar", "stone_wall", "cryo_barrier"])));
+
+    /// <summary>Bulwark: reaction, you or an adjacent ally targeted by a ranged attack, 2 stone + 1 mana; +4 Defense.</summary>
+    public static readonly AbilityDefinition Bulwark = Spell(
+        "bulwark", SpellSchool.Matter, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
+        new StoneAndManaCost(2, 1), 0, new BulwarkEffect(4)) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>A stone object (Rulebook §4.8): no temperature, never melts, leaves rubble, stays after combat.</summary>
+    public static WallEffect StoneObject(string id, string name, int hp) =>
+        new(id, name, hp, 0, null, 0) { Leaves = Terrain.GroundState.Rubble, LastsAfterCombat = true };
+
     /// <summary>An electrician: the test <see cref="Arcwright"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>
     public static UnitDefinition Electrician(params AbilityDefinition[] spells) => Arcwright() with { Spells = spells };
 

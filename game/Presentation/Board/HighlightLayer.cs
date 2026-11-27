@@ -20,6 +20,7 @@ public partial class HighlightLayer : Node2D
     private TargetingArea? _targeting;
     private IReadOnlyList<GridPos> _area = None;
     private IReadOnlyList<GridPos> _waterSources = None;
+    private IReadOnlyList<GridPos> _stoneSources = None;
     private IReadOnlyList<GridPos> _picked = None;
     private GridPos? _hover;
     private (GridPos From, GridPos To, GridPos? Blocker)? _sightLine;
@@ -36,6 +37,7 @@ public partial class HighlightLayer : Node2D
         _reachable = cells;
         _targeting = null;
         _waterSources = None;
+        _stoneSources = None;
         _picked = None;
         QueueRedraw();
     }
@@ -75,6 +77,16 @@ public partial class HighlightLayer : Node2D
         QueueRedraw();
     }
 
+    /// <summary>
+    /// Outlines the plain ground cells a Matter spell would take stone from (Rulebook §16: the suggested ones, or the
+    /// picked ones then the suggested); an empty list hides them.
+    /// </summary>
+    public void ShowStoneSources(IReadOnlyList<GridPos> cells)
+    {
+        _stoneSources = cells;
+        QueueRedraw();
+    }
+
     /// <summary>Outlines the cells the player picked inside an area (Flashpoint, Rulebook §12.3); an empty list hides them.</summary>
     public void ShowPicked(IReadOnlyList<GridPos> cells)
     {
@@ -109,6 +121,7 @@ public partial class HighlightLayer : Node2D
         _targeting = null;
         _area = None;
         _waterSources = None;
+        _stoneSources = None;
         _picked = None;
         _hover = null;
         _sightLine = null;
@@ -133,6 +146,7 @@ public partial class HighlightLayer : Node2D
 
         BorderCells(_area, Styles.AreaBorder);
         OutlineCells(_waterSources, Styles.WaterSourceOutline);
+        OutlineCells(_stoneSources, Styles.StoneSourceOutline);
         OutlineCells(_picked, Styles.PickedOutline);
         DrawPath();
         DrawSightLine();

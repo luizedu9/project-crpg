@@ -18,7 +18,7 @@ internal static class WallRaiser
     internal static void Raise(
         BattleState state, Unit caster, GridPos clicked, WallEffect wall, List<IBattleEvent> events)
     {
-        var cells = WallShape.FreeCells(state, caster.Position, clicked);
+        var cells = WallShape.FreeCells(state, caster.Position, clicked, wall.OneCell);
         if (cells.Count == 0)
         {
             throw new InvalidOperationException($"Validated wall at {clicked} has no free cell.");

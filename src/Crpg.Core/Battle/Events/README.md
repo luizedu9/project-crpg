@@ -27,7 +27,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an object (Cryo Barrier) appeared on `Cells` (its position first).
 ### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` and `GroundChanged(Water, ObjectGone)` (its cells become wet) follow.
 
-### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Freeze`, `Expire`) — a ground state appeared or left, row by row (Rulebook §4.9).
+### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Freeze`, `Expire`, `Stone` — a Matter cost left rubble, `Smoothed` — Ground Slide removed it) — a ground state appeared or left, row by row (Rulebook §4.9).
 
 ### `AreaEffectChanged.cs` — `AreaEffectChanged(AreaEffect Effect, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed)` — steam, smoke or darkness filled or cleared (round end, Gust, end of combat).
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
@@ -46,6 +46,8 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `OpportunityAttackMade.cs` — `OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability)` — the attacker spends its reaction on the target leaving its reach; `AbilityUsed` and the attack follow (Rulebook §6.2).
 ### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
 ### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Deflect raised the target's Defense; the `AttackRolled` that follows is a miss.
+### `DefenseRaised.cs` — `DefenseRaised(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Bulwark (Rulebook §16) raised the target's Defense before the roll; the `AttackRolled` that follows shows the raised Defense.
+### `ReactionLost.cs` — `ReactionLost(UnitId Unit)` — Tremor (Rulebook §16): the unit lost its available reaction until its next turn.
 ### `DamageAbsorbed.cs` — `DamageAbsorbed(UnitId Unit, int Incoming, int Prevented)` — Absorb Impact; the reduced `DamageDealt` and the kinetic gain follow.
 ### `MovePointsGained.cs` — `MovePointsGained(UnitId Unit, int Points, int MovePointsAfter)` — Surge: every later Stride action this turn gets `Points` more; `MovePointsAfter` is the bonus now.
 ### `UnitPushed.cs` — `UnitPushed(UnitId Unit, IReadOnlyList<GridPos> Path, bool StoppedEarly, UnitId? BlockedBy)` — forced move; `Path` starts at the origin (may be only it); `BlockedBy` = the unit it ran into, null for wall/chasm/corner/edge; `int CellsMoved`.

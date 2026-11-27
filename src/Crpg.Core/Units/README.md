@@ -63,6 +63,7 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
 - `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
+- `bool RubbleImmunity` (init) — Rulebook §4.9's unlockable passive: rubble costs it no extra movement (no hero has it yet).
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
@@ -89,6 +90,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.
 - `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
+- `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity
+  (`StrideSteps.For`, the validator's and the AI's path searches use it).
 - `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
 

@@ -65,6 +65,7 @@ public static class ReactionText
                 $"{source.Definition.Name} hit {target.Definition.Name} in melee ({reaction.Amount}).",
             ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
             ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
+            ReactionTrigger.RangedAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} at range.",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -98,6 +99,7 @@ public static class ReactionText
             CryoSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
             RepelEffect r => $"the attack is lost; the attacker slides {r.Cells} away",
             QuenchEffect => "no heat; the unit becomes Wet",
+            BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",
             _ => ability.Name,
         };
         return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor, state))} → {effect}";

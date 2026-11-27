@@ -63,7 +63,8 @@ choice that never catches an ally and boils the water under enemies — Rulebook
 Flashpoint's oil and water, Endothermic Cone's Graze, Cryo Barrier's ±1 from Fire / Ice, the
 Emberwarden's cast-or-shoot choice — Rulebook §12), `KineticSpellTests.cs` (Surge, Momentum Strike's 1d4 per 3 kinetic, Arrest, Accelerate Shot, Deflect, Absorb Impact and their setup rules —
 Rulebook §10), `ElectricSpellTests.cs` (Rulebook §14), `FlowTests.cs` (the Flow school: water,
-Wet — Rulebook §4.9; `,` is a wet cell in `TestMap`), `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
+Wet — Rulebook §4.9; `,` is a wet cell in `TestMap`), `MatterTests.cs` (the Matter school: stone from plain ground within 1 — suggested
+order, picks, refusals — rubble and Rubble Immunity, and one or more tests per spell — Rulebook §16; `%` is rubble), `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
 the combat range spreading at a fight's start, free equipping, combats ending into exploration or victory, a fighter
 walking within range pulling an enemy in at its initiative place, patrols staying within their radius, a patrol turning to spot the idle party,
 bystanders patrolling during a combat, heroes left out of a fight walking, joining at their initiative place this

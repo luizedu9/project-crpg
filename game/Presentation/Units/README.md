@@ -56,7 +56,8 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
 
 ### `CryoBarrierVisual.cs` — `partial class CryoBarrierVisual : Node2D, IUnitVisual` (scene `CryoBarrierVisual.tscn`)
 Placeholder Cryo Barrier (Rulebook §12.4): a pale-blue block on each covered cell, more transparent as it warms toward
-its melt point; flashes when hit, fades on defeat; ignores walking, attacks, facing and weapons.
+its melt point; flashes when hit, fades on defeat; ignores walking, attacks, facing and weapons. `[Export] bool FadesWithHeat`
+(true); `StoneObjectVisual.tscn` uses the same script in grey with it off (Stone Pillar, Stone Wall; Rulebook §16).
 `void SetCells(IEnumerable<Vector2> offsets, Vector2 cellSize)` — cell centers relative to the view (its first cell).
 
 ### `TemperatureTint.cs` — static class `TemperatureTint`

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/GroundSlideEffectResource.cs" id="e_slide"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_slide")
+Cells = 3
+
+[resource]
+script = ExtResource("1_spell")
+Id = "ground_slide"
+Name = "Ground Slide"
+Description = "1 stone and 1 mana. Carry you or an ally within 4 up to 3 cells in a straight line (pick the cell), smoothing the rubble on the way. No Kinetic, no Opportunity Attacks; Pinned doesn't stop it."
+School = 4
+MinRange = 0
+MaxRange = 4
+TargetRule = 6
+AttackAttribute = 2
+CostMana = 1
+CostStone = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "ground_slide"

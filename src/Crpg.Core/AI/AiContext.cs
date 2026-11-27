@@ -42,7 +42,8 @@ public sealed class AiContext
     public ReachableArea ReachableIgnoringBudget()
     {
         var self = Self;
-        return new Pathfinder(State.Map, self.IgnoresGroundStates, State.Rules.Terrain.RubbleCostMultiplier).FindReachable(
+        var rubble = self.RubbleMultiplier(State.Rules.Terrain.RubbleCostMultiplier);
+        return new Pathfinder(State.Map, self.IgnoresGroundStates, rubble).FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,

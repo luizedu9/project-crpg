@@ -78,6 +78,15 @@ public partial class SpellResource : Resource
     /// <summary>Take up to <see cref="CostWater"/>, needing at least 1 (Draw Water).</summary>
     [Export] public bool WaterUpTo { get; set; }
 
+    /// <summary>
+    /// Plain ground cells within 1 of the caster taken on every cast, Matter school only (Rulebook §16): they become
+    /// rubble. 0 = mana only (Fracture).
+    /// </summary>
+    [Export] public int CostStone { get; set; }
+
+    /// <summary>The area never affects the caster (Tremor: every other unit, Rulebook §16).</summary>
+    [Export] public bool SparesCaster { get; set; }
+
     /// <summary>Area of effect (Flashpoint: Radius; Endothermic Cone: Cone); None = a single target. Area spells target a cell.</summary>
     [Export] public SpellAreaShape AreaShape { get; set; }
 

@@ -24,6 +24,8 @@ public static class CombatLogText
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         ReactionUsed e => Reacted(state, e),
         AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.DefenseBonus} Defense)",
+        DefenseRaised e => $"  {Name(state, e.Reactor)} raises a bulwark for {Name(state, e.Target)} (+{e.DefenseBonus} Defense)",
+        ReactionLost e => $"  {Name(state, e.Unit)} is shaken: no reaction until its turn",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
         MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement ({e.MovePointsAfter} left)",
         AbilityUsed e => Used(state, e),
@@ -89,6 +91,9 @@ public static class CombatLogText
         (GroundState.Burning, GroundChangeCause.Ignite) => $"  The oil catches fire ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
+        (GroundState.Rubble, GroundChangeCause.Stone) => $"  Takes stone: {Cells(e.Added.Count)} become rubble",
+        (GroundState.Rubble, GroundChangeCause.Smoothed) => $"  The ground smooths ({Cells(e.Removed.Count)})",
+        (GroundState.Rubble, GroundChangeCause.ObjectGone) => $"  The stone crumbles into rubble ({Cells(e.Added.Count)})",
         _ => e.Added.Count > 0
             ? $"  {e.State} on {Cells(e.Added.Count)}"
             : $"  {e.State} gone from {Cells(e.Removed.Count)}",
@@ -124,6 +129,7 @@ public static class CombatLogText
             ReactionTrigger.ProjectileAttack => $" ({Name(state, e.Source)}'s shot)",
             ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
             ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
+            ReactionTrigger.RangedAttack => $" ({Name(state, e.Source)}'s attack on {Name(state, e.Target)})",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";

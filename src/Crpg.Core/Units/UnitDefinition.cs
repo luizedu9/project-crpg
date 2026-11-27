@@ -46,6 +46,12 @@ public sealed record UnitDefinition(
     /// </summary>
     public IReadOnlyDictionary<DamageType, int> Resistances { get; init; } = new Dictionary<DamageType, int>();
 
+    /// <summary>
+    /// Rubble Immunity (Rulebook §4.9, an unlockable passive): rubble costs this unit no extra movement. Nobody starts
+    /// with it yet (advancement isn't covered, Rulebook §20).
+    /// </summary>
+    public bool RubbleImmunity { get; init; }
+
     /// <summary>True for objects (<see cref="BattleObject"/> set).</summary>
     public bool IsObject => BattleObject is not null;
 

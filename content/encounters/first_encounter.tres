@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://n2m5u6e7ndsx" path="res://content/units/ash_kin_skirmisher.tres" id="6_78xcd"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="7_nf0os"]
 [ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/arcwright.tres" id="20_arcwright"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
 
 [sub_resource type="Resource" id="Resource_q2vem"]
 script = ExtResource("2_7wwq6")
@@ -36,8 +37,13 @@ Unit = ExtResource("6_78xcd")
 Faction = 1
 Cell = Vector2i(16, 8)
 
+[sub_resource type="Resource" id="Resource_stonewright"]
+script = ExtResource("2_7wwq6")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 5)
+
 [resource]
 script = ExtResource("7_nf0os")
 Name = "First Encounter"
 Map = ExtResource("1_bkcr6")
-Spawns = Array[ExtResource("2_7wwq6")]([SubResource("Resource_q2vem"), SubResource("Resource_fo3fn"), SubResource("Resource_arcwright"), SubResource("Resource_xdurb"), SubResource("Resource_x40jm")])
+Spawns = Array[ExtResource("2_7wwq6")]([SubResource("Resource_q2vem"), SubResource("Resource_fo3fn"), SubResource("Resource_arcwright"), SubResource("Resource_stonewright"), SubResource("Resource_xdurb"), SubResource("Resource_x40jm")])

@@ -32,12 +32,13 @@ internal static class SpellExecutor
         List<IBattleEvent> events,
         AmmunitionDefinition? ammunition = null,
         Unit? second = null,
-        IReadOnlyList<GridPos>? chosen = null)
+        IReadOnlyList<GridPos>? chosen = null,
+        GridPos? destination = null)
     {
         // Rulebook §9.5: a spell's overloads resolve after all its thermal changes
         var owns = ThermalShock.Open(state);
         foreach (var pending in Resolve(
-            state, reactions, caster, ability, cell, target, dice, events, ammunition, second, chosen ?? []))
+            state, reactions, caster, ability, cell, target, dice, events, ammunition, second, chosen ?? [], destination))
         {
             yield return pending;
         }
@@ -59,17 +60,18 @@ internal static class SpellExecutor
         List<IBattleEvent> events,
         AmmunitionDefinition? ammunition,
         Unit? second,
-        IReadOnlyList<GridPos> chosen)
+        IReadOnlyList<GridPos> chosen,
+        GridPos? destination)
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var transfer = spell.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(caster.Thermal.Value));
-        var plan = spell.Cost.Plan(caster, state);
+        var plan = spell.Cost.Plan(caster, state, chosen); // Matter: the stone cells the caster picked first
         if (!plan.IsAffordable)
         {
             throw new InvalidOperationException($"Validated spell '{ability.Id}' cost is unaffordable: {plan.Reason}.");
         }
 
-        StateOps.PayCost(state, caster, plan, events); // Flow: the water leaves its sources first (Rulebook §4.9)
+        StateOps.PayCost(state, caster, plan, events); // Flow: the water leaves first; Matter: the stone (§4.9, §16)
 
         var walls = spell.Effects.OfType<WallEffect>().ToList();
         foreach (var wall in walls)
@@ -122,6 +124,7 @@ internal static class SpellExecutor
                 .OfType<Unit>()
                 .Distinct()
                 .Where(u => freezing is null || (freezing.Contains(u.Position) && !u.IgnoresGroundStates))
+                .Where(u => !spell.SparesCaster || u.Id != caster.Id) // Tremor: every other unit (Rulebook §16)
                 .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position) : 0)
                 .ToList();
             foreach (var hit in targets)
@@ -170,6 +173,13 @@ internal static class SpellExecutor
                 yield return pending;
             }
         }
+        else if (spell.Effects.OfType<FractureEffect>().FirstOrDefault() is { } fracture && target is not null)
+        {
+            foreach (var pending in Fracture(state, reactions, caster, target, ability, spell, fracture, dice, events))
+            {
+                yield return pending;
+            }
+        }
         else if (!cellSpell && target is not null)
         {
             var cast = new CastContext(
@@ -177,6 +187,7 @@ internal static class SpellExecutor
             {
                 TransferDelta = transfer,
                 Direction = direction,
+                Destination = destination,
             };
             foreach (var pending in Resolve(cast))
             {
@@ -244,7 +255,8 @@ internal static class SpellExecutor
         if (rolled)
         {
             var armor = target.DefenseAgainst(cast.Ability.Delivery);
-            foreach (var pending in cast.Reactions.RollAttack(caster, target, cast.Ability, armor, attack, cast.Events))
+            foreach (var pending in cast.Reactions.RollAttack(
+                caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump))
             {
                 yield return pending;
             }
@@ -398,6 +410,30 @@ internal static class SpellExecutor
                 }
 
                 break;
+            case GroundSlideEffect slide when cast.Destination is { } to:
+                Carry(cast, slide, to);
+                break;
+            case LoseReactionEffect when !cast.Graze && target.IsAlive && !target.IsObject:
+                if (target.HasReaction)
+                {
+                    target.HasReaction = false; // until its next turn (Rulebook §16)
+                    cast.Events.Add(new ReactionLost(target.Id));
+                }
+
+                break;
+            case FractureEffect fracture:
+                var burst = RollEvents.Damage(
+                    caster, target, RollPurpose.Damage, fracture.BurstDamage, cast.Outcome, cast.ExtraDice, 0,
+                    ability.DamageType, cast.Dice, state.Rules, cast.Events);
+                foreach (var pending in cast.Reactions.TakeDamage(
+                    caster, target, burst, ability.DamageType, absorbable: false, cast.Events))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case GroundSlideEffect:
+            case LoseReactionEffect:
             case ChosenBoilEffect:
             case ClearSteamEffect:
             case CondenseEffect:
@@ -417,6 +453,70 @@ internal static class SpellExecutor
             default:
                 throw new ArgumentException($"Unknown spell effect {effect.GetType().Name}.", nameof(effect));
         }
+    }
+
+    /// <summary>
+    /// Ground Slide (Rulebook §16): the target is carried along <see cref="GroundSlide.Path"/> to <paramref name="to"/>
+    /// (<see cref="UnitPushed"/>, never stopped early); the rubble on the cells it enters is smoothed; water and fire
+    /// there act as on any slide.
+    /// </summary>
+    private static void Carry(CastContext cast, GroundSlideEffect slide, GridPos to)
+    {
+        var (state, target) = (cast.State, cast.Target);
+        if (!target.IsAlive || GroundSlide.Path(state, target, to, slide.Cells) is not { } path)
+        {
+            return; // validated; a reaction before it may have moved or felled the target
+        }
+
+        target.Position = to;
+        cast.Events.Add(new UnitPushed(target.Id, path, StoppedEarly: false, BlockedBy: null));
+        Stone.Smooth(state, path.Skip(1).ToList(), cast.Events);
+        TerrainEffects.AfterSlide(state, target, path, cast.Dice, cast.Events);
+    }
+
+    /// <summary>
+    /// Fracture (Rulebook §16): the object takes <see cref="FractureEffect.ObjectDamage"/> + Might (no roll); then every
+    /// other living unit with a cell within <see cref="FractureEffect.Radius"/> of the object's cells (row order; allies,
+    /// the caster and other objects too) is resolved like an area unit for the burst damage; defeats last.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Fracture(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        FractureEffect fracture,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var dealt = RollEvents.Damage(
+            caster, target, RollPurpose.Damage, fracture.ObjectDamage, RollOutcome.Hit, [], 0, ability.DamageType,
+            dice, state.Rules, events);
+        StateOps.Damage(target, dealt, ability.DamageType, events);
+        var near = state.Units
+            .Where(u => u.IsAlive && u.Id != target.Id
+                && u.Cells.Any(c => target.Cells.Any(o => Octagonal.Distance(c, o) <= fracture.Radius)))
+            .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X)
+            .ToList();
+        foreach (var unit in near)
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                break;
+            }
+
+            var each = new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
+            {
+                IsArea = true,
+            };
+            foreach (var pending in Resolve(each))
+            {
+                yield return pending;
+            }
+        }
+
+        StateOps.ResolveDefeats(state, [target, .. near], events);
     }
 
     /// <summary>
@@ -488,6 +588,7 @@ internal static class SpellExecutor
                 first.KineticSpent, first.Dice, first.Events)
             {
                 Damage = first.Spell.JumpDamage,
+                IsJump = true,
             };
             foreach (var pending in Resolve(hit))
             {
@@ -602,6 +703,12 @@ internal static class SpellExecutor
 
         /// <summary>The spell's direction (caster → clicked cell, snapped to the 8 directions): where slides go.</summary>
         public (int Dx, int Dy) Direction { get; init; }
+
+        /// <summary>An Arc Discharge jump (not aimed: no Bulwark).</summary>
+        public bool IsJump { get; init; }
+
+        /// <summary>Ground Slide's destination (<c>UseAbilityCommand.SecondTarget</c>); null for other spells.</summary>
+        public GridPos? Destination { get; init; }
 
         /// <summary>Thermal Transfer's shift on the target (the caster gets the inverse); 0 for other spells.</summary>
         public int TransferDelta { get; init; }

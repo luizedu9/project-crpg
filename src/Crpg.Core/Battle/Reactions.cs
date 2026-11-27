@@ -141,18 +141,32 @@ internal sealed class Reactions
     /// shooter's side's Accelerate Shot (itself, then allies in initiative order; each spell once) — after using up the
     /// shooter's Thermal Tip and Static Bolt (<see cref="LoadShot"/>) — and, once the outcome is
     /// known, Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
-    /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit.
+    /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit. A ranged attack or spell
+    /// <paramref name="aimed"/> at the target (not an area's unit or a lightning jump) by an enemy also offers, in that
+    /// same group, Bulwark to the target and its allies in range of it (Rulebook §16): its bonus raises the Defense the
+    /// roll is judged against (only the highest reaction bonus counts; a natural 20 stays a Critical).
     /// </summary>
     internal IEnumerable<PendingReaction> RollAttack(
-        Unit attacker, Unit target, AbilityDefinition ability, int armor, AttackResult result, List<IBattleEvent> events)
+        Unit attacker,
+        Unit target,
+        AbilityDefinition ability,
+        int armor,
+        AttackResult result,
+        List<IBattleEvent> events,
+        bool aimed = true)
     {
         var physical = ability.IsPhysicalProjectile;
         var bonus = 0;
-        if (physical)
+        var raised = 0; // Bulwark's Defense bonus (Rulebook §16)
+        if (physical || ability.Delivery == Delivery.Ranged)
         {
-            LoadShot(attacker, ability, result, events);
+            if (physical)
+            {
+                LoadShot(attacker, ability, result, events);
+            }
+
             var offers = new List<(PendingReaction Offer, Action Apply)>();
-            foreach (var (reactor, spell, accelerate) in Offers<AccelerateEffect>(attacker))
+            foreach (var (reactor, spell, accelerate) in physical ? Offers<AccelerateEffect>(attacker) : [])
             {
                 if (Reaches(reactor, spell, attacker))
                 {
@@ -167,9 +181,37 @@ internal sealed class Reactions
                 }
             }
 
+            var braced = aimed && ability.Delivery == Delivery.Ranged && !target.IsObject && !attacker.IsObject
+                && attacker.Faction != target.Faction;
+            foreach (var (reactor, spell, bulwark) in braced ? Offers<BulwarkEffect>(target) : [])
+            {
+                if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position))
+                {
+                    continue;
+                }
+
+                var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.RangedAttack, attacker.Id, target.Id);
+                offers.Add((offer, () =>
+                {
+                    if (raised >= bulwark.DefenseBonus)
+                    {
+                        return; // bonuses don't stack: a second Bulwark adds nothing
+                    }
+
+                    Spend(reactor, spell, offer, events);
+                    events.Add(new DefenseRaised(reactor.Id, attacker.Id, target.Id, bulwark.DefenseBonus));
+                    raised = bulwark.DefenseBonus;
+                }));
+            }
+
             foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
             {
                 yield return pending;
+            }
+
+            if (raised > 0)
+            {
+                armor = target.DefenseAgainst(ability.Delivery, raised);
             }
         }
         else if (ability.Delivery == Delivery.Melee)
@@ -210,8 +252,9 @@ internal sealed class Reactions
             var deflected = false;
             foreach (var (reactor, spell, deflect) in Offers<DeflectEffect>(target))
             {
+                var deflectBonus = Math.Max(raised, deflect.DefenseBonus); // only the highest bonus applies
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
-                    || Deflected(roll, target, ability, deflect.DefenseBonus, downgraded).Outcome == roll.Outcome)
+                    || Deflected(roll, target, ability, deflectBonus, downgraded).Outcome == roll.Outcome)
                 {
                     continue; // the raised Defense wouldn't change the outcome
                 }
@@ -227,8 +270,8 @@ internal sealed class Reactions
 
                     Spend(reactor, spell, offer, events);
                     events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.DefenseBonus));
-                    roll = Deflected(roll, target, ability, deflect.DefenseBonus, downgraded);
-                    armor = target.DefenseAgainst(ability.Delivery, deflect.DefenseBonus);
+                    roll = Deflected(roll, target, ability, deflectBonus, downgraded);
+                    armor = target.DefenseAgainst(ability.Delivery, deflectBonus);
                     deflected = true;
                 }));
             }

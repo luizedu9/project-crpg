@@ -40,6 +40,7 @@ internal static class StateOps
     internal static void PayCost(BattleState state, Unit caster, CostPlan plan, List<IBattleEvent> events)
     {
         Water.Take(state, plan.WaterCells, events);
+        Stone.Take(state, plan.StoneCells, events); // Matter: the stone taken leaves rubble (Rulebook §16)
         foreach (var change in plan.Changes)
         {
             ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);

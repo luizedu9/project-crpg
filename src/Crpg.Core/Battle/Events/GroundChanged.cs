@@ -35,6 +35,12 @@ public enum GroundChangeCause
 
     /// <summary>A timed ground state ran out (a fire burnt out) or the combat ended.</summary>
     Expire,
+
+    /// <summary>A Matter spell took stone from the cells, leaving rubble (Rulebook §16).</summary>
+    Stone,
+
+    /// <summary>Ground Slide smoothed rubble back to plain ground (Rulebook §16).</summary>
+    Smoothed,
 }
 
 /// <summary>

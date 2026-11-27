@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/arcwright.tres" id="5_arcwright"]
 [ext_resource type="Resource" path="res://content/units/training_construct.tres" id="6_dummy"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="7_encounter"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
 
 [sub_resource type="Resource" id="Spawn_vanguard"]
 script = ExtResource("2_spawn")
@@ -41,8 +42,13 @@ Unit = ExtResource("6_dummy")
 Faction = 1
 Cell = Vector2i(8, 9)
 
+[sub_resource type="Resource" id="Resource_stonewright"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 5)
+
 [resource]
 script = ExtResource("7_encounter")
 Name = "Training Ground"
 Map = ExtResource("1_map")
-Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_vanguard"), SubResource("Spawn_arcwright"), SubResource("Spawn_emberwarden"), SubResource("Spawn_dummy1"), SubResource("Spawn_dummy2"), SubResource("Spawn_dummy3")])
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_vanguard"), SubResource("Spawn_arcwright"), SubResource("Spawn_emberwarden"), SubResource("Resource_stonewright"), SubResource("Spawn_dummy1"), SubResource("Spawn_dummy2"), SubResource("Spawn_dummy3")])

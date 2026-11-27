@@ -125,7 +125,8 @@ public static class StrideSteps
     {
         ArgumentNullException.ThrowIfNull(unit);
         return Walk(
-            unit.Resources, unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates, rubbleMultiplier);
+            unit.Resources, unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
+            unit.RubbleMultiplier(rubbleMultiplier));
     }
 
     /// <summary>The most movement points the unit could still spend this turn (an upper bound for path searches).</summary>

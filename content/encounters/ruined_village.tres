@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://content/units/ash_kin_pyromancer.tres" id="u_ash_kin_pyromancer"]
 [ext_resource type="Resource" path="res://content/units/arcwright.tres" id="u_arcwright"]
 [ext_resource type="Resource" path="res://content/units/crag_hound.tres" id="u_crag_hound"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
 
 [sub_resource type="Resource" id="Spawn_0"]
 script = ExtResource("2_spawn")
@@ -91,10 +92,15 @@ Faction = 1
 Cell = Vector2i(54, 30)
 Facing = 6
 
+[sub_resource type="Resource" id="Resource_stonewright"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 20)
+
 [resource]
 script = ExtResource("3_encounter")
 Name = "Ruined Village"
 Map = ExtResource("1_map")
 Exploration = true
 Water = Array[Vector2i]([Vector2i(33, 18), Vector2i(34, 18), Vector2i(35, 18), Vector2i(36, 18), Vector2i(33, 19), Vector2i(36, 19), Vector2i(33, 20), Vector2i(36, 20), Vector2i(33, 21), Vector2i(34, 21), Vector2i(35, 21), Vector2i(36, 21)])
-Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8"), SubResource("Spawn_9"), SubResource("Spawn_10"), SubResource("Spawn_11")])
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Resource_stonewright"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8"), SubResource("Spawn_9"), SubResource("Spawn_10"), SubResource("Spawn_11")])

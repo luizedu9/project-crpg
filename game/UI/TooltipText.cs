@@ -170,6 +170,7 @@ public static class TooltipText
     {
         ArgumentNullException.ThrowIfNull(plan);
         var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
+        water = plan.StoneCells.Count > 0 ? [.. water, $"{plan.StoneCells.Count} stone"] : water;
         var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
             ? string.Join(" + ", hp.Concat(water).Concat(
@@ -204,8 +205,17 @@ public static class TooltipText
             ThermalEffect t => t.TargetDelta > 0 ? $"target +{t.TargetDelta} heat" : $"target {t.TargetDelta} heat",
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage} + Might; Graze: half, you slide back "
                 + $"{p.GrazeRecoil})",
+            WallEffect { MeltThermal: null } w => w.OneCell
+                ? $"raise a permanent {w.Name} on the empty cell ({w.MaxHp} HP; rubble when destroyed)"
+                : $"raise a permanent {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP; rubble when destroyed)",
             WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
                 + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
+            GroundSlideEffect g => $"carry the target up to {g.Cells} cells in a straight line to a cell you pick, "
+                + "smoothing the rubble on the way (no Kinetic, no Opportunity Attacks; Pinned doesn't stop it)",
+            LoseReactionEffect => "on a Hit, it loses its reaction until its next turn",
+            FractureEffect f => $"the object takes {f.ObjectDamage} + Might; each unit within {f.Radius} of it is rolled "
+                + $"against for {f.BurstDamage} + Might",
+            BulwarkEffect b => $"+{b.DefenseBonus} Defense against it (a natural 20 still crits)",
             SurgeEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
             MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} kinetic spent "
                 + "(no kinetic from the hit)",
@@ -299,6 +309,13 @@ public static class TooltipText
         $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
 
     /// <summary>
+    /// The stone pick of a Matter spell (Rulebook §16), e.g. <c>Stone: picked 1 of 2 — click plain ground beside you, or
+    /// the target to cast (the rest as outlined)</c>.
+    /// </summary>
+    public static string ForStonePicking(int picked, int max) =>
+        $"Stone: picked {picked} of {max} — click plain ground beside you, or the target to cast (the rest as outlined)";
+
+    /// <summary>
     /// Arc Discharge's jumps on a hit, if each jump hits (Rulebook §14), e.g. <c>Then may jump to: Ash-Kin Marauder, Crag Hound</c>.
     /// </summary>
     public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)
@@ -352,6 +369,7 @@ public static class TooltipText
             CryoSnapEffect => "after an enemy hits you in melee",
             RepelEffect => "while Charged, before an enemy attacks you in melee",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
+            BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
             _ => "never",
         };
     }
@@ -416,6 +434,8 @@ public static class TooltipText
         ValidationReason.NoAmmunition => "No ammunition",
         ValidationReason.NotEnoughResources => "Not enough resources",
         ValidationReason.NotEnoughWater => "Not enough water nearby",
+        ValidationReason.NotEnoughStone => "Not enough plain ground beside you",
+        ValidationReason.InvalidDestination => "Pick a cell 1–3 away in a straight line, with nothing in the way",
         ValidationReason.Blinded => "Blind in the steam: no ranged attacks",
         ValidationReason.TooWarm => "Too warm",
         ValidationReason.NotUsable => "Can't be used",
@@ -430,7 +450,7 @@ public static class TooltipText
         ValidationReason.NoThermalToMove => "No heat or cold to move",
         ValidationReason.SecondTargetMissing => "Pick the second target",
         ValidationReason.TargetsOutOfSight => "The targets can't see each other",
-        ValidationReason.InvalidChosenCell => "Pick wet cells inside the area",
+        ValidationReason.InvalidChosenCell => "Pick one of the highlighted cells",
         ValidationReason.InvalidReactionChoice => "One reaction per hero, each spell once",
         ValidationReason.NotInCombat => "Only in combat",
         ValidationReason.InCombat => "Not during combat",

@@ -138,7 +138,10 @@ public static class ContentMapper
             unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
             equipment,
             unit.MaxMana,
-            unit.Spells.Select(ToSpell).ToList());
+            unit.Spells.Select(ToSpell).ToList())
+        {
+            RubbleImmunity = unit.RubbleImmunity,
+        };
     }
 
     /// <summary>Maps item content (weapon, ammunition or consumable).</summary>
@@ -257,6 +260,7 @@ public static class ContentMapper
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? effects.OfType<FractureEffect>().Select(e => (DiceExpression?)e.ObjectDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
@@ -271,6 +275,7 @@ public static class ContentMapper
                 MaxJumps = spell.MaxJumps,
                 JumpDamage = spell.JumpDamage.Length > 0 ? ParseDice(spell, spell.JumpDamage, "jump") : null,
                 SecondTarget = spell.SecondTarget,
+                SparesCaster = spell.SparesCaster,
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
         {
@@ -319,6 +324,13 @@ public static class ContentMapper
         if (spell.CostWater > 0)
         {
             return new WaterAndManaCost(spell.CostWater, spell.CostMana, spell.WaterUpTo);
+        }
+
+        Require(spell.CostStone >= 0 && (spell.School == SpellSchool.Matter || spell.CostStone == 0), spell,
+            "costs stone but is not a Matter spell");
+        if (spell.CostStone > 0)
+        {
+            return new StoneAndManaCost(spell.CostStone, spell.CostMana);
         }
 
         return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);

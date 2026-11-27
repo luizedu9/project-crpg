@@ -63,6 +63,8 @@ public static class EventPlayerFactory
         player.Register<CombatStarted>(alarm);
         player.Register<CombatJoined>(alarm);
         player.Ignore<ExplorationStarted>();
+        player.Ignore<DefenseRaised>(); // the combat log tells it; the roll's Defense shows it
+        player.Ignore<ReactionLost>();
         player.Ignore<InitiativeRolling>(); // the dice tray reads it through EventStarting
         player.Ignore<CombatEnded>();
         player.Ignore<BattleStarted>();

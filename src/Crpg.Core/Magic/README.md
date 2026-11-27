@@ -42,7 +42,9 @@ consequence (`SpellDefinition.CasterThermal`).
 
 ### `CostPlan.cs` — `sealed record CostPlan(ValidationReason Reason, IReadOnlyList<PoolChange> Changes, IReadOnlyList<GridPos>? Water = null)`
 What a cost would take now, or why not. `bool IsAffordable`, `static Pay(params PoolChange[])`, `static Refuse(reason)`;
-`WaterCells` — the wet cells a Flow water cost takes, nearest first (empty otherwise); `int Hp` (init) — HP paid instead
+`WaterCells` — the wet cells a Flow water cost takes, nearest first (empty otherwise); `Stone` (init) / `StoneCells` —
+the plain ground cells a Matter stone cost takes (they become rubble); `Stone` (init) / `StoneCells` —
+the plain ground cells a Matter stone cost takes (they become rubble); `int Hp` (init) — HP paid instead
 of the Mana (casting with HP, Rulebook §9.3), `bool CastsWithHp`.
 
 ### `Energy.cs` — static class `Energy`
@@ -51,7 +53,7 @@ of the Mana (casting with HP, Rulebook §9.3), `bool CastsWithHp`.
   (`NotEnoughResources`) when that would leave 0 HP or less.
 - internal `CostPlan Combine(changes, mana)` — a several-part cost: the other changes, then the Mana part (HP kept).
 
-### `EnergyCost.cs` — `abstract record EnergyCost` with `CostPlan Plan(Unit caster)` and `virtual CostPlan Plan(Unit caster, IReadOnlyBattleState state)`
+### `EnergyCost.cs` — `abstract record EnergyCost` with `CostPlan Plan(Unit caster)`, `virtual CostPlan Plan(Unit caster, IReadOnlyBattleState state)` and `virtual CostPlan Plan(Unit caster, IReadOnlyBattleState state, IReadOnlyList<GridPos> chosen)` (the picked cells: Matter's stone; the state plan otherwise)
 The tokens (or the reaction) are paid in addition and are not part of it. Every spell costs mana: Thermal spells `ManaCost` or
 `ThermalAndManaCost`, Kinetic spells `ResourceAndManaCost(Kinetic, …)`, Flow spells `ManaCost` or `WaterAndManaCost`
 (checked at setup). The state overload is what rules use (validator, execution, previews, AI, reactions); it equals
@@ -62,6 +64,24 @@ The tokens (or the reaction) are paid in addition and are not part of it. Every 
 Both parts or nothing; the first short part's reason.
 ### `AllKineticAndManaCost.cs` — `AllKineticAndManaCost(int Minimum, int Mana)`
 All the caster's kinetic (at least `Minimum`) and `Mana` (Momentum Strike); both or nothing.
+### `StoneAndManaCost.cs` — `StoneAndManaCost(int Stone, int Mana)`
+Matter (Rulebook §16): `Stone` plain ground cells within 1 of the caster and `Mana`; `Plan(caster, state, chosen)` takes
+the picked cells first, then the suggested order — `static Sources(state, from)`: the caster's own cell, then the 8
+around it row by row, those that are `static IsPlainGround(state, cell)` (in the map, walkable now — not a wall or an
+object — with no ground state; a unit on it doesn't matter). Refusals `NotEnoughStone`, then `NotEnoughResources`.
+`Plan(caster)` alone is the mana part only. The cells taken become rubble (`Stone.Take`).
+### `Stone.cs` — internal static class `Stone`
+`Take(state, cells, events)` — a stone cost's cells become rubble (`GroundChanged(Rubble, Stone)`, before the mana);
+`Smooth(state, cells, events)` — Ground Slide: their rubble goes back to plain ground (`GroundChanged(Rubble, Smoothed)`).
+### `StoneAndManaCost.cs` — `StoneAndManaCost(int Stone, int Mana)`
+Matter (Rulebook §16): `Stone` plain ground cells within 1 of the caster and `Mana`; `Plan(caster, state, chosen)` takes
+the picked cells first, then the suggested order — `static Sources(state, from)`: the caster's own cell, then the 8
+around it row by row, those that are `static IsPlainGround(state, cell)` (in the map, walkable now — not a wall or an
+object — with no ground state; a unit on it doesn't matter). Refusals `NotEnoughStone`, then `NotEnoughResources`.
+`Plan(caster)` alone is the mana part only. The cells taken become rubble (`Stone.Take`).
+### `Stone.cs` — internal static class `Stone`
+`Take(state, cells, events)` — a stone cost's cells become rubble (`GroundChanged(Rubble, Stone)`, before the mana);
+`Smooth(state, cells, events)` — Ground Slide: their rubble goes back to plain ground (`GroundChanged(Rubble, Smoothed)`).
 ### `WaterAndManaCost.cs` — `WaterAndManaCost(int Water, int Mana, bool UpTo = false)`
 Flow (Rulebook §4.9): `Water` wet cells within `MagicRules.WaterReach` (3) of the caster — nearest first, ties row then
 column, no line of sight — and `Mana`; `UpTo` takes what there is up to `Water`, at least 1 (Draw Water). Refusals
@@ -74,10 +94,13 @@ nothing. A spell with it has `CasterThermal` 0 (setup).
 ### Spells
 
 ### `SpellSchool.cs` — `enum SpellSchool`
-`Kinetic`, `Thermal`, `Electric` (mana only; checked at setup), `Flow` (mana, or water and mana; a thermal consequence).
+`Kinetic`, `Thermal`, `Electric` (mana only; checked at setup), `Flow` (mana, or water and mana; a thermal consequence),
+`Matter` (mana, or stone and mana).
 
 ### `SpellDefinition.cs` — `sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects, int CasterThermal = 0)`
-`SpellArea? Area` (init) — an area of effect: the spell targets a cell and hits every unit there (Rulebook §4.7).
+`SpellArea? Area` (init) — an area of effect: the spell targets a cell (or, with `TargetRule.Self`, its caster's cell:
+Tremor) and hits every unit there (Rulebook §4.7). `bool SparesCaster` (init) — the area never affects its caster
+(Tremor; setup: only with an area).
 `string? TargetCondition` (init) — the target must have this condition (Detonate `overheated`, Shatter `frostbite`;
 `TargetLacksCondition`).
 `string? Conductor` (init) — lightning (Rulebook §14): the condition it travels through (`charged`; Wet conducts too);
@@ -100,8 +123,9 @@ from the caster to the unit), at least 1 cell on a Graze; stopped early, the col
 ### `ICellChoice.cs` — interface `ICellChoice` — `int MaxCells`: an effect that lets the caster pick cells for one cast (`UseAbilityCommand.Chosen`; which ones: `CellChoices`).
 ### `CellChoices.cs` — static class `CellChoices`
 `Cells(state, caster, ability, target)` — the cells that may be picked, row then column: Flashpoint's wet cells of its
-area; Condense's and Draw Water's dry cells (`Water.IsDry`) among the 8 around the target; `Max(state, caster, spell)` —
-the effects' `MaxCells` (Draw Water: capped by the water its cost would take, minus one). The validator, the engine
+area; Condense's and Draw Water's dry cells (`Water.IsDry`) among the 8 around the target;
+a Matter stone cost's sources (`StoneAndManaCost.Sources`, in the suggested order); `Max(state, caster, spell)` —
+the effects' `MaxCells` (Draw Water: capped by the water its cost would take, minus one; a stone cost: its stone). The validator, the engine
 (`GetChoosableCells`, `GetMaxChosenCells`), the UI and the AI share it.
 ### `CondenseEffect.cs` — `CondenseEffect(int MaxCells = 2) : ICellChoice` — Condense: a cell effect; the dry clicked cell and the picked dry cells beside it become wet (`GroundChanged(Water, Condense)`).
 ### `DrawWaterEffect.cs` — `DrawWaterEffect(int MaxCells = 1) : ICellChoice` — Draw Water: a cell effect; the cost's water lands on the dry clicked cell, the second on the picked dry cell beside it (unpicked: the placement rule).
@@ -115,6 +139,24 @@ the effects' `MaxCells` (Draw Water: capped by the water its cost would take, mi
 ### `ReactionEffect.cs` — `abstract record ReactionEffect : SpellEffect` — the effect of a reaction spell; its type decides the trigger (`Battle/Reactions`).
 ### `AccelerateEffect.cs` — `AccelerateEffect(int AttackBonus, DiceExpression BonusDamage) : ReactionEffect` — before a physical projectile's d20 (the caster's or an ally's in range and sight).
 ### `DeflectEffect.cs` — `DeflectEffect(int DefenseBonus) : ReactionEffect` — when a physical projectile would Hit, Graze or Critical-hit the caster or an ally in range: the Defense bonus (not stacking) and a re-judged roll; offered only when it lowers the outcome.
+### `BulwarkEffect.cs` — `BulwarkEffect(int DefenseBonus) : ReactionEffect` — Bulwark (Rulebook §16): before the d20 of an enemy's ranged attack or ranged spell aimed at the caster or an ally in range (adjacent): +`DefenseBonus` Defense against it (a reaction bonus; only the highest applies; a natural 20 stays a Critical). `Reactions.RollAttack`.
+### `GroundSlideEffect.cs` — `GroundSlideEffect(int Cells)` — Ground Slide (Rulebook §16): the target (self or ally) is carried to the destination the caster picked (`UseAbilityCommand.SecondTarget`), up to `Cells` (3) in a straight line (`GroundSlide.Path`); `UnitPushed` (never stopped early), the rubble on the cells it enters is smoothed (`Stone.Smooth`), water and fire act as on a slide; no Kinetic, no Opportunity Attacks, no rubble cost; Pinned, Heavy and Buoyant don't change it.
+### `GroundSlide.cs` — static class `GroundSlide`
+`Path(state, unit, destination, maxCells)` — the cells from the unit to the destination (both included) when it is 1 to
+`maxCells` steps away in one of the 8 directions and every step is clear (walkable, no cut corner, no other living unit
+or object); null otherwise. `Destinations(state, unit, maxCells)` — every such destination, row then column. Shared by the
+validator, execution, `BattleEngine.GetSecondTargetingArea` and the UI.
+### `LoseReactionEffect.cs` — `LoseReactionEffect` — Tremor (Rulebook §16): on a Hit (not a Graze) a creature loses its available reaction until its next turn (`ReactionLost`).
+### `FractureEffect.cs` — `FractureEffect(DiceExpression ObjectDamage, DiceExpression BurstDamage, IReadOnlyList<string> Objects, int Radius = 1)` — Fracture (Rulebook §16): the target must be a living object whose content id is in `Objects` (validator: `InvalidTarget`); it takes `ObjectDamage` + Might (no roll); then every other living unit with a cell within `Radius` of the object's cells (row order; allies, the caster and other objects too) is resolved like an area unit for `BurstDamage` + Might; defeats last (a stone object leaves rubble, a Cryo Barrier water).
+### `BulwarkEffect.cs` — `BulwarkEffect(int DefenseBonus) : ReactionEffect` — Bulwark (Rulebook §16): before the d20 of an enemy's ranged attack or ranged spell aimed at the caster or an ally in range (adjacent): +`DefenseBonus` Defense against it (a reaction bonus; only the highest applies; a natural 20 stays a Critical). `Reactions.RollAttack`.
+### `GroundSlideEffect.cs` — `GroundSlideEffect(int Cells)` — Ground Slide (Rulebook §16): the target (self or ally) is carried to the destination the caster picked (`UseAbilityCommand.SecondTarget`), up to `Cells` (3) in a straight line (`GroundSlide.Path`); `UnitPushed` (never stopped early), the rubble on the cells it enters is smoothed (`Stone.Smooth`), water and fire act as on a slide; no Kinetic, no Opportunity Attacks, no rubble cost; Pinned, Heavy and Buoyant don't change it.
+### `GroundSlide.cs` — static class `GroundSlide`
+`Path(state, unit, destination, maxCells)` — the cells from the unit to the destination (both included) when it is 1 to
+`maxCells` steps away in one of the 8 directions and every step is clear (walkable, no cut corner, no other living unit
+or object); null otherwise. `Destinations(state, unit, maxCells)` — every such destination, row then column. Shared by the
+validator, execution, `BattleEngine.GetSecondTargetingArea` and the UI.
+### `LoseReactionEffect.cs` — `LoseReactionEffect` — Tremor (Rulebook §16): on a Hit (not a Graze) a creature loses its available reaction until its next turn (`ReactionLost`).
+### `FractureEffect.cs` — `FractureEffect(DiceExpression ObjectDamage, DiceExpression BurstDamage, IReadOnlyList<string> Objects, int Radius = 1)` — Fracture (Rulebook §16): the target must be a living object whose content id is in `Objects` (validator: `InvalidTarget`); it takes `ObjectDamage` + Might (no roll); then every other living unit with a cell within `Radius` of the object's cells (row order; allies, the caster and other objects too) is resolved like an area unit for `BurstDamage` + Might; defeats last (a stone object leaves rubble, a Cryo Barrier water).
 ### `RepelEffect.cs` — `RepelEffect(int Cells, DiceExpression Damage, string ConditionId = "charged") : ReactionEffect` — Repel (Rulebook §14): before an enemy's melee roll against a reactor holding the condition; the condition is spent, the attacker slides `Cells` away (no collision damage) and its attack is lost; a Charged attacker loses it and takes `Damage` + the reactor's Might (`Reactions.OfferRepel`).
 ### Areas of effect (Rulebook §4.7)
 
@@ -133,11 +175,12 @@ the map or out of sight of the area's origin are dropped (protected `Visible`).
 ### `CryoSnapEffect.cs` — `CryoSnapEffect(int AttackerDelta) : ReactionEffect` — after an enemy's melee hit on the caster, the attacker's thermal shifts (may overload).
 ### `AbsorbEffect.cs` — `AbsorbEffect(DiceExpression Reduction) : ReactionEffect` — melee or collision damage to the caster drops by the roll; the prevented amount becomes kinetic.
 ### `ChosenBoilEffect.cs` — `ChosenBoilEffect(int MaxCells)` — Flashpoint (Rulebook §12.3): after the area resolves, up to `MaxCells` wet cells of the area that the caster picked (`UseAbilityCommand.Chosen`, checked by the validator) boil; no other water in the area boils.
-### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound)` — raises a wall object (Cryo Barrier, Rulebook §12.4); init `GroundState? Leaves` (water), `bool LastsAfterCombat` (false).
+### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int? MeltThermal, int ThermalPerRound)` — raises a wall object (Cryo Barrier, Rulebook §12.4; Stone Wall, §16); init `GroundState? Leaves` (water; stone: rubble), `bool LastsAfterCombat` (false; stone: true), `bool OneCell` (Stone Pillar: the clicked empty cell only); `MeltThermal` null = never melts.
 
 ### `WallShape.cs` — static class `WallShape`
 `Cells(caster, clicked)` — the clicked straight neighbour and the two cells beside it (null for any other click);
-internal `FreeCells(state, caster, clicked)` — those inside the map, walkable and without a living unit.
+internal `FreeCells(state, caster, clicked, oneCell = false)` — those inside the map, walkable and without a living unit
+(`oneCell`: just the clicked cell).
 
 ### `WallRaiser.cs` — internal static class `WallRaiser`
 `Raise(state, caster, clicked, wall, events)` — a `Neutral` ambient-object unit (`cryo_barrier_1`, …; mass `int.MaxValue`, so
@@ -149,7 +192,13 @@ at its melt thermal: HP 0, `ObjectMelted`.
 
 ### `SpellExecutor.cs` — internal static class `SpellExecutor`
 An iterator (yields `PendingReaction`s, Battle/`Reactions`). `Cast(state, reactions, caster, ability, cell, target, dice,
-events, ammunition = null, second = null, chosen = null)` — pays the cost (`ResourceChanged`, `Cost`; Flow water first).
+events, ammunition = null, second = null, chosen = null, destination = null)` — pays the cost planned with the `chosen`
+cells (`ResourceChanged`, `Cost`; Flow water first, Matter stone — the picked cells, then the suggested — becomes rubble).
+**Matter** (Rulebook §16): a `WallEffect` with `OneCell` raises its pillar on `cell`; a self area with `SparesCaster`
+(Tremor) skips its caster; a `FractureEffect` spell resolves the object and the units beside it (`FractureEffect`);
+Ground Slide carries its target to `destination` (`GroundSlideEffect`); `LoseReactionEffect` takes a hit unit's reaction.
+Single-target rolls pass `aimed` to `Reactions.RollAttack` (not for area units, Fracture's burst or Arc Discharge jumps),
+so only they can be Bulwarked.
 **Cell spells** touch no unit: a `WallEffect` raises its wall on `cell`'s side; Condense wets `cell` and the `chosen`
 cells; Boil boils `cell`; Draw Water lands its water on `cell`, then the `chosen` cell. An **area** spell (Gust clears the
 air of its area first; Freeze freezes the area's wet cells first and keeps only the units on them that don't ignore ground

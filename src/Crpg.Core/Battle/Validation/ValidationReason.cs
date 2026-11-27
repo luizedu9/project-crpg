@@ -84,6 +84,15 @@ public enum ValidationReason
     /// <summary>Too few wet cells near the caster for a Flow water cost (Rulebook §4.9).</summary>
     NotEnoughWater,
 
+    /// <summary>Too few plain ground cells within 1 of the caster for a Matter stone cost (Rulebook §16).</summary>
+    NotEnoughStone,
+
+    /// <summary>
+    /// Ground Slide's destination (Rulebook §16) isn't 1–3 cells in a straight line from its target, or a wall, edge,
+    /// blocked corner or unit is in the way.
+    /// </summary>
+    InvalidDestination,
+
     /// <summary>The caster hasn't the cold a spell's thermal cost asks (Cryo Barrier pays 4 cold: needs thermal ≤ −4).</summary>
     TooWarm,
 

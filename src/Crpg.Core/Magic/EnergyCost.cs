@@ -14,4 +14,11 @@ public abstract record EnergyCost
     /// cost reads the battle (Flow's water, <see cref="WaterAndManaCost"/>). Rules always plan through this one.
     /// </summary>
     public virtual CostPlan Plan(Unit caster, IReadOnlyBattleState state) => Plan(caster);
+
+    /// <summary>
+    /// The plan when the caster picked some of the cells the cost takes (<paramref name="chosen"/>; Matter's stone,
+    /// <see cref="StoneAndManaCost"/>): the same as <see cref="Plan(Unit, IReadOnlyBattleState)"/> for other costs.
+    /// </summary>
+    public virtual CostPlan Plan(Unit caster, IReadOnlyBattleState state, IReadOnlyList<Grid.GridPos> chosen) =>
+        Plan(caster, state);
 }

@@ -128,6 +128,12 @@ public sealed class Unit
     /// <summary>Whether the unit ignores ground states now (Buoyant, Levitated; Rulebook §4.1). Objects always do.</summary>
     public bool IgnoresGroundStates => IsObject || ConditionRules.IgnoresGroundStates(_conditions);
 
+    /// <summary>
+    /// What entering rubble multiplies this unit's step cost by: <paramref name="multiplier"/>
+    /// (<c>TerrainRules.RubbleCostMultiplier</c>), or 1 with Rubble Immunity (Rulebook §4.9).
+    /// </summary>
+    public int RubbleMultiplier(int multiplier) => Definition.RubbleImmunity ? 1 : multiplier;
+
     /// <summary>The pool of <paramref name="kind"/>.</summary>
     public ResourcePool Pool(PoolKind kind) => kind switch
     {

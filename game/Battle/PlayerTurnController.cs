@@ -36,6 +36,7 @@ public sealed class PlayerTurnController
     private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Lodestone; Rulebook §14)
     private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Condense, Draw Water; Rulebook §12.3, §13)
     private readonly List<GridPos> _picked = [];
+    private GridPos? _pickSecond; // Ground Slide's destination while the player picks its stone (Rulebook §16)
     private ReachableArea? _reachable;
 
     /// <summary>
@@ -274,6 +275,8 @@ public sealed class PlayerTurnController
                     TooltipText.ForThermalShortfall(thermal),
                 WaterAndManaCost water when plan.Reason == ValidationReason.NotEnoughWater =>
                     TooltipText.ForWaterShortfall(water, _engine.State.Rules.Magic.WaterReach),
+                StoneAndManaCost stone when plan.Reason == ValidationReason.NotEnoughStone =>
+                    $"{TooltipText.ForReason(ValidationReason.NotEnoughStone)} (needs {stone.Stone} cells within 1)",
                 _ => TooltipText.ForCost(plan),
             });
         }
@@ -294,7 +297,9 @@ public sealed class PlayerTurnController
         _abilityIndex = null;
         _firstTarget = null;
         _pickCenter = null;
+        _pickSecond = null;
         _picked.Clear();
+        _highlights.ShowStoneSources([]);
         _actionBar.SetSelected(null);
         Mode = Self.Resources is { MovePoints: 0, Tokens: 0 } ? InputMode.Idle : InputMode.Move;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
@@ -318,12 +323,15 @@ public sealed class PlayerTurnController
         _abilityIndex = index;
         _firstTarget = null;
         _pickCenter = null;
+        _pickSecond = null;
         _picked.Clear();
         _highlights.ShowPicked([]);
         _actionBar.SetSelected(index);
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
-        _highlights.ShowWaterSources(_engine.PreviewCost(_unit, Self.Abilities[index].Id)?.WaterCells ?? []);
+        var cost = _engine.PreviewCost(_unit, Self.Abilities[index].Id);
+        _highlights.ShowWaterSources(cost?.WaterCells ?? []);
+        _highlights.ShowStoneSources(cost?.StoneCells ?? []); // the suggested stone (Rulebook §16)
         UpdateHover();
     }
 
@@ -341,8 +349,11 @@ public sealed class PlayerTurnController
         else if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { } picking)
         {
             _pickCenter = null; // back to choosing the target cell
+            _pickSecond = null;
+            _firstTarget = null;
             _picked.Clear();
             _highlights.ShowPicked([]);
+            _highlights.ShowStoneSources(_engine.PreviewCost(_unit, picking.Id)?.StoneCells ?? []);
             _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, picking.Id));
             UpdateHover();
         }
@@ -391,10 +402,17 @@ public sealed class PlayerTurnController
         {
             Complete(new MoveCommand(_unit, cell));
         }
-        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.SecondTarget: true } pair)
+        else if (Mode == InputMode.Targeting && _pickCenter is null && SelectedAbility is { } pair && IsTwoStep(pair))
         {
             if (_firstTarget is { } first)
             {
+                if (HasStonePick(pair) && _engine.Validate(new UseAbilityCommand(_unit, pair.Id, first, cell)).IsValid)
+                {
+                    _pickSecond = cell; // Ground Slide: now its stone
+                    PickOrCast(pair, _engine.GetMaxChosenCells(_unit, pair.Id), first);
+                    return;
+                }
+
                 Complete(new UseAbilityCommand(_unit, pair.Id, first, cell));
             }
             else if (_engine.Validate(new UseAbilityCommand(_unit, pair.Id, cell)).Reason
@@ -406,7 +424,7 @@ public sealed class PlayerTurnController
             }
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
-            && boil.Spell?.Effects.OfType<ICellChoice>().Any() == true)
+            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || HasStonePick(boil)))
         {
             PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
@@ -426,7 +444,7 @@ public sealed class PlayerTurnController
     {
         if (_pickCenter is not { } center)
         {
-            if (!_engine.Validate(new UseAbilityCommand(_unit, spell.Id, cell)).IsValid)
+            if (!_engine.Validate(new UseAbilityCommand(_unit, spell.Id, cell, _pickSecond)).IsValid)
             {
                 return;
             }
@@ -434,7 +452,7 @@ public sealed class PlayerTurnController
             var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell);
             if (choosable.Count == 0)
             {
-                Complete(new UseAbilityCommand(_unit, spell.Id, cell));
+                Complete(new UseAbilityCommand(_unit, spell.Id, cell, _pickSecond));
                 return;
             }
 
@@ -454,6 +472,11 @@ public sealed class PlayerTurnController
             }
 
             _highlights.ShowPicked(_picked.ToList());
+            if (HasStonePick(spell))
+            {
+                _highlights.ShowStoneSources(_engine.PreviewCost(_unit, spell.Id, _picked.ToList())?.StoneCells ?? []);
+            }
+
             UpdateHover();
             if (_picked.Count < max)
             {
@@ -465,8 +488,18 @@ public sealed class PlayerTurnController
             return;
         }
 
-        Complete(new UseAbilityCommand(_unit, spell.Id, center, Chosen: _picked.ToList()));
+        Complete(new UseAbilityCommand(_unit, spell.Id, center, _pickSecond, _picked.ToList()));
     }
+
+    /// <summary>A spell whose stone cells the player picks (Matter, Rulebook §16).</summary>
+    private static bool IsStoneSpell(AbilityDefinition ability) => ability.Spell?.Cost is StoneAndManaCost;
+
+    /// <summary>Whether the player picks this spell's stone cells (a Matter spell with stone).</summary>
+    private static bool HasStonePick(AbilityDefinition ability) => IsStoneSpell(ability);
+
+    /// <summary>A spell with a second click: Conduit Line's second unit (Rulebook §14), Ground Slide's destination (§16).</summary>
+    private static bool IsTwoStep(AbilityDefinition ability) =>
+        ability.Spell is { SecondTarget: true } || ability.Spell?.Effects.Any(e => e is GroundSlideEffect) == true;
 
     private void UpdateHover()
     {
@@ -490,7 +523,9 @@ public sealed class PlayerTurnController
         var unitThere = _engine.State.UnitAt(hovered);
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
-            _tooltip.ShowText(TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
+            _tooltip.ShowText(IsStoneSpell(picker)
+                ? TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
+                : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
         {
@@ -500,12 +535,14 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
             var picking = _pickCenter is null ? ""
-                : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
+                : IsStoneSpell(area)
+                    ? $"\n{TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}"
+                    : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
                 ? TooltipText.ForArea(Self, area, units) + picking
                 : TooltipText.ForReason(valid.Reason));
         }
-        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.SecondTarget: true } pair)
+        else if (Mode == InputMode.Targeting && SelectedAbility is { } pair && IsTwoStep(pair))
         {
             ShowPairHover(pair, hovered, unitThere);
         }
@@ -588,7 +625,19 @@ public sealed class PlayerTurnController
             return;
         }
 
-        var line = pair.Spell!.Conductor is not null && hovered != first
+        if (pair.Spell!.Effects.OfType<GroundSlideEffect>().FirstOrDefault() is { } slide)
+        {
+            // Ground Slide (Rulebook §16): the straight path to the hovered destination, when it is one
+            var carried = _engine.State.UnitAt(first);
+            var path = carried is null ? null : GroundSlide.Path(_engine.State, carried, hovered, slide.Cells);
+            _highlights.ShowArea(path ?? [first]);
+            _tooltip.ShowText(path is null
+                ? TooltipText.ForReason(ValidationReason.InvalidDestination)
+                : $"Slide {path.Count - 1} {(path.Count == 2 ? "cell" : "cells")} here — then pick the stone");
+            return;
+        }
+
+        var line = pair.Spell.Conductor is not null && hovered != first
             ? BattleEngine.GetConduitLineCells(first, hovered)
             : [first];
         _highlights.ShowArea(line);

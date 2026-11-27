@@ -54,7 +54,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   then the thermal paid (hot thermometer + heat `4`, cold thermometer + cold `4`); unneeded resources are left out. Below it
   the description (no name, no cost text).
 
-### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0, int Hp = 0)`
+### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0, int Hp = 0, int Stone = 0)`
+`Stone`: the plain ground cells a Matter spell takes (Rulebook §16; `stone N` on the button, like water).
 `Hp`: casting with HP (Rulebook §9.3) — shown as a red "N HP" on the button instead of the Mana.
 What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster, IReadOnlyBattleState?
 state = null)` — what it would pay now when affordable (water needs the state), otherwise the spell's listed amounts.
@@ -184,7 +185,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 3)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", "2 HP (not enough mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForStonePicking(picked, max)` (a Matter spell's stone pick, Rulebook §16), `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
   Crag Hound`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:
   Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).

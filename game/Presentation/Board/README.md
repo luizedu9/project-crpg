@@ -21,7 +21,7 @@
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
   `[Export] Dictionary<string, PackedScene> ObjectVisuals` (ambient-object content id → visual; `cryo_barrier` →
-  `CryoBarrierVisual.tscn`)
+  `CryoBarrierVisual.tscn`, `stone_pillar` / `stone_wall` → `StoneObjectVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
@@ -55,6 +55,8 @@ minimum range of 2+ keeps its inner border.
   (ranged abilities that need LOS).
 - `void ShowWaterSources(IReadOnlyList<GridPos> cells)` — outlines the wet cells a selected Flow water spell would draw
   from (`WaterSourceOutline`; hidden by `ShowReachable` / `Clear`).
+- `void ShowStoneSources(IReadOnlyList<GridPos> cells)` — outlines the plain ground cells a selected Matter spell would
+  take stone from (`HighlightStyles.StoneSourceOutline`; Rulebook §16), updated while the player picks them.
 - `void ShowPicked(IReadOnlyList<GridPos> cells)` — outlines the cells the player picked inside an area (Flashpoint's wet
   cells, `PickedOutline`; hidden by `ShowReachable` / `Clear`).
 - `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`

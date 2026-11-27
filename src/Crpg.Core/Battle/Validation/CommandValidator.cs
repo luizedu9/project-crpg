@@ -41,7 +41,7 @@ internal sealed class CommandValidator
     {
         var resources = unit.Resources;
         var stride = unit.StridePerToken;
-        var multiplier = _state.Rules.Terrain.RubbleCostMultiplier;
+        var multiplier = unit.RubbleMultiplier(_state.Rules.Terrain.RubbleCostMultiplier); // Rubble Immunity
         return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier).FindReachable(
                 unit.Position,
                 StrideSteps.Budget(resources, stride),
@@ -194,11 +194,15 @@ internal sealed class CommandValidator
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
-            : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
-                && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
+            : ability.Spell is { } wall && wall.Effects.OfType<Magic.WallEffect>().FirstOrDefault() is { } raised
+                && Magic.WallShape.FreeCells(_state, unit.Position, target, raised.OneCell).Count == 0
+                ? ValidationReason.InvalidTarget
             : ability.Spell is { } condense && condense.Effects.Any(e => e is Magic.CondenseEffect or Magic.DrawWaterEffect)
                 && !Magic.Water.IsDry(_state, target) ? ValidationReason.InvalidTarget
             : ability.Spell is { } boil && boil.Effects.Any(e => e is Magic.BoilEffect) && !_state.IsWet(target)
+                ? ValidationReason.InvalidTarget
+            : ability.Spell is { } fracture && fracture.Effects.OfType<Magic.FractureEffect>().FirstOrDefault() is { } f
+                && !(_state.UnitAt(target) is { IsObject: true } struck && f.Objects.Contains(struck.Definition.Id))
                 ? ValidationReason.InvalidTarget
             : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
                 && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
@@ -223,6 +227,16 @@ internal sealed class CommandValidator
     private ValidationReason SecondTargetReason(
         Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
     {
+        if (spell.Effects.OfType<Magic.GroundSlideEffect>().FirstOrDefault() is { } slide)
+        {
+            // Ground Slide (Rulebook §16): the destination, 1–3 cells in a straight line from the target, clear on the way
+            return use.SecondTarget is not { } to ? ValidationReason.SecondTargetMissing
+                : _state.UnitAt(use.Target) is not { } carried
+                    || Magic.GroundSlide.Path(_state, carried, to, slide.Cells) is null
+                    ? ValidationReason.InvalidDestination
+                : ValidationReason.None;
+        }
+
         if (!spell.SecondTarget)
         {
             return ValidationReason.None;

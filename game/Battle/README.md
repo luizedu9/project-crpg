@@ -41,6 +41,11 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   can't be targeted. Flashpoint, Condense and Draw Water (Rulebook §12.3, §13): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
   pickable cells are outlined (`GetChoosableCells`: the area's wet cells, or dry cells beside the target); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
   the cast goes out with the target clicked again or once the last allowed cell is picked; Escape returns to the target.
+  Matter spells (Rulebook §16) use the same step for their stone: selecting one outlines the suggested stone
+  (`PreviewCost(...).StoneCells` → `ShowStoneSources`); after the target, the plain ground within 1 is pickable, the
+  outline follows the picks (`PreviewCost(unit, ability, picked)`), and the unpicked rest is taken as suggested. Ground
+  Slide is two-step like Conduit Line: the unit, then its destination (`GetSecondTargetingArea`; hover shows the path),
+  then the stone pick.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
   click moves.
