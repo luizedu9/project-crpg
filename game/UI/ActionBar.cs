@@ -569,6 +569,12 @@ public partial class ActionBar : PanelContainer
             row.AddChild(new Label { Text = $"stone {cost.Stone}", VerticalAlignment = VerticalAlignment.Center });
         }
 
+        if (cost.Charged > 0)
+        {
+            Gap();
+            row.AddChild(new Label { Text = $"charged {cost.Charged}", VerticalAlignment = VerticalAlignment.Center });
+        }
+
         if (cost.Ammunition is { } ammo)
         {
             if (ammunitionIcon is null)

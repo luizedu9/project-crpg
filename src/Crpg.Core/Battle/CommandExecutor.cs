@@ -470,6 +470,7 @@ internal sealed class CommandExecutor
         reactor.HasReaction = false;
         events.Add(new OpportunityAttackMade(reactor.Id, mover.Id, ability.Id));
         events.Add(new AbilityUsed(reactor.Id, ability.Id, mover.Position, ability.VisualId));
+        Light.BreakVeil(reactor, ability, [mover], events); // an attack ends Veiled (Rulebook §15)
         return WeaponAttack(reactor, mover, ability, ammunition: null, events);
     }
 
@@ -584,6 +585,10 @@ internal sealed class CommandExecutor
             WeaponAttacks = user.Resources.WeaponAttacks + (ability.IsAttack ? 1 : 0),
         };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId));
+        var affected = ability.Spell?.Area is { } area
+            ? area.Cells(_state.MapFor(ability.Delivery), user.Position, use.Target).Select(_state.UnitAt)
+            : [_state.UnitAt(use.Target), use.SecondTarget is { } other ? _state.UnitAt(other) : null];
+        Light.BreakVeil(user, ability, affected.OfType<Unit>().Distinct().ToList(), events); // Rulebook §15
         var ammunition = SpendItems(user, ability, events);
 
         if (ability.IsSpell)

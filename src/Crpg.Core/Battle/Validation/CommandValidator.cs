@@ -61,6 +61,20 @@ internal sealed class CommandValidator
         && _state.IsDark(target) && !_state.IsDark(unit.Position);
 
     /// <summary>
+    /// Veiled (Rulebook §15): an enemy farther than the veil's reach (1) can't target its holder directly — a single
+    /// target, a second target, or the unit an area spell is aimed at (Flare). Areas aimed at a cell still reach it.
+    /// </summary>
+    private bool Veiled(Unit unit, AbilityDefinition ability, GridPos target) =>
+        (ability.Spell?.Area is null || ability.TargetRule is not (TargetRule.Cell or TargetRule.Self))
+        && _state.UnitAt(target) is { } held && held.Faction != unit.Faction
+        && Conditions.ConditionRules.VeilReach(held.Conditions) is { } reach
+        && Octagonal.Distance(unit.Position, target) > reach;
+
+    /// <summary>Flare (Rulebook §15) needs no line of sight to a target standing in darkness.</summary>
+    private bool FlaresIntoDarkness(AbilityDefinition ability, GridPos target) =>
+        ability.Spell?.Effects.Any(e => e is Magic.FlareEffect) == true && _state.IsDark(target);
+
+    /// <summary>
     /// Levitated (Rulebook §7): a melee attack — a melee weapon, unarmed or natural attack, or a melee spell aimed at a
     /// unit it rolls against (never an area) — by a unit that can't make melee attacks, or at one that can't receive them.
     /// </summary>
@@ -208,9 +222,11 @@ internal sealed class CommandValidator
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
-            : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
+            : ability.RequiresLineOfSight && !FlaresIntoDarkness(ability, target)
+                && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
+            : Veiled(unit, ability, target) ? ValidationReason.TargetVeiled
             : LevitatedMelee(unit, ability, target) ? ValidationReason.Levitated
             : ability.Spell is { } wall && wall.Effects.OfType<Magic.WallEffect>().FirstOrDefault() is { } raised
                 && Magic.WallShape.FreeCells(_state, unit.Position, target, raised.OneCell).Count == 0
@@ -272,6 +288,7 @@ internal sealed class CommandValidator
                 ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, second)
                 ? ValidationReason.NoLineOfSight
+            : Veiled(unit, ability, second) ? ValidationReason.TargetVeiled
             : !Magic.Lightning.MeetsTargetCondition(spell, other) ? ValidationReason.TargetLacksCondition
             : spell.PairRange > 0 && Octagonal.Distance(use.Target, second) > spell.PairRange ? ValidationReason.TargetsTooFar
             : spell.Conductor is not null && !LineOfSight.HasLineOfSight(_state.Map, use.Target, second)

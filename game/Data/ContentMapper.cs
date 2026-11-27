@@ -280,6 +280,8 @@ public static class ContentMapper
                 SecondTarget = spell.SecondTarget,
                 PairRange = spell.PairRange,
                 SparesCaster = spell.SparesCaster,
+                SpendsTargetCondition = spell.SpendsTargetCondition,
+                CasterCondition = spell.CasterCondition.Length > 0 ? spell.CasterCondition : null,
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
         {
@@ -335,6 +337,12 @@ public static class ContentMapper
         if (spell.CostStone > 0)
         {
             return new StoneAndManaCost(spell.CostStone, spell.CostMana);
+        }
+
+        Require(!spell.CostCharged || spell.School == SpellSchool.Light, spell, "costs a Charged but is not a Light spell");
+        if (spell.CostCharged)
+        {
+            return new ChargedAndManaCost(spell.CostMana);
         }
 
         return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);

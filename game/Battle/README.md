@@ -45,7 +45,9 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   (`PreviewCost(...).StoneCells` → `ShowStoneSources`); after the target, the plain ground within 1 is pickable, the
   outline follows the picks (`PreviewCost(unit, ability, picked)`), and the unpicked rest is taken as suggested. Ground
   Slide is two-step like Conduit Line: the unit, then its destination (`GetSecondTargetingArea`; hover shows the path),
-  then the stone pick.
+  then the stone pick. Light spells with a Charged cost (Rulebook §15) pick the paying unit the same way when two or
+  more Charged units could pay (`GetChoosableCells`: their cells; `TooltipText.ForChargePicking`); unpicked, the
+  suggested one pays.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
   click moves.
@@ -58,7 +60,7 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal |
-  Electric | Flow | Matter | Gravity and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
+  Electric | Flow | Matter | Gravity | Light and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
 
 ### `ReactionToggles.cs` — class `ReactionToggles`
 Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`

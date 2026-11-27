@@ -56,7 +56,7 @@
   combat (Rulebook §18).
 - `TerrainLayer<GroundState> Ground`, `TerrainLayer<AreaEffect> AreaEffects` (Rulebook §4.9); shortcuts
   `IReadOnlyList<GridPos> Water`, `bool IsWet(cell)`, `IReadOnlyList<GridPos> Steam`, `bool IsDark(cell)` (darkness not
-  lit by a burning cell within 1). `Map` is derived: living objects are walls, steam and smoke block sight, rubble and
+  lit by a burning cell within 1 or a Luminous Aura's bearer within its radius, Rulebook §15). `Map` is derived: living objects are walls, steam and smoke block sight, rubble and
   oil are flagged (`CellFlags.Rubble` / `Slippery`); `GridMap MeleeMap` (`Map` without steam and smoke), `GridMap
   MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and opportunity attacks see through them.
 
@@ -83,9 +83,11 @@ battle or an exploration encounter (PROJECT_SPEC §4.7).
   attributes outside 0..max, ranged weapon or innate abilities with `MinRange` below `RangedMinRange` (spells use their
   printed range, Rulebook §4.6), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
   a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a school cost that
-  doesn't fit (Matter: mana, or stone and mana; Gravity: kinetic and mana, or mana), a pair range without two targets,
+  doesn't fit (Matter: mana, or stone and mana; Gravity: kinetic and mana, or mana; Light: mana, or one Charged and
+  mana), a spell spending its target's condition without one, a pair range without two targets,
   Shift Mass without two targets, Gravity Well without an area, Drop without a target condition or with an area, a reaction spell without exactly one effect that is a reaction effect, a
-  reaction effect on another spell, an area spell that doesn't target a cell or its caster (or is a reaction), or a spell
+  reaction effect on another spell, an area spell that doesn't target a cell, its caster or a unit with its target
+  condition (Flare), or is a reaction, or a spell
   that spares its caster without an area.
 
 ### `BattlePhase.cs` — `enum BattlePhase`
@@ -121,7 +123,7 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
 `MeleeDamage` (Absorb Impact), `MeleeHit` (Cryo Snap, before a melee attack's damage), `Heat` (Quench, before a heating
 spell effect), `MeleeAttack` (Repel, before an enemy's melee d20), `RangedAttack` (Bulwark, before an enemy's ranged d20),
-`ForcedMovement` (Anchor, before another unit's shove, pull or slide).
+`ForcedMovement` (Anchor, before another unit's shove, pull or slide), `AttackLanded` (Mirage, after the roll).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
@@ -141,8 +143,11 @@ use up the shooter's Thermal Tip and Static Bolt (`LoadShot`: every `ProjectileH
 `AttackResult.OnHitThermal`, its condition on `OnHitConditions`), then offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20,
 dice to the damage) — in the same group, any ranged attack or spell `aimed` at the target by an enemy offers Bulwark to
 the target, then its allies in range of it (Rulebook §16: its bonus raises the Defense the roll is judged against; bonuses
-don't stack, so Deflect afterwards counts only if higher; `DefenseRaised`) — then after a
-Hit, Graze or Critical, Deflect (target, then its allies) when the raised Defense would lower the outcome (`AttackDeflected`; the roll is
+don't stack, so Deflect afterwards counts only if higher; `DefenseRaised`) — then, right before the d20, an enemy
+`aimed` at a Luminous Aura's bearer within its radius becomes Dazzled (`DazzleAttacker`, Rulebook §15) — then after a
+Hit, Graze or Critical on a unit, as one group, Mirage (the target alone, any attack, not after Overheated / Frostbite:
+one tier down, `AttackMiraged`) and, for a physical projectile, Deflect (target, then its allies) when the raised Defense
+would lower the outcome; whichever applies first is the attack's one downgrade (`AttackDeflected`; the roll is
 judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic); `ApplyOnHit(result, target, events, outcome?)` —
 the shot's heat after the damage (halved on a Graze) and its conditions (Static Bolt's Charged; never on a Graze or on an
@@ -175,7 +180,9 @@ Moves pay through `Units/StrideSteps` (a new Stride action — one token — whe
 Rulebook §4.3). Abilities, equips and items pay their tokens and end the Stride under way; weapon hits
 gain kinetic for the attacker and deal damage modified by the attacker's conditions, End Turn applies the magic decay
 and counts conditions down (Rulebook §5.3) before `TurnEnded`; spells go to
-`Magic/SpellExecutor`. Weapon attacks on an object never roll (no crit, no kinetic) but deal damage and ammunition
+`Magic/SpellExecutor`. After `AbilityUsed` (and for an opportunity attack) the user's Veiled may end
+(`Magic/Light.BreakVeil`, Rulebook §15: an attack, a damaging spell, or a spell rolling against an enemy among its
+target, second target or area units). Weapon attacks on an object never roll (no crit, no kinetic) but deal damage and ammunition
 effects. When the order wraps — the end of the round (Rulebook §5.3) — `Magic/WallRaiser.EndOfRound` runs;
 if that ends the battle no new round starts, otherwise `RoundStarted`.
 
@@ -191,7 +198,7 @@ holds the cell left but not the next; each reactor once. A Levitated mover provo
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
 Hits / Grazes and Absorb Impact; reaching the max gives Charged, Rulebook §9.4), `PayCost(state, caster, plan, events)`
-(a spell's cost: water, stone — its cells become rubble — pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
+(a spell's cost: water, stone — its cells become rubble —, a Light cost's Charged (`SpentCondition`), pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
 Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition(state, unit, condition, source, events, aimed = false)` (`ConditionApplied`; its clock is `source` for one's
 own spell or an ally's spell `aimed` at the unit, else — and always for a `BearerClock` condition — the unit; refreshes or stacks; ends what it `Cancels`),
@@ -202,7 +209,7 @@ objects don't count for victory).
 
 ### `TerrainEffects.cs` — internal static class `TerrainEffects` (Rulebook §4.9, §5.4, §18)
 How ground states and area effects act; units ignoring ground states are neither soaked nor burnt by cells.
-`AfterWalk(state, unit, path, events)` (Wet from water, Blind follows steam), `AfterSlide(…, dice, …)` (also burns once
+`AfterWalk(state, unit, path, events)` (Wet from water, Blind follows steam, Luminous Auras end Veiled — `Light.Update`), `AfterSlide(…, dice, …)` (also burns once
 per burning cell entered), `Burns(state, unit, cell)`, `Burn(state, unit, dice, events)` (`1d4` Fire, no Might, then +2
 heat through `Water.ThermalHit`, cause `Terrain`; defeats), `StartOfTurn` (Wet, Blind, burning), `Heat(state, cells,
 events)` (a heating effect on cells: oil ignites, ice thaws without steam, water boils), `HeatWithoutBoiling(state, cells,

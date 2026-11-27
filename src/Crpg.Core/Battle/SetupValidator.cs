@@ -88,10 +88,15 @@ internal static class SetupValidator
                             ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost
                         : spell.School == Magic.SpellSchool.Matter
                             ? spell.Cost is Magic.ManaCost or Magic.StoneAndManaCost
+                        : spell.School == Magic.SpellSchool.Light
+                            ? spell.Cost is Magic.ManaCost or Magic.ChargedAndManaCost
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
                     "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Electric spells cost only mana; Flow spells mana or water and mana; Matter " +
-                    "spells mana or stone and mana.");
+                    "spells mana or stone and mana; Light spells mana, or a Charged and mana.");
+                Require(
+                    !spell.SpendsTargetCondition || spell.TargetCondition is not null,
+                    $"Spell '{ability.Id}' of '{placement.Id}' spends its target's condition, so it needs a target condition.");
                 Require(
                     !spell.SecondTarget || (spell.Area is null && !ability.IsReaction
                         && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),
@@ -117,9 +122,11 @@ internal static class SetupValidator
                     spell.Cost is not Magic.ThermalAndManaCost || spell.CasterThermal == 0,
                     $"Spell '{ability.Id}' of '{placement.Id}' pays thermal, so it can't also change the caster's thermal.");
                 Require(
-                    spell.Area is null || (ability.TargetRule is Abilities.TargetRule.Cell or Abilities.TargetRule.Self
+                    spell.Area is null || ((ability.TargetRule is Abilities.TargetRule.Cell or Abilities.TargetRule.Self
+                            || spell.TargetCondition is not null)
                         && !ability.IsReaction),
-                    $"Area spell '{ability.Id}' of '{placement.Id}' must target a cell (or its caster) and not be a reaction.");
+                    $"Area spell '{ability.Id}' of '{placement.Id}' must target a cell, its caster or a unit with its " +
+                    "target condition (Flare), and not be a reaction.");
                 Require(
                     !spell.SparesCaster || spell.Area is not null,
                     $"Spell '{ability.Id}' of '{placement.Id}' spares its caster, so it needs an area.");

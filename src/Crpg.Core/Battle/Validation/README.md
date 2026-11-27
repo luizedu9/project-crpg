@@ -21,7 +21,8 @@ steam — using a ranged ability; checked right after ammunition), `TooWarm`
 without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
 `TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (lightning's two targets
 can't see each other), `TargetsTooFar` (beyond its pair range: Shift Mass 6), `Levitated` (a melee attack by or at a
-Levitated unit, Rulebook §7), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
+Levitated unit, Rulebook §7), `NoChargeToSpend` (a Light cost finds no Charged unit — the caster or one within 2;
+Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
 area, not wet, or a spell that picks none)
 (Thermal Transfer at thermal 0).
 
@@ -49,7 +50,8 @@ Check order (first failure wins):
   `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
-  `TargetInDarkness`, `Levitated` (a melee weapon attack, or a melee spell aimed at a unit it rolls against, by or at a
+  `TargetInDarkness`, `TargetVeiled` (also for a second target, and Flare's unit; Rulebook §15 — Flare needs no line of
+  sight to a target in darkness), `Levitated` (a melee weapon attack, or a melee spell aimed at a unit it rolls against, by or at a
   unit with `NoMeleeAttacks`; never an area),
   `NoMeleeAttack` (Momentum Strike), `InvalidTarget` for Condense / Draw Water on a wet or unwalkable cell,
   `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Conduit Line), `TooWarm` / `TooCold` (thermal requirements),

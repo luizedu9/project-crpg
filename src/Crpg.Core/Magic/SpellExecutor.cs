@@ -72,6 +72,27 @@ internal static class SpellExecutor
         }
 
         StateOps.PayCost(state, caster, plan, events); // Flow: the water leaves first; Matter: the stone (§4.9, §16)
+        if (spell.SpendsTargetCondition && spell.TargetCondition is { } spent && target is not null
+            && target.Conditions.FirstOrDefault(c => c.Definition.Id == spent) is { } held)
+        {
+            target.RemoveCondition(spent); // Flare: the target's Charged is part of the cost (Rulebook §15)
+            events.Add(new ConditionRemoved(target.Id, held.Definition.Id, held.Definition.Name));
+        }
+
+        // Light (Rulebook §15): Shroud darkens its area, Eclipse absorbs the light in its own; neither rolls
+        var board = spell.Area is { } boardArea
+            && spell.Effects.Any(e => e is DarknessEffect or EclipseEffect)
+            ? boardArea.Cells(state.MapFor(ability.Delivery), caster.Position, cell)
+            : null;
+        if (board is not null && spell.Effects.Any(e => e is DarknessEffect))
+        {
+            TerrainEffects.AddEffect(state, board, Terrain.AreaEffect.Darkness, events);
+        }
+
+        if (board is not null && spell.Effects.OfType<EclipseEffect>().FirstOrDefault() is { } eclipse)
+        {
+            Light.Eclipse(state, caster, board, eclipse, events);
+        }
 
         var walls = spell.Effects.OfType<WallEffect>().ToList();
         foreach (var wall in walls)
@@ -89,7 +110,7 @@ internal static class SpellExecutor
             Water.Evaporate(state, [cell], events); // Rulebook §13
         }
 
-        var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect or BoilEffect);
+        var cellSpell = walls.Count > 0 || board is not null || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect or BoilEffect);
         var landing = new List<GridPos> { cell }; // where the water the cost took lands (Rulebook §4.9)
         if (spell.Effects.Any(e => e is DrawWaterEffect))
         {
@@ -97,7 +118,7 @@ internal static class SpellExecutor
         }
 
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
-        if (spell.Area is { } area)
+        if (board is null && spell.Area is { } area) // Shroud and Eclipse touch the board only
         {
             var areaMap = state.MapFor(ability.Delivery); // melee areas (Endothermic Cone, Gust, Tidal Wave) ignore steam
             if (spell.Effects.Any(e => e is ClearSteamEffect))
@@ -131,6 +152,11 @@ internal static class SpellExecutor
                     : well ? Octagonal.Distance(cell, u.Position) : 0)
                 .ThenBy(u => well ? order.GetValueOrDefault(u.Id, int.MaxValue) : 0) // a well's ties: initiative
                 .ToList();
+            if (spell.Effects.OfType<FlareEffect>().FirstOrDefault() is { } flare)
+            {
+                Light.Flare(state, cell, flare, targets, events); // lit and unveiled before the rolls (Rulebook §15)
+            }
+
             foreach (var hit in targets)
             {
                 if (state.Phase == BattlePhase.Ended)
@@ -244,6 +270,14 @@ internal static class SpellExecutor
                 state, caster, consequence, ResourceChangeCause.Consequence, dice, events);
             StateOps.ResolveDefeats(state, [caster], events);
         }
+
+        // Bend Light and Shroud make the caster Charged, hit or miss (Rulebook §15)
+        if (spell.CasterCondition is { } gained && state.Phase != BattlePhase.Ended && caster.IsAlive)
+        {
+            StateOps.ApplyCondition(state, caster, state.Rules.Conditions.Get(gained), caster, events);
+        }
+
+        Light.Update(state, events); // a Luminous Aura ends Veiled within its reach
     }
 
     /// <summary>
@@ -487,6 +521,9 @@ internal static class SpellExecutor
 
                 break;
             case GravityWellEffect:
+            case FlareEffect:
+            case DarknessEffect:
+            case EclipseEffect:
             case DropEffect:
             case GroundSlideEffect:
             case LoseReactionEffect:

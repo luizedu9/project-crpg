@@ -11,7 +11,8 @@ namespace Crpg.Game.UI;
 /// (<paramref name="Turn"/>: <paramref name="Tokens"/> action tokens, or the reaction), then <paramref name="Mana"/>, then the other resources —
 /// <paramref name="Kinetic"/>, one <paramref name="Ammunition"/> and the <paramref name="Thermal"/> paid (+4 = 4 heat,
 /// −4 = 4 cold; Rulebook §9.5), then the <paramref name="Water"/> cells a Flow spell takes (Rulebook §4.9) and the
-/// <paramref name="Stone"/> cells a Matter spell takes (Rulebook §16), and the
+/// <paramref name="Stone"/> cells a Matter spell takes (Rulebook §16), the <paramref name="Charged"/> a Light spell
+/// spends (Rulebook §15), and the
 /// <paramref name="Hp"/> paid instead of the Mana when casting with HP (Rulebook §9.3). Zero /
 /// null = not needed.
 /// <paramref name="KineticAtLeast"/>: the kinetic is a minimum (the spell spends all of it; shown <c>4+</c>).
@@ -26,7 +27,8 @@ public sealed record CostLine(
     int Thermal = 0,
     int Water = 0,
     int Hp = 0,
-    int Stone = 0)
+    int Stone = 0,
+    int Charged = 0)
 {
     /// <summary>
     /// The cost of <paramref name="ability"/> for <paramref name="caster"/>: what it would pay now when it can, otherwise
@@ -44,7 +46,7 @@ public sealed record CostLine(
 
         line = line with { Thermal = spell.Cost is ThermalAndManaCost paid ? paid.Thermal : 0 };
         var plan = state is null ? spell.Cost.Plan(caster) : spell.Cost.Plan(caster, state);
-        if (plan.IsAffordable && (state is not null || spell.Cost is not (WaterAndManaCost or StoneAndManaCost)))
+        if (plan.IsAffordable && (state is not null || spell.Cost is not (WaterAndManaCost or StoneAndManaCost or ChargedAndManaCost)))
         {
             return line with
             {
@@ -52,6 +54,7 @@ public sealed record CostLine(
                 Kinetic = -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta),
                 Water = plan.WaterCells.Count,
                 Stone = plan.StoneCells.Count,
+                Charged = plan.SpentCondition is null ? 0 : 1,
                 Hp = plan.Hp,
             };
         }
@@ -64,6 +67,7 @@ public sealed record CostLine(
             AllKineticAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Minimum, KineticAtLeast = true },
             WaterAndManaCost c => line with { Mana = c.Mana, Water = c.Water },
             StoneAndManaCost c => line with { Mana = c.Mana, Stone = c.Stone },
+            ChargedAndManaCost c => line with { Mana = c.Mana, Charged = 1 },
             _ => line,
         };
     }

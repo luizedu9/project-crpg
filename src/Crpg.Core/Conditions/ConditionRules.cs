@@ -132,4 +132,18 @@ public static class ConditionRules
         ArgumentNullException.ThrowIfNull(conditions);
         return conditions.SelectMany(c => c.Definition.Effects.OfType<ChargeAura>());
     }
+
+    /// <summary>The reach of the holder's <see cref="Veil"/> (Veiled: 1), or null when it isn't veiled.</summary>
+    public static int? VeilReach(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<Veil>()).Select(v => (int?)v.Reach).Min();
+    }
+
+    /// <summary>The light auras the conditions give their holder (Luminous Aura's <see cref="LightAura"/>).</summary>
+    public static IEnumerable<LightAura> LightAuras(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<LightAura>());
+    }
 }

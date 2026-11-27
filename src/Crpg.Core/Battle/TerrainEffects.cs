@@ -24,6 +24,7 @@ internal static class TerrainEffects
         }
 
         Water.UpdateBlind(state, events);
+        Light.Update(state, events); // a Luminous Aura ends Veiled within its reach (Rulebook §15)
     }
 
     /// <summary>

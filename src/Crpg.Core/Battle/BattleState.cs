@@ -165,7 +165,9 @@ internal sealed class BattleState : IReadOnlyBattleState
     public bool IsDark(GridPos cell) =>
         AreaEffects.Has(cell, AreaEffect.Darkness)
         && !Ground.CellsWith(GroundState.Burning)
-            .Any(b => Octagonal.Distance(b, cell) <= Rules.Terrain.BurningLightRadius);
+            .Any(b => Octagonal.Distance(b, cell) <= Rules.Terrain.BurningLightRadius)
+        && !_units.Any(u => u.IsAlive && Conditions.ConditionRules.LightAuras(u.Conditions)
+            .Any(a => Octagonal.Distance(u.Position, cell) <= a.Radius)); // Luminous Aura (Rulebook §15)
 
     /// <summary>Makes <paramref name="cell"/> wet; false when it already was (Rulebook §4.9).</summary>
     internal bool AddWater(GridPos cell) => Ground.Add(cell, GroundState.Water);

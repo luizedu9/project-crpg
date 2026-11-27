@@ -25,6 +25,7 @@ public static class CombatLogText
         ReactionUsed e => Reacted(state, e),
         AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.DefenseBonus} Defense)",
         DefenseRaised e => $"  {Name(state, e.Reactor)} raises a bulwark for {Name(state, e.Target)} (+{e.DefenseBonus} Defense)",
+        AttackMiraged e => $"  {Name(state, e.Reactor)} blurs into a mirage: {Name(state, e.Attacker)}'s attack drops one tier",
         ReactionLost e => $"  {Name(state, e.Unit)} is shaken: no reaction until its turn",
         MovementAnchored e => $"  {Name(state, e.Reactor)} anchors {Name(state, e.Target)}: it doesn't move",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
@@ -91,6 +92,7 @@ public static class CombatLogText
         (GroundState.Ice, GroundChangeCause.Freeze) => $"  The water freezes ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Ignite) => $"  The oil catches fire ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
+        (GroundState.Burning, GroundChangeCause.Eclipse) => $"  The eclipse swallows the fire ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
         (GroundState.Rubble, GroundChangeCause.Stone) => $"  Takes stone: {Cells(e.Added.Count)} become rubble",
         (GroundState.Rubble, GroundChangeCause.Smoothed) => $"  The ground smooths ({Cells(e.Removed.Count)})",
@@ -132,6 +134,7 @@ public static class CombatLogText
             ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
             ReactionTrigger.RangedAttack => $" ({Name(state, e.Source)}'s attack on {Name(state, e.Target)})",
             ReactionTrigger.ForcedMovement => $" ({Name(state, e.Source)} moving {Name(state, e.Target)})",
+            ReactionTrigger.AttackLanded => $" ({Name(state, e.Source)}'s attack)",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";

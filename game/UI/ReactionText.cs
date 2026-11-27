@@ -67,6 +67,8 @@ public static class ReactionText
             ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
             ReactionTrigger.RangedAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} at range.",
             ReactionTrigger.ForcedMovement => $"{source.Definition.Name} is about to move {target.Definition.Name}.",
+            ReactionTrigger.AttackLanded =>
+                $"{source.Definition.Name}'s attack would land on {target.Definition.Name} ({reaction.Amount}).",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -102,6 +104,7 @@ public static class ReactionText
             QuenchEffect => "no heat; the unit becomes Wet",
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",
             AnchorEffect => "it doesn't move",
+            MirageEffect => "the attack drops one tier",
             _ => ability.Name,
         };
         return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor, state))} → {effect}";

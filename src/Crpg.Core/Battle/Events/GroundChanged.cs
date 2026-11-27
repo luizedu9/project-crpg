@@ -41,6 +41,9 @@ public enum GroundChangeCause
 
     /// <summary>Ground Slide smoothed rubble back to plain ground (Rulebook §16).</summary>
     Smoothed,
+
+    /// <summary>Eclipse put out a fire (Rulebook §15).</summary>
+    Eclipse,
 }
 
 /// <summary>

@@ -31,6 +31,18 @@ public sealed record SpellDefinition(
     /// </summary>
     public SpellArea? Area { get; init; }
 
+    /// <summary>
+    /// The cost includes the target's <see cref="TargetCondition"/>: it is spent once the cost is paid, whatever the roll
+    /// (Flare: "1 Mana + target's Charged", Rulebook §15).
+    /// </summary>
+    public bool SpendsTargetCondition { get; init; }
+
+    /// <summary>
+    /// A condition the caster gains after the cast, hit or miss (Bend Light and Shroud make the caster Charged, Rulebook
+    /// §15). Null = none.
+    /// </summary>
+    public string? CasterCondition { get; init; }
+
     /// <summary>The area never affects its caster (Tremor: "every other unit", Rulebook §16).</summary>
     public bool SparesCaster { get; init; }
 

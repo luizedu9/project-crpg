@@ -29,4 +29,7 @@ public enum ReactionTrigger
 
     /// <summary>Another unit's shove, pull or slide is about to move the reactor or an adjacent ally (Anchor, Rulebook §11).</summary>
     ForcedMovement,
+
+    /// <summary>An attack roll against the reactor would Hit, Graze or Critical-hit it (Mirage, Rulebook §15).</summary>
+    AttackLanded,
 }

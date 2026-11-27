@@ -237,6 +237,7 @@ internal sealed class Reactions
             yield break;
         }
 
+        DazzleAttacker(attacker, target, aimed, events); // Luminous Aura, before the roll (Rulebook §15)
         bonus += ConditionRules.AttackRollBonus(attacker.Conditions) // Dazzled
             + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery); // Levitated: ranged +2
         var roll = RollEvents.Attack(
@@ -250,11 +251,11 @@ internal sealed class Reactions
             roll = roll.Downgraded();
         }
 
-        if (physical && roll.Landed)
+        if (roll.Landed && !target.IsObject)
         {
             var offers = new List<(PendingReaction Offer, Action Apply)>();
             var deflected = false;
-            foreach (var (reactor, spell, deflect) in Offers<DeflectEffect>(target))
+            foreach (var (reactor, spell, deflect) in physical ? Offers<DeflectEffect>(target) : [])
             {
                 var deflectBonus = Math.Max(raised, deflect.DefenseBonus); // only the highest bonus applies
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
@@ -280,6 +281,25 @@ internal sealed class Reactions
                 }));
             }
 
+            // Mirage (Rulebook §15): the target alone, in the same window; not after another downgrade (§2.2)
+            foreach (var (reactor, spell, _) in downgraded ? [] : Offers<MirageEffect>(target, sideToo: false))
+            {
+                var offer = new PendingReaction(
+                    reactor.Id, spell.Id, ReactionTrigger.AttackLanded, attacker.Id, target.Id, roll.Total);
+                offers.Add((offer, () =>
+                {
+                    if (deflected)
+                    {
+                        return; // the attack was already lowered: one downgrade per attack
+                    }
+
+                    Spend(reactor, spell, offer, events);
+                    events.Add(new AttackMiraged(reactor.Id, attacker.Id, target.Id));
+                    roll = roll.Downgraded();
+                    deflected = true;
+                }));
+            }
+
             foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
             {
                 yield return pending;
@@ -289,6 +309,25 @@ internal sealed class Reactions
         result.Roll = roll;
         events.Add(new AttackRolled(
             attacker.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Outcome, ability.Delivery));
+    }
+
+    /// <summary>
+    /// Luminous Aura (Rulebook §15): an enemy within an aura of <paramref name="target"/> that aims an attack roll at it
+    /// gains the aura's condition (Dazzled) before the roll; the target's spell is its cause, so it counts the attacker's
+    /// turns.
+    /// </summary>
+    private void DazzleAttacker(Unit attacker, Unit target, bool aimed, List<IBattleEvent> events)
+    {
+        if (!aimed || attacker.IsObject || attacker.Faction == target.Faction)
+        {
+            return;
+        }
+
+        var distance = Grid.Octagonal.Distance(attacker.Position, target.Position);
+        if (ConditionRules.LightAuras(target.Conditions).FirstOrDefault(a => distance <= a.Radius) is { } aura)
+        {
+            StateOps.ApplyCondition(_state, attacker, _state.Rules.Conditions.Get(aura.DazzleCondition), target, events);
+        }
     }
 
     /// <summary>

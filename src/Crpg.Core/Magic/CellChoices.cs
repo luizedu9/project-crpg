@@ -9,7 +9,8 @@ namespace Crpg.Core.Magic;
 /// The cells a caster may pick for one cast of a spell with an <see cref="ICellChoice"/> effect (validator, previews, UI and
 /// AI share it): Flashpoint's wet cells of its area, Condense's dry cells next to its target, Draw Water's dry cells next
 /// to its target when the cost takes 2 water; a Matter spell's stone cells (Rulebook §16: plain ground within 1, the
-/// caster's cell first, then row by row — the cells it doesn't pick are taken in that order).
+/// caster's cell first, then row by row — the cells it doesn't pick are taken in that order); a Light spell's Charged
+/// unit (Rulebook §15: the cell of the unit that pays; unpicked, the suggested one).
 /// </summary>
 public static class CellChoices
 {
@@ -33,6 +34,12 @@ public static class CellChoices
             return StoneAndManaCost.Sources(state, caster.Position); // Matter: suggested order, own cell first
         }
 
+        if (spell.Cost is ChargedAndManaCost charge)
+        {
+            // Light: the Charged units that could pay, suggested order (Rulebook §15)
+            return charge.Sources(state, caster).Select(u => u.Position).ToList();
+        }
+
         IEnumerable<GridPos> cells = spell.Effects.Any(e => e is ChosenBoilEffect) && spell.Area is { } area
             ? area.Cells(state.MapFor(ability.Delivery), caster.Position, target).Where(state.IsWet)
             : TerrainEffects.Neighbours(target).Where(c => Water.IsDry(state, c));
@@ -49,6 +56,11 @@ public static class CellChoices
         if (spell.Cost is StoneAndManaCost stone)
         {
             return stone.Stone; // the caster picks the stone cells (Rulebook §16)
+        }
+
+        if (spell.Cost is ChargedAndManaCost)
+        {
+            return 1; // the caster picks which Charged unit pays (Rulebook §15)
         }
 
         var max = spell.Effects.OfType<ICellChoice>().Sum(c => c.MaxCells);

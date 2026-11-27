@@ -28,6 +28,11 @@ public sealed record CostPlan(
     /// <summary>The stone cells this plan takes (empty for costs without stone).</summary>
     public IReadOnlyList<GridPos> StoneCells => Stone ?? [];
 
+    /// <summary>
+    /// The unit whose condition a Light cost spends, and that condition (Charged; Rulebook §15). Null = none.
+    /// </summary>
+    public (Units.UnitId Unit, string ConditionId)? SpentCondition { get; init; }
+
     /// <summary>True when the cost can be paid.</summary>
     public bool IsAffordable => Reason == ValidationReason.None;
 

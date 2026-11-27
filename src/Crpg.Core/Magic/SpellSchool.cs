@@ -20,4 +20,7 @@ public enum SpellSchool
 
     /// <summary>Mass; spends kinetic to make units Heavy, Buoyant or Levitated and to pull them (Rulebook §11).</summary>
     Gravity,
+
+    /// <summary>Light and darkness; spends Charged units, and its darkness spells charge the caster (Rulebook §15).</summary>
+    Light,
 }

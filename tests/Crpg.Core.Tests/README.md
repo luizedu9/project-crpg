@@ -66,7 +66,10 @@ Rulebook §10), `ElectricSpellTests.cs` (Rulebook §14), `FlowTests.cs` (the Flo
 Wet — Rulebook §4.9; `,` is a wet cell in `TestMap`), `MatterTests.cs` (the Matter school: stone from plain ground within 1 — suggested
 order, picks, refusals — rubble and Rubble Immunity, and one or more tests per spell — Rulebook §16; `%` is rubble),
 `GravityTests.cs` (the Gravity school: Heavy, Buoyant and Levitated in play — Levitated's melee and ranged rules and its
-bearer's clock — and one or more tests per spell, Anchor included — Rulebook §11, §7), `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
+bearer's clock — and one or more tests per spell, Anchor included — Rulebook §11, §7), `LightTests.cs` (the Light
+school: spending one Charged — yours first, a picked unit, an enemy's within 2 — Flare into darkness, Overglow's Blind,
+Luminous Aura's Dazzle, light and unveiling, Mirage, Bend Light and Veiled, Shroud's darkness, Eclipse — Rulebook §15),
+`ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
 the combat range spreading at a fight's start, free equipping, combats ending into exploration or victory, a fighter
 walking within range pulling an enemy in at its initiative place, patrols staying within their radius, a patrol turning to spot the idle party,
 bystanders patrolling during a combat, heroes left out of a fight walking, joining at their initiative place this

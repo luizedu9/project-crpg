@@ -18,12 +18,13 @@ again refreshes it.
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`, `Buoyant`, `Levitated`, `Overheated`,
-`Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind`, `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
-`ChargeAura` of radius 2), `Dazzled`, `Veiled`, `LuminousAura`, `Pinned`, `Stoneskin`, `VenomCoating`, `Poisoned`,
-`Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal Tip carries a
-`ProjectileHeat(2)`, Static Bolt a `ProjectileCharge("charged")`; Magnetic Aura also charges its bearer. Effects that
-need a later school's mechanic are added with that school (Venom Coating, Veiled, Luminous
-Aura, Poisoned's damage). Levitated: `NoStride`, `NoMeleeAttacks`, `IncomingAttackModifier(Ranged, +2)`,
+`Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind` (the steam's), `Blinded` (`blinded`, shown as Blind: Overglow's
+1 turn, kept apart so leaving steam doesn't end it), `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
+`ChargeAura` of radius 2), `Dazzled`, `Veiled` (`Veil(1)`), `LuminousAura` (`LightAura(2, "dazzled")`), `Pinned`,
+`Stoneskin`, `VenomCoating`, `Poisoned`, `Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id);
+`static Default`. Thermal Tip carries a `ProjectileHeat(2)`, Static Bolt a `ProjectileCharge("charged")`; Magnetic Aura
+also charges its bearer. Effects that need a later school's mechanic are added with that school (Venom Coating,
+Poisoned's damage). Levitated: `NoStride`, `NoMeleeAttacks`, `IncomingAttackModifier(Ranged, +2)`,
 `IgnoresGroundStates`, `BearerClock`.
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
@@ -98,6 +99,17 @@ the previews.
 ### `NoReactions.cs` — `NoReactions : ConditionEffect`
 The unit can't react while it has it (Arrested): no opportunity attacks, no reaction spells.
 
+### `Veil.cs` — `Veil(int Reach) : ConditionEffect`
+Veiled (Rulebook §15): enemies farther than `Reach` (1) can't target the holder directly — single targets, second targets,
+Flare's target (validator: `TargetVeiled`); areas aimed at a cell still reach it. Ends (`Magic/Light`) when the holder
+attacks (opportunity attacks too), casts a damaging spell or a spell that rolls against an enemy, is caught by a Flare,
+or stands within a `LightAura`.
+
+### `LightAura.cs` — `LightAura(int Radius, string DazzleCondition) : ConditionEffect`
+Luminous Aura (Rulebook §15): within `Radius` (2) of the holder no unit stays Veiled (`Magic/Light.Update`), darkness
+is lit (`BattleState.IsDark`), and an enemy aiming an attack roll at the holder gains `DazzleCondition` (Dazzled) before
+the roll (`Battle/Reactions.RollAttack`; not area rolls or jumps).
+
 ### `ActiveCondition.cs` — `sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn)`
 A condition on a unit now. Init `UnitId Clock` — whose turns count it down (Rulebook §7: the caster for one's own spell
 or an ally's spell aimed at the bearer, otherwise the bearer); `int Stacks` (1). `AppliedThisTurn`: applied during its
@@ -112,6 +124,7 @@ clock's turn, so that turn's end doesn't count.
 - `int ModifyForcedMovement(conditions, cells)` — 0 with `NoForcedMovement`, else every `ForcedMovementModifier`;
   `bool DoublesCollisionDice(conditions)`; `bool IgnoresGroundStates(conditions)`.
 - `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
+- `int? VeilReach(conditions)` — the smallest `Veil` reach, null when not veiled; `IEnumerable<LightAura> LightAuras(conditions)`.
 - `bool ConductsLightning(IEnumerable<ActiveCondition> conditions)` — any `ConductsLightning` effect (Wet).
 - `bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoRangedAttacks` effect (Blind).
 - `bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoOpportunityAttacks` effect.

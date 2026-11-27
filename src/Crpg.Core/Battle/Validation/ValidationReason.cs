@@ -87,6 +87,12 @@ public enum ValidationReason
     /// <summary>Too few plain ground cells within 1 of the caster for a Matter stone cost (Rulebook §16).</summary>
     NotEnoughStone,
 
+    /// <summary>No Charged unit — the caster or one within 2 — for a Light cost to spend (Rulebook §15).</summary>
+    NoChargeToSpend,
+
+    /// <summary>The target is Veiled and the user, its enemy, is farther than 1 cell (Rulebook §15).</summary>
+    TargetVeiled,
+
     /// <summary>
     /// Ground Slide's destination (Rulebook §16) isn't 1–3 cells in a straight line from its target, or a wall, edge,
     /// blocked corner or unit is in the way.

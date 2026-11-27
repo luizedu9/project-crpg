@@ -6,7 +6,7 @@ namespace Crpg.Core.Conditions;
 /// The conditions of Rulebook §7, part of <c>RulesConfig.Conditions</c>. Conditions are not tied to what causes them:
 /// thermal overload applies <see cref="Overheated"/> / <see cref="Frostbite"/>, the Arrest spell <see cref="Arrested"/>,
 /// and so on. A condition whose rules need a mechanic of a later school step carries its text and duration now and its
-/// effects when that school is built (Veiled, Luminous Aura, Poisoned…).
+/// effects when that school is built (Venom Coating, Poisoned…).
 /// </summary>
 public sealed record ConditionCatalog
 {
@@ -83,6 +83,13 @@ public sealed record ConditionCatalog
     public ConditionDefinition Blind { get; init; } = new(
         "blind", "Blind", "Cannot make ranged attacks or cast ranged spells.", 1, [new NoRangedAttacks()]);
 
+    /// <summary>
+    /// No ranged attacks or ranged spells, 1 turn (Overglow, Rulebook §15): Blind with a duration, kept apart from the
+    /// steam's <see cref="Blind"/> so that leaving steam doesn't end it.
+    /// </summary>
+    public ConditionDefinition Blinded { get; init; } = new(
+        "blinded", "Blind", "Cannot make ranged attacks or cast ranged spells.", 1, [new NoRangedAttacks()]);
+
     /// <summary>Movement provokes no opportunity attacks, 1 turn (Rulebook §13).</summary>
     public ConditionDefinition Slipstream { get; init; } = new(
         "slipstream", "Slipstream", "Its movement does not provoke Opportunity Attacks.", 1,
@@ -110,17 +117,17 @@ public sealed record ConditionCatalog
     public ConditionDefinition Dazzled { get; init; } = new(
         "dazzled", "Dazzled", "-2 to attack rolls.", 1, [new AttackRollModifier(-2)]);
 
-    /// <summary>Only units within 1 can target it, 2 turns (Rulebook §15; its rules come with the Light school).</summary>
+    /// <summary>Only enemies within 1 can target it directly, 2 turns (Rulebook §15).</summary>
     public ConditionDefinition Veiled { get; init; } = new(
         "veiled", "Veiled",
         "Only units within 1 can target it directly; ends when it attacks, casts a Damage spell or targets an enemy.", 2,
-        []);
+        [new Veil(1)]);
 
-    /// <summary>A light around the bearer, 2 turns (Rulebook §15; its rules come with the Light school).</summary>
+    /// <summary>A light around the bearer, 2 turns (Rulebook §15).</summary>
     public ConditionDefinition LuminousAura { get; init; } = new(
         "luminous_aura", "Luminous Aura",
         "Units within 2 cannot be Veiled; darkness within 2 is lit; an enemy within 2 attacking it becomes Dazzled.", 2,
-        []);
+        [new LightAura(2, "dazzled")]);
 
     /// <summary>Can't Stride or be shoved, pulled or slid, 1 turn (Rulebook §4.4, §16).</summary>
     public ConditionDefinition Pinned { get; init; } = new(
@@ -154,7 +161,7 @@ public sealed record ConditionCatalog
     /// <summary>Every condition in the catalog.</summary>
     public IReadOnlyList<ConditionDefinition> All =>
     [
-        Arrested, Heavy, Buoyant, Levitated, Overheated, Frostbite, CryoShell, ThermalTip, Wet, Blind, Slipstream,
+        Arrested, Heavy, Buoyant, Levitated, Overheated, Frostbite, CryoShell, ThermalTip, Wet, Blind, Blinded, Slipstream,
         StaticBolt, Charged, MagneticAura, Dazzled, Veiled, LuminousAura, Pinned, Stoneskin, VenomCoating, Poisoned,
         Corroded, Corruption,
     ];

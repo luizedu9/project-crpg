@@ -223,7 +223,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(23, ids.Distinct().Count()); // Rulebook §7
+        Assert.Equal(24, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and Overglow's 1-turn one)
         Assert.Contains("corruption", ids);
         Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
         Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);

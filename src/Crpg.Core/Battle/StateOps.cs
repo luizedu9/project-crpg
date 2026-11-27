@@ -41,6 +41,13 @@ internal static class StateOps
     {
         Water.Take(state, plan.WaterCells, events);
         Stone.Take(state, plan.StoneCells, events); // Matter: the stone taken leaves rubble (Rulebook §16)
+        if (plan.SpentCondition is { } charge && state.GetUnit(charge.Unit) is var unit
+            && unit.Conditions.FirstOrDefault(c => c.Definition.Id == charge.ConditionId) is { } held)
+        {
+            unit.RemoveCondition(charge.ConditionId); // Light: one Charged spent (Rulebook §15)
+            events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
+        }
+
         foreach (var change in plan.Changes)
         {
             ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);

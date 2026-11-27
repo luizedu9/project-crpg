@@ -171,6 +171,7 @@ public static class TooltipText
         ArgumentNullException.ThrowIfNull(plan);
         var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
         water = plan.StoneCells.Count > 0 ? [.. water, $"{plan.StoneCells.Count} stone"] : water;
+        water = plan.SpentCondition is not null ? [.. water, "1 Charged"] : water;
         var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
             ? string.Join(" + ", hp.Concat(water).Concat(
@@ -250,10 +251,22 @@ public static class TooltipText
             DrawWaterEffect => "the water lands on the dry cell (a second on a dry cell you pick beside it)",
             QuenchEffect => "cancel the heat; the unit becomes Wet and the water lands under it",
             ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
+            FlareEffect f => $"lights the darkness within {f.Radius} of the target and ends Veiled in the area",
+            DarknessEffect => "darkness fills the area",
+            EclipseEffect c => $"ends {string.Join(" and ", c.Conditions.Select(ConditionName))} and puts out fires "
+                + $"in the area; if it absorbed any, you become {ConditionName(c.CasterCondition)}",
+            MirageEffect => "the attack drops one tier",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
-        var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}" : "";
+        var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}"
+            : spell.CasterCondition is { } gained ? $"\nAfterwards: you become {ConditionName(gained)}"
+            : "";
+        consequence += spell.SpendsTargetCondition && spell.TargetCondition is { } spent
+            ? $"\nSpends the target's {ConditionName(spent)}"
+            : spell.Cost is ChargedAndManaCost charge
+                ? $"\nSpends one {ConditionName(charge.ConditionId)}: yours or a unit's within {charge.Reach}"
+                : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var ammo = ability.Ammunition is { } type
             ? $"\nSpends one {type.ToString().ToLowerInvariant()} (hit or miss)"
@@ -276,7 +289,9 @@ public static class TooltipText
                     : "")
             : "";
         var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
+            : spell.Area is { } noRoll && ability.Attack == AttackAttribute.None ? $"{ForArea(noRoll)} · no roll"
             : spell.Area is { } area ? $"{ForArea(area)} · d20 vs Defense per unit"
+            : ability.Attack == AttackAttribute.None ? "no roll"
             : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs Defense per unit"
             : spell.SecondTarget ? "d20 vs Defense per enemy target"
             : "d20 vs Defense against enemies";
@@ -327,6 +342,13 @@ public static class TooltipText
     /// </summary>
     public static string ForStonePicking(int picked, int max) =>
         $"Stone: picked {picked} of {max} — click plain ground beside you, or the target to cast (the rest as outlined)";
+
+    /// <summary>
+    /// The Charged pick of a Light spell (Rulebook §15): <c>Charged: click the unit that pays, or the target to cast
+    /// (the nearest yours first)</c>.
+    /// </summary>
+    public static string ForChargePicking() =>
+        "Charged: click the unit that pays, or the target to cast (yours first, then an ally's, then an enemy's)";
 
     /// <summary>
     /// Arc Discharge's jumps on a hit, if each jump hits (Rulebook §14), e.g. <c>Then may jump to: Ash-Kin Marauder, Crag Hound</c>.
@@ -384,6 +406,7 @@ public static class TooltipText
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
+            MirageEffect => "when an attack would Hit, Graze or Crit you",
             _ => "never",
         };
     }
@@ -450,7 +473,10 @@ public static class TooltipText
         ValidationReason.NotEnoughWater => "Not enough water nearby",
         ValidationReason.NotEnoughStone => "Not enough plain ground beside you",
         ValidationReason.InvalidDestination => "Pick a cell 1–3 away in a straight line, with nothing in the way",
-        ValidationReason.Blinded => "Blind in the steam: no ranged attacks",
+        ValidationReason.Blinded => "Blind: no ranged attacks",
+        ValidationReason.NoChargeToSpend => "No Charged unit within 2 (you included) to spend",
+        ValidationReason.TargetVeiled => "Veiled: only targetable from an adjacent cell",
+        ValidationReason.TargetInDarkness => "In darkness: can't be targeted at range from outside it",
         ValidationReason.TooWarm => "Too warm",
         ValidationReason.NotUsable => "Can't be used",
         ValidationReason.NoEffect => "It would do nothing now",

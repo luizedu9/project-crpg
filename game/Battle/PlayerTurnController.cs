@@ -185,7 +185,7 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity groups (PROJECT_SPEC §5); a disabled button's tooltip
+    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light groups (PROJECT_SPEC §5); a disabled button's tooltip
     /// says why.
     /// </summary>
     private List<ActionGroup> BuildActionGroups()
@@ -210,6 +210,7 @@ public sealed class PlayerTurnController
             new ActionGroup("Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction)),
             new ActionGroup(
                 "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.KineticIcon),
+            new ActionGroup("Light", Group(a => a.Spell?.School == SpellSchool.Light && !a.IsReaction)),
         ];
     }
 
@@ -430,7 +431,7 @@ public sealed class PlayerTurnController
             }
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
-            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || HasStonePick(boil)))
+            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || HasStonePick(boil) || IsChargeSpell(boil)))
         {
             PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
@@ -456,7 +457,7 @@ public sealed class PlayerTurnController
             }
 
             var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell);
-            if (choosable.Count == 0)
+            if (choosable.Count == 0 || (IsChargeSpell(spell) && choosable.Count == 1)) // one Charged: nothing to pick
             {
                 Complete(new UseAbilityCommand(_unit, spell.Id, cell, _pickSecond));
                 return;
@@ -503,6 +504,9 @@ public sealed class PlayerTurnController
     /// <summary>Whether the player picks this spell's stone cells (a Matter spell with stone).</summary>
     private static bool HasStonePick(AbilityDefinition ability) => IsStoneSpell(ability);
 
+    /// <summary>A spell whose paying Charged unit the player may pick (Light, Rulebook §15).</summary>
+    private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargedAndManaCost;
+
     /// <summary>A spell with a second click: Conduit Line's second unit (Rulebook §14), Ground Slide's destination (§16).</summary>
     private static bool IsTwoStep(AbilityDefinition ability) =>
         ability.Spell is { SecondTarget: true } || ability.Spell?.Effects.Any(e => e is GroundSlideEffect) == true;
@@ -529,7 +533,8 @@ public sealed class PlayerTurnController
         var unitThere = _engine.State.UnitAt(hovered);
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
-            _tooltip.ShowText(IsStoneSpell(picker)
+            _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
+                : IsStoneSpell(picker)
                 ? TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
@@ -541,6 +546,7 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
             var picking = _pickCenter is null ? ""
+                : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
                 : IsStoneSpell(area)
                     ? $"\n{TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}"
                     : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";

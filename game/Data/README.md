@@ -81,6 +81,10 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `DropEffectResource.cs` — `DropEffectResource : SpellEffectResource` — `string Damage` (`2d6`), `string HeavyDamage` (`4d6`), `string HeavyCondition` (`heavy`), `string Shockwave` (`1d6`), `int Radius` (1) (the spell's `TargetCondition` is `levitated`; Rulebook §11).
 ### `AnchorEffectResource.cs` — no fields (Anchor, a reaction; Rulebook §11).
 ### `RepelEffectResource.cs` — `RepelEffectResource : SpellEffectResource` — `int Cells` (2), `string Damage` (`1d4`), `string ConditionId` (`charged`) (Rulebook §14).
+### `FlareEffectResource.cs` — `int Radius` (1): Flare lights the darkness near its target and ends Veiled in its area (Rulebook §15).
+### `DarknessEffectResource.cs` — no fields (Shroud: darkness fills the area; Rulebook §15).
+### `EclipseEffectResource.cs` — `string[] Conditions` (`dazzled`, `luminous_aura`), `string CasterCondition` (`charged`) (Eclipse; Rulebook §15).
+### `MirageEffectResource.cs` — no fields (Mirage, a reaction; Rulebook §15).
 ### `CryoSnapEffectResource.cs` — `CryoSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).
 ### `RemoveConditionEffectResource.cs` — `RemoveConditionEffectResource : SpellEffectResource` — `string ConditionId`.
 ### `HealingEffectResource.cs` — `HealingEffectResource : SpellEffectResource` — `string Amount` (`1d4`; + the caster's Might).

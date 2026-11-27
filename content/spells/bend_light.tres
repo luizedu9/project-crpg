@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_condition")
+ConditionId = "veiled"
+
+[resource]
+script = ExtResource("1_spell")
+Id = "bend_light"
+Name = "Bend Light"
+Description = "2 mana; you become Charged. You or an ally 0–4 away is Veiled for 2 turns: enemies farther than 1 can't target it directly (areas still affect it). It ends when the Veiled unit attacks, casts a Damage spell or targets an enemy with a hostile spell, or is caught by a Luminous Aura or a Flare."
+School = 6
+DamageType = 5
+AttackAttribute = 2
+Tokens = 2
+MinRange = 0
+MaxRange = 4
+TargetRule = 6
+CostMana = 2
+CasterCondition = "charged"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+VisualId = "bend_light"

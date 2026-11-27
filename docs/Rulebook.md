@@ -322,14 +322,14 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Cryo Shell** | `+2` Defense against melee attacks. | 1 turn |
 | **Thermal Tip** | Its next physical projectile this turn adds `+2` heat on a Hit, `+1` on a Graze; then it ends. | This turn or until used |
 | **Wet** | Lightning travels through it. Ice damage cools it 1 extra point (the caster's opposite shift is not increased). Fire or any heating effect removes Wet, even off a wet cell. | 2 turns |
-| **Blind** | Cannot make ranged attacks or cast ranged spells. | While in steam; 1 turn from Overglow |
+| **Blind** | Cannot make ranged attacks or cast ranged spells. | While in steam; 1 turn from Overglow (leaving steam doesn't end it) |
 | **Slipstream** | Its movement does not provoke Opportunity Attacks. | 1 turn |
 | **Static Bolt** | Its next physical projectile makes the target Charged on a Hit; then it ends. | Until used, or the end of the caster's next turn |
 | **Charged** | No effect by itself. Lightning travels through it; Light spells may spend it (§15). | 2 turns |
 | **Magnetic Aura** | The bearer becomes Charged on creation and at the start of each of its turns. Every other unit within 2 becomes Charged on creation, at the start of its turn while in range, or when it enters or is passed by the aura. Moves with the bearer. | 2 turns |
 | **Dazzled** | `−2` to attack rolls. | 1 turn |
-| **Veiled** | Only units within 1 can target it directly; areas affect it normally. Ends early when it attacks, casts a Damage spell, targets an enemy with a hostile Utility spell, or is caught by Luminous Aura or Flare. | 2 turns |
-| **Luminous Aura** | Units within 2 cannot be Veiled (existing Veiled ends); darkness within 2 is lit; an enemy within 2 that targets it with an attack becomes Dazzled before the roll. | 2 turns |
+| **Veiled** | Enemies farther than 1 cannot target it directly (as a single target, a second target, or Flare's target); allies can, and areas aimed at a cell affect it normally. Ends early when it attacks (opportunity attacks included), casts a Damage spell, casts a spell that rolls against an enemy (aimed or in its area), or is caught by Luminous Aura or Flare. Reaction spells don't end it. | 2 turns |
+| **Luminous Aura** | Units within 2 cannot be Veiled (existing Veiled ends, and Veiled gained there ends at once); darkness within 2 is lit while the aura is there (it moves with the bearer; the darkness itself stays); an enemy within 2 that aims an attack roll at it (not an area roll or a lightning jump) becomes Dazzled before the roll. | 2 turns |
 | **Pinned** | Cannot Stride; cannot be shoved or pulled (forced-movement spells still deal their other damage). Doesn't stop Levitate, Drop, or Ground Slide. | 1 turn |
 | **Stoneskin** | `+2` Defense. | 1 turn |
 | **Venom Coating** | Its next weapon attack (melee or projectile) applies Poisoned on a Hit; then it ends. | Until used, or the end of the caster's next turn |
@@ -562,19 +562,19 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 *Advanced Electric. Releasing charge makes light; absorbing light makes charge.*
 
-* **Spending charge:** "spend one Charged" removes Charged from yourself or from any unit (any side) within 2 cells, without line of sight. "Target's Charged" removes it from the named target.
+* **Spending charge:** "spend one Charged" removes Charged from yourself or from any unit (any side) within 2 cells, without line of sight. The caster picks which; otherwise (and always for Reactions) it is taken from the caster, then the nearest ally, then the nearest enemy. "Target's Charged" removes it from the named target.
 * **Darkness spells** (Bend Light, Shroud, Eclipse) make the caster Charged as stated, so Darkness feeds Light.
 
 | Spell | Side | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| **Flare** | Light | Utility | INT | `◆` · 1 Mana + target's Charged | 2–6, a Charged unit (any side) | The target and every unit within 1 are rolled against, allies included, and become Dazzled. Lights darkness within 1 of the target. Can target a unit in darkness without line of sight. |
+| **Flare** | Light | Utility | INT | `◆` · 1 Mana + target's Charged | 2–6, a Charged unit (any side) | The target and every unit within 1 are rolled against, allies included, and become Dazzled. Lights darkness within 1 of the target. Can target a unit in darkness without line of sight. The target's Charged is spent even on a Miss; before the rolls, the darkness clears and every unit in the area loses Veiled, whatever it rolls. |
 | **Searing Beam** | Light | Damage | INT | `◆ ◆` · 2 Mana + one Charged | 2–8, enemy | `1d8 + Might` Luminous (`2d8 + Might` if it was already Dazzled); Dazzled. |
 | **Overglow** | Light | Utility | INT | `◆` · 1 Mana + target's Charged | 2–6, Charged enemy | On a Hit: the Charged is spent and the target is Blind for 1 turn. On a Graze or Miss, the target keeps its Charged. |
 | **Luminous Aura** | Light | Utility | — | `◆` · 2 Mana + one Charged | Self | Gain Luminous Aura. |
-| **Mirage** | Light | Utility | — | `↺` · 1 Mana + one Charged | An attack would Hit, Graze, or Crit you | Downgrade it one tier (this can reduce a natural-20 Critical). |
+| **Mirage** | Light | Utility | — | `↺` · 1 Mana + one Charged | An attack would Hit, Graze, or Crit you | Downgrade it one tier (this can reduce a natural-20 Critical). Any attack roll against you: weapon, opportunity attack, single-target spell, your roll in an area, a lightning jump. Not offered if the attack was already downgraded (§2.2). |
 | **Bend Light** | Dark | Utility | — | `◆ ◆` · 2 Mana; caster becomes Charged | 0–4, self or ally | Veiled. |
 | **Shroud** | Dark | Utility | — | `◆ ◆ ◆` · 3 Mana; caster becomes Charged | 2–6, radius 1 | Darkness in the area (§4.9). |
-| **Eclipse** | Dark | Utility | — | `◆` · 1 Mana | Self, radius 2 | Ends Dazzled and Luminous Aura in the area. If it absorbs at least one such effect or a burning cell, the caster becomes Charged. |
+| **Eclipse** | Dark | Utility | — | `◆` · 1 Mana | Self, radius 2 | Ends Dazzled and Luminous Aura in the area and puts out its burning cells. If it absorbs at least one such effect or a burning cell, the caster becomes Charged. |
 
 ## 16. Matter
 

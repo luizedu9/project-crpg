@@ -84,6 +84,18 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public int CostStone { get; set; }
 
+    /// <summary>
+    /// Spend one Charged — the caster's or a unit's within 2 — on every cast, Light school only (Rulebook §15: Searing
+    /// Beam, Luminous Aura, Mirage).
+    /// </summary>
+    [Export] public bool CostCharged { get; set; }
+
+    /// <summary>The cost includes the target's <see cref="TargetCondition"/>, spent whatever the roll (Flare, Rulebook §15).</summary>
+    [Export] public bool SpendsTargetCondition { get; set; }
+
+    /// <summary>A condition the caster gains after every cast (Bend Light, Shroud: <c>charged</c>); empty = none.</summary>
+    [Export] public string CasterCondition { get; set; } = "";
+
     /// <summary>The area never affects the caster (Tremor: every other unit, Rulebook §16).</summary>
     [Export] public bool SparesCaster { get; set; }
 
