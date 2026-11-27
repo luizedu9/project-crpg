@@ -57,8 +57,8 @@ hover and Esc are left to another controller (a hero outside the fight is walked
 - Two-target spells (Conduit Line): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
   second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
-- Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal
-  and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
+- Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal |
+  Electric | Flow | Matter | Gravity and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
 
 ### `ReactionToggles.cs` — class `ReactionToggles`
 Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`

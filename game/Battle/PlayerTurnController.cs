@@ -184,7 +184,10 @@ public sealed class PlayerTurnController
         _actionBar.SetSelected(_abilityIndex);
     }
 
-    /// <summary>Weapon | Kinetic | Thermal | Electric groups (PROJECT_SPEC §5); a disabled button's tooltip says why.</summary>
+    /// <summary>
+    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity groups (PROJECT_SPEC §5); a disabled button's tooltip
+    /// says why.
+    /// </summary>
     private List<ActionGroup> BuildActionGroups()
     {
         var self = Self;
@@ -204,6 +207,9 @@ public sealed class PlayerTurnController
                 "Electric", Group(a => a.Spell?.School == SpellSchool.Electric && !a.IsReaction), _actionBar.ElectricIcon),
             new ActionGroup(
                 "Flow", Group(a => a.Spell?.School == SpellSchool.Flow && !a.IsReaction), _actionBar.FlowIcon),
+            new ActionGroup("Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction)),
+            new ActionGroup(
+                "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.KineticIcon),
         ];
     }
 

@@ -60,6 +60,23 @@ internal sealed class CommandValidator
         && _state.UnitAt(target) is { } held && held.Id != unit.Id
         && _state.IsDark(target) && !_state.IsDark(unit.Position);
 
+    /// <summary>
+    /// Levitated (Rulebook §7): a melee attack — a melee weapon, unarmed or natural attack, or a melee spell aimed at a
+    /// unit it rolls against (never an area) — by a unit that can't make melee attacks, or at one that can't receive them.
+    /// </summary>
+    private bool LevitatedMelee(Unit unit, AbilityDefinition ability, GridPos target)
+    {
+        if (ability.Delivery != Delivery.Melee || ability.Spell?.Area is not null
+            || _state.UnitAt(target) is not { } struck || struck.Id == unit.Id
+            || (ability.IsSpell && !Magic.SpellExecutor.Rolls(unit, struck, ability, inArea: false)))
+        {
+            return false;
+        }
+
+        return !Conditions.ConditionRules.AllowsMeleeAttacks(unit.Conditions)
+            || !Conditions.ConditionRules.AllowsMeleeAttacks(struck.Conditions);
+    }
+
     private ValidationResult ValidateActor(UnitId id, out Unit unit)
     {
         unit = null!;
@@ -194,6 +211,7 @@ internal sealed class CommandValidator
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
+            : LevitatedMelee(unit, ability, target) ? ValidationReason.Levitated
             : ability.Spell is { } wall && wall.Effects.OfType<Magic.WallEffect>().FirstOrDefault() is { } raised
                 && Magic.WallShape.FreeCells(_state, unit.Position, target, raised.OneCell).Count == 0
                 ? ValidationReason.InvalidTarget
@@ -220,9 +238,9 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// A spell with a second target (Conduit Line; Rulebook §14): it must be given, inside the map, another unit
-    /// than the first, in range, matching the target rule, in the caster's sight, with the spell's target condition, and
-    /// in sight of the first. <see cref="ValidationReason.None"/> for other spells.
+    /// A spell with a second target (Conduit Line, Rulebook §14; Shift Mass, §11): it must be given, inside the map,
+    /// another unit than the first, in range, matching the target rule, in the caster's sight, with the spell's target
+    /// condition, within its pair range of the first (Shift Mass) and, for lightning, in sight of the first. <see cref="ValidationReason.None"/> for other spells.
     /// </summary>
     private ValidationReason SecondTargetReason(
         Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
@@ -255,7 +273,9 @@ internal sealed class CommandValidator
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, second)
                 ? ValidationReason.NoLineOfSight
             : !Magic.Lightning.MeetsTargetCondition(spell, other) ? ValidationReason.TargetLacksCondition
-            : !LineOfSight.HasLineOfSight(_state.Map, use.Target, second) ? ValidationReason.TargetsOutOfSight
+            : spell.PairRange > 0 && Octagonal.Distance(use.Target, second) > spell.PairRange ? ValidationReason.TargetsTooFar
+            : spell.Conductor is not null && !LineOfSight.HasLineOfSight(_state.Map, use.Target, second)
+                ? ValidationReason.TargetsOutOfSight
             : ValidationReason.None;
     }
 

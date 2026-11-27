@@ -201,7 +201,19 @@ public static class TooltipText
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
         var effects = string.Join(", ", spell.Effects.Select(e => e switch
         {
+            DamageEffect { BoostCondition: { } boost, BoostedDamage: { } boosted } d =>
+                $"{d.Damage} damage ({boosted} against a {ConditionName(boost)} target)",
             DamageEffect d => $"{d.Damage} damage",
+            PullEffect p => $"pull up to {p.Cells} toward you, stopping beside you (Graze {p.GrazeCells}; collision "
+                + $"{p.CollisionDamage} + Might)",
+            GravityWellEffect g => $"each unit slides up to {g.Cells} toward the center, farthest first (Graze "
+                + $"{g.GrazeCells}); each one moved takes {g.Damage} + Might (no collision damage)",
+            ShiftMassEffect s => $"the first target becomes {ConditionName(s.FirstCondition)}, the second "
+                + ConditionName(s.SecondCondition),
+            DropEffect d => $"automatic Hit: it falls for {d.Damage} + Might ({d.HeavyDamage} + Might if "
+                + $"{ConditionName(d.HeavyCondition)}); each enemy within {d.Radius} of the landing is rolled against "
+                + $"for {d.Shockwave}",
+            AnchorEffect => "the movement doesn't happen",
             ThermalEffect t => t.TargetDelta > 0 ? $"target +{t.TargetDelta} heat" : $"target {t.TargetDelta} heat",
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage} + Might; Graze: half, you slide back "
                 + $"{p.GrazeRecoil})",
@@ -253,6 +265,7 @@ public static class TooltipText
             ? spell.SecondTarget
                 ? $"\nTwo targets, both {ConditionName(needed)}, in sight of each other"
                 : $"\nOnly against a target that is {ConditionName(needed)}"
+            : spell.PairRange > 0 ? $"\nTwo targets within {spell.PairRange} of each other"
             : "";
         var lightning = spell.Conductor is { } conductor
             ? $"\nLightning: ends {ConditionName(conductor)} on every unit it hits"
@@ -370,6 +383,7 @@ public static class TooltipText
             RepelEffect => "while Charged, before an enemy attacks you in melee",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
+            AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
             _ => "never",
         };
     }
@@ -450,6 +464,8 @@ public static class TooltipText
         ValidationReason.NoThermalToMove => "No heat or cold to move",
         ValidationReason.SecondTargetMissing => "Pick the second target",
         ValidationReason.TargetsOutOfSight => "The targets can't see each other",
+        ValidationReason.TargetsTooFar => "The targets are too far apart",
+        ValidationReason.Levitated => "No melee attacks by or at a Levitated unit",
         ValidationReason.InvalidChosenCell => "Pick one of the highlighted cells",
         ValidationReason.InvalidReactionChoice => "One reaction per hero, each spell once",
         ValidationReason.NotInCombat => "Only in combat",

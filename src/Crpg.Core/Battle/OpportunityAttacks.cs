@@ -29,15 +29,17 @@ internal static class OpportunityAttacks
     internal static IReadOnlyList<OpportunityThreat> Along(IReadOnlyBattleState state, Unit mover, IReadOnlyList<GridPos> path)
     {
         var reactors = state.Units
-            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction && u.CanReact)
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction && u.CanReact
+                && Conditions.ConditionRules.AllowsMeleeAttacks(u.Conditions)) // Levitated (Rulebook §7)
             .Select(u => (Unit: u, Ability: ReactionAttack(u)))
             .Where(r => r.Ability is not null)
             .Select(r => (r.Unit, Ability: r.Ability!))
             .ToList();
         var threats = new List<OpportunityThreat>();
-        if (!Conditions.ConditionRules.ProvokesOpportunityAttacks(mover.Conditions))
+        if (!Conditions.ConditionRules.ProvokesOpportunityAttacks(mover.Conditions)
+            || !Conditions.ConditionRules.AllowsMeleeAttacks(mover.Conditions))
         {
-            return threats; // Slipstream (Rulebook §13)
+            return threats; // Slipstream (Rulebook §13); a Levitated mover can't receive melee attacks (§7)
         }
 
         for (var step = 0; step + 1 < path.Count; step++)

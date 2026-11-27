@@ -57,10 +57,12 @@ internal static class SetupValidator
             Require(
                 ability.MinRange >= 0 && ability.MaxRange >= ability.MinRange,
                 $"Ability '{ability.Id}' of '{placement.Id}' has invalid range {ability.MinRange}..{ability.MaxRange}.");
+            // Rulebook §4.6: ranged weapons start at 2; spells use the range printed in their school's table (Utility
+            // spells such as Weigh Down 1–6, and Drop 1–8)
             Require(
-                ability.Delivery != Abilities.Delivery.Ranged || ability.IsReaction
+                ability.Delivery != Abilities.Delivery.Ranged || ability.IsSpell
                     || ability.MinRange >= rules.RangedMinRange,
-                $"Ranged ability '{ability.Id}' of '{placement.Id}' has MinRange {ability.MinRange}; ranged abilities " +
+                $"Ranged ability '{ability.Id}' of '{placement.Id}' has MinRange {ability.MinRange}; ranged weapons " +
                 $"start at {rules.RangedMinRange} (they cannot target adjacent units).");
             Require(
                 ability.IsSpell == ability.Spell is not null,
@@ -79,6 +81,8 @@ internal static class SetupValidator
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
                             or Magic.AllKineticAndManaCost
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
+                        : spell.School == Magic.SpellSchool.Gravity
+                            ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic } or Magic.ManaCost
                         : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost
                         : spell.School == Magic.SpellSchool.Flow
                             ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost
@@ -86,12 +90,24 @@ internal static class SetupValidator
                             ? spell.Cost is Magic.ManaCost or Magic.StoneAndManaCost
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
-                    "unless it produces kinetic; Electric spells cost only mana; Flow spells mana or water and mana; Matter " +
+                    "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Electric spells cost only mana; Flow spells mana or water and mana; Matter " +
                     "spells mana or stone and mana.");
                 Require(
                     !spell.SecondTarget || (spell.Area is null && !ability.IsReaction
                         && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),
                     $"Two-target spell '{ability.Id}' of '{placement.Id}' must target units, without an area.");
+                Require(
+                    spell.PairRange >= 0 && (spell.PairRange == 0 || spell.SecondTarget),
+                    $"Spell '{ability.Id}' of '{placement.Id}' has a pair range, so it needs two targets.");
+                Require(
+                    !spell.Effects.Any(e => e is Magic.ShiftMassEffect) || spell.SecondTarget,
+                    $"Shift Mass spell '{ability.Id}' of '{placement.Id}' needs two targets.");
+                Require(
+                    !spell.Effects.Any(e => e is Magic.GravityWellEffect) || spell.Area is not null,
+                    $"Gravity Well spell '{ability.Id}' of '{placement.Id}' needs an area.");
+                Require(
+                    !spell.Effects.Any(e => e is Magic.DropEffect) || (spell.TargetCondition is not null && spell.Area is null),
+                    $"Drop spell '{ability.Id}' of '{placement.Id}' needs a target condition and no area.");
                 Require(
                     spell.JumpRange >= 0 && (spell.JumpRange == 0
                         || (spell.Conductor is not null && spell.MaxJumps > 0 && spell.JumpDamage is not null)),

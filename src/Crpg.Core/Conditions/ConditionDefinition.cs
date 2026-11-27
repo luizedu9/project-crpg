@@ -23,4 +23,9 @@ public sealed record ConditionDefinition(
 
     /// <summary>The condition it removes when gained (Heavy and Buoyant remove each other, Rulebook §7); null = none.</summary>
     public string? Cancels { get; init; }
+
+    /// <summary>
+    /// Its clock is always the bearer, whoever cast it (Levitated: "until the end of its next turn", Rulebook §7).
+    /// </summary>
+    public bool BearerClock { get; init; }
 }

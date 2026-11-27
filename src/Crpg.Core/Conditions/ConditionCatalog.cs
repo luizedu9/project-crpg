@@ -6,7 +6,7 @@ namespace Crpg.Core.Conditions;
 /// The conditions of Rulebook §7, part of <c>RulesConfig.Conditions</c>. Conditions are not tied to what causes them:
 /// thermal overload applies <see cref="Overheated"/> / <see cref="Frostbite"/>, the Arrest spell <see cref="Arrested"/>,
 /// and so on. A condition whose rules need a mechanic of a later school step carries its text and duration now and its
-/// effects when that school is built (Levitated's attack rules, Veiled, Luminous Aura, Poisoned…).
+/// effects when that school is built (Veiled, Luminous Aura, Poisoned…).
 /// </summary>
 public sealed record ConditionCatalog
 {
@@ -35,11 +35,17 @@ public sealed record ConditionCatalog
         Cancels = "heavy",
     };
 
-    /// <summary>Can't Stride and ignores ground states, until the end of its next turn. Attack rules: Gravity (Rulebook §11).</summary>
+    /// <summary>
+    /// Can't Stride, make or receive melee attacks; ranged attacks against it +2; ignores ground states; until the end of
+    /// its own next turn (Rulebook §7, §11).
+    /// </summary>
     public ConditionDefinition Levitated { get; init; } = new(
         "levitated", "Levitated",
         "Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get +2; ignores ground states.",
-        1, [new NoStride(), new IgnoresGroundStates()]);
+        1, [new NoStride(), new NoMeleeAttacks(), new IncomingAttackModifier(Delivery.Ranged, 2), new IgnoresGroundStates()])
+    {
+        BearerClock = true,
+    };
 
     /// <summary>Its attacks that deal non-physical damage are downgraded one tier, 2 turns.</summary>
     public ConditionDefinition Overheated { get; init; } = new(

@@ -26,6 +26,7 @@ public static class CombatLogText
         AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.DefenseBonus} Defense)",
         DefenseRaised e => $"  {Name(state, e.Reactor)} raises a bulwark for {Name(state, e.Target)} (+{e.DefenseBonus} Defense)",
         ReactionLost e => $"  {Name(state, e.Unit)} is shaken: no reaction until its turn",
+        MovementAnchored e => $"  {Name(state, e.Reactor)} anchors {Name(state, e.Target)}: it doesn't move",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
         MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement ({e.MovePointsAfter} left)",
         AbilityUsed e => Used(state, e),
@@ -130,6 +131,7 @@ public static class CombatLogText
             ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
             ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
             ReactionTrigger.RangedAttack => $" ({Name(state, e.Source)}'s attack on {Name(state, e.Target)})",
+            ReactionTrigger.ForcedMovement => $" ({Name(state, e.Source)} moving {Name(state, e.Target)})",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";

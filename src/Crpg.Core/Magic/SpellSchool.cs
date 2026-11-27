@@ -17,4 +17,7 @@ public enum SpellSchool
 
     /// <summary>Solids; takes stone from plain ground beside the caster, leaving rubble (Rulebook §16).</summary>
     Matter,
+
+    /// <summary>Mass; spends kinetic to make units Heavy, Buoyant or Levitated and to pull them (Rulebook §11).</summary>
+    Gravity,
 }

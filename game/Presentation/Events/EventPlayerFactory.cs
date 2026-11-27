@@ -65,6 +65,7 @@ public static class EventPlayerFactory
         player.Ignore<ExplorationStarted>();
         player.Ignore<DefenseRaised>(); // the combat log tells it; the roll's Defense shows it
         player.Ignore<ReactionLost>();
+        player.Ignore<MovementAnchored>(); // the combat log tells it; the unit doesn't move
         player.Ignore<InitiativeRolling>(); // the dice tray reads it through EventStarting
         player.Ignore<CombatEnded>();
         player.Ignore<BattleStarted>();

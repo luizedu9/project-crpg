@@ -47,6 +47,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
 ### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Deflect raised the target's Defense; the `AttackRolled` that follows is a miss.
 ### `DefenseRaised.cs` — `DefenseRaised(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Bulwark (Rulebook §16) raised the target's Defense before the roll; the `AttackRolled` that follows shows the raised Defense.
+### `MovementAnchored.cs` — `MovementAnchored(UnitId Reactor, UnitId Source, UnitId Target)` — Anchor (Rulebook §11): the target wasn't moved by the source's shove, pull or slide (no `UnitPushed`, no collision).
 ### `ReactionLost.cs` — `ReactionLost(UnitId Unit)` — Tremor (Rulebook §16): the unit lost its available reaction until its next turn.
 ### `DamageAbsorbed.cs` — `DamageAbsorbed(UnitId Unit, int Incoming, int Prevented)` — Absorb Impact; the reduced `DamageDealt` and the kinetic gain follow.
 ### `MovePointsGained.cs` — `MovePointsGained(UnitId Unit, int Points, int MovePointsAfter)` — Surge: every later Stride action this turn gets `Points` more; `MovePointsAfter` is the bonus now.

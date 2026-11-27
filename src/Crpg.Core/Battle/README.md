@@ -80,9 +80,11 @@ battle or an exploration encounter (PROJECT_SPEC §4.7).
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
   water on a non-walkable cell, non-positive HP, negative speed, non-positive mass, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
-  attributes outside 0..max, ranged abilities with `MinRange` below `RangedMinRange` (reaction spells excepted), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
+  attributes outside 0..max, ranged weapon or innate abilities with `MinRange` below `RangedMinRange` (spells use their
+  printed range, Rulebook §4.6), weapon abilities not marked `Weapon` or innate ones not marked `Innate`,
   a non-spell reaction, a Kinetic spell that neither costs kinetic nor produces it (Absorb Impact), a school cost that
-  doesn't fit (Matter: mana, or stone and mana), a reaction spell without exactly one effect that is a reaction effect, a
+  doesn't fit (Matter: mana, or stone and mana; Gravity: kinetic and mana, or mana), a pair range without two targets,
+  Shift Mass without two targets, Gravity Well without an area, Drop without a target condition or with an area, a reaction spell without exactly one effect that is a reaction effect, a
   reaction effect on another spell, an area spell that doesn't target a cell or its caster (or is a reaction), or a spell
   that spares its caster without an area.
 
@@ -118,7 +120,8 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 ### `ReactionTrigger.cs` — `enum ReactionTrigger`
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
 `MeleeDamage` (Absorb Impact), `MeleeHit` (Cryo Snap, before a melee attack's damage), `Heat` (Quench, before a heating
-spell effect), `MeleeAttack` (Repel, before an enemy's melee d20), `RangedAttack` (Bulwark, before an enemy's ranged d20).
+spell effect), `MeleeAttack` (Repel, before an enemy's melee d20), `RangedAttack` (Bulwark, before an enemy's ranged d20),
+`ForcedMovement` (Anchor, before another unit's shove, pull or slide).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
@@ -146,13 +149,17 @@ the shot's heat after the damage (halved on a Graze) and its conditions (Static 
 object; `outcome` for a hit on an object, which has no roll); internal static
 `LoadShot(attacker, ability, result, events)` — also called for a weapon or Fling hit on an object; `OfferQuench(source, target, events)` — Quench by the target, then its
 allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
-the heat; a quenched single target's oil still ignites). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
+the heat; a quenched single target's oil still ignites); `OfferAnchor(source, mover, cells, events)` — Anchor by the mover,
+then its allies within the spell's range of it, when `cells` (after its conditions) > 0 and the source is another unit
+(`MovementAnchored`; `AnchoredLast` set: the caller skips the movement). The roll adds the target's
+`IncomingAttackBonus` (Levitated: ranged +2). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
 
 ### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, double GrazeChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
 `HitChance` (Hit or Critical) is 0 when no unit stands on the target cell, 1 when there is no roll (`SpellExecutor.Rolls`); `GrazeChance` 0 then. Spells preview the damage
-effect's dice (or Push's collision dice) and their `Cost`.
+effect's dice (or Push's / Gravitic Pull's collision dice, Gravity Well's or Drop's damage) and their `Cost`; the hit
+chance includes the target's `IncomingAttackBonus` (Levitated).
 
 ### `TargetingArea.cs` — `sealed record TargetingArea(IReadOnlyList<GridPos> VisibleCells, IReadOnlyList<GridPos> BlockedCells, IReadOnlyList<GridPos> ValidTargets)`
 Targeting highlight data (PROJECT_SPEC §5): in range with LOS, in range without LOS, valid targets now (same validator as execution).
@@ -178,7 +185,8 @@ An opportunity attack a walk provokes: the reactor, its attack, the cell being l
 ### `OpportunityAttacks.cs` — internal static class `OpportunityAttacks`
 Rulebook §6.1. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
 ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, mover, path)` — the threats of a walk in
-path order: hostile, living, able to react (`CanReact`), reach (range + LOS) holds the cell left but not the next; each reactor once.
+path order: hostile, living, able to react (`CanReact`) and to make melee attacks (not Levitated), reach (range + LOS)
+holds the cell left but not the next; each reactor once. A Levitated mover provokes none.
 
 ### `StateOps.cs` — internal static class `StateOps`
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
@@ -186,7 +194,7 @@ Hits / Grazes and Absorb Impact; reaching the max gives Charged, Rulebook §9.4)
 (a spell's cost: water, stone — its cells become rubble — pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
 Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
 `ApplyCondition(state, unit, condition, source, events, aimed = false)` (`ConditionApplied`; its clock is `source` for one's
-own spell or an ally's spell `aimed` at the unit, else the unit; refreshes or stacks; ends what it `Cancels`),
+own spell or an ally's spell `aimed` at the unit, else — and always for a `BearerClock` condition — the unit; refreshes or stacks; ends what it `Cancels`),
 `TickConditions(state, ending, events)` (end of `ending`'s turn: every condition it is the clock of, on any unit, and the
 unit's own whose clock left the fight; `ConditionRemoved`),
 `Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP — an object then leaves its terrain — then `CheckVictory` → `BattleEnded`;

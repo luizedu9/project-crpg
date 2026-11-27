@@ -43,6 +43,25 @@ public static class ConditionRules
             .Select(m => m.Bonus);
     }
 
+    /// <summary>
+    /// What the target's conditions add to attack rolls of <paramref name="delivery"/> against it: every
+    /// <see cref="IncomingAttackModifier"/> (Levitated: ranged +2).
+    /// </summary>
+    public static int IncomingAttackBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<IncomingAttackModifier>())
+            .Where(m => m.Delivery == delivery)
+            .Sum(m => m.Bonus);
+    }
+
+    /// <summary>Whether the holder can make and receive melee attacks: false with <see cref="NoMeleeAttacks"/> (Levitated).</summary>
+    public static bool AllowsMeleeAttacks(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return !conditions.Any(c => c.Definition.Effects.OfType<NoMeleeAttacks>().Any());
+    }
+
     /// <summary>What the conditions add to the holder's attack rolls: every <see cref="AttackRollModifier"/> (Dazzled −2).</summary>
     public static int AttackRollBonus(IEnumerable<ActiveCondition> conditions)
     {

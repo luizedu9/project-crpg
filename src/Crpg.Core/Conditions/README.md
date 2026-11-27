@@ -13,7 +13,8 @@ in `ConditionRules`).
 ### `ConditionDefinition.cs` — `sealed record ConditionDefinition(string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects)`
 `DurationTurns` = turns of its clock it lasts (0 = only the turn it is gained: Thermal Tip). Init: `bool Stacks` (gaining it
 again adds a stack: Corruption), `bool UntilCombatEnds` (never counts down), `string? Cancels` (the condition it removes when
-gained: Heavy ↔ Buoyant). Otherwise the same id again refreshes it.
+gained: Heavy ↔ Buoyant). `bool BearerClock` (its clock is always the bearer: Levitated, "until the end of its next turn"). Otherwise the same id
+again refreshes it.
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`, `Buoyant`, `Levitated`, `Overheated`,
@@ -21,8 +22,9 @@ Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`
 `ChargeAura` of radius 2), `Dazzled`, `Veiled`, `LuminousAura`, `Pinned`, `Stoneskin`, `VenomCoating`, `Poisoned`,
 `Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal Tip carries a
 `ProjectileHeat(2)`, Static Bolt a `ProjectileCharge("charged")`; Magnetic Aura also charges its bearer. Effects that
-need a later school's mechanic are added with that school (Levitated's attack rules, Venom Coating, Veiled, Luminous
-Aura, Poisoned's damage).
+need a later school's mechanic are added with that school (Venom Coating, Veiled, Luminous
+Aura, Poisoned's damage). Levitated: `NoStride`, `NoMeleeAttacks`, `IncomingAttackModifier(Ranged, +2)`,
+`IgnoresGroundStates`, `BearerClock`.
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
 
@@ -84,6 +86,15 @@ The holder's movement provokes no opportunity attacks (Slipstream): `Battle/Oppo
 The holder can't use ranged-delivery abilities (shots, throws, ranged spells; Blind) — the validator refuses with
 `Blinded`. Reactions aren't commands and aren't affected.
 
+### `NoMeleeAttacks.cs` — `NoMeleeAttacks : ConditionEffect`
+The holder can neither make nor receive melee attacks (Levitated, Rulebook §7): a melee weapon, unarmed or natural attack,
+an opportunity attack, or a melee spell aimed at a unit it rolls against — by the holder or at it (validator: `Levitated`;
+`Battle/OpportunityAttacks`). Areas are never melee attacks.
+
+### `IncomingAttackModifier.cs` — `IncomingAttackModifier(Delivery Delivery, int Bonus) : ConditionEffect`
+Attack rolls of that delivery against the holder get `Bonus` (Levitated: ranged +2) — in `Battle/Reactions.RollAttack` and
+the previews.
+
 ### `NoReactions.cs` — `NoReactions : ConditionEffect`
 The unit can't react while it has it (Arrested): no opportunity attacks, no reaction spells.
 
@@ -95,7 +106,8 @@ clock's turn, so that turn's end doesn't count.
 ### `ConditionRules.cs` — static class `ConditionRules`
 - `int ModifyStride(conditions, stride)` — 0 with `NoStride`; else every `StrideModifier`, then every `StrideAdjustment`.
 - `int DefenseBonus(conditions, delivery)` — the highest positive matching `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions, delivery)` — the negative ones, summed (`Unit.DefenseAgainst`).
-- `int AttackRollBonus(conditions)` — every `AttackRollModifier`. `bool DowngradesAttack(conditions, bool physicalDamage)` — an `AttackDowngrade` for that damage kind.
+- `int AttackRollBonus(conditions)` — every `AttackRollModifier`; `int IncomingAttackBonus(conditions, delivery)` — every
+  matching `IncomingAttackModifier` on the target; `bool AllowsMeleeAttacks(conditions)` — false with `NoMeleeAttacks`. `bool DowngradesAttack(conditions, bool physicalDamage)` — an `AttackDowngrade` for that damage kind.
 - `int Corruption(conditions)` — the stacks of `HpCastingMultiplier` conditions.
 - `int ModifyForcedMovement(conditions, cells)` — 0 with `NoForcedMovement`, else every `ForcedMovementModifier`;
   `bool DoublesCollisionDice(conditions)`; `bool IgnoresGroundStates(conditions)`.

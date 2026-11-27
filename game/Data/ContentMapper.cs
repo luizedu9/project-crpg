@@ -259,6 +259,9 @@ public static class ContentMapper
         var effects = spell.Effects.Select(e => e.ToEffect()).ToList();
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? effects.OfType<PullEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? effects.OfType<GravityWellEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? effects.OfType<DropEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? effects.OfType<FractureEffect>().Select(e => (DiceExpression?)e.ObjectDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
@@ -275,6 +278,7 @@ public static class ContentMapper
                 MaxJumps = spell.MaxJumps,
                 JumpDamage = spell.JumpDamage.Length > 0 ? ParseDice(spell, spell.JumpDamage, "jump") : null,
                 SecondTarget = spell.SecondTarget,
+                PairRange = spell.PairRange,
                 SparesCaster = spell.SparesCaster,
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
@@ -311,14 +315,14 @@ public static class ContentMapper
     {
         Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
         Require(spell.School == SpellSchool.Thermal || spell.CostThermal == 0, spell, "is not a Thermal spell but costs thermal");
-        if (spell.School == SpellSchool.Kinetic)
+        if (spell.School is SpellSchool.Kinetic or SpellSchool.Gravity)
         {
             return spell.SpendAllKinetic ? new AllKineticAndManaCost(spell.CostKinetic, spell.CostMana)
                 : spell.CostKinetic == 0 ? new ManaCost(spell.CostMana) // produces kinetic instead (Absorb Impact)
                 : new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
         }
 
-        Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic spell but costs kinetic");
+        Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic or Gravity spell but costs kinetic");
         Require(spell.CostWater >= 0 && (spell.School == SpellSchool.Flow || spell.CostWater == 0), spell,
             "is not a Flow spell but costs water");
         if (spell.CostWater > 0)

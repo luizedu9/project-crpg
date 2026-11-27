@@ -119,13 +119,17 @@ internal static class SpellExecutor
                 ? Water.Freeze(state, areaCells.Where(state.IsWet).ToList(), events)
                 : null;
             var slides = spell.Effects.Any(e => e is SlideEffect);
+            var well = spell.Effects.Any(e => e is GravityWellEffect); // drawn to the center (Rulebook §11)
+            var order = state.Initiative.Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
             var targets = areaCells
                 .Select(state.UnitAt)
                 .OfType<Unit>()
                 .Distinct()
                 .Where(u => freezing is null || (freezing.Contains(u.Position) && !u.IgnoresGroundStates))
                 .Where(u => !spell.SparesCaster || u.Id != caster.Id) // Tremor: every other unit (Rulebook §16)
-                .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position) : 0)
+                .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position)
+                    : well ? Octagonal.Distance(cell, u.Position) : 0)
+                .ThenBy(u => well ? order.GetValueOrDefault(u.Id, int.MaxValue) : 0) // a well's ties: initiative
                 .ToList();
             foreach (var hit in targets)
             {
@@ -146,6 +150,7 @@ internal static class SpellExecutor
 
                     // slides go away from the caster (Rulebook §13: Gust, Tidal Wave)
                     Direction = hit.Position == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, hit.Position),
+                    Center = cell,
                 };
                 foreach (var pending in Resolve(each))
                 {
@@ -163,6 +168,21 @@ internal static class SpellExecutor
                 {
                     Water.Evaporate(state, chosen.Where(state.IsWet).ToList(), events);
                 }
+            }
+        }
+        else if (spell.SecondTarget && target is not null && second is not null
+            && spell.Effects.Any(e => e is ShiftMassEffect))
+        {
+            foreach (var pending in ShiftMass(state, reactions, caster, target, second, ability, spell, dice, events))
+            {
+                yield return pending;
+            }
+        }
+        else if (spell.Effects.OfType<DropEffect>().FirstOrDefault() is { } drop && target is not null)
+        {
+            foreach (var pending in Drop(state, reactions, caster, target, ability, spell, drop, dice, events))
+            {
+                yield return pending;
             }
         }
         else if (spell.SecondTarget && target is not null && second is not null)
@@ -230,7 +250,7 @@ internal static class SpellExecutor
     /// Whether <paramref name="caster"/>'s spell rolls against <paramref name="target"/> (Rulebook §2.4): never against an
     /// object or for a no-roll spell; always against an enemy; against an ally (not the caster) caught in an area, or
     /// aimed at by a damaging spell — harmful effects roll against allies too. A spell aimed at oneself or an ally
-    /// otherwise succeeds.
+    /// otherwise succeeds. Drop's target is hit without a roll (only its shockwave rolls; Rulebook §11).
     /// </summary>
     internal static bool Rolls(Unit caster, Unit target, AbilityDefinition ability, bool inArea)
     {
@@ -238,9 +258,10 @@ internal static class SpellExecutor
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ability);
         return !target.IsObject && ability.Attack != AttackAttribute.None
+            && (inArea || ability.Spell?.Effects.Any(e => e is DropEffect) != true)
             && (target.Faction != caster.Faction
                 || (target.Id != caster.Id
-                    && (inArea || ability.Spell?.Effects.Any(e => e is DamageEffect) == true)));
+                    && (inArea || ability.Spell?.Effects.Any(e => e is DamageEffect or DropEffect) == true)));
     }
 
     /// <summary>
@@ -323,8 +344,8 @@ internal static class SpellExecutor
         {
             case DamageEffect damage:
                 var dealt = RollEvents.Damage(
-                    caster, target, RollPurpose.Damage, cast.Damage ?? damage.Damage, cast.Outcome, cast.ExtraDice, 0,
-                    ability.DamageType, cast.Dice, state.Rules, cast.Events);
+                    caster, target, RollPurpose.Damage, cast.Damage ?? damage.DiceFor(target), cast.Outcome,
+                    cast.ExtraDice, 0, ability.DamageType, cast.Dice, state.Rules, cast.Events);
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
                     caster, target, dealt, ability.DamageType, melee, cast.Events, meleeHit: melee, graze: cast.Graze))
@@ -432,6 +453,41 @@ internal static class SpellExecutor
                 }
 
                 break;
+            case PullEffect pull:
+                foreach (var pending in PushResolver.Pull(
+                    state, cast.Reactions, caster, target, ability, pull, cast.Outcome, cast.Dice, cast.Events))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case GravityWellEffect well when cast.Center is { } center:
+                foreach (var pending in Draw(cast, well, center))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case ShiftMassEffect when cast.Graze:
+                break; // a graze never applies a condition (Rulebook §2.2)
+            case ShiftMassEffect shift:
+                StateOps.ApplyCondition(
+                    state, target, state.Rules.Conditions.Get(cast.IsSecond ? shift.SecondCondition : shift.FirstCondition),
+                    caster, cast.Events, aimed: true);
+                break;
+            case DropEffect drop when cast.IsArea:
+                var shock = RollEvents.Damage(
+                    caster, target, RollPurpose.Damage, drop.Shockwave, cast.Outcome, cast.ExtraDice, -caster.DamageBonus,
+                    ability.DamageType, cast.Dice, state.Rules, cast.Events); // the shockwave adds no Might (Rulebook §11)
+                foreach (var pending in cast.Reactions.TakeDamage(
+                    caster, target, shock, ability.DamageType, absorbable: false, cast.Events))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case GravityWellEffect:
+            case DropEffect:
             case GroundSlideEffect:
             case LoseReactionEffect:
             case ChosenBoilEffect:
@@ -472,6 +528,139 @@ internal static class SpellExecutor
         cast.Events.Add(new UnitPushed(target.Id, path, StoppedEarly: false, BlockedBy: null));
         Stone.Smooth(state, path.Skip(1).ToList(), cast.Events);
         TerrainEffects.AfterSlide(state, target, path, cast.Dice, cast.Events);
+    }
+
+    /// <summary>
+    /// One unit of a Gravity Well (Rulebook §11): after Anchor, it slides toward <paramref name="center"/> —
+    /// <see cref="GravityWellEffect.Cells"/>, or <see cref="GravityWellEffect.GrazeCells"/> on a Graze — stopping before
+    /// anything in the way and at the center, with no collision damage; moved at least 1 cell, it takes the well's damage
+    /// + Might (half on a Graze). Objects and a unit already on the center don't move.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Draw(CastContext cast, GravityWellEffect well, GridPos center)
+    {
+        var (state, caster, target) = (cast.State, cast.Caster, cast.Target);
+        if (target.IsObject || target.Position == center)
+        {
+            yield break;
+        }
+
+        var cells = cast.Graze ? well.GrazeCells : well.Cells;
+        foreach (var pending in cast.Reactions.OfferAnchor(
+            caster, target, Conditions.ConditionRules.ModifyForcedMovement(target.Conditions, cells), cast.Events))
+        {
+            yield return pending;
+        }
+
+        if (cast.Reactions.AnchoredLast || !target.IsAlive || state.Phase == BattlePhase.Ended)
+        {
+            yield break;
+        }
+
+        var (dx, dy) = GridDirection.Snap(target.Position, center);
+        var moved = PushResolver.Slide(state, target, dx, dy, cells, cast.Dice, cast.Events, toward: center);
+        if (moved.CellsMoved < 1 || !target.IsAlive || state.Phase == BattlePhase.Ended)
+        {
+            yield break;
+        }
+
+        var dealt = RollEvents.Damage(
+            caster, target, RollPurpose.Damage, well.Damage, cast.Outcome, cast.ExtraDice, 0, cast.Ability.DamageType,
+            cast.Dice, state.Rules, cast.Events);
+        foreach (var pending in cast.Reactions.TakeDamage(
+            caster, target, dealt, cast.Ability.DamageType, absorbable: false, cast.Events))
+        {
+            yield return pending;
+        }
+    }
+
+    /// <summary>
+    /// Shift Mass (Rulebook §11): the first target, then the second, each resolved on its own like a single target (a roll
+    /// when it is an enemy): the first gains <see cref="ShiftMassEffect.FirstCondition"/>, the second
+    /// <see cref="ShiftMassEffect.SecondCondition"/>.
+    /// </summary>
+    private static IEnumerable<PendingReaction> ShiftMass(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit first,
+        Unit second,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        foreach (var (unit, isSecond) in new[] { (first, false), (second, true) })
+        {
+            if (state.Phase == BattlePhase.Ended || !caster.IsAlive || !unit.IsAlive)
+            {
+                continue;
+            }
+
+            var each = new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
+            {
+                IsSecond = isSecond,
+            };
+            foreach (var pending in Resolve(each))
+            {
+                yield return pending;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Drop (Rulebook §11): an automatic Hit — the target loses the spell's <see cref="SpellDefinition.TargetCondition"/>
+    /// (Levitated) and falls for <see cref="DropEffect.Damage"/> + Might (<see cref="DropEffect.HeavyDamage"/> while it
+    /// holds <see cref="DropEffect.HeavyCondition"/>); then each living enemy of the caster within
+    /// <see cref="DropEffect.Radius"/> of the landing (row order; not the target, no object) is rolled against like an
+    /// area unit for the shockwave; defeats last.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Drop(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        DropEffect drop,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var fall = target.HasCondition(drop.HeavyCondition) ? drop.HeavyDamage : drop.Damage;
+        if (spell.TargetCondition is { } floating
+            && target.Conditions.FirstOrDefault(c => c.Definition.Id == floating) is { } held)
+        {
+            target.RemoveCondition(floating);
+            events.Add(new ConditionRemoved(target.Id, held.Definition.Id, held.Definition.Name));
+        }
+
+        var dealt = RollEvents.Damage(
+            caster, target, RollPurpose.Damage, fall, RollOutcome.Hit, [], 0, ability.DamageType, dice, state.Rules,
+            events);
+        StateOps.Damage(target, dealt, ability.DamageType, events);
+        var landing = target.Position;
+        var near = state.Units
+            .Where(u => u.IsAlive && !u.IsObject && u.Id != target.Id && u.Faction != caster.Faction
+                && Octagonal.Distance(u.Position, landing) <= drop.Radius)
+            .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X)
+            .ToList();
+        foreach (var unit in near)
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                break;
+            }
+
+            var each = new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
+            {
+                IsArea = true,
+            };
+            foreach (var pending in Resolve(each))
+            {
+                yield return pending;
+            }
+        }
+
+        StateOps.ResolveDefeats(state, [target, .. near], events);
     }
 
     /// <summary>
@@ -706,6 +895,12 @@ internal static class SpellExecutor
 
         /// <summary>An Arc Discharge jump (not aimed: no Bulwark).</summary>
         public bool IsJump { get; init; }
+
+        /// <summary>The area's clicked cell (Gravity Well's center); null outside an area.</summary>
+        public GridPos? Center { get; init; }
+
+        /// <summary>Shift Mass's second target (it gains the second condition).</summary>
+        public bool IsSecond { get; init; }
 
         /// <summary>Ground Slide's destination (<c>UseAbilityCommand.SecondTarget</c>); null for other spells.</summary>
         public GridPos? Destination { get; init; }

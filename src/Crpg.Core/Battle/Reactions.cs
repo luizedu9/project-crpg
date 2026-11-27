@@ -57,6 +57,9 @@ internal sealed class Reactions
     /// <summary>The unit the last <see cref="OfferQuench"/> protected; null when nobody quenched.</summary>
     internal Unit? QuenchedLast { get; private set; }
 
+    /// <summary>Whether the last <see cref="OfferAnchor"/> stopped the movement.</summary>
+    internal bool AnchoredLast { get; private set; }
+
     /// <summary>Records the player's answer to <see cref="Waiting"/> (already validated) before the command resumes.</summary>
     internal void SetAnswer(ReactCommand react)
     {
@@ -234,7 +237,8 @@ internal sealed class Reactions
             yield break;
         }
 
-        bonus += ConditionRules.AttackRollBonus(attacker.Conditions); // Dazzled
+        bonus += ConditionRules.AttackRollBonus(attacker.Conditions) // Dazzled
+            + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery); // Levitated: ranged +2
         var roll = RollEvents.Attack(
             attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events);
 
@@ -426,6 +430,48 @@ internal sealed class Reactions
                 Water.Soak(_state, target, reactor, events, aimed: true);
                 Water.Land(_state, [target.Position], plan.WaterCells.Count, events);
                 QuenchedLast = target;
+            }));
+        }
+
+        foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+        {
+            yield return pending;
+        }
+    }
+
+    /// <summary>
+    /// Anchor (Rulebook §11, window 2): <paramref name="source"/>'s shove, pull or slide is about to move
+    /// <paramref name="mover"/> by <paramref name="cells"/> (after its conditions; nothing is offered for 0) —
+    /// <paramref name="mover"/> and its allies within the spell's range of it are offered it as one group. Taken: the cost,
+    /// and <see cref="AnchoredLast"/> is set; the caller skips the movement and everything that follows from it.
+    /// </summary>
+    internal IEnumerable<PendingReaction> OfferAnchor(Unit source, Unit mover, int cells, List<IBattleEvent> events)
+    {
+        AnchoredLast = false;
+        if (cells <= 0 || source.Id == mover.Id || mover.IsObject || !mover.IsAlive)
+        {
+            yield break;
+        }
+
+        var offers = new List<(PendingReaction Offer, Action Apply)>();
+        foreach (var (reactor, spell, _) in Offers<AnchorEffect>(mover))
+        {
+            if (!AbilityTargeting.IsInRange(spell, reactor.Position, mover.Position))
+            {
+                continue;
+            }
+
+            var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.ForcedMovement, source.Id, mover.Id);
+            offers.Add((offer, () =>
+            {
+                if (AnchoredLast)
+                {
+                    return; // one Anchor holds it; a second has nothing to do
+                }
+
+                Spend(reactor, spell, offer, events);
+                events.Add(new MovementAnchored(reactor.Id, source.Id, mover.Id));
+                AnchoredLast = true;
             }));
         }
 

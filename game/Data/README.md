@@ -40,12 +40,12 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, PROJECT_SPEC §4.5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
 `AbilityCost Cost` (`Tokens`, or `Reaction` for reaction spells), `int Tokens` (1–3, Rulebook §5.2), `AttackAttribute AttackAttribute`, `DamageType DamageType` (Rulebook §2.2, §2.3), cost (`int CostMana` — always;
-`int CostKinetic` — Kinetic school only, 0 for a spell that produces kinetic; `bool SpendAllKinetic` — all of it, with
+`int CostKinetic` — Kinetic and Gravity schools only, 0 for a spell that produces kinetic; `bool SpendAllKinetic` — all of it, with
 `CostKinetic` as the minimum: Momentum Strike; `int CostThermal` — Thermal school only: + heat / − cold paid, mapped to
 `ThermalAndManaCost`: Flashpoint 4, Cryo Barrier −4), `int CasterThermal` (consequence on the caster; only without a
 `CostThermal`), `string TargetCondition` (Detonate `overheated`, Shatter `frostbite`; empty = none),
 `string Conductor` (lightning's condition, `charged`; empty = none), `int JumpRange` (chain jumps, 0 = none),
-`int MaxJumps` (3), `string JumpDamage` (`1d6`; Arc Discharge), `bool SecondTarget` (Conduit Line) — Rulebook §14; Electric spells cost only mana,
+`int MaxJumps` (3), `string JumpDamage` (`1d6`; Arc Discharge), `bool SecondTarget` (Conduit Line, Shift Mass), `int PairRange` (Shift Mass 6) — Rulebook §14, §11; Electric spells cost only mana,
 `int CostStone` — Matter school only: plain ground cells within 1 taken (`StoneAndManaCost`; Rulebook §16), `bool SparesCaster` (Tremor),
 `int CostWater` + `bool WaterUpTo` — Flow school only: wet cells within 3 taken (`WaterAndManaCost`; Water Lash 1, Tidal Wave 2,
 Draw Water up to 2), `SpellAreaShape AreaShape` + `int AreaSize` (Flashpoint: Radius 1; Endothermic Cone: Cone 3; Tidal Wave: Line 4;
@@ -55,7 +55,7 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `SpellEffectResource.cs` — `[GlobalClass] abstract partial class SpellEffectResource : Resource`
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
 
-### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added).
+### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added), `string BoostCondition` + `string BoostedDamage` (Crush: `heavy`, `3d6`; empty = none).
 ### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Thermal Bolt +3, Ice Grasp −3).
 ### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`), `int GrazeRecoil` (2).
 ### `ChosenBoilEffectResource.cs` — `ChosenBoilEffectResource : SpellEffectResource` — `int MaxCells` (2; Flashpoint, Rulebook §12.3).
@@ -75,6 +75,11 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `GroundSlideEffectResource.cs` — `GroundSlideEffectResource : SpellEffectResource` — `int Cells` (3) (Rulebook §16).
 ### `LoseReactionEffectResource.cs` — no fields (Tremor: the reaction lost on a Hit, Rulebook §16).
 ### `FractureEffectResource.cs` — `FractureEffectResource : SpellEffectResource` — `string ObjectDamage` (`2d6`), `string BurstDamage` (`2d6`), `string[] Objects` (`stone_pillar`, `stone_wall`, `cryo_barrier`) (Rulebook §16).
+### `PullEffectResource.cs` — `PullEffectResource : SpellEffectResource` — `int Cells` (3), `int GrazeCells` (1), `string CollisionDamage` (`1d6`) (Gravitic Pull, Rulebook §11).
+### `GravityWellEffectResource.cs` — `GravityWellEffectResource : SpellEffectResource` — `int Cells` (2), `int GrazeCells` (1), `string Damage` (`1d8`) (on an area spell; Rulebook §11).
+### `ShiftMassEffectResource.cs` — `ShiftMassEffectResource : SpellEffectResource` — `string FirstCondition` (`buoyant`), `string SecondCondition` (`heavy`) (a two-target spell; Rulebook §11).
+### `DropEffectResource.cs` — `DropEffectResource : SpellEffectResource` — `string Damage` (`2d6`), `string HeavyDamage` (`4d6`), `string HeavyCondition` (`heavy`), `string Shockwave` (`1d6`), `int Radius` (1) (the spell's `TargetCondition` is `levitated`; Rulebook §11).
+### `AnchorEffectResource.cs` — no fields (Anchor, a reaction; Rulebook §11).
 ### `RepelEffectResource.cs` — `RepelEffectResource : SpellEffectResource` — `int Cells` (2), `string Damage` (`1d4`), `string ConditionId` (`charged`) (Rulebook §14).
 ### `CryoSnapEffectResource.cs` — `CryoSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).
 ### `RemoveConditionEffectResource.cs` — `RemoveConditionEffectResource : SpellEffectResource` — `string ConditionId`.

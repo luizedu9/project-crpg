@@ -50,7 +50,7 @@ public partial class SpellResource : Resource
     /// <summary>Mana paid on every cast (Rulebook §9.2).</summary>
     [Export] public int CostMana { get; set; }
 
-    /// <summary>Kinetic paid on every cast; Kinetic school only (0 for Thermal spells).</summary>
+    /// <summary>Kinetic paid on every cast; Kinetic and Gravity schools only (0 for Thermal spells).</summary>
     [Export] public int CostKinetic { get; set; }
 
     /// <summary>
@@ -114,8 +114,11 @@ public partial class SpellResource : Resource
     /// <summary>Arc Discharge: each jump's damage dice (<c>1d6</c>; + Might), rolled with its own d20; empty = none.</summary>
     [Export] public string JumpDamage { get; set; } = "";
 
-    /// <summary>The spell takes a second unit target (Conduit Line; Rulebook §14).</summary>
+    /// <summary>The spell takes a second unit target (Conduit Line, Rulebook §14; Shift Mass, §11).</summary>
     [Export] public bool SecondTarget { get; set; }
+
+    /// <summary>The two targets must be within this distance of each other (Shift Mass: 6); 0 = no limit.</summary>
+    [Export] public int PairRange { get; set; }
 
     /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>
     [Export] public bool UsesAmmunition { get; set; }

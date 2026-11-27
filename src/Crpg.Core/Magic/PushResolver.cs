@@ -40,8 +40,14 @@ internal static class PushResolver
             yield break;
         }
 
-        var slide = Slide(state, target, dx, dy, cells, dice, events);
-        if (slide.StoppedEarly && target.IsAlive && state.Phase != BattlePhase.Ended)
+        foreach (var pending in reactions.OfferAnchor(
+            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+        {
+            yield return pending; // Anchor (Rulebook §11): no shove, no collision; the Graze recoil still happens
+        }
+
+        var slide = reactions.AnchoredLast ? null : Slide(state, target, dx, dy, cells, dice, events);
+        if (slide is { StoppedEarly: true } && target.IsAlive && state.Phase != BattlePhase.Ended)
         {
             var damage = RollEvents.Damage(
                 caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, outcome, [], 0, ability.DamageType,
@@ -80,8 +86,19 @@ internal static class PushResolver
             yield break; // walls don't slide; a spell cast on the caster's own cell has no direction
         }
 
-        var moved = Slide(
-            state, target, direction.Dx, direction.Dy, Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome)), dice, events);
+        var cells = Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome));
+        foreach (var pending in reactions.OfferAnchor(
+            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+        {
+            yield return pending;
+        }
+
+        if (reactions.AnchoredLast)
+        {
+            yield break; // Anchor (Rulebook §11)
+        }
+
+        var moved = Slide(state, target, direction.Dx, direction.Dy, cells, dice, events);
         if (!moved.StoppedEarly || !target.IsAlive || state.Phase == BattlePhase.Ended)
         {
             yield break;
@@ -98,13 +115,71 @@ internal static class PushResolver
     }
 
     /// <summary>
-    /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, Repel): the
+    /// Gravitic Pull (Rulebook §11): <paramref name="target"/> is pulled toward the caster, <see cref="PullEffect.Cells"/>
+    /// (<see cref="PullEffect.GrazeCells"/> on a Graze) — after Anchor — stopping beside the caster without a collision;
+    /// stopped early by anything else it takes the collision dice + Might, split like Push. Objects don't move.
+    /// </summary>
+    internal static IEnumerable<PendingReaction> Pull(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        PullEffect pull,
+        RollOutcome outcome,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        if (target.IsObject || target.Id == caster.Id)
+        {
+            yield break;
+        }
+
+        var cells = outcome == RollOutcome.Graze ? pull.GrazeCells : pull.Cells;
+        foreach (var pending in reactions.OfferAnchor(
+            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+        {
+            yield return pending;
+        }
+
+        if (reactions.AnchoredLast)
+        {
+            yield break;
+        }
+
+        var (dx, dy) = GridDirection.Snap(target.Position, caster.Position);
+        var moved = Slide(state, target, dx, dy, cells, dice, events, toward: caster.Position);
+        if (!moved.StoppedEarly || !target.IsAlive || state.Phase == BattlePhase.Ended)
+        {
+            yield break;
+        }
+
+        var damage = RollEvents.Damage(
+            caster, target, RollPurpose.CollisionDamage, pull.CollisionDamage, outcome, [], 0, ability.DamageType,
+            dice, state.Rules, events, doubleDice: HeavyCollision(state, target, moved.BlockedBy));
+        foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
+        {
+            yield return pending;
+        }
+    }
+
+    /// <summary>
+    /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, pulls, Repel): the
     /// distance after its conditions (Heavy, Buoyant, Pinned); it stops before anything in the way (stopped early: a
-    /// collision) or on an oiled cell it enters (no collision; Rulebook §4.9). Records <see cref="UnitPushed"/> (also with
-    /// zero cells moved), then the cells it entered soak or burn it.
+    /// collision) or on an oiled cell it enters (no collision; Rulebook §4.9). With <paramref name="toward"/> (a pull, a
+    /// Gravity Well) it also stops, without a collision, when the next step wouldn't bring it nearer that cell, at that
+    /// cell, or before a unit standing on it. Records <see cref="UnitPushed"/> (also with zero cells moved), then the cells
+    /// it entered soak or burn it.
     /// </summary>
     internal static UnitPushed Slide(
-        BattleState state, Unit unit, int dx, int dy, int cells, IDiceRoller dice, List<IBattleEvent> events)
+        BattleState state,
+        Unit unit,
+        int dx,
+        int dy,
+        int cells,
+        IDiceRoller dice,
+        List<IBattleEvent> events,
+        GridPos? toward = null)
     {
         cells = ConditionRules.ModifyForcedMovement(unit.Conditions, cells);
         var path = new List<GridPos> { unit.Position };
@@ -114,6 +189,13 @@ internal static class PushResolver
         while (path.Count - 1 < cells)
         {
             var next = current.Offset(dx, dy);
+            if (toward is { } goal && (current == goal
+                || Octagonal.Distance(next, goal) >= Octagonal.Distance(current, goal)
+                || (next == goal && state.UnitAt(next) is { } there && there.Id != unit.Id)))
+            {
+                break; // reached the point it is drawn to (or the unit on it): no collision
+            }
+
             if (!GridDirection.CanStep(state.Map, current, dx, dy))
             {
                 blocked = true;

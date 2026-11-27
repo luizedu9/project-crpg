@@ -35,8 +35,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   and dim = off: declined without asking; dim = on but not usable now); the popup stays open across rebuilds until the
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
-  (Weapon | Kinetic | Thermal): Weapon's buttons sit in the bar; each school (a group with an `Icon`: kinetic spark,
-  plain thermometer) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
+  (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity): Weapon's buttons sit in the bar; each school (a group
+  with an `Icon`: kinetic spark — also Gravity's —, plain thermometer…; without one, Matter, its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
   per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
   one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass

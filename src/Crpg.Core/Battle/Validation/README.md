@@ -19,8 +19,9 @@ steam — using a ranged ability; checked right after ammunition), `TooWarm`
 `ReactionPending` (only the pending reaction's answer is accepted), `NoReactionPending`, `NotYourReaction` (a
 `ReactCommand` from another unit), `ReactionOnly` (a reaction spell used as a command), `NoMeleeAttack` (Momentum Strike
 without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
-`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (its two targets
-can't see each other), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
+`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (lightning's two targets
+can't see each other), `TargetsTooFar` (beyond its pair range: Shift Mass 6), `Levitated` (a melee attack by or at a
+Levitated unit, Rulebook §7), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
 area, not wet, or a spell that picks none)
 (Thermal Transfer at thermal 0).
 
@@ -48,11 +49,13 @@ Check order (first failure wins):
   `NoAmmunition` (the ability
   needs ammunition the Ammunition slot doesn't hold), `OutsideMap`, `OutOfRange`,
   `InvalidTarget` (a wall spell also needs a straight neighbour with at least one free wall cell), `NoLineOfSight`,
+  `TargetInDarkness`, `Levitated` (a melee weapon attack, or a melee spell aimed at a unit it rolls against, by or at a
+  unit with `NoMeleeAttacks`; never an area),
   `NoMeleeAttack` (Momentum Strike), `InvalidTarget` for Condense / Draw Water on a wet or unwalkable cell,
   `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Conduit Line), `TooWarm` / `TooCold` (thermal requirements),
   `NoThermalToMove`, then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
-  cell, out of range, wrong rule, out of sight, lacking the condition, or out of the first's sight →
-  `TargetsOutOfSight`), then the chosen cells (`InvalidChosenCell`; Flashpoint), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  cell, out of range, wrong rule, out of sight, lacking the condition, beyond the pair range → `TargetsTooFar`, or —
+  lightning only — out of the first's sight → `TargetsOutOfSight`), then the chosen cells (`InvalidChosenCell`; Flashpoint), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoTokensLeft` (the equip cost).

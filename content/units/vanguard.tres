@@ -22,6 +22,15 @@
 [ext_resource type="Resource" uid="uid://detmb7nhyfecn" path="res://content/spells/deflect.tres" id="k_deflect"]
 [ext_resource type="Resource" uid="uid://bl182k1wbkln8" path="res://content/spells/surge.tres" id="k_surge"]
 [ext_resource type="Resource" uid="uid://cx8nh52416hm8" path="res://content/spells/momentum_strike.tres" id="k_momentum"]
+[ext_resource type="Resource" path="res://content/spells/weigh_down.tres" id="g_weigh_down"]
+[ext_resource type="Resource" path="res://content/spells/lighten.tres" id="g_lighten"]
+[ext_resource type="Resource" path="res://content/spells/gravitic_pull.tres" id="g_gravitic_pull"]
+[ext_resource type="Resource" path="res://content/spells/crush.tres" id="g_crush"]
+[ext_resource type="Resource" path="res://content/spells/shift_mass.tres" id="g_shift_mass"]
+[ext_resource type="Resource" path="res://content/spells/levitate.tres" id="g_levitate"]
+[ext_resource type="Resource" path="res://content/spells/drop.tres" id="g_drop"]
+[ext_resource type="Resource" path="res://content/spells/gravity_well.tres" id="g_gravity_well"]
+[ext_resource type="Resource" path="res://content/spells/anchor.tres" id="g_anchor"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -69,7 +78,7 @@ Might = 3
 Finesse = 3
 Resilience = 2
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_shift_mass"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
 MaxMana = 10
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

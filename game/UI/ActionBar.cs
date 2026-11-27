@@ -165,6 +165,7 @@ public partial class ActionBar : PanelContainer
             ToggleMode = true,
             FocusMode = FocusModeEnum.None,
             Icon = group.Icon,
+            Text = group.Icon is null ? title[..1] : "", // a school without an icon yet (Matter) shows its initial
             IconAlignment = HorizontalAlignment.Center,
             ExpandIcon = true,
             TextureFilter = TextureFilterEnum.Nearest,

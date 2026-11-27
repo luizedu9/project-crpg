@@ -227,7 +227,8 @@ public sealed class BattleEngine
         var rolls = targetUnit is not null && (definition.IsSpell
             ? SpellExecutor.Rolls(user, targetUnit, definition, inArea: definition.Spell?.Area is not null)
             : !targetUnit.IsObject);
-        var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions);
+        var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions)
+            + (targetUnit is null ? 0 : ConditionRules.IncomingAttackBonus(targetUnit.Conditions, definition.Delivery));
         var downgraded = definition.DealsDamage
             && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
         var defense = targetUnit?.DefenseAgainst(definition.Delivery) ?? 0;
@@ -288,8 +289,8 @@ public sealed class BattleEngine
         ?? throw new ArgumentException($"Unit '{unit.Id}' has no ability '{ability}'.", nameof(ability));
 
     /// <summary>
-    /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, or
-    /// Push's collision dice; null for spells that deal none.
+    /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, Push's
+    /// or Gravitic Pull's collision dice, Gravity Well's or Drop's damage; null for spells that deal none.
     /// </summary>
     private static DiceExpression? DamageDice(Unit user, AbilityDefinition ability) => ability.Spell is not { } spell
         ? ability.Damage
@@ -297,7 +298,10 @@ public sealed class BattleEngine
             ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
                 ? OpportunityAttacks.ReactionAttack(user)?.Damage
                 : null)
-            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
+            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? spell.Effects.OfType<PullEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
+            ?? spell.Effects.OfType<GravityWellEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? spell.Effects.OfType<DropEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault();
 
     /// <summary>Momentum Strike's bonus dice if cast now (all kinetic spent); null for other abilities.</summary>
     private static DiceExpression? MomentumDice(Unit user, AbilityDefinition ability) =>

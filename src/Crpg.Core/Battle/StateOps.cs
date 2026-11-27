@@ -75,7 +75,8 @@ internal static class StateOps
     /// <summary>
     /// Gives <paramref name="unit"/> <paramref name="condition"/> (Rulebook §7) and records <see cref="ConditionApplied"/>.
     /// Its clock — whose turns count it down — is <paramref name="source"/> (the caster) when the unit casts it on itself
-    /// or an ally's spell is <paramref name="aimed"/> at it; otherwise the unit itself. Gained during its clock's turn,
+    /// or an ally's spell is <paramref name="aimed"/> at it; otherwise — and always for a
+    /// <see cref="ConditionDefinition.BearerClock"/> condition (Levitated) — the unit itself. Gained during its clock's turn,
     /// that turn doesn't count. Gaining it again refreshes it, or adds a stack (<see cref="ConditionDefinition.Stacks"/>);
     /// a condition it <see cref="ConditionDefinition.Cancels"/> ends first (Heavy and Buoyant).
     /// </summary>
@@ -94,7 +95,8 @@ internal static class StateOps
             events.Add(new ConditionRemoved(unit.Id, other.Definition.Id, other.Definition.Name));
         }
 
-        var clock = source is not null && (source.Id == unit.Id || (aimed && source.Faction == unit.Faction))
+        var clock = !condition.BearerClock && source is not null
+            && (source.Id == unit.Id || (aimed && source.Faction == unit.Faction))
             ? source.Id
             : unit.Id;
         var held = unit.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id);

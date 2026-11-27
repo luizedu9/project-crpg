@@ -132,6 +132,12 @@ public enum ValidationReason
     /// <summary>A two-target spell's targets can't see each other (a wall between them).</summary>
     TargetsOutOfSight,
 
+    /// <summary>A two-target spell's targets are farther apart than its pair range (Shift Mass: 6, Rulebook §11).</summary>
+    TargetsTooFar,
+
+    /// <summary>A melee attack by or at a Levitated unit (Rulebook §7).</summary>
+    Levitated,
+
     /// <summary>
     /// Chosen cells the spell can't take: too many, repeated, outside its area, not wet, or a spell that picks none
     /// (Flashpoint, Rulebook §12.3).

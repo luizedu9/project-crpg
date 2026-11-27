@@ -57,4 +57,10 @@ public sealed record SpellDefinition(
     /// <see cref="TargetCondition"/>, are in range and sight of the caster, differ, and see each other.
     /// </summary>
     public bool SecondTarget { get; init; }
+
+    /// <summary>
+    /// A two-target spell's targets must be within this distance of each other (Shift Mass: 6, Rulebook §11); 0 = no
+    /// limit. Only lightning (a <see cref="Conductor"/>) needs them to see each other.
+    /// </summary>
+    public int PairRange { get; init; }
 }

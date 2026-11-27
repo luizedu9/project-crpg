@@ -26,4 +26,7 @@ public enum ReactionTrigger
 
     /// <summary>Before the d20 of an enemy's ranged attack or ranged spell aimed at you or an adjacent ally (Bulwark).</summary>
     RangedAttack,
+
+    /// <summary>Another unit's shove, pull or slide is about to move the reactor or an adjacent ally (Anchor, Rulebook §11).</summary>
+    ForcedMovement,
 }
