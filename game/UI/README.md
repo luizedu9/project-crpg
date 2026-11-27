@@ -54,7 +54,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   then the thermal paid (hot thermometer + heat `4`, cold thermometer + cold `4`); unneeded resources are left out. Below it
   the description (no name, no cost text).
 
-### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0)`
+### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0, int Hp = 0)`
+`Hp`: casting with HP (Rulebook §9.3) — shown as a red "N HP" on the button instead of the Mana.
 What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster, IReadOnlyBattleState?
 state = null)` — what it would pay now when affordable (water needs the state), otherwise the spell's listed amounts.
 The action bar shows water as `water N`.
@@ -173,7 +174,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 - `ForAbility(AbilityDefinition, bool withName = true)` — `Hurl: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
   `withName: false` (under a cost line) `Ranged 2–6, …`.
 - `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
-  `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`), `ForThermal(int)`, `ForMove(int cost, int remaining)`,
+  `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
   ammunition on-hit line), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
@@ -182,7 +183,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
   weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 2)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
-  delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", or the refusal), `ForTrigger(SpellDefinition)` (when a
+  delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", "2 HP (not enough mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
   reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForChain(caster, jumps, state)` (`Then jumps to: Ash-Kin Marauder,
   Vanguard (ally, conducts)`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:

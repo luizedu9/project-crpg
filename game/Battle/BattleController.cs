@@ -72,7 +72,7 @@ public partial class BattleController : Node
             toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
         var itemSprites = new ItemSprites(content.ItemSprites);
         Board.Initialize(map);
-        Board.Water.SetWater(engine.State.Water);
+        Board.Ground.SetAll(engine.State);
         Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);

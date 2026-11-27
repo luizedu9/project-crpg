@@ -6,6 +6,7 @@ using Crpg.Core.Battle.Validation;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
 
@@ -150,7 +151,7 @@ public sealed class FlowTests
         Assert.False(battle.UnitOf('c').HasCondition(Wet));
         Assert.Empty(battle.State.Water);
         Assert.Equal([new GridPos(1, 0), new GridPos(2, 0), new GridPos(3, 0)], battle.State.Steam); // a 3×3 cloud
-        Assert.Contains(result.Events, e => e is SteamChanged { Added.Count: 3 });
+        Assert.Contains(result.Events, e => e is AreaEffectChanged { Effect: AreaEffect.Steam, Added.Count: 3 });
         Assert.False(LineOfSight.HasLineOfSight(battle.State.Map, new GridPos(0, 0), new GridPos(4, 0)));
         Assert.True(battle.State.Map.IsWalkable(new GridPos(2, 0)));
 
@@ -292,7 +293,7 @@ public sealed class FlowTests
 
         var raise = battle.Use('A', TestContent.LabCryoBarrier(startThermal: -1), new GridPos(1, 1));
 
-        Assert.Contains(raise.Events, e => e is WaterChanged { Cause: WaterChangeCause.Freeze, Removed.Count: 2 });
+        Assert.Contains(raise.Events, e => e is GroundChanged { State: GroundState.Water, Cause: GroundChangeCause.ObjectPlaced, Removed.Count: 2 });
         Assert.Empty(battle.State.Water);
         battle.EndTurn('A');
         battle.EndTurn('c'); // round end: the wall warms to 0 and melts
@@ -303,10 +304,10 @@ public sealed class FlowTests
     // ---- Phase 3: air
 
     [Fact]
-    public void Gust_SlidesEveryUnitInTheCone_OneCell_FarthestFirst_WhateverItsMass()
+    public void Gust_SlidesEveryUnitInTheCone_OneCell_FarthestFirst()
     {
         var battle = Started(["A.cd..."], new FixedDiceRoller(20, 1, 1, 15, 15),
-            Arcwright(TestContent.Gust), ('c', TestContent.Dummy(hp: 30) with { Mass = 9 }, E), Foe('d'));
+            Arcwright(TestContent.Gust), ('c', TestContent.Dummy(hp: 30), E), Foe('d'));
 
         var result = battle.Use('A', TestContent.Gust, new GridPos(3, 0));
 
@@ -348,7 +349,7 @@ public sealed class FlowTests
 
         Assert.True(result.IsAccepted);
         Assert.Equal([new GridPos(4, 0), new GridPos(5, 0)], battle.State.Steam); // 4+ cells away: out of the cone
-        Assert.Contains(result.Events, e => e is SteamChanged { Removed.Count: 2 });
+        Assert.Contains(result.Events, e => e is AreaEffectChanged { Effect: AreaEffect.Steam, Removed.Count: 2 });
     }
 
     [Fact]
@@ -382,6 +383,9 @@ public sealed class FlowTests
         Assert.Empty(result.Events.OfType<OpportunityAttackMade>());
         Assert.True(battle.UnitOf('B').HasCondition("slipstream"));
         battle.EndTurn('B');
+        battle.EndTurn('c');
+        Assert.True(battle.UnitOf('B').HasCondition("slipstream")); // an ally's spell aimed at B: A's turns count
+        battle.EndTurn('A');
         Assert.False(battle.UnitOf('B').HasCondition("slipstream"));
     }
 
@@ -436,7 +440,7 @@ public sealed class FlowTests
         Assert.Equal([new GridPos(4, 0)], battle.State.Water);
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
         Assert.Equal(
-            [WaterChangeCause.Cost, WaterChangeCause.Spell], result.Events.OfType<WaterChanged>().Select(w => w.Cause));
+            [GroundChangeCause.Cost, GroundChangeCause.Spell], result.Events.OfType<GroundChanged>().Select(w => w.Cause));
     }
 
     [Fact]

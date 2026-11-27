@@ -50,11 +50,11 @@ Throwaway repo tree for tests.
 ### `Battle/` — engine tests (Rulebook §4.3, §19, PROJECT_SPEC §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `ActionEconomyTests.cs` (action tokens, reaction, opportunity
 attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (Rulebook §8), `ConsumableTests.cs` (Mana Shards and Vitality Salves: dice up to max, use cost, rejections — Rulebook §8),
-`ResourceTests.cs` (magic pools, gains, decay, costs, caster consequence — Rulebook §20 1–8), `SpellTests.cs` (Push, Thermal Bolt, Ice Grasp —
+`ResourceTests.cs` (magic pools, Kinetic gains from Strides and weapons, no decay, Charged from 5+ spent, costs, casting with HP and Corruption, the AI never casting with HP, caster consequence — Rulebook §9.2–§9.5), `SpellTests.cs` (Push, Thermal Bolt, Ice Grasp —
 Rulebook §20 9–20), `FlingTests.cs` (Fling: shot ammunition, Lead Slug bonus dice, preview, caster brain —
 Rulebook §10), `CryoBarrierTests.cs` (Cryo Barrier: placement, wall-like map, requirement, no-roll hits, round warming,
-chilling neighbours, melting, victory — Rulebook §12.4), `ConditionTests.cs` (thermal overload, Overheated / Frostbite, generic conditions — PROJECT_SPEC §11 21–25),
-`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Weakness, Cryo Snap before the damage — Rulebook §2.2–§2.4),
+chilling neighbours, melting, victory — Rulebook §12.4), `ConditionTests.cs` (thermal overload, Overheated / Frostbite downgrades, the condition catalog and effects, clocks — Rulebook §7, §9.5),
+`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `TerrainTests.cs` (rubble, oil, fire and its spread, ice, smoke, darkness, what a combat leaves, Square 2 — Rulebook §4.7, §4.9, §18), `ForcedMovementTests.cs` (Heavy, Buoyant, Pinned on shoves, Heavy collision dice — Rulebook §4.4), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Weakness, Cryo Snap before the damage — Rulebook §2.2–§2.4),
 `ReactionGroupTests.cs` (the reactions of one moment asked together: a shot's Accelerate Shot and Thermal Tip from two
 casters, one per reactor and each spell once, declining all, two reaches left at once — Rulebook §6.1), `ReactionTests.cs` (reactions as a choice: a command stops with a pending reaction, `ReactCommand` takes or
 declines it, only the reactor may answer, policies answer at once, reaction spells can't be cast — Rulebook §6.1),

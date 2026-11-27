@@ -10,7 +10,8 @@ namespace Crpg.Game.UI;
 /// What using an ability takes, in the one order every ability tooltip shows it (after the name): the turn resource
 /// (<paramref name="Turn"/>: <paramref name="Tokens"/> action tokens, or the reaction), then <paramref name="Mana"/>, then the other resources —
 /// <paramref name="Kinetic"/>, one <paramref name="Ammunition"/> and the <paramref name="Thermal"/> paid (+4 = 4 heat,
-/// −4 = 4 cold; Rulebook §9.5), then the <paramref name="Water"/> cells a Flow spell takes (Rulebook §4.9). Zero /
+/// −4 = 4 cold; Rulebook §9.5), then the <paramref name="Water"/> cells a Flow spell takes (Rulebook §4.9), and the
+/// <paramref name="Hp"/> paid instead of the Mana when casting with HP (Rulebook §9.3). Zero /
 /// null = not needed.
 /// <paramref name="KineticAtLeast"/>: the kinetic is a minimum (the spell spends all of it; shown <c>4+</c>).
 /// </summary>
@@ -22,7 +23,8 @@ public sealed record CostLine(
     bool KineticAtLeast = false,
     AmmoType? Ammunition = null,
     int Thermal = 0,
-    int Water = 0)
+    int Water = 0,
+    int Hp = 0)
 {
     /// <summary>
     /// The cost of <paramref name="ability"/> for <paramref name="caster"/>: what it would pay now when it can, otherwise
@@ -47,6 +49,7 @@ public sealed record CostLine(
                 Mana = -plan.Changes.Where(c => c.Pool == PoolKind.Mana).Sum(c => c.Delta),
                 Kinetic = -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta),
                 Water = plan.WaterCells.Count,
+                Hp = plan.Hp,
             };
         }
 

@@ -48,7 +48,7 @@ public partial class BoardView : Node2D
     public GridLayout Layout { get; private set; } = null!;
 
     /// <summary>Wet cells (and steam) drawn over the terrain, under the highlights; available after <see cref="Initialize"/>.</summary>
-    public WaterLayer Water { get; private set; } = null!;
+    public GroundLayer Ground { get; private set; } = null!;
 
     /// <summary>Vision cones of enemies outside combat, above the water; available after <see cref="Initialize"/>.</summary>
     public VisionLayer Vision { get; private set; } = null!;
@@ -78,13 +78,13 @@ public partial class BoardView : Node2D
     public void Initialize(GridMap map)
     {
         Layout = GridLayout.FromTileMapLayer(Terrain);
-        Water = new WaterLayer { Name = "Water" };
-        AddChild(Water);
-        MoveChild(Water, Terrain.GetParent().GetIndex() + 1);
-        Water.Initialize(Layout);
+        Ground = new GroundLayer { Name = "Ground" };
+        AddChild(Ground);
+        MoveChild(Ground, Terrain.GetParent().GetIndex() + 1);
+        Ground.Initialize(Layout);
         Vision = new VisionLayer { Name = "Vision" };
         AddChild(Vision);
-        MoveChild(Vision, Water.GetIndex() + 1);
+        MoveChild(Vision, Ground.GetIndex() + 1);
         Vision.Initialize(Layout);
         CombatRange = new CombatRangeLayer { Name = "CombatRange" };
         AddChild(CombatRange);

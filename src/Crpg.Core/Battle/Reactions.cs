@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
@@ -200,8 +201,18 @@ internal sealed class Reactions
             yield break;
         }
 
+        bonus += ConditionRules.AttackRollBonus(attacker.Conditions); // Dazzled
         var roll = RollEvents.Attack(
             attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events);
+
+        // Overheated / Frostbite (Rulebook §2.2, §7): one tier down; it is the attack's one downgrade
+        var downgraded = ability.DealsDamage
+            && ConditionRules.DowngradesAttack(attacker.Conditions, ability.DamageType == DamageType.Physical);
+        if (downgraded)
+        {
+            roll = roll.Downgraded();
+        }
+
         if (physical && roll.Landed)
         {
             var offers = new List<(PendingReaction Offer, Action Apply)>();
@@ -209,7 +220,7 @@ internal sealed class Reactions
             foreach (var (reactor, spell, deflect) in Offers<DeflectEffect>(target))
             {
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
-                    || Deflected(roll, target, ability, deflect.DefenseBonus).Outcome == roll.Outcome)
+                    || Deflected(roll, target, ability, deflect.DefenseBonus, downgraded).Outcome == roll.Outcome)
                 {
                     continue; // the raised Defense wouldn't change the outcome
                 }
@@ -225,7 +236,7 @@ internal sealed class Reactions
 
                     Spend(reactor, spell, offer, events);
                     events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.DefenseBonus));
-                    roll = Deflected(roll, target, ability, deflect.DefenseBonus);
+                    roll = Deflected(roll, target, ability, deflect.DefenseBonus, downgraded);
                     armor = target.DefenseAgainst(ability.Delivery, deflect.DefenseBonus);
                     deflected = true;
                 }));
@@ -244,16 +255,23 @@ internal sealed class Reactions
 
     /// <summary>
     /// The roll against <paramref name="target"/>'s Defense raised by <paramref name="bonus"/> (Deflect): a natural-20
-    /// Critical is downgraded to a Hit; anything else is judged again (Rulebook §6.1, §10).
+    /// Critical is downgraded to a Hit, unless the attack was <paramref name="downgraded"/> already (one downgrade per
+    /// attack); anything else is judged again, keeping an earlier downgrade (Rulebook §2.2, §6.1).
     /// </summary>
-    private AttackRoll Deflected(AttackRoll roll, Unit target, AbilityDefinition ability, int bonus) =>
-        roll.Critical
-            ? roll.Downgraded()
-            : roll with
-            {
-                Outcome = AttackResolver.Judge(
-                    roll.NaturalRoll, roll.Total, target.DefenseAgainst(ability.Delivery, bonus), _state.Rules),
-            };
+    private AttackRoll Deflected(AttackRoll roll, Unit target, AbilityDefinition ability, int bonus, bool downgraded)
+    {
+        if (roll.NaturalRoll == _state.Rules.AttackDieSides)
+        {
+            return downgraded ? roll : roll.Downgraded();
+        }
+
+        var judged = roll with
+        {
+            Outcome = AttackResolver.Judge(
+                roll.NaturalRoll, roll.Total, target.DefenseAgainst(ability.Delivery, bonus), _state.Rules),
+        };
+        return downgraded ? judged.Downgraded() : judged;
+    }
 
     /// <summary>
     /// <paramref name="target"/> takes <paramref name="amount"/> from <paramref name="source"/>. Before the damage
@@ -332,7 +350,7 @@ internal sealed class Reactions
                 if (source.IsAlive && _state.Phase != BattlePhase.Ended)
                 {
                     var delta = graze ? snap.AttackerDelta / 2 : snap.AttackerDelta; // −3, or −1 on a graze
-                    Water.ThermalHit(_state, source, delta, ResourceChangeCause.Transfer, reactor, _dice, events);
+                    Water.ThermalHit(_state, source, delta, ResourceChangeCause.Transfer, _dice, events);
                     StateOps.ResolveDefeats(_state, [source], events);
                 }
             }));
@@ -371,7 +389,7 @@ internal sealed class Reactions
                 }
 
                 var plan = Spend(reactor, spell, offer, events);
-                Water.Soak(_state, target, reactor.ConditionTurnBonus, events);
+                Water.Soak(_state, target, reactor, events, aimed: true);
                 Water.Land(_state, [target.Position], plan.WaterCells.Count, events);
                 QuenchedLast = target;
             }));
@@ -390,7 +408,7 @@ internal sealed class Reactions
     internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events)
     {
         var outcome = result.Roll.Outcome;
-        foreach (var (causer, delta) in result.OnHitThermal)
+        foreach (var (_, delta) in result.OnHitThermal)
         {
             if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
             {
@@ -398,7 +416,7 @@ internal sealed class Reactions
             }
 
             var heat = AttackResolver.Reduce(delta, outcome); // a graze carries half (Rulebook §2.2)
-            Water.ThermalHit(_state, target, heat, ResourceChangeCause.Transfer, causer, _dice, events);
+            Water.ThermalHit(_state, target, heat, ResourceChangeCause.Transfer, _dice, events);
         }
 
         foreach (var (causer, conditionId) in result.Roll.Graze ? [] : result.OnHitConditions)
@@ -409,7 +427,7 @@ internal sealed class Reactions
             }
 
             StateOps.ApplyCondition(
-                _state, target, _state.Rules.Conditions.Get(conditionId), causer.ConditionTurnBonus, events);
+                _state, target, _state.Rules.Conditions.Get(conditionId), causer, events);
         }
     }
 
@@ -454,16 +472,12 @@ internal sealed class Reactions
         reactor.HasReaction = false;
         events.Add(new ReactionUsed(reactor.Id, spell.Id, offer.Trigger, offer.Source, offer.Target));
         var plan = spell.Spell!.Cost.Plan(reactor, _state);
-        Magic.Water.Take(_state, plan.WaterCells, events);
-        foreach (var change in plan.Changes)
-        {
-            StateOps.ChangePool(reactor, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
-        }
+        StateOps.PayCost(_state, reactor, plan, events);
 
         if (spell.Spell.CasterThermal != 0)
         {
             ThermalShock.Shift(
-                _state, reactor, spell.Spell.CasterThermal, ResourceChangeCause.Consequence, causer: null, _dice, events);
+                _state, reactor, spell.Spell.CasterThermal, ResourceChangeCause.Consequence, _dice, events);
             StateOps.ResolveDefeats(_state, [reactor], events);
         }
 

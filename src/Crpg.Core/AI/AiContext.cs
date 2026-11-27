@@ -31,9 +31,8 @@ public sealed class AiContext
     public ReachableArea Reachable(int reserveTokens = 1)
     {
         var self = Self;
-        var stride = self.StridePerToken;
         return _engine.GetReachable(self.Id)
-            .Filter(path => StrideSteps.Walk(self.Resources, stride, path.Cells).After.Tokens >= reserveTokens);
+            .Filter(path => AiTactics.Walk(State, self, path.Cells).After.Tokens >= reserveTokens);
     }
 
     /// <summary>
@@ -43,7 +42,7 @@ public sealed class AiContext
     public ReachableArea ReachableIgnoringBudget()
     {
         var self = Self;
-        return new Pathfinder(State.Map).FindReachable(
+        return new Pathfinder(State.Map, self.IgnoresGroundStates, State.Rules.Terrain.RubbleCostMultiplier).FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,
@@ -53,8 +52,21 @@ public sealed class AiContext
     /// <summary>How many opportunity attacks the active unit would provoke walking <paramref name="path"/> (Rulebook §6.2).</summary>
     public int Provocations(IReadOnlyList<GridPos> path) => _engine.GetOpportunityThreats(Self.Id, path).Count;
 
-    /// <summary>Validates a command without executing it.</summary>
-    public ValidationResult Validate(ICommand command) => _engine.Validate(command);
+    /// <summary>
+    /// Validates a command without executing it. A spell the unit could only cast with HP is refused
+    /// (<c>NotEnoughResources</c>): the AI never casts with HP (PROJECT_SPEC §4.8).
+    /// </summary>
+    public ValidationResult Validate(ICommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (command is UseAbilityCommand use && State.GetUnit(use.Unit) is var unit
+            && unit.FindAbility(use.Ability)?.Spell?.Cost.Plan(unit, State).CastsWithHp == true)
+        {
+            return ValidationResult.Fail(ValidationReason.NotEnoughResources);
+        }
+
+        return _engine.Validate(command);
+    }
 
     /// <summary>Cells the active unit could target with <paramref name="ability"/> right now (valid commands).</summary>
     public IReadOnlyList<GridPos> TargetCells(AbilityId ability) => _engine.GetTargetingArea(Self.Id, ability).ValidTargets;

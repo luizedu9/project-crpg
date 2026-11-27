@@ -14,24 +14,21 @@ public sealed class SpellTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static UnitDefinition Target(int mass = 2, int hp = 12, int ac = 12) =>
-        TestContent.Dummy(hp: hp, ac: ac) with { Mass = mass };
+    private static UnitDefinition Target(int hp = 12, int ac = 12) => TestContent.Dummy(hp: hp, ac: ac);
 
     /// <summary>
-    /// Lab mage 'A' (mass <paramref name="casterMass"/>; Push needs no kinetic, no thermal consequence) acts first against
-    /// enemy 'c'; rolls follow initiative.
+    /// Lab mage 'A' (Push needs no kinetic, no thermal consequence) acts first against enemy 'c'; rolls follow initiative.
     /// </summary>
-    private static TestBattle Cast(string[] rows, int casterMass, int targetMass, params int[] rolls) =>
-        Started(rows, new FixedDiceRoller([20, 1, .. rolls]),
-            ('A', TestContent.LabArcwright(mass: casterMass), P), ('c', Target(targetMass), E));
+    private static TestBattle Cast(string[] rows, params int[] rolls) =>
+        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.LabArcwright(), P), ('c', Target(), E));
 
     private static UnitPushed Pushed(CommandResult result, char unit) =>
         result.Events.OfType<UnitPushed>().Single(p => p.Unit == Id(unit));
 
     [Fact]
-    public void Push_HeavierCaster_PushesTheTarget4Cells_NoDamage()
+    public void Push_PushesTheTarget4Cells_TheCasterStays_NoDamage()
     {
-        var battle = Cast(["Ac......"], 3, 2, 15);
+        var battle = Cast(["Ac......"], 15);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -55,7 +52,7 @@ public sealed class SpellTests
     [InlineData("Ac...#..", 3)]
     public void Push_IntoAWall_StopsEarly_AndTakesTheSameRollPlusMight(string row, int moved)
     {
-        var battle = Cast([row], 3, 2, 15, 3, 5);
+        var battle = Cast([row], 15, 3, 5);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -71,7 +68,7 @@ public sealed class SpellTests
     public void Push_IntoAUnit_SplitsOneRoll_HalfRoundedUpEach_NoChainPush()
     {
         var battle = Started(["Ac.d..."], new FixedDiceRoller(20, 1, 1, 15, 3, 4),
-            ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(), E), ('d', Target(), E));
+            ('A', TestContent.LabArcwright(), P), ('c', Target(), E), ('d', Target(), E));
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -85,51 +82,9 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void Push_EqualMass_TargetMoves2_ThenCasterSlidesBack2()
-    {
-        var battle = Cast(["..Ac...."], 2, 2, 15);
-
-        var result = battle.Use('A', TestContent.Push, 'c');
-
-        var pushes = result.Events.OfType<UnitPushed>().ToList();
-        Assert.Equal([Id('c'), Id('A')], pushes.Select(p => p.Unit));
-        Assert.Equal(new GridPos(5, 0), battle.UnitOf('c').Position);
-        Assert.Equal(new GridPos(0, 0), battle.UnitOf('A').Position);
-        Assert.All(pushes, p => Assert.False(p.StoppedEarly));
-        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
-    }
-
-    [Fact]
-    public void Push_LighterCaster_OnlyTheCasterMoves_AndNeverTakesDamage()
-    {
-        var battle = Cast(["..Ac."], 2, 3, 15);
-
-        var result = battle.Use('A', TestContent.Push, 'c');
-
-        var pushed = Assert.Single(result.Events.OfType<UnitPushed>());
-        Assert.Equal(Id('A'), pushed.Unit);
-        Assert.Equal(2, pushed.CellsMoved);
-        Assert.True(pushed.StoppedEarly); // map edge
-        Assert.Equal(new GridPos(0, 0), battle.UnitOf('A').Position);
-        Assert.Equal(new GridPos(3, 0), battle.UnitOf('c').Position);
-        Assert.DoesNotContain(result.Events, e => e is DamageDealt);
-        Assert.Equal(20, battle.UnitOf('A').Hp);
-    }
-
-    [Fact]
-    public void Push_LighterCaster_FullSlide_Is4Cells()
-    {
-        var battle = Cast(["#.....Ac"], 2, 3, 15);
-
-        battle.Use('A', TestContent.Push, 'c');
-
-        Assert.Equal(new GridPos(2, 0), battle.UnitOf('A').Position);
-    }
-
-    [Fact]
     public void Push_Diagonal_WorksLikeStraight()
     {
-        var battle = Cast(["A.....", ".c....", "......", "......", "......", "......"], 3, 2, 15);
+        var battle = Cast(["A.....", ".c....", "......", "......", "......", "......"], 15);
 
         battle.Use('A', TestContent.Push, 'c');
 
@@ -139,7 +94,7 @@ public sealed class SpellTests
     [Fact]
     public void Push_Diagonal_StopsAtABlockedCorner()
     {
-        var battle = Cast(["A.....", ".c....", "...#..", "......", "......", "......"], 3, 2, 15, 1, 1);
+        var battle = Cast(["A.....", ".c....", "...#..", "......", "......", "......"], 15, 1, 1);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -151,7 +106,7 @@ public sealed class SpellTests
     [Fact]
     public void Push_IntoAChasm_StopsBeforeIt()
     {
-        var battle = Cast(["Ac~..."], 3, 2, 15, 2, 2);
+        var battle = Cast(["Ac~..."], 15, 2, 2);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -163,7 +118,7 @@ public sealed class SpellTests
     [Fact]
     public void Push_Miss_PaysTheCost_NobodyMoves()
     {
-        var battle = Cast(["..Ac...."], 2, 2, 5);
+        var battle = Cast(["..Ac...."], 5);
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -177,7 +132,7 @@ public sealed class SpellTests
     {
         var dice = new FixedDiceRoller(20, 1, 1);
         var battle = Started([".AB.....", "........", "c......."], dice,
-            ('A', TestContent.LabArcwright(mass: 3), P), ('B', Target(), P), ('c', Target(), E));
+            ('A', TestContent.LabArcwright(), P), ('B', Target(), P), ('c', Target(), E));
 
         var result = battle.Use('A', TestContent.Push, 'B');
 
@@ -190,7 +145,7 @@ public sealed class SpellTests
     public void Push_CollisionCanDefeat_AndEndTheBattle()
     {
         var battle = Started(["Ac#"], new FixedDiceRoller(20, 1, 15, 6, 6),
-            ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(hp: 5), E));
+            ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 5), E));
 
         var result = battle.Use('A', TestContent.Push, 'c');
 
@@ -202,7 +157,7 @@ public sealed class SpellTests
     public void Push_CriticalIntoAWall_RollsTheCollisionDiceTwice()
     {
         var dice = new FixedDiceRoller(20, 1, 20, 3, 4, 5, 6);
-        var battle = Started(["Ac#"], dice, ('A', TestContent.LabArcwright(mass: 3), P), ('c', Target(hp: 30), E));
+        var battle = Started(["Ac#"], dice, ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30), E));
 
         battle.Use('A', TestContent.Push, 'c');
 
@@ -227,8 +182,8 @@ public sealed class SpellTests
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Ranged, Hit = True, Critical = False, Graze = False }",
-                "DiceRolled A → c Damage [d6 3] +2 = 5 Physical",
-                "DamageDealt { Target = c, Amount = 5, Type = Physical, HpAfter = 7 }",
+                "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
+                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 7 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 2, Cause = Transfer, Delta = 2 }",
                 "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -2, Cause = Consequence, Delta = -2 }",
             ],
@@ -315,7 +270,7 @@ public sealed class SpellTests
     [Fact]
     public void Spells_RequireLineOfSight_ForBolts()
     {
-        var battle = Cast(["A.#.c"], 2, 2);
+        var battle = Cast(["A.#.c"]);
 
         var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 

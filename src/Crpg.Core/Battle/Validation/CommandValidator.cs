@@ -34,19 +34,31 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// Cells <paramref name="unit"/> can walk to this turn with its current Stride action's points and its tokens
-    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (Cryo Barriers count as walls).
+    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (objects count as walls; rubble costs double, a
+    /// walk stops on oil — unless the unit ignores ground states; Rulebook §4.9).
     /// </summary>
     internal ReachableArea Reachable(Unit unit)
     {
         var resources = unit.Resources;
         var stride = unit.StridePerToken;
-        return new Pathfinder(_state.Map).FindReachable(
+        var multiplier = _state.Rules.Terrain.RubbleCostMultiplier;
+        return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier).FindReachable(
                 unit.Position,
                 StrideSteps.Budget(resources, stride),
                 cell => _state.UnitAt(cell) is { } other && other.Id != unit.Id,
                 resources.DiagonalParity)
-            .Filter(path => StrideSteps.Fits(resources, stride, path.Cells));
+            .Filter(path => StrideSteps.Fits(
+                resources, stride, path.Cells, _state.Map, unit.IgnoresGroundStates, multiplier));
     }
+
+    /// <summary>
+    /// Darkness (Rulebook §4.9): a unit outside it can't target a unit inside it beyond melee reach. Area spells target a
+    /// cell and still reach inside; a unit inside sees out.
+    /// </summary>
+    private bool HiddenInDarkness(Unit unit, AbilityDefinition ability, GridPos target) =>
+        ability.Spell?.Area is null && Octagonal.Distance(unit.Position, target) > 1
+        && _state.UnitAt(target) is { } held && held.Id != unit.Id
+        && _state.IsDark(target) && !_state.IsDark(unit.Position);
 
     private ValidationResult ValidateActor(UnitId id, out Unit unit)
     {
@@ -181,6 +193,7 @@ internal sealed class CommandValidator
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
+            : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
             : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
                 && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
             : ability.Spell is { } condense && condense.Effects.Any(e => e is Magic.CondenseEffect or Magic.DrawWaterEffect)

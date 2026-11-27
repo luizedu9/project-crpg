@@ -62,14 +62,14 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ReachingFullKinetic_ChargesTheUnit()
     {
-        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticMax = 6 } };
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticMax = 2 } };
         var battle = Started(["c......", "......A"], new FixedDiceRoller(20, 1), rules,
             ('c', TestContent.Dummy(hp: 30), P), ('A', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Move('c', new GridPos(6, 0)); // 6 steps: kinetic 6 = 6 + Might 0
+        var result = battle.Move('c', new GridPos(6, 0)); // a Stride 6 cells away: +2, the max (2 + Might 0)
 
-        Assert.Equal(6, battle.UnitOf('c').Kinetic.Value);
-        Assert.Contains(new ConditionApplied(Id('c'), Charged, "Charged", 2), result.Events);
+        Assert.Equal(2, battle.UnitOf('c').Kinetic.Value);
+        Assert.Contains(new ConditionApplied(Id('c'), Charged, "Charged", 2, Id('c')), result.Events);
     }
 
     // ---- Arc Discharge
@@ -157,7 +157,7 @@ public sealed class ElectricSpellTests
         battle.EndTurn('B');
         var result = battle.Move('c', new GridPos(1, 0));
 
-        Assert.Contains(new ConditionApplied(Id('c'), Charged, "Charged", 2), result.Events);
+        Assert.Contains(new ConditionApplied(Id('c'), Charged, "Charged", 2, Id('c')), result.Events);
     }
 
     [Fact]

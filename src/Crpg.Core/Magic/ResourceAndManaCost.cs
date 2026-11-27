@@ -14,7 +14,6 @@ public sealed record ResourceAndManaCost(EnergyKind Kind, int Amount, int Mana) 
             return resource;
         }
 
-        var mana = Energy.GiveMana(caster, Mana);
-        return mana.IsAffordable ? CostPlan.Pay([.. resource.Changes, .. mana.Changes]) : mana;
+        return Energy.Combine(resource.Changes, Energy.GiveMana(caster, Mana));
     }
 }

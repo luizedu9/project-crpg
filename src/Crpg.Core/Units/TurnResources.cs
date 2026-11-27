@@ -1,3 +1,5 @@
+using Crpg.Core.Grid;
+
 namespace Crpg.Core.Units;
 
 /// <summary>
@@ -19,6 +21,12 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
     /// <summary>Extra movement points each Stride action gets this turn (Surge, Rulebook §10).</summary>
     public int StrideBonus { get; init; }
 
+    /// <summary>Where the current Stride action began (Rulebook §9.4); meaningful while one is under way.</summary>
+    public GridPos StrideOrigin { get; init; }
+
+    /// <summary>Whether the current Stride action already earned its kinetic (once per Stride action).</summary>
+    public bool StrideGained { get; init; }
+
     /// <summary>Weapon, unarmed and natural attacks made this turn (the first costs less, Rulebook §5.2).</summary>
     public int WeaponAttacks { get; init; }
 
@@ -32,5 +40,5 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
     /// After an action other than walking: the current Stride action ends, so its unused points are lost
     /// (Rulebook §4.3).
     /// </summary>
-    public TurnResources EndStride() => this with { MovePoints = 0, SpellMovePoints = 0 };
+    public TurnResources EndStride() => this with { MovePoints = 0, SpellMovePoints = 0, StrideGained = false };
 }

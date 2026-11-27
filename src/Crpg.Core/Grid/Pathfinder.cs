@@ -2,7 +2,9 @@ namespace Crpg.Core.Grid;
 
 /// <summary>
 /// Cheapest paths on a <see cref="GridMap"/> using Dijkstra over (cell, diagonal parity), with the
-/// corner-cutting rule and blocked (occupied) cells (Rulebook §4.2, §4.3).
+/// corner-cutting rule and blocked (occupied) cells (Rulebook §4.2, §4.3). Ground states on the map (Rulebook §4.9):
+/// entering rubble costs double, and a path never continues past an oiled cell (it may end there) — unless the walker
+/// ignores ground states (Buoyant, Levitated).
 /// </summary>
 public sealed class Pathfinder
 {
@@ -11,11 +13,18 @@ public sealed class Pathfinder
         [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1)];
 
     private readonly GridMap _map;
+    private readonly bool _ignoreGround;
+    private readonly int _rubbleMultiplier;
 
-    /// <summary>Creates a pathfinder for <paramref name="map"/>.</summary>
-    public Pathfinder(GridMap map)
+    /// <summary>
+    /// Creates a pathfinder for <paramref name="map"/>; <paramref name="ignoreGround"/> skips rubble and oil;
+    /// <paramref name="rubbleMultiplier"/> is the rubble cost factor (<c>TerrainRules.RubbleCostMultiplier</c>).
+    /// </summary>
+    public Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2)
     {
         _map = map ?? throw new ArgumentNullException(nameof(map));
+        _ignoreGround = ignoreGround;
+        _rubbleMultiplier = rubbleMultiplier;
     }
 
     /// <summary>
@@ -64,6 +73,11 @@ public sealed class Pathfinder
                 best.TryAdd(state.Pos, (priority.Cost, state.Parity));
             }
 
+            if (state.Pos != from && !_ignoreGround && _map.IsSlippery(state.Pos))
+            {
+                continue; // a walk onto oil ends there (Rulebook §4.9)
+            }
+
             foreach (var (next, stepCost) in Steps(state, isBlocked))
             {
                 if (stepCost > maxCost - priority.Cost)
@@ -96,7 +110,7 @@ public sealed class Pathfinder
 
             if (dx == 0 || dy == 0)
             {
-                yield return (new SearchState(target, state.Parity), Octagonal.OrthogonalStepCost);
+                yield return (new SearchState(target, state.Parity), Enter(target, Octagonal.OrthogonalStepCost));
                 continue;
             }
 
@@ -106,7 +120,9 @@ public sealed class Pathfinder
                 continue;
             }
 
-            yield return (new SearchState(target, 1 - state.Parity), Octagonal.DiagonalStepCost(state.Parity));
+            yield return (new SearchState(target, 1 - state.Parity), Enter(target, Octagonal.DiagonalStepCost(state.Parity)));
         }
     }
+
+    private int Enter(GridPos target, int cost) => _map.EnterCost(target, cost, _ignoreGround, _rubbleMultiplier);
 }

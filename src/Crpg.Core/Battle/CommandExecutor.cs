@@ -131,7 +131,7 @@ internal sealed class CommandExecutor
                 break;
             case EndTurnCommand:
                 Decay(unit, events);
-                StateOps.TickConditions(unit, events);
+                StateOps.TickConditions(_state, unit, events);
                 events.Add(new TurnEnded(unit.Id));
                 AdvanceTurn(events);
                 break;
@@ -328,17 +328,16 @@ internal sealed class CommandExecutor
         }
 
         events.Add(new CombatEnded());
-        foreach (var wall in _state.Units.Where(u => u.IsObject && u.IsAlive).ToList())
+        foreach (var wall in _state.Units
+                     .Where(u => u.IsObject && u.IsAlive && u.Definition.BattleObject?.LastsAfterCombat != true).ToList())
         {
-            events.Add(new ObjectMelted(wall.Id));
+            events.Add(new ObjectMelted(wall.Id)); // Cryo Barriers melt into water (Rulebook §18)
             wall.Hp = 0;
             events.Add(new UnitDefeated(wall.Id));
+            TerrainEffects.LeaveTerrain(_state, wall, events);
         }
 
-        if (_state.ClearSteam() is { Count: > 0 } steam)
-        {
-            events.Add(new SteamChanged([], steam));
-        }
+        TerrainEffects.AfterCombat(_state, events); // steam, smoke, darkness and fire clear; ice thaws
 
         foreach (var unit in _state.Units.Where(u => u.IsAlive && !u.IsObject))
         {
@@ -359,14 +358,34 @@ internal sealed class CommandExecutor
     /// <summary>
     /// Walks the cheapest path. Each opportunity attack it provokes (Rulebook §6.2) interrupts it as the unit leaves the
     /// cell: the walk so far is one <see cref="UnitMoved"/>, then the reactor is asked; if it strikes, a defeated unit
-    /// stops there. Otherwise the rest of the path follows.
+    /// stops there. Each burning cell entered interrupts it the same way and burns the unit (Rulebook §4.9). Otherwise the
+    /// rest of the path follows.
     /// </summary>
     private IEnumerable<PendingReaction> Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
     {
         var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
         var start = 0;
-        foreach (var cell in OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step))
+        var threats = OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step).ToDictionary(g => g.Key);
+        var burning = Enumerable.Range(1, cells.Count - 1).Where(i => TerrainEffects.Burns(_state, unit, cells[i]));
+        foreach (var step in threats.Keys.Concat(burning).Distinct().Order())
         {
+            if (TerrainEffects.Burns(_state, unit, cells[step]) && step > 0)
+            {
+                // entering a burning cell burns at once (Rulebook §4.9); a unit that falls stops there
+                Walk(unit, cells, start, step, events);
+                start = step;
+                TerrainEffects.Burn(_state, unit, _dice, events);
+                if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
+                {
+                    yield break;
+                }
+            }
+
+            if (!threats.TryGetValue(step, out var cell))
+            {
+                continue;
+            }
+
             // every reactor provoked by leaving this cell is asked at once (one group, each may strike)
             var offers = cell
                 .Select(t => _state.GetUnit(t.Reactor) is { IsAlive: true, CanReact: true } reactor
@@ -413,7 +432,8 @@ internal sealed class CommandExecutor
     /// <summary>
     /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step
     /// from the current Stride action and starting new ones with tokens as needed (Rulebook §4.3,
-    /// <see cref="StrideSteps"/>). Only steps paid with the unit's own points (not Surge's) give kinetic.
+    /// <see cref="StrideSteps"/>). Each Stride action ending at least <c>StrideKineticDistance</c> from where it began
+    /// gives <c>KineticPerStride</c> (Rulebook §9.4; Surge's points don't count).
     /// </summary>
     private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
     {
@@ -423,7 +443,9 @@ internal sealed class CommandExecutor
         }
 
         var walked = cells.Skip(from).Take(to - from + 1).ToList();
-        var walk = StrideSteps.Walk(unit.Resources, unit.StridePerToken, walked);
+        var magic = _state.Rules.Magic;
+        var walk = StrideSteps.For(
+            unit, _state.Map, walked, _state.Rules.Terrain.RubbleCostMultiplier, magic.StrideKineticDistance);
         if (walk.Reached != walked.Count - 1)
         {
             throw new InvalidOperationException($"Validated walk of {unit.Id} can't be paid.");
@@ -433,9 +455,9 @@ internal sealed class CommandExecutor
         unit.Facing = FacingSteps.Toward(cells[to - 1], cells[to]);
         unit.Resources = walk.After;
         events.Add(new UnitMoved(unit.Id, walked, walk.Cost));
-        StateOps.GainKinetic(_state, unit, walk.OwnSteps * _state.Rules.Magic.KineticPerStep, events);
+        StateOps.GainKinetic(_state, unit, walk.KineticStrides * magic.KineticPerStride, events);
         ChargeField.AfterWalk(_state, unit, walked, events);
-        Water.AfterMove(_state, unit, walked, events); // wet cells soak the walker (Rulebook §4.9)
+        TerrainEffects.AfterWalk(_state, unit, walked, events); // wet cells soak the walker (Rulebook §4.9)
     }
 
     /// <summary>
@@ -457,23 +479,20 @@ internal sealed class CommandExecutor
     /// </summary>
     private void EndOfRound(List<IBattleEvent> events)
     {
-        Water.EndOfRound(_state, events); // steam clears (Rulebook §4.9)
-        WallRaiser.EndOfRound(_state, _dice, events);
+        WallRaiser.EndOfRound(_state, _dice, events); // Cryo Barriers first (Rulebook §5.4)
+        if (_state.Phase != BattlePhase.Ended)
+        {
+            TerrainEffects.EndOfRound(_state, events); // then ice, fire, steam, smoke and darkness age
+        }
     }
 
     /// <summary>
-    /// End of the unit's own turn (Rulebook §5.3): kinetic / divisor, thermal one step toward 0 (mana does not
-    /// regenerate).
+    /// End of the unit's own turn (Rulebook §5.3): thermal one step toward 0. Kinetic doesn't decay and mana doesn't
+    /// regenerate.
     /// </summary>
     private void Decay(Unit unit, List<IBattleEvent> events)
     {
         var magic = _state.Rules.Magic;
-        StateOps.SetPool(
-            unit,
-            PoolKind.Kinetic,
-            unit.Kinetic.WithValue(unit.Kinetic.Value / magic.KineticDecayDivisor),
-            ResourceChangeCause.Decay,
-            events);
         var thermal = unit.Thermal.Value;
         var step = Math.Min(Math.Abs(thermal), magic.ThermalDecayPerTurn) * -Math.Sign(thermal);
         StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Decay, events);
@@ -616,10 +635,7 @@ internal sealed class CommandExecutor
             yield break;
         }
 
-        if (roll.Hit)
-        {
-            StateOps.GainKinetic(_state, user, _state.Rules.Magic.KineticPerHit, events);
-        }
+        StateOps.GainKinetic(_state, user, WeaponKinetic(ability, roll.Outcome), events);
         var extra = new List<DiceExpression>();
         if (ammunition?.BonusDamage is { } shot)
         {
@@ -630,8 +646,7 @@ internal sealed class CommandExecutor
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, roll.Outcome, extra, 0, ability.DamageType,
             _dice, _state.Rules, events);
-        var damage = ConditionRules.ModifyDamageDealt(
-            user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
+        var damage = rolled;
         var melee = ability.Delivery == Delivery.Melee;
         foreach (var pending in _reactions.TakeDamage(
             user, target, damage, ability.DamageType, melee, events, meleeHit: melee, graze: roll.Graze))
@@ -649,6 +664,21 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
+    /// Kinetic a weapon attack earns (Rulebook §8.2): melee Hit +4 / Graze +2, ranged Hit +2 / Graze +1; none on a Miss.
+    /// </summary>
+    private int WeaponKinetic(AbilityDefinition ability, RollOutcome outcome)
+    {
+        var magic = _state.Rules.Magic;
+        var melee = ability.Delivery == Delivery.Melee;
+        return outcome switch
+        {
+            RollOutcome.Miss => 0,
+            RollOutcome.Graze => melee ? magic.KineticMeleeGraze : magic.KineticRangedGraze,
+            _ => melee ? magic.KineticMeleeHit : magic.KineticRangedHit,
+        };
+    }
+
+    /// <summary>
     /// A weapon attack on an object (Rulebook §12.4): it can't dodge, so no roll (never critical) and no
     /// kinetic for the attacker; the damage and the ammunition's on-hit effects (a Thermite Arrow's heat) apply.
     /// </summary>
@@ -658,8 +688,7 @@ internal sealed class CommandExecutor
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, RollOutcome.Hit, ammunition?.BonusDamage,
             ability.DamageType, _dice, _state.Rules, events);
-        var damage = ConditionRules.ModifyDamageDealt(
-            user.Conditions, ability.Delivery, rolled, _state.Rules.MinimumDamageOnHit);
+        var damage = rolled;
         StateOps.Damage(target, damage, ability.DamageType, events);
         if (ammunition is not null && target.IsAlive)
         {
@@ -683,7 +712,7 @@ internal sealed class CommandExecutor
                 case ThermalEffect thermal:
                     Water.ThermalHit(
                         _state, target, AttackResolver.Reduce(thermal.TargetDelta, outcome), ResourceChangeCause.Transfer,
-                        user, _dice, events);
+                        _dice, events);
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -730,6 +759,11 @@ internal sealed class CommandExecutor
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
         ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
-        Water.StartOfTurn(_state, unit, events); // standing in water (Rulebook §4.9)
+        TerrainEffects.StartOfTurn(_state, unit, _dice, events); // water, steam, fire (Rulebook §5.3)
+        if (!unit.IsAlive && _state.Phase == BattlePhase.InProgress)
+        {
+            events.Add(new TurnEnded(unit.Id)); // burnt down at its turn start
+            AdvanceTurn(events);
+        }
     }
 }

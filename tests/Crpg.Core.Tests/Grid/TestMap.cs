@@ -7,8 +7,9 @@ public static class TestMap
 {
     /// <summary>
     /// <c>.</c> floor, <c>#</c> wall (not walkable, blocks sight), <c>~</c> chasm (not walkable, see-through),
-    /// <c>|</c> glass (walkable, blocks sight), <c>,</c> wet floor (recorded as marker ','); any letter is floor
-    /// recorded as a marker.
+    /// <c>|</c> glass (walkable, blocks sight), <c>,</c> wet floor; ground states and area effects on floor (Rulebook §4.9):
+    /// <c>%</c> rubble, <c>&amp;</c> oil, <c>*</c> burning, <c>=</c> ice, <c>+</c> smoke, <c>!</c> darkness — each
+    /// recorded as a marker of its character; any letter is floor recorded as a marker.
     /// </summary>
     public static ParsedMap Parse(params string[] rows)
     {
@@ -27,7 +28,7 @@ public static class TestMap
             {
                 var c = rows[y][x];
                 cells.Add(ToFlags(c));
-                if (char.IsLetter(c) || c == ',')
+                if (char.IsLetter(c) || Floors.Contains(c))
                 {
                     markers.TryAdd(c, []);
                     markers[c].Add(new GridPos(x, y));
@@ -39,6 +40,9 @@ public static class TestMap
         return new ParsedMap(new GridMap(width, height, cells), readOnly);
     }
 
+    /// <summary>Marker characters that are floor with something on it.</summary>
+    public const string Floors = ",%&*=+!";
+
     /// <summary>An open map of the given size with no obstacles.</summary>
     public static GridMap Open(int width, int height) =>
         new(width, height, Enumerable.Repeat(CellFlags.Walkable, width * height).ToList());
@@ -48,7 +52,7 @@ public static class TestMap
         '#' => CellFlags.BlocksSight,
         '~' => CellFlags.None,
         '|' => CellFlags.Walkable | CellFlags.BlocksSight,
-        '.' or ',' => CellFlags.Walkable,
+        _ when c == '.' || Floors.Contains(c) => CellFlags.Walkable,
         _ when char.IsLetter(c) => CellFlags.Walkable,
         _ => throw new ArgumentException($"Unknown map character '{c}'."),
     };

@@ -31,7 +31,7 @@ public sealed class AbilityTests
             {
                 new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike"),
                 new AttackRolled(Id('A'), Id('c'), 10, 14, 12, Crpg.Core.Abilities.RollOutcome.Hit, Crpg.Core.Abilities.Delivery.Melee),
-                new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 2, Crpg.Core.Magic.ResourceChangeCause.Gain),
+                new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 4, Crpg.Core.Magic.ResourceChangeCause.Gain),
                 new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Physical, 4),
             },
             result.Events.Where(e => e is not DiceRolled));
@@ -40,7 +40,7 @@ public sealed class AbilityTests
                 "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike }",
                 "DiceRolled A → c Attack [d20 10] +4 = 14 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
-                "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 2, Cause = Gain, Delta = 2 }",
+                "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 4, Cause = Gain, Delta = 4 }",
                 "DiceRolled A → c Damage [d6 4] +2 = 6 Physical",
                 "DamageDealt { Target = c, Amount = 6, Type = Physical, HpAfter = 4 }",
             ],

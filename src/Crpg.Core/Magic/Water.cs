@@ -2,51 +2,28 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Water on the ground and Wet (Flow, Rulebook §4.9): units that step onto a wet cell — walking or pushed — start
-/// their turn on one, or have water land under them become Wet (terrain has no causer, so no Intellect bonus); fire dries Wet units and boils
-/// water into steam; cold bites a Wet unit deeper; Cryo Barriers freeze water and melt into it.
+/// Water on the ground and Wet (Flow, Rulebook §4.9): water landing, being taken and boiling into steam; Wet units
+/// (soaking by cells is <see cref="TerrainEffects"/>); heat dries Wet units and acts on their cell; cold bites a Wet
+/// unit deeper; Blind follows the steam.
 /// </summary>
 internal static class Water
 {
     /// <summary>
-    /// After <paramref name="unit"/> moved along <paramref name="path"/> (start cell first), voluntarily or not: Wet once
-    /// if any cell it stepped onto is wet.
+    /// Makes <paramref name="unit"/> Wet (refreshing it); <paramref name="source"/> is the spell's caster when a spell
+    /// <paramref name="aimed"/> at it does it (its clock, Rulebook §7), null for terrain.
     /// </summary>
-    internal static void AfterMove(BattleState state, Unit unit, IReadOnlyList<GridPos> path, List<IBattleEvent> events)
-    {
-        if (unit.IsAlive && !unit.IsObject && path.Skip(1).Any(state.IsWet))
-        {
-            Soak(state, unit, 0, events);
-        }
-
-        UpdateBlind(state, events); // stepped into or out of the steam
-    }
-
-    /// <summary>Start of <paramref name="unit"/>'s turn: Wet if it stands on a wet cell.</summary>
-    internal static void StartOfTurn(BattleState state, Unit unit, List<IBattleEvent> events)
-    {
-        if (!unit.IsObject && state.IsWet(unit.Position))
-        {
-            Soak(state, unit, 0, events);
-        }
-
-        if (!unit.IsObject && state.Steam.Contains(unit.Position))
-        {
-            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Blind, 0, events); // refreshed while in steam
-        }
-    }
-
-    /// <summary>Makes <paramref name="unit"/> Wet (refreshing it), lasting <paramref name="extraTurns"/> longer.</summary>
-    internal static void Soak(BattleState state, Unit unit, int extraTurns, List<IBattleEvent> events)
+    internal static void Soak(
+        BattleState state, Unit unit, Unit? source, List<IBattleEvent> events, bool aimed = false)
     {
         if (!unit.IsObject)
         {
-            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Wet, extraTurns, events);
+            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Wet, source, events, aimed);
         }
     }
 
@@ -60,7 +37,6 @@ internal static class Water
         Unit target,
         int delta,
         ResourceChangeCause cause,
-        Unit? causer,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
@@ -70,7 +46,7 @@ internal static class Water
             delta -= state.Rules.Magic.WetColdBonus;
         }
 
-        ThermalShock.Shift(state, target, delta, cause, causer, dice, events);
+        ThermalShock.Shift(state, target, delta, cause, dice, events);
         if (delta <= 0 || target.IsObject)
         {
             return;
@@ -82,13 +58,13 @@ internal static class Water
             events.Add(new ConditionRemoved(target.Id, wet.Id, wet.Name));
         }
 
-        Evaporate(state, [target.Position], events);
+        TerrainEffects.Heat(state, [target.Position], events); // oil ignites, ice thaws, water boils
     }
 
     /// <summary>
     /// The wet cells among <paramref name="cells"/> boil off (Rulebook §4.9): only those cells dry
-    /// (<c>WaterChanged(Evaporate)</c>); the steam expands over each one and its 8 neighbours — walkable cells only,
-    /// wet or dry (<see cref="SteamChanged"/>) — and everyone in it is Blind.
+    /// (<c>GroundChanged(Water, Evaporate)</c>); the steam expands over each one and its 8 neighbours — walkable cells only,
+    /// wet or dry (<see cref="AreaEffectChanged"/>) — and everyone in it is Blind.
     /// </summary>
     internal static void Evaporate(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events)
     {
@@ -98,15 +74,15 @@ internal static class Water
             return;
         }
 
-        events.Add(new WaterChanged([], boiled, WaterChangeCause.Evaporate));
-        var cloud = boiled.SelectMany(c => new[] { c }.Concat(Neighbours(c)))
+        events.Add(new GroundChanged(GroundState.Water, [], boiled, GroundChangeCause.Evaporate));
+        var cloud = boiled.SelectMany(c => new[] { c }.Concat(TerrainEffects.Neighbours(c)))
             .Where(c => state.Map.Contains(c) && state.Map.IsWalkable(c))
             .Distinct()
             .ToList();
         var risen = Sorted(cloud.Where(state.AddSteam));
         if (risen.Count > 0)
         {
-            events.Add(new SteamChanged(risen, []));
+            events.Add(new AreaEffectChanged(AreaEffect.Steam, risen, []));
         }
 
         UpdateBlind(state, events);
@@ -125,7 +101,7 @@ internal static class Water
             var inSteam = state.Steam.Contains(unit.Position);
             if (inSteam && !unit.HasCondition(blind.Id))
             {
-                StateOps.ApplyCondition(state, unit, blind, 0, events);
+                StateOps.ApplyCondition(state, unit, blind, null, events);
             }
             else if (!inSteam && unit.HasCondition(blind.Id))
             {
@@ -135,22 +111,26 @@ internal static class Water
         }
     }
 
-    /// <summary>Makes the dry ones of <paramref name="cells"/> wet: <see cref="WaterChanged"/> with <paramref name="cause"/>.</summary>
+    /// <summary>
+    /// Makes the dry ones of <paramref name="cells"/> wet: <see cref="GroundChanged"/> with <paramref name="cause"/>; a
+    /// unit on one is soaked, and a burning one boils at once.
+    /// </summary>
     internal static void Add(
-        BattleState state, IEnumerable<GridPos> cells, WaterChangeCause cause, List<IBattleEvent> events)
+        BattleState state, IEnumerable<GridPos> cells, GroundChangeCause cause, List<IBattleEvent> events)
     {
         var added = Sorted(cells.Distinct().Where(state.AddWater));
         if (added.Count > 0)
         {
-            events.Add(new WaterChanged(added, [], cause));
+            events.Add(new GroundChanged(GroundState.Water, added, [], cause));
             SoakUnitsOn(state, added, events);
+            TerrainEffects.Settle(state, added, events);
         }
     }
 
     /// <summary>
     /// <paramref name="amount"/> water lands (Rulebook §4.9): the i-th on <paramref name="targets"/>[i mod count], or —
     /// when that cell is already wet, not walkable or under an object — on the first such dry cell of its 8
-    /// neighbours (row, then column); with none, it splashes away. One <c>WaterChanged(Spell)</c>.
+    /// neighbours (row, then column); with none, it splashes away. One <c>GroundChanged(Water, Spell)</c>.
     /// </summary>
     internal static void Land(BattleState state, IReadOnlyList<GridPos> targets, int amount, List<IBattleEvent> events)
     {
@@ -159,7 +139,7 @@ internal static class Water
         {
             var start = targets[i % targets.Count];
             var spot = new[] { start }
-                .Concat(Neighbours(start))
+                .Concat(TerrainEffects.Neighbours(start))
                 .FirstOrDefault(c => state.Map.Contains(c) && state.Map.IsWalkable(c) && !state.IsWet(c), start);
             if (state.Map.Contains(spot) && state.Map.IsWalkable(spot) && state.AddWater(spot))
             {
@@ -169,42 +149,19 @@ internal static class Water
 
         if (added.Count > 0)
         {
-            events.Add(new WaterChanged(Sorted(added), [], WaterChangeCause.Spell));
+            events.Add(new GroundChanged(GroundState.Water, Sorted(added), [], GroundChangeCause.Spell));
             SoakUnitsOn(state, added, events);
+            TerrainEffects.Settle(state, added, events);
         }
     }
 
-    /// <summary>A water cost takes <paramref name="cells"/> (they dry out): <c>WaterChanged(Cost)</c>.</summary>
+    /// <summary>A water cost takes <paramref name="cells"/> (they dry out): <c>GroundChanged(Water, Cost)</c>.</summary>
     internal static void Take(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
     {
         var taken = Sorted(cells.Where(state.RemoveWater));
         if (taken.Count > 0)
         {
-            events.Add(new WaterChanged([], taken, WaterChangeCause.Cost));
-        }
-    }
-
-    /// <summary>A new Cryo Barrier freezes the water on its <paramref name="cells"/> into itself: <c>WaterChanged(Freeze)</c>.</summary>
-    internal static void Freeze(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events)
-    {
-        var frozen = Sorted(cells.Distinct().Where(state.RemoveWater));
-        if (frozen.Count > 0)
-        {
-            events.Add(new WaterChanged([], frozen, WaterChangeCause.Freeze));
-        }
-    }
-
-    /// <summary>
-    /// End of a round: steam ages; steam that has lasted <see cref="MagicRules.SteamRounds"/> round ends clears
-    /// (<see cref="SteamChanged"/>); that water has left the battle.
-    /// </summary>
-    internal static void EndOfRound(BattleState state, List<IBattleEvent> events)
-    {
-        var cleared = Sorted(state.AgeSteam());
-        if (cleared.Count > 0)
-        {
-            events.Add(new SteamChanged([], cleared));
-            UpdateBlind(state, events);
+            events.Add(new GroundChanged(GroundState.Water, [], taken, GroundChangeCause.Cost));
         }
     }
 
@@ -213,23 +170,9 @@ internal static class Water
     {
         foreach (var unit in cells.OrderBy(c => c.Y).ThenBy(c => c.X).Select(state.UnitAt).OfType<Unit>().ToList())
         {
-            if (unit.IsAlive)
+            if (unit.IsAlive && !unit.IgnoresGroundStates)
             {
-                Soak(state, unit, 0, events);
-            }
-        }
-    }
-
-    private static IEnumerable<GridPos> Neighbours(GridPos cell)
-    {
-        for (var dy = -1; dy <= 1; dy++)
-        {
-            for (var dx = -1; dx <= 1; dx++)
-            {
-                if (dx != 0 || dy != 0)
-                {
-                    yield return cell.Offset(dx, dy);
-                }
+                Soak(state, unit, null, events);
             }
         }
     }

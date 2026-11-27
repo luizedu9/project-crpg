@@ -12,4 +12,10 @@ public enum CellFlags
 
     /// <summary>The cell blocks line of sight (e.g. a wall).</summary>
     BlocksSight = 2,
+
+    /// <summary>Rubble (Rulebook §4.9): entering costs double movement. Set on the battle's derived map.</summary>
+    Rubble = 4,
+
+    /// <summary>Oil (Rulebook §4.9): a walk that enters it stops there. Set on the battle's derived map.</summary>
+    Slippery = 8,
 }

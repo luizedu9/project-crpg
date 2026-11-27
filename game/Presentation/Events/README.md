@@ -34,6 +34,7 @@
 - `ItemEquippedPresenter.cs` — `ItemEquippedPresenter(UnitViewRegistry units, ItemSprites sprites)`: a right-hand weapon's sprite in hand.
 - `ItemUnequippedPresenter.cs` — `ItemUnequippedPresenter(UnitViewRegistry units)`: empty hand when the right hand is emptied.
 - `UnitHealedPresenter.cs` — `UnitHealedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "+N" (green) and updates the health bar.
+- `HpSpentPresenter.cs` — `HpSpentPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: casting with HP — floats the HP paid like damage and updates the health bar.
 - `ItemConsumedPresenter.cs` — `ItemConsumedPresenter(UnitViewRegistry units)`: empty hand when the weapon is used up (thrown); arrows show nothing.
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
@@ -59,9 +60,10 @@
   lightning bolt (`VisualId` `lightning`) from the unit the chain left to the unit it reached; "Conducts" over an ally.
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
   spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
-- `WaterChangedPresenter.cs` — `WaterChangedPresenter(WaterLayer water)`: applies the change to the board's water tiles.
-- `SteamChangedPresenter.cs` — `SteamChangedPresenter(WaterLayer water, GridLayout layout, FeedbackLayer feedback)`:
-  shows / clears steam puffs; floats "Steam!" on the first new cell.
+- `GroundChangedPresenter.cs` — `GroundChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)`:
+  applies the change to the board's ground tiles; floats "Fire!" where oil ignites.
+- `AreaEffectChangedPresenter.cs` — `AreaEffectChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)`:
+  shows / clears steam, smoke or darkness; floats its name on the first new cell.
 - `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
   the fade plays on the following `UnitDefeated`.
 

@@ -9,8 +9,8 @@ namespace Crpg.Core.Magic;
 /// <summary>
 /// Auras (Magnetic Aura, Rulebook §14): a holder's <see cref="ChargeAura"/> gives its condition to every other living
 /// unit (never an object) within its radius — when the aura starts, at the start of that unit's turn, and after
-/// a voluntary walk that passes within reach (the walker, or the units the holder walked past). The condition lasts
-/// longer by the holder's Intellect bonus.
+/// a voluntary walk that passes within reach (the walker, or the units the holder walked past). It counts the bearer's
+/// own turns (Rulebook §7).
 /// </summary>
 internal static class ChargeField
 {
@@ -87,5 +87,5 @@ internal static class ChargeField
 
     private static void Charge(BattleState state, Unit holder, Unit unit, ChargeAura aura, List<IBattleEvent> events) =>
         StateOps.ApplyCondition(
-            state, unit, state.Rules.Conditions.Get(aura.ConditionId), holder.ConditionTurnBonus, events);
+            state, unit, state.Rules.Conditions.Get(aura.ConditionId), holder, events);
 }

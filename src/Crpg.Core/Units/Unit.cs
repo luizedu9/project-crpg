@@ -125,8 +125,8 @@ public sealed class Unit
     /// <summary>True when the unit has the condition <paramref name="conditionId"/>.</summary>
     public bool HasCondition(string conditionId) => _conditions.Any(c => c.Definition.Id == conditionId);
 
-    /// <summary>Mass from the definition (kinetic spells).</summary>
-    public int Mass => Definition.Mass;
+    /// <summary>Whether the unit ignores ground states now (Buoyant, Levitated; Rulebook §4.1). Objects always do.</summary>
+    public bool IgnoresGroundStates => IsObject || ConditionRules.IgnoresGroundStates(_conditions);
 
     /// <summary>The pool of <paramref name="kind"/>.</summary>
     public ResourcePool Pool(PoolKind kind) => kind switch
@@ -204,9 +204,6 @@ public sealed class Unit
             : ability.IsAttack ? Resources.WeaponAttacks == 0 ? _rules.BasicAttackTokens : _rules.ExtraAttackTokens
             : ability.Tokens;
     }
-
-    /// <summary>Extra turns on conditions this unit causes: Intellect / 2.</summary>
-    public int ConditionTurnBonus => Attributes.Intellect / _attributeRules.PointsPerConditionTurn;
 
     /// <summary>Abilities usable now: the equipped weapon's, then innate ones, then known spells.</summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>

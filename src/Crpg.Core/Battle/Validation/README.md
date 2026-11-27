@@ -12,7 +12,7 @@
 `NotWalkable`, `Occupied`, `NoTokensLeft`, `Unreachable`, `UnknownAbility`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
 `NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — Rulebook §9.2),
-`NotEnoughWater` (too few wet cells within 3 for a Flow water cost — Rulebook §4.9), `Blinded` (a Blind unit — in
+`NotEnoughWater` (too few wet cells within 3 for a Flow water cost — Rulebook §4.9), `Blinded`, `TargetInDarkness` (the target stands in darkness, the user outside beyond melee reach; Rulebook §4.9) (a Blind unit — in
 steam — using a ranged ability; checked right after ammunition), `TooWarm`
 (the caster is warmer than a spell's thermal requirement — Cryo Barrier needs ≤ −4), `NotUsable` (not a consumable),
 `NoEffect` (using the item would change nothing — a Mana Shard at full mana, a Vitality Salve at full HP),

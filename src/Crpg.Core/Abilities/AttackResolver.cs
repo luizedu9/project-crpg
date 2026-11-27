@@ -104,14 +104,15 @@ public static class AttackResolver
 
     /// <summary>
     /// Previewed chance of a Hit or a Critical: every natural 20, plus the naturals 2–19 whose total reaches
-    /// <paramref name="targetDefense"/>.
+    /// <paramref name="targetDefense"/>; with <paramref name="downgraded"/> (Overheated, Frostbite) every outcome one
+    /// tier lower.
     /// </summary>
-    public static double HitChance(int attackBonus, int targetDefense, RulesConfig rules) =>
-        Chance(attackBonus, targetDefense, rules, o => o >= RollOutcome.Hit);
+    public static double HitChance(int attackBonus, int targetDefense, RulesConfig rules, bool downgraded = false) =>
+        Chance(attackBonus, targetDefense, rules, downgraded, o => o >= RollOutcome.Hit);
 
     /// <summary>Previewed chance of a Graze.</summary>
-    public static double GrazeChance(int attackBonus, int targetDefense, RulesConfig rules) =>
-        Chance(attackBonus, targetDefense, rules, o => o == RollOutcome.Graze);
+    public static double GrazeChance(int attackBonus, int targetDefense, RulesConfig rules, bool downgraded = false) =>
+        Chance(attackBonus, targetDefense, rules, downgraded, o => o == RollOutcome.Graze);
 
     /// <summary>
     /// Lowest damage of a non-critical hit (dice minimum, with <paramref name="extraDice"/>, + bonus, raised to the
@@ -135,12 +136,14 @@ public static class AttackResolver
         return Math.Max(rules.MinimumDamageOnHit, damage.Max + (extraDice?.Max ?? 0) + damageBonus);
     }
 
-    private static double Chance(int attackBonus, int targetDefense, RulesConfig rules, Func<RollOutcome, bool> wanted)
+    private static double Chance(
+        int attackBonus, int targetDefense, RulesConfig rules, bool downgraded, Func<RollOutcome, bool> wanted)
     {
         ArgumentNullException.ThrowIfNull(rules);
         var sides = rules.AttackDieSides;
         var count = Enumerable.Range(1, sides)
-            .Count(natural => wanted(Judge(natural, natural + attackBonus, targetDefense, rules)));
+            .Select(natural => Judge(natural, natural + attackBonus, targetDefense, rules))
+            .Count(o => wanted(downgraded && o > RollOutcome.Miss ? o - 1 : o));
         return (double)count / sides;
     }
 }

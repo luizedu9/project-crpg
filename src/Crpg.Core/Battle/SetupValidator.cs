@@ -39,7 +39,6 @@ internal static class SetupValidator
             definition.Attributes.Values.All(v => v >= 0 && v <= rules.Attributes.Max),
             $"Unit '{placement.Id}' has an attribute outside 0..{rules.Attributes.Max}: {definition.Attributes}.");
         Require(definition.Stride >= 0, $"Unit '{placement.Id}' has negative Stride.");
-        Require(definition.Mass > 0, $"Unit '{placement.Id}' has Mass {definition.Mass}; must be positive.");
         Require(definition.MaxMana >= 0, $"Unit '{placement.Id}' has negative MaxMana.");
         Require(
             definition.KnownSpells.All(s => s.IsSpell),

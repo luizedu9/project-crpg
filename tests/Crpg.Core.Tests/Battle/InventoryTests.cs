@@ -336,7 +336,7 @@ public sealed class InventoryTests
     }
 
     [Fact]
-    public void ThermiteArrow_PastTheLimit_Overloads_AndTheShootersIntellectLengthensOverheated()
+    public void ThermiteArrow_PastTheLimit_Overloads()
     {
         // Three hits (d20 15, 1d6 1): thermal 3 → decays to 2 → 5 → decays to 4 → +3 passes +6: overload, 1d4 = 2.
         var emberwarden = TestContent.Emberwarden with { Attributes = new Attributes(2, 2, 2, 2) };
@@ -354,7 +354,7 @@ public sealed class InventoryTests
 
         Assert.Contains(result.Events, e => e is ResourceChanged { Cause: ResourceChangeCause.Overload });
         var applied = Assert.Single(result.Events.OfType<ConditionApplied>());
-        Assert.Equal(("overheated", 3), (applied.ConditionId, applied.Turns)); // 2 + Intellect 2 / 2
+        Assert.Equal(("overheated", 2), (applied.ConditionId, applied.Turns)); // Intellect never lengthens it
         Assert.Equal(0, battle.UnitOf('c').Thermal.Value);
         Assert.Equal(0, dice.Remaining);
     }

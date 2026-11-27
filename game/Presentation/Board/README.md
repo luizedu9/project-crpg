@@ -24,17 +24,19 @@
   `CryoBarrierVisual.tscn`)
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
-- `void Initialize(GridMap map)` — builds `Layout`, adds the `Water` layer above the map and the `Vision` layer above it,
-  initializes highlights, centers the camera. `WaterLayer Water`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it) — after `Initialize`.
+- `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
+  initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it) — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
   view of an object raised mid-battle (Cryo Barrier) at its first cell, covering `cells`.
 
-### `WaterLayer.cs` — `partial class WaterLayer : Node2D`
-Wet cells (Flow, Rulebook §4.9): a translucent blue tile with a slow ripple per cell, drawn by code (`WaterColor`,
-`RippleColor`). `BoardView.Initialize` adds it right above the map (under the highlights).
-- `void Initialize(GridLayout layout)`; `void SetWater(IEnumerable<GridPos> cells)` — shows exactly those cells.
+### `GroundLayer.cs` — `partial class GroundLayer : Node2D`
+Placeholder visuals for ground states and area effects (Rulebook §4.9), drawn by code right above the map (under the
+highlights): water (blue, ripples), ice (pale cyan, cracks), rubble (brown stones), oil (dark sheen), burning
+(flickering orange), steam (white puffs), smoke (grey puffs), darkness (dark veil); colors exported.
+- `void Initialize(GridLayout layout)`; `void SetAll(IReadOnlyBattleState state)` — shows exactly the state's layers;
+  `ChangeGround(GroundState, added, removed)`, `ChangeEffect(AreaEffect, added, removed)`.
 
 ### `HighlightLayer.cs` — `partial class HighlightLayer : Node2D`
 Draws highlights from Core query results (PROJECT_SPEC §5); computes no rules.

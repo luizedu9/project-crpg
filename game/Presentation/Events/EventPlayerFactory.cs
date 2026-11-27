@@ -37,6 +37,7 @@ public static class EventPlayerFactory
         player.Register(new AttackRolledPresenter(units, feedback));
         player.Register(new DamageDealtPresenter(units, feedback));
         player.Register(new UnitHealedPresenter(units, feedback));
+        player.Register(new HpSpentPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
         var roundEnd = new RoundEndSummary();
@@ -54,8 +55,8 @@ public static class EventPlayerFactory
         player.Register(new LightningJumpedPresenter(units, feedback));
         player.Register(new ObjectCreatedPresenter(board, state, magic));
         player.Register(new ObjectMeltedPresenter(units, feedback));
-        player.Register(new WaterChangedPresenter(board.Water));
-        player.Register(new SteamChangedPresenter(board.Water, layout, feedback));
+        player.Register(new GroundChangedPresenter(board.Ground, layout, feedback));
+        player.Register(new AreaEffectChangedPresenter(board.Ground, layout, feedback));
         player.Register(new UnitsWalkedPresenter(units, layout));
         player.Register(new UnitTurnedPresenter(units));
         var alarm = new CombatStartedPresenter(units, feedback, player.PauseAsync);

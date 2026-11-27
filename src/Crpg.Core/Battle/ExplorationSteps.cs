@@ -27,7 +27,8 @@ internal static class ExplorationSteps
     /// <summary>The first player unit (placement order) that <paramref name="eye"/> sees now, or null.</summary>
     internal static Unit? SeenBy(BattleState state, Unit eye) =>
         state.Units.FirstOrDefault(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Player
-            && VisionCone.Sees(state.Map, eye.Position, eye.Facing, u.Position, state.Rules.Exploration));
+            && VisionCone.Sees(state.Map, eye.Position, eye.Facing, u.Position, state.Rules.Exploration)
+            && (!state.IsDark(u.Position) || state.IsDark(eye.Position))); // darkness hides (Rulebook §18)
 
     /// <summary>The first bystander (placement order) that sees a living player unit, with that unit; null when none does.</summary>
     internal static (Unit Spotter, Unit Seen)? FindSpotter(BattleState state)
@@ -104,7 +105,7 @@ internal static class ExplorationSteps
     /// The leader's exploration area: every cell it can walk to, with no movement limit; only units outside the party
     /// block (party members swap places with it).
     /// </summary>
-    internal static ReachableArea Reachable(BattleState state, Unit leader) => new Pathfinder(state.Map).FindReachable(
+    internal static ReachableArea Reachable(BattleState state, Unit leader) => new Pathfinder(state.Map, ignoreGround: true).FindReachable(
         leader.Position,
         state.Map.Width * state.Map.Height * 2,
         cell => state.UnitAt(cell) is { } other
@@ -238,7 +239,7 @@ internal static class ExplorationSteps
     /// <summary>The first cell of the shortest path toward <paramref name="target"/> (other units block, the target itself doesn't); null = none.</summary>
     private static GridPos? StepToward(BattleState state, Unit unit, GridPos target)
     {
-        var path = new Pathfinder(state.Map).FindPath(
+        var path = new Pathfinder(state.Map, ignoreGround: true).FindPath(
             unit.Position,
             target,
             state.Rules.Exploration.FollowerSearchCost,

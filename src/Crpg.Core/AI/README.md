@@ -19,7 +19,8 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `ReachableArea Reachable()` — cells reachable with this turn's remaining movement.
 - `ReachableArea ReachableIgnoringBudget()` — cheapest paths to every cell ever reachable (other units block).
 - `int Provocations(IReadOnlyList<GridPos> path)` — opportunity attacks walking the path would provoke (Rulebook §6.2).
-- `ValidationResult Validate(ICommand command)`
+- `ValidationResult Validate(ICommand command)` — the engine's validation, but a spell the unit could only cast with HP is
+  refused (`NotEnoughResources`): the AI never casts with HP (PROJECT_SPEC §4.8).
 - `IReadOnlyList<GridPos> TargetCells(AbilityId ability)` — valid target cells now; `AreaCells(AbilityId, GridPos)` — the
   cells an area spell would hit (`BattleEngine.GetAreaCells`).
 
@@ -95,7 +96,7 @@ shooter or caster walks out of the cloud to fire; melee checks use `MapFor(Melee
 ### `ReactionBrain.cs` — static class `ReactionBrain` (Rulebook §6.1, PROJECT_SPEC §4.8)
 - `bool Decide(PendingReaction)` — AI units take every reaction offered (offers only come when they can matter).
 - `ReactionPolicy Policy(Func<IReadOnlyBattleState> state, bool playersAreAi)` — for `BattleEngine`: AI units (enemies;
-  players too when `playersAreAi`) answer with `Decide`, player units are asked (null).
+  players too when `playersAreAi`) answer with `Decide`, except a reaction spell they could only cast with HP (declined); player units are asked (null).
 
 ### `IdleBrain.cs` — class `IdleBrain : IAiBrain`
 Ends the turn at once: never moves or attacks. For units with no ability at all (Training Constructs).

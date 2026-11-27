@@ -227,11 +227,12 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Costs | `EnergyCost` subtypes (`ManaCost`, `ResourceAndManaCost`, `AllKineticAndManaCost`, `ThermalAndManaCost`, `WaterAndManaCost`), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor |
 | Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor` |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
-| Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`) |
-| Forced movement | `PushResolver`, `SlideEffect`; `UnitPushed` events |
+| Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
+| Forced movement | `PushResolver` (conditions scale it, oil stops it, Heavy doubles collisions), `SlideEffect`; `UnitPushed` events |
 | Thermal overload | `ThermalShock`; conditions from the catalog |
 | Lightning | `Lightning` (chains and lines through conductors) |
-| Water and steam | `Water` helpers over the battle state's wet and steam cells |
+| Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles water spells; the derived `Map` flags rubble and oil for `Pathfinder` / `StrideSteps`; `GroundChanged` / `AreaEffectChanged` events |
+| Objects | Units with a `BattleObject` (walls on the derived map; terrain left when destroyed) |
 | Per-character data | `UnitDefinition.MaxMana`, `Spells` (content: `UnitResource`) |
 | Content | `content/spells/*.tres` (`SpellResource` + effect resources) |
 
@@ -286,6 +287,8 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   catch no ally) and takes the best; otherwise moves to the cheapest casting cell. `FlowTactics` handles water
   (walking to water, Draw Water setup).
 - **ConsumableBrain:** uses a healing or mana item when nothing would be wasted, or in an emergency.
+- **No casting with HP:** `AiContext.Validate` refuses a cast the unit could only pay with HP, `CasterBrain` and
+  `FlowTactics` skip such spells, and `ReactionBrain.Policy` declines such reactions (v0.2 decision).
 - **ReactionBrain:** AI units take every reaction offered.
 - **Targets:** lowest HP, then nearest (casters weigh spell scores first). `AiContext` caches path costs;
   `AiTactics` holds shared helpers.

@@ -65,11 +65,12 @@ internal static class RollEvents
         DamageType type,
         IDiceRoller dice,
         RulesConfig rules,
-        List<IBattleEvent> events)
+        List<IBattleEvent> events,
+        bool doubleDice = false)
     {
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
-        var critical = outcome == RollOutcome.Critical;
+        var critical = outcome == RollOutcome.Critical || doubleDice; // two doublings never stack (Rulebook §2.3)
         var total = AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces);
         var modifier = damage.Bonus + extraDice.Sum(e => e.Bonus) + bonus;
         events.Add(new DiceRolled(roller.Id, target.Id, purpose, faces, modifier, total, DamageType: type));

@@ -33,6 +33,31 @@ internal static class SpellExecutor
         AmmunitionDefinition? ammunition = null,
         Unit? second = null)
     {
+        // Rulebook §9.5: a spell's overloads resolve after all its thermal changes
+        var owns = ThermalShock.Open(state);
+        foreach (var pending in Resolve(state, reactions, caster, ability, cell, target, dice, events, ammunition, second))
+        {
+            yield return pending;
+        }
+
+        if (owns)
+        {
+            StateOps.ResolveDefeats(state, ThermalShock.Flush(state, dice, events), events);
+        }
+    }
+
+    private static IEnumerable<PendingReaction> Resolve(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        AbilityDefinition ability,
+        GridPos cell,
+        Unit? target,
+        IDiceRoller dice,
+        List<IBattleEvent> events,
+        AmmunitionDefinition? ammunition,
+        Unit? second)
+    {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var transfer = spell.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(caster.Thermal.Value));
         var plan = spell.Cost.Plan(caster, state);
@@ -41,11 +66,7 @@ internal static class SpellExecutor
             throw new InvalidOperationException($"Validated spell '{ability.Id}' cost is unaffordable: {plan.Reason}.");
         }
 
-        Water.Take(state, plan.WaterCells, events); // Flow: the water leaves its sources first (Rulebook §4.9)
-        foreach (var change in plan.Changes)
-        {
-            StateOps.ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
-        }
+        StateOps.PayCost(state, caster, plan, events); // Flow: the water leaves its sources first (Rulebook §4.9)
 
         var walls = spell.Effects.OfType<WallEffect>().ToList();
         foreach (var wall in walls)
@@ -55,7 +76,7 @@ internal static class SpellExecutor
 
         if (spell.Effects.Any(e => e is CondenseEffect))
         {
-            Water.Add(state, [cell], WaterChangeCause.Condense, events); // Rulebook §13
+            Water.Add(state, [cell], GroundChangeCause.Condense, events); // Rulebook §13
         }
 
         var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect);
@@ -113,8 +134,8 @@ internal static class SpellExecutor
             StateOps.ResolveDefeats(state, targets, events);
             if (spell.Effects.OfType<ThermalEffect>().Any(t => t.TargetDelta > 0) && state.Phase != BattlePhase.Ended)
             {
-                // an area of fire boils off every wet cell in it, empty or not (Rulebook §4.9)
-                Water.Evaporate(state, areaCells, events);
+                // an area of fire heats every cell in it, empty or not: oil ignites, ice thaws, water boils (Rulebook §4.9)
+                TerrainEffects.Heat(state, areaCells, events);
             }
         }
         else if (spell.SecondTarget && target is not null && second is not null)
@@ -167,7 +188,7 @@ internal static class SpellExecutor
         if (consequence != 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
         {
             ThermalShock.Shift(
-                state, caster, consequence, ResourceChangeCause.Consequence, causer: null, dice, events);
+                state, caster, consequence, ResourceChangeCause.Consequence, dice, events);
             StateOps.ResolveDefeats(state, [caster], events);
         }
     }
@@ -266,9 +287,9 @@ internal static class SpellExecutor
         switch (effect)
         {
             case DamageEffect damage:
-                var dealt = Dealt(state, caster, ability, RollEvents.Damage(
+                var dealt = RollEvents.Damage(
                     caster, target, RollPurpose.Damage, damage.Damage, cast.Outcome, cast.ExtraDice, 0,
-                    ability.DamageType, cast.Dice, state.Rules, cast.Events));
+                    ability.DamageType, cast.Dice, state.Rules, cast.Events);
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
                     caster, target, dealt, ability.DamageType, melee, cast.Events, meleeHit: melee, graze: cast.Graze))
@@ -280,7 +301,7 @@ internal static class SpellExecutor
             case ThermalTransferEffect when cast.TransferDelta != 0:
                 ThermalShock.Shift(
                     state, target, AttackResolver.Reduce(cast.TransferDelta, cast.Outcome), ResourceChangeCause.Transfer,
-                    caster, cast.Dice, cast.Events);
+                    cast.Dice, cast.Events);
                 break;
             case ThermalTransferEffect:
                 break;
@@ -315,14 +336,14 @@ internal static class SpellExecutor
                 {
                     Water.ThermalHit(
                         state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
-                        ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                        ResourceChangeCause.Transfer, cast.Dice, cast.Events);
                 }
 
                 break;
             case ThermalEffect thermal:
                 Water.ThermalHit(
                     state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
-                    ResourceChangeCause.Transfer, caster, cast.Dice, cast.Events);
+                    ResourceChangeCause.Transfer, cast.Dice, cast.Events);
                 break;
             case WallEffect:
                 break;
@@ -342,7 +363,7 @@ internal static class SpellExecutor
                 break; // a graze never applies a condition (Rulebook §2.2)
             case ApplyConditionEffect condition:
                 var applied = state.Rules.Conditions.Get(condition.ConditionId);
-                StateOps.ApplyCondition(state, target, applied, caster.ConditionTurnBonus, cast.Events);
+                StateOps.ApplyCondition(state, target, applied, caster, cast.Events, aimed: !cast.IsArea);
                 if (applied.Effects.Any(e => e is Conditions.ChargeAura))
                 {
                     ChargeField.Pulse(state, target, cast.Events); // Magnetic Aura charges its reach at once
@@ -378,7 +399,7 @@ internal static class SpellExecutor
 
         if (cleared.Count > 0)
         {
-            events.Add(new SteamChanged([], cleared.OrderBy(c => c.Y).ThenBy(c => c.X).ToList()));
+            events.Add(new AreaEffectChanged(Terrain.AreaEffect.Steam, [], cleared.OrderBy(c => c.Y).ThenBy(c => c.X).ToList()));
             Water.UpdateBlind(state, events);
         }
     }
@@ -396,7 +417,7 @@ internal static class SpellExecutor
         var rolled = RollEvents.Damage(
             caster, target, RollPurpose.Damage, weapon.Damage, cast.Outcome, cast.ExtraDice, bonus, weapon.DamageType,
             cast.Dice, state.Rules, cast.Events);
-        var dealt = Dealt(state, caster, cast.Ability, rolled);
+        var dealt = rolled;
         foreach (var pending in cast.Reactions.TakeDamage(
             caster, target, dealt, weapon.DamageType, absorbable: true, cast.Events, meleeHit: true, graze: cast.Graze))
         {
@@ -541,7 +562,7 @@ internal static class SpellExecutor
             }
 
             var (dx, dy) = GridDirection.Snap(unit.Position, other.Position);
-            moved |= PushResolver.Slide(state, unit, dx, dy, lodestone.Cells, events).CellsMoved > 0;
+            moved |= PushResolver.Slide(state, unit, dx, dy, lodestone.Cells, dice, events).CellsMoved > 0;
         }
 
         if (!moved || Octagonal.Distance(first.Position, second.Position) > 1)
@@ -549,9 +570,9 @@ internal static class SpellExecutor
             yield break;
         }
 
-        var damage = Dealt(state, caster, ability, RollEvents.Damage(
+        var damage = RollEvents.Damage(
             caster, pulled[0], RollPurpose.CollisionDamage, lodestone.CollisionDamage, RollOutcome.Hit, extraDice: null,
-            ability.DamageType, dice, state.Rules, events));
+            ability.DamageType, dice, state.Rules, events);
         foreach (var unit in pulled.Where(u => u.IsAlive))
         {
             foreach (var pending in reactions.TakeDamage(caster, unit, damage, DamageType.Physical, true, events))
@@ -578,11 +599,6 @@ internal static class SpellExecutor
     /// <summary>Momentum Strike's flat damage for <paramref name="kinetic"/> spent: one per full step (7 kinetic at 2 → +3).</summary>
     internal static int MomentumBonus(int kinetic, MomentumStrikeEffect momentum) =>
         kinetic / Math.Max(1, momentum.KineticPerDamage);
-
-    /// <summary>Damage after the caster's conditions for the spell's delivery (Overheated halves melee spells, …).</summary>
-    internal static int Dealt(BattleState state, Unit caster, AbilityDefinition ability, int damage) =>
-        Crpg.Core.Conditions.ConditionRules.ModifyDamageDealt(
-            caster.Conditions, ability.Delivery, damage, state.Rules.MinimumDamageOnHit);
 
     private static int KineticSpent(CostPlan plan) =>
         -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta);

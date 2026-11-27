@@ -67,7 +67,7 @@ public sealed class CasterBrain : IAiBrain
     /// <summary>The offensive spells the unit can pay for now (and has loaded shot for, for Fling).</summary>
     internal static List<AbilityDefinition> AffordableSpells(Battle.IReadOnlyBattleState state, Unit self) =>
         OffensiveSpells(self)
-            .Where(s => s.Spell!.Cost.Plan(self, state).IsAffordable
+            .Where(s => s.Spell!.Cost.Plan(self, state) is { IsAffordable: true, CastsWithHp: false }
                 && (s.Ammunition is not { } ammo || self.Inventory.HasAmmunition(ammo)))
             .ToList();
 

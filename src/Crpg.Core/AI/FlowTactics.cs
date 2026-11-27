@@ -67,7 +67,7 @@ internal static class FlowTactics
         var state = context.State;
         var thirsty = self.Abilities.Any(a => a.Spell?.Cost is WaterAndManaCost
             && a.Spell.Cost.Plan(self, state).Reason == ValidationReason.NotEnoughWater
-            && a.Spell.Cost.Plan(self).IsAffordable);
+            && a.Spell.Cost.Plan(self) is { IsAffordable: true, CastsWithHp: false });
         if (!thirsty || state.Water.Count == 0)
         {
             return null;
@@ -83,7 +83,7 @@ internal static class FlowTactics
 
         var far = context.ReachableIgnoringBudget();
         return Best(context, self, far, NearWater) is { } goal && goal != self.Position
-            ? AiTactics.MoveAlong(self, far.PathTo(goal))
+            ? AiTactics.MoveAlong(context.State, self, far.PathTo(goal))
             : null;
     }
 

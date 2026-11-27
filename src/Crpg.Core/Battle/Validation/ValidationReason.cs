@@ -78,6 +78,9 @@ public enum ValidationReason
     /// <summary>The unit is Blind (in steam) and the ability is ranged (Rulebook §4.9).</summary>
     Blinded,
 
+    /// <summary>The target stands in darkness and the user, outside it, is beyond melee reach (Rulebook §4.9).</summary>
+    TargetInDarkness,
+
     /// <summary>Too few wet cells near the caster for a Flow water cost (Rulebook §4.9).</summary>
     NotEnoughWater,
 

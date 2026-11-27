@@ -18,6 +18,9 @@ public enum RollPurpose
     /// <summary>Damage of a thermal overload.</summary>
     OverloadDamage,
 
+    /// <summary>Fire from a burning cell (Rulebook §4.9).</summary>
+    BurnDamage,
+
     /// <summary>HP regained from a consumable.</summary>
     Healing,
 

@@ -6,40 +6,31 @@ namespace Crpg.Core.Conditions;
 public static class ConditionRules
 {
     /// <summary>
-    /// <paramref name="damage"/> dealt with an ability (weapon or spell) of <paramref name="delivery"/> after every matching
-    /// <see cref="DamageDealtModifier"/>, applied in order. Never below <paramref name="minimum"/>.
+    /// Movement points per Stride action from <paramref name="stride"/> (Rulebook §4.3, §7): 0 with a
+    /// <see cref="NoStride"/> effect (Levitated, Pinned); otherwise every <see cref="StrideModifier"/> in order (Arrested,
+    /// Heavy halve it), then every <see cref="StrideAdjustment"/> (Buoyant +2), never below 0.
     /// </summary>
-    public static int ModifyDamageDealt(
-        IEnumerable<ActiveCondition> conditions, Delivery delivery, int damage, int minimum)
+    public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int stride)
     {
         ArgumentNullException.ThrowIfNull(conditions);
-        var result = conditions
-            .SelectMany(c => c.Definition.Effects.OfType<DamageDealtModifier>())
-            .Where(m => m.Delivery == delivery)
-            .Aggregate(damage, (value, modifier) => modifier.Apply(value));
-        return Math.Max(minimum, result);
-    }
+        var effects = conditions.SelectMany(c => c.Definition.Effects).ToList();
+        if (effects.OfType<NoStride>().Any())
+        {
+            return 0;
+        }
 
-    /// <summary>
-    /// <paramref name="speed"/> (movement points at the start of a turn) after every <see cref="StrideModifier"/>, in
-    /// order (Arrested halves it).
-    /// </summary>
-    public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int speed)
-    {
-        ArgumentNullException.ThrowIfNull(conditions);
-        return conditions
-            .SelectMany(c => c.Definition.Effects.OfType<StrideModifier>())
-            .Aggregate(speed, (value, modifier) => modifier.Apply(value));
+        var scaled = effects.OfType<StrideModifier>().Aggregate(stride, (value, modifier) => modifier.Apply(value));
+        return Math.Max(0, scaled + effects.OfType<StrideAdjustment>().Sum(a => a.Points));
     }
 
     /// <summary>
     /// The Defense bonus against attacks of <paramref name="delivery"/>: the highest positive <see cref="DefenseModifier"/>
-    /// (Cryo Shell) — bonuses don't stack (Rulebook §2.2); 0 when none.
+    /// (Cryo Shell, Stoneskin) — bonuses don't stack (Rulebook §2.2); 0 when none.
     /// </summary>
     public static int DefenseBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
         Modifiers(conditions, delivery).Where(b => b > 0).DefaultIfEmpty(0).Max();
 
-    /// <summary>The Defense penalties against attacks of <paramref name="delivery"/>, all summed (negative or 0).</summary>
+    /// <summary>The Defense penalties against attacks of <paramref name="delivery"/> (Corroded), all summed (negative or 0).</summary>
     public static int DefensePenalty(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
         Modifiers(conditions, delivery).Where(b => b < 0).Sum();
 
@@ -48,9 +39,54 @@ public static class ConditionRules
         ArgumentNullException.ThrowIfNull(conditions);
         return conditions
             .SelectMany(c => c.Definition.Effects.OfType<DefenseModifier>())
-            .Where(m => m.Delivery == delivery)
+            .Where(m => m.Delivery is null || m.Delivery == delivery)
             .Select(m => m.Bonus);
     }
+
+    /// <summary>What the conditions add to the holder's attack rolls: every <see cref="AttackRollModifier"/> (Dazzled −2).</summary>
+    public static int AttackRollBonus(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<AttackRollModifier>()).Sum(m => m.Bonus);
+    }
+
+    /// <summary>
+    /// Whether the holder's attack dealing physical (<paramref name="physicalDamage"/> true) or other damage is
+    /// downgraded one tier (<see cref="AttackDowngrade"/>: Frostbite, Overheated — Rulebook §2.2).
+    /// </summary>
+    public static bool DowngradesAttack(IEnumerable<ActiveCondition> conditions, bool physicalDamage)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<AttackDowngrade>())
+            .Any(d => d.Physical == physicalDamage);
+    }
+
+    /// <summary>The holder's Corruption: the stacks of its <see cref="HpCastingMultiplier"/> conditions (Rulebook §9.3).</summary>
+    public static int Corruption(IEnumerable<ActiveCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        return conditions.Where(c => c.Definition.Effects.OfType<HpCastingMultiplier>().Any()).Sum(c => c.Stacks);
+    }
+
+    /// <summary>
+    /// The cells of a shove, pull or slide on the holder (Rulebook §4.4): 0 with <see cref="NoForcedMovement"/> (Pinned);
+    /// otherwise every <see cref="ForcedMovementModifier"/> in order (Heavy ½, Buoyant × 2), rounded down.
+    /// </summary>
+    public static int ModifyForcedMovement(IEnumerable<ActiveCondition> conditions, int cells)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        var effects = conditions.SelectMany(c => c.Definition.Effects).ToList();
+        return effects.OfType<NoForcedMovement>().Any() ? 0
+            : effects.OfType<ForcedMovementModifier>().Aggregate(cells, (value, modifier) => modifier.Apply(value));
+    }
+
+    /// <summary>Whether collisions the holder takes part in double their dice (<see cref="DoublesCollisionDice"/>: Heavy).</summary>
+    public static bool DoublesCollisionDice(IEnumerable<ActiveCondition> conditions) =>
+        conditions.Any(c => c.Definition.Effects.OfType<DoublesCollisionDice>().Any());
+
+    /// <summary>Whether the holder ignores ground states (<see cref="IgnoresGroundStates"/>: Buoyant, Levitated).</summary>
+    public static bool IgnoresGroundStates(IEnumerable<ActiveCondition> conditions) =>
+        conditions.Any(c => c.Definition.Effects.OfType<IgnoresGroundStates>().Any());
 
     /// <summary>False while a condition with <see cref="NoReactions"/> is active (Arrested).</summary>
     public static bool AllowsReactions(IEnumerable<ActiveCondition> conditions)

@@ -19,9 +19,6 @@ public sealed record AllKineticAndManaCost(int Minimum, int Mana) : EnergyCost
             return CostPlan.Refuse(ValidationReason.NotEnoughResources);
         }
 
-        var mana = Energy.GiveMana(caster, Mana);
-        return mana.IsAffordable
-            ? CostPlan.Pay([new PoolChange(PoolKind.Kinetic, -kinetic), .. mana.Changes])
-            : mana;
+        return Energy.Combine([new PoolChange(PoolKind.Kinetic, -kinetic)], Energy.GiveMana(caster, Mana));
     }
 }

@@ -10,6 +10,15 @@ namespace Crpg.Core.Magic;
 public sealed record CostPlan(
     ValidationReason Reason, IReadOnlyList<PoolChange> Changes, IReadOnlyList<GridPos>? Water = null)
 {
+    /// <summary>
+    /// HP paid instead of the Mana part (casting with HP, Rulebook §9.3): the full Mana cost × the Corruption the caster
+    /// will have after this cast; 0 = the Mana is paid. The caster's Mana is then not spent.
+    /// </summary>
+    public int Hp { get; init; }
+
+    /// <summary>True when this plan casts with HP (the AI never does, PROJECT_SPEC §4.8).</summary>
+    public bool CastsWithHp => Hp > 0;
+
     /// <summary>The wet cells this plan takes, nearest first (empty for costs without water).</summary>
     public IReadOnlyList<GridPos> WaterCells => Water ?? [];
 

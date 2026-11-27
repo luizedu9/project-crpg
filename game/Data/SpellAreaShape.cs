@@ -14,4 +14,7 @@ public enum SpellAreaShape
 
     /// <summary>A straight line from the caster toward the clicked cell, <see cref="SpellResource.AreaSize"/> long (Tidal Wave: 4).</summary>
     Line,
+
+    /// <summary>A 2×2 block with the clicked cell as a corner, toward the caster (Rulebook §4.7; Oil Slick).</summary>
+    Square,
 }

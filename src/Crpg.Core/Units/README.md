@@ -14,15 +14,19 @@ Battle identity; the only way other layers refer to units.
 `Player`, `Enemy`, `Neutral` (objects: anyone may target them; no turns; ignored for victory). Declaration
 order is the initiative tie-break (Player first).
 
-### `BattleObject.cs` — `sealed record BattleObject(int StartThermal, int MeltThermal, int ThermalPerRound)`
-Marks a definition as an object (a Cryo Barrier, Rulebook §12.4): starting thermal, melt point, warming per
-round.
+### `BattleObject.cs` — `sealed record BattleObject(int StartThermal = 0, int? MeltThermal = null, int ThermalPerRound = 0)`
+What makes a unit an object (Rulebook §4.8): no turns or side; occupies its cells, blocks movement and sight, is hit
+automatically. Init `GroundState? Leaves` (its cells' terrain when it is destroyed or melts: Cryo Barrier → water,
+stone → rubble), `bool LastsAfterCombat` (stone stays; a Cryo Barrier melts). The thermal part is the Cryo Barrier's
+temperature (Rulebook §12.4; `MeltThermal` null = never melts).
 
 ### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Tokens, int DiagonalParity)`
 Rulebook §5.2, §4.3: the points left in the current Stride action, the action tokens left, the diagonal parity.
 - `static TurnResources None` — all zero (outside the unit's turn).
 - `static TurnResources ForTurnStart(int tokens)` — all tokens, no Stride under way, parity 0. `TurnResources EndStride()` — after any other action: the points left are lost.
 - `int SpellMovePoints` (init) — the part of `MovePoints` from Surge's bonus: spent last, its steps give no kinetic.
+- `GridPos StrideOrigin`, `bool StrideGained` (init) — where the current Stride action began and whether it already gave
+  its kinetic (Rulebook §9.4).
 - `int StrideBonus` (init) — extra points every Stride action gets this turn (Surge). `int WeaponAttacks` (init) — weapon,
   unarmed and natural attacks made this turn (the first costs `BasicAttackTokens`, later ones `ExtraAttackTokens`).
 
@@ -30,14 +34,19 @@ Rulebook §5.2, §4.3: the points left in the current Stride action, the action 
 Walking with tokens: steps are paid from the current Stride action; when the next step costs more than what is left, a
 new Stride action starts (one token, a fresh `stride` points) and the old points are lost. Shared by validation,
 execution, reachability, the UI and the AI.
-- `StrideWalk Walk(TurnResources resources, int stride, IReadOnlyList<GridPos> cells)` — walks the path (the unit's cell
-  first), stopping before the first step it can't pay.
-- `bool Fits(resources, stride, cells)` — the whole path can be walked now. `int Budget(resources, stride)` — points left +
+- `StrideWalk Walk(TurnResources resources, int stride, IReadOnlyList<GridPos> cells, int? kineticDistance = null,
+  GridMap? map = null, bool ignoreGround = false, int rubbleMultiplier = 2)` — walks
+  the path (the unit's cell first), stopping before the first step it can't pay; with `kineticDistance`, counts the Stride
+  actions that end (a new one starts, or the walk stops) at least that far from where they began, once each, measured to
+  the last cell reached with the unit's own points (Surge's give none). With `map`: rubble multiplies the step's cost;
+  entering oil ends the Stride (points lost) and the walk stops there (Rulebook §4.9).
+- `StrideWalk For(Unit unit, GridMap map, cells, rubbleMultiplier = 2, kineticDistance = null)` — the unit's walk now.
+- `bool Fits(resources, stride, cells, map = null, ignoreGround = false, rubbleMultiplier = 2)` — the whole path can be walked now. `int Budget(resources, stride)` — points left +
   tokens × stride (an upper bound for path searches).
 
-### `StrideWalk.cs` — `sealed record StrideWalk(int Reached, int Cost, int StridesStarted, int OwnSteps, TurnResources After)`
-The last cell index reached, the points paid, the tokens spent on new Stride actions, the steps paid with the unit's own
-points (they give kinetic), and the resources afterwards.
+### `StrideWalk.cs` — `sealed record StrideWalk(int Reached, int Cost, int StridesStarted, int KineticStrides, TurnResources After)`
+The last cell index reached, the points paid, the tokens spent on new Stride actions, the Stride actions that earned
+kinetic, and the resources afterwards.
 - The reaction is not here (it outlasts the turn): `Unit.HasReaction`.
 
 ### `Attributes.cs` — `readonly record struct Attributes(int Might, int Finesse, int Intellect, int Resilience)`
@@ -45,15 +54,15 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `AttributeRules.cs` — `sealed record AttributeRules` (`RulesConfig.Attributes`)
 `Max` 4, `Points` 8 (checked on content), `HpPerResilience` 3, `ManaPerIntellect` 2,
-`ThermalPerResilience` 1, `KineticPerMight` 1, `PointsPerConditionTurn` 2; `static Default`.
+`ThermalPerResilience` 1, `KineticPerMight` 1; `static Default`. Attributes never change condition durations (Rulebook §3.1).
 
-### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int Mass = 1, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
+### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
 - `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes.
 - `BattleObject? Ambient` (init) / `bool IsObject` — set for objects (created by spells, never placed).
 - `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
-- `Mass` (positive; kinetic spells), `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
+- `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
@@ -65,11 +74,11 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,
   `bool IsObject`. Internal constructor `(id, definition, faction, position, rules, cells = null)`.
 - `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
-- `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might), `int ConditionTurnBonus` (Intellect / 2)
+- `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might)
 - `int Defense` (base, shown in the UI); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
   base + the highest bonus (a condition's for that delivery, or `reactionBonus`: Deflect) + every penalty (Rulebook §2.2)
 - `TurnResources Resources` — `None` outside its turn.
-- `int StridePerToken` — points one Stride action gives now: Stride after conditions (Arrested halves it) + Surge's bonus.
+- `int StridePerToken` — points one Stride action gives now: Stride after conditions (`ConditionRules.ModifyStride`) + Surge's bonus.
 - `int TokenCost(AbilityDefinition ability)` — tokens it costs now (Rulebook §5.2): 0 for a reaction, a spell its `Tokens`,
   a weapon / unarmed / natural attack `BasicAttackTokens` the first time this turn, `ExtraAttackTokens` after.
 - `bool HasReaction` — the reaction (Rulebook §6.2): true at battle start, spent by an opportunity attack or a reaction
@@ -79,7 +88,7 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then known spells.
 - `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
-- `int Mass` — from the definition.
+- `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
 - `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`.
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
 

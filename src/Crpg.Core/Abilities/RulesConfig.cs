@@ -56,6 +56,9 @@ public sealed record RulesConfig
     /// <summary>Conditions the rules can apply (Overheated, Frostbite, …).</summary>
     public ConditionCatalog Conditions { get; init; } = ConditionCatalog.Default;
 
+    /// <summary>Ground states and area effects (Rulebook §4.9).</summary>
+    public Terrain.TerrainRules Terrain { get; init; } = Crpg.Core.Terrain.TerrainRules.Default;
+
     /// <summary>Vision, joining and following outside combat (Rulebook §18).</summary>
     public ExplorationRules Exploration { get; init; } = ExplorationRules.Default;
 }

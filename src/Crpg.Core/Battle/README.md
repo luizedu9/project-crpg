@@ -48,21 +48,21 @@
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
 - `BattleMode Mode`; `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
   combat (Rulebook §18).
-- `IReadOnlyList<GridPos> Water` (wet cells now, row by row), `bool IsWet(GridPos cell)` (Rulebook §4.9),
-  `IReadOnlyList<GridPos> Steam` (Rulebook §4.9; `Map` already makes them block sight, still walkable), `GridMap MeleeMap` (`Map`
-  without the steam), `GridMap MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and
-  opportunity attacks see through steam.
+- `TerrainLayer<GroundState> Ground`, `TerrainLayer<AreaEffect> AreaEffects` (Rulebook §4.9); shortcuts
+  `IReadOnlyList<GridPos> Water`, `bool IsWet(cell)`, `IReadOnlyList<GridPos> Steam`, `bool IsDark(cell)` (darkness not
+  lit by a burning cell within 1). `Map` is derived: living objects are walls, steam and smoke block sight, rubble and
+  oil are flagged (`CellFlags.Rubble` / `Slippery`); `GridMap MeleeMap` (`Map` without steam and smoke), `GridMap
+  MapFor(Delivery)` (melee → `MeleeMap`): melee reach, melee spells, targeting areas and opportunity attacks see through them.
 
 ### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
 Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
 the initiative), `NextObjectId(contentId)` (`cryo_barrier_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
-`MagicRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `ClearSteam()` (a combat
-ended), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `AgeSteam()` (a round
-end: the cells whose steam ran out, removed). `Map` is rebuilt from the terrain when the set of
-living object cells changes.
+`TerrainRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `ThermalOverflow`. The derived maps are
+rebuilt when the living object cells or a layer's `Version` change.
 
-### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle)`
-Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (Rulebook §4.9); null = none. `Mode`: a plain
+### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle, Ground = null, AreaEffects = null)`
+Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (Rulebook §4.9); `Ground` / `AreaEffects`: other
+ground states and area effects the map starts with (timed ones get their full round ends); null = none. `Mode`: a plain
 battle or an exploration encounter (PROJECT_SPEC §4.7).
 
 ### `BattleMode.cs` — `enum BattleMode`
@@ -167,11 +167,28 @@ ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, m
 path order: hostile, living, able to react (`CanReact`), reach (range + LOS) holds the cell left but not the next; each reactor once.
 
 ### `StateOps.cs` — internal static class `StateOps`
-Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from steps, hits
-and Absorb Impact; reaching the max gives Charged, Rulebook §3.2), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
-`ApplyCondition` (`ConditionApplied`; refreshes; + the causer's Intellect turns), `TickConditions` (end of own turn; `ConditionRemoved`),
-`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP, then `CheckVictory` → `BattleEnded`;
+Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
+Hits / Grazes and Absorb Impact; reaching the max gives Charged, Rulebook §9.4), `PayCost(state, caster, plan, events)`
+(a spell's cost: water, pools, then casting with HP — +1 Corruption, `HpSpent` — and Charged for 5+ kinetic spent;
+Rulebook §9.2–§9.4), `ChangePool` / `SetPool` (`ResourceChanged` only when the value changes),
+`ApplyCondition(state, unit, condition, source, events, aimed = false)` (`ConditionApplied`; its clock is `source` for one's
+own spell or an ally's spell `aimed` at the unit, else the unit; refreshes or stacks; ends what it `Cancels`),
+`TickConditions(state, ending, events)` (end of `ending`'s turn: every condition it is the clock of, on any unit, and the
+unit's own whose clock left the fight; `ConditionRemoved`),
+`Damage` (`DamageDealt`), `ResolveDefeats` (`UnitDefeated` for units at 0 HP — an object then leaves its terrain — then `CheckVictory` → `BattleEnded`;
 objects don't count for victory).
+
+### `TerrainEffects.cs` — internal static class `TerrainEffects` (Rulebook §4.9, §5.4, §18)
+How ground states and area effects act; units ignoring ground states are neither soaked nor burnt by cells.
+`AfterWalk(state, unit, path, events)` (Wet from water, Blind follows steam), `AfterSlide(…, dice, …)` (also burns once
+per burning cell entered), `Burns(state, unit, cell)`, `Burn(state, unit, dice, events)` (`1d4` Fire, no Might, then +2
+heat through `Water.ThermalHit`, cause `Terrain`; defeats), `StartOfTurn` (Wet, Blind, burning), `Heat(state, cells,
+events)` (a heating effect on cells: oil ignites, ice thaws without steam, water boils), `Ignite(state, seeds, events)`
+(the fire spreads through every connected oiled cell, 8 directions; the oil is consumed), `Settle` (a burning wet cell
+boils and keeps burning), `Place` (an object removes every ground state of its cells), `LeaveTerrain` (a destroyed or
+melted object leaves its `BattleObject.Leaves`), `AddEffect(state, cells, effect, events)`, `EndOfRound` (everything ages;
+ice thaws into water, fires burn out, area effects clear), `AfterCombat` (steam, smoke, darkness and fire clear, ice
+thaws; water, oil and rubble stay), `RoundsFor(state, kind)`, `Neighbours(cell)`.
 
 ### `ExplorationSteps.cs` — internal static class `ExplorationSteps` (PROJECT_SPEC §4.7, Rulebook §18)
 Rule steps on the state; the executor records the events. `Party(state, leader)` (the leader, then the other living

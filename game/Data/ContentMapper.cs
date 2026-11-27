@@ -115,7 +115,6 @@ public static class ContentMapper
         Require(unit.Items.All(s => s?.Item is not null), unit, "has an empty item entry");
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
         Require(unit.Spells.All(s => s is not null), unit, "has an empty spell slot");
-        Require(unit.Mass > 0, unit, "needs a positive Mass");
         Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
         var attributes = new Attributes(unit.Might, unit.Finesse, unit.Intellect, unit.Resilience);
         var points = AttributeRules.Default.Points;
@@ -138,7 +137,6 @@ public static class ContentMapper
             items,
             unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
             equipment,
-            unit.Mass,
             unit.MaxMana,
             unit.Spells.Select(ToSpell).ToList());
     }
@@ -293,6 +291,7 @@ public static class ContentMapper
         {
             SpellAreaShape.Radius => new RadiusArea(spell.AreaSize),
             SpellAreaShape.Line => new LineArea(spell.AreaSize),
+            SpellAreaShape.Square => new SquareArea(),
             _ => new ConeArea(spell.AreaSize),
         };
     }

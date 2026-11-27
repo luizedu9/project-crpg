@@ -199,12 +199,14 @@ public sealed class BattleEngine
         var rolls = targetUnit is not null && (definition.IsSpell
             ? SpellExecutor.Rolls(user, targetUnit, definition, inArea: definition.Spell?.Area is not null)
             : !targetUnit.IsObject);
-        var bonusToHit = user.AttackBonusFor(definition);
+        var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions);
+        var downgraded = definition.DealsDamage
+            && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
         var defense = targetUnit?.DefenseAgainst(definition.Delivery) ?? 0;
         var hitChance = targetUnit is null ? 0
-            : rolls ? AttackResolver.HitChance(bonusToHit, defense, _state.Rules)
+            : rolls ? AttackResolver.HitChance(bonusToHit, defense, _state.Rules, downgraded)
             : 1;
-        var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules) : 0;
+        var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules, downgraded) : 0;
         var damage = DamageDice(user, definition);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage;
         var rules = _state.Rules;
@@ -215,8 +217,8 @@ public sealed class BattleEngine
             hasLos,
             hitChance,
             grazeChance,
-            damage is { } min ? Dealt(user, definition, AttackResolver.MinDamage(min, bonus, rules, extra)) : 0,
-            damage is { } max ? Dealt(user, definition, AttackResolver.MaxDamage(max, bonus, rules, extra)) : 0,
+            damage is { } min ? AttackResolver.MinDamage(min, bonus, rules, extra) : 0,
+            damage is { } max ? AttackResolver.MaxDamage(max, bonus, rules, extra) : 0,
             PreviewCost(unit, ability));
     }
 
@@ -246,10 +248,6 @@ public sealed class BattleEngine
         var (events, pending) = _executor.Execute(command);
         return CommandResult.Accepted(events, pending);
     }
-
-    /// <summary>Damage after the user's conditions (e.g. Overheated halves melee).</summary>
-    private int Dealt(Unit user, AbilityDefinition ability, int damage) =>
-        ConditionRules.ModifyDamageDealt(user.Conditions, ability.Delivery, damage, _state.Rules.MinimumDamageOnHit);
 
     private static AbilityDefinition RequireAbility(Unit unit, AbilityId ability) =>
         unit.FindAbility(ability)

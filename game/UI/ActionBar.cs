@@ -540,6 +540,17 @@ public partial class ActionBar : PanelContainer
             Amount(ManaIcon, $"{cost.Mana}");
         }
 
+        if (cost.Hp > 0)
+        {
+            Gap();
+            row.AddChild(new Label
+            {
+                Text = $"{cost.Hp} HP",
+                VerticalAlignment = VerticalAlignment.Center,
+                Modulate = new Color(1f, 0.45f, 0.45f), // casting with HP (Rulebook §9.3)
+            });
+        }
+
         if (cost.Kinetic > 0)
         {
             Amount(KineticIcon, cost.KineticAtLeast ? $"{cost.Kinetic}+" : $"{cost.Kinetic}");

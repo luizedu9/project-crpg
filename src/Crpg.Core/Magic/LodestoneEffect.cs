@@ -5,6 +5,6 @@ namespace Crpg.Core.Magic;
 /// <summary>
 /// Lodestone (Rulebook §14): the spell's two targets are pulled toward each other, each up to
 /// <paramref name="Cells"/> cells (the first target first); when they end next to each other after moving, each takes
-/// <paramref name="CollisionDamage"/> + the caster's Might (one roll). Mass doesn't matter.
+/// <paramref name="CollisionDamage"/> + the caster's Might (one roll).
 /// </summary>
 public sealed record LodestoneEffect(int Cells, DiceExpression CollisionDamage) : SpellEffect;

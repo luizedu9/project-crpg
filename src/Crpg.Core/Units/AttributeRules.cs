@@ -24,7 +24,4 @@ public sealed record AttributeRules
 
     /// <summary>Max kinetic per point of Might.</summary>
     public int KineticPerMight { get; init; } = 1;
-
-    /// <summary>Intellect points per +1 turn on conditions the unit causes.</summary>
-    public int PointsPerConditionTurn { get; init; } = 2;
 }

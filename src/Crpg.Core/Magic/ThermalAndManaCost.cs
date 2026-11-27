@@ -26,7 +26,6 @@ public sealed record ThermalAndManaCost(int Thermal, int Mana) : EnergyCost
             return CostPlan.Refuse(ValidationReason.TooWarm);
         }
 
-        var mana = Energy.GiveMana(caster, Mana);
-        return mana.IsAffordable ? CostPlan.Pay([new PoolChange(PoolKind.Thermal, -Thermal), .. mana.Changes]) : mana;
+        return Energy.Combine([new PoolChange(PoolKind.Thermal, -Thermal)], Energy.GiveMana(caster, Mana));
     }
 }

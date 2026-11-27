@@ -7,7 +7,20 @@ namespace Crpg.Core.Conditions;
 /// <param name="Id">Identity; applying a condition the unit already has refreshes it instead of stacking.</param>
 /// <param name="Name">UI name.</param>
 /// <param name="Description">UI text (what it does).</param>
-/// <param name="DurationTurns">How many of the unit's own future turns it lasts (positive).</param>
+/// <param name="DurationTurns">
+/// How many turns it lasts (Rulebook §7), counted on its clock (<see cref="ActiveCondition.Clock"/>); 0 = only the turn
+/// in which it is gained (Thermal Tip).
+/// </param>
 /// <param name="Effects">What it changes while active.</param>
 public sealed record ConditionDefinition(
-    string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects);
+    string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects)
+{
+    /// <summary>Gaining it again adds a stack instead of refreshing it (Corruption).</summary>
+    public bool Stacks { get; init; }
+
+    /// <summary>It never counts down; it ends when the combat ends (Corruption).</summary>
+    public bool UntilCombatEnds { get; init; }
+
+    /// <summary>The condition it removes when gained (Heavy and Buoyant remove each other, Rulebook §7); null = none.</summary>
+    public string? Cancels { get; init; }
+}

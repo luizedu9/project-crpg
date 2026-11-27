@@ -24,16 +24,19 @@ internal static class WallRaiser
             throw new InvalidOperationException($"Validated wall at {clicked} has no free cell.");
         }
 
-        var definition = new UnitDefinition(
-            wall.Id, wall.Name, wall.MaxHp, Defense: 0, Stride: 0, default, [], [], Mass: int.MaxValue)
+        var definition = new UnitDefinition(wall.Id, wall.Name, wall.MaxHp, Defense: 0, Stride: 0, default, [], [])
         {
-            BattleObject = new BattleObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound),
+            BattleObject = new BattleObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound)
+            {
+                Leaves = wall.Leaves,
+                LastsAfterCombat = wall.LastsAfterCombat,
+            },
         };
         var id = state.NextObjectId(wall.Id);
         var unit = new Unit(id, definition, Faction.Neutral, cells[0], state.Rules, cells);
         state.AddObject(unit);
         events.Add(new ObjectCreated(id, wall.Name, cells, unit.Hp, unit.Thermal.Value));
-        Water.Freeze(state, cells, events); // water under the wall freezes into it (Rulebook §4.9)
+        TerrainEffects.Place(state, cells, events); // the object replaces the ground of its cells (Rulebook §4.8)
     }
 
     /// <summary>
@@ -62,7 +65,7 @@ internal static class WallRaiser
             {
                 foreach (var unit in Neighbours(state, wall))
                 {
-                    ThermalShock.Shift(state, unit, -change, ResourceChangeCause.Ambient, causer: null, dice, events);
+                    ThermalShock.Shift(state, unit, -change, ResourceChangeCause.Ambient, dice, events);
                     touched.Add(unit);
                 }
             }
@@ -80,16 +83,15 @@ internal static class WallRaiser
             .ToList();
 
     /// <summary>
-    /// An object at or above its melt thermal melts: <see cref="ObjectMelted"/>, HP to 0 (the caller resolves
-    /// the defeat, which frees its cells), and its cells become wet (Rulebook §4.9).
+    /// An object at or above its melt thermal melts: <see cref="ObjectMelted"/>, HP to 0 (the caller resolves the
+    /// defeat, which frees its cells and leaves its terrain: water, Rulebook §12.4).
     /// </summary>
     internal static void MeltIfWarm(BattleState state, Unit unit, List<IBattleEvent> events)
     {
-        if (unit.Definition.BattleObject is { } ambient && unit.IsAlive && unit.Thermal.Value >= ambient.MeltThermal)
+        if (unit.Definition.BattleObject is { MeltThermal: { } melt } && unit.IsAlive && unit.Thermal.Value >= melt)
         {
             unit.Hp = 0;
             events.Add(new ObjectMelted(unit.Id));
-            Water.Add(state, unit.Cells, WaterChangeCause.Melt, events);
         }
     }
 }

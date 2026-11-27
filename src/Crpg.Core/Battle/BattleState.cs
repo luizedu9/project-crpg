@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Grid;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
@@ -10,8 +11,6 @@ internal sealed class BattleState : IReadOnlyBattleState
     private readonly List<Unit> _units;
     private readonly Dictionary<UnitId, Unit> _byId;
     private readonly GridMap _terrain;
-    private readonly HashSet<GridPos> _water;
-    private readonly Dictionary<GridPos, int> _steam = []; // cell → round ends left
     private GridMap _meleeMap;
     private string _meleeMapKey = "";
     private List<UnitId> _initiative = [];
@@ -35,8 +34,27 @@ internal sealed class BattleState : IReadOnlyBattleState
             })
             .ToList();
         _byId = _units.ToDictionary(u => u.Id);
-        _water = [.. setup.Water ?? []];
+        foreach (var cell in setup.Water ?? [])
+        {
+            Ground.Add(cell, GroundState.Water);
+        }
+
+        foreach (var (cell, state) in setup.Ground ?? [])
+        {
+            Ground.Add(cell, state, TerrainEffects.RoundsFor(this, state));
+        }
+
+        foreach (var (cell, effect) in setup.AreaEffects ?? [])
+        {
+            AreaEffects.Add(cell, effect, TerrainEffects.RoundsFor(this, effect));
+        }
     }
+
+    /// <summary>The ground states on the map (Rulebook §4.9).</summary>
+    public TerrainLayer<GroundState> Ground { get; } = new();
+
+    /// <summary>The area effects on the map (Rulebook §4.9).</summary>
+    public TerrainLayer<AreaEffect> AreaEffects { get; } = new();
 
     public BattleMode Mode { get; }
 
@@ -47,6 +65,12 @@ internal sealed class BattleState : IReadOnlyBattleState
     public bool IsCombatant(UnitId id) => Mode == BattleMode.Battle || _combatants.Contains(id);
 
     internal void SetCombatants(IEnumerable<UnitId> ids) => _combatants = [.. ids];
+
+    /// <summary>
+    /// While a spell resolves: how far each unit's thermal went past its limit (Rulebook §9.5: a spell's overloads
+    /// resolve after all its thermal changes; <c>Magic/ThermalShock</c>). Null outside a spell.
+    /// </summary>
+    internal Dictionary<UnitId, int>? ThermalOverflow { get; set; }
 
     /// <summary>The initiative rolls of the running combat, by unit (to place units that join, Rulebook §18).</summary>
     internal Dictionary<UnitId, InitiativeScore> Scores { get; } = [];
@@ -60,18 +84,17 @@ internal sealed class BattleState : IReadOnlyBattleState
     internal void AddCombatants(IEnumerable<UnitId> ids) => _combatants.UnionWith(ids);
 
     /// <summary>
-    /// The map as it is now: the terrain, with every cell of a living object (a Cryo Barrier) turned into a wall
-    /// (not walkable, blocks sight; Rulebook §12.4) and every steam cell blocking sight (Rulebook §4.9).
+    /// The map as it is now: the terrain, with every cell of a living object turned into a wall (not walkable, blocks
+    /// sight; Rulebook §4.8), steam and smoke blocking sight, rubble and oil flagged (Rulebook §4.9).
     /// </summary>
     public GridMap Map
     {
         get
         {
-            var cells = _units.Where(u => u.IsObject && u.IsAlive).SelectMany(u => u.Cells).ToList();
-            var key = string.Join(";", cells) + "|" + string.Join(";", Steam);
+            var key = Key(withSight: true);
             if (key != _mapKey)
             {
-                _map = WithWalls(_terrain, cells, _steam.Keys.ToHashSet());
+                _map = Derive(withSight: true);
                 _mapKey = key;
             }
 
@@ -80,18 +103,17 @@ internal sealed class BattleState : IReadOnlyBattleState
     }
 
     /// <summary>
-    /// The map melee reach uses: like <see cref="Map"/> but steam blocks nothing — it hides what is far, not what is
-    /// beside you (Rulebook §4.9).
+    /// The map melee reach uses: like <see cref="Map"/> but steam and smoke block nothing — they hide what is far, not
+    /// what is beside you (Rulebook §4.9).
     /// </summary>
     public GridMap MeleeMap
     {
         get
         {
-            var cells = _units.Where(u => u.IsObject && u.IsAlive).SelectMany(u => u.Cells).ToList();
-            var key = string.Join(";", cells);
+            var key = Key(withSight: false);
             if (key != _meleeMapKey)
             {
-                _meleeMap = WithWalls(_terrain, cells, new HashSet<GridPos>());
+                _meleeMap = Derive(withSight: false);
                 _meleeMapKey = key;
             }
 
@@ -103,9 +125,9 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public RulesConfig Rules { get; }
 
-    public IReadOnlyList<GridPos> Water => _water.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+    public IReadOnlyList<GridPos> Water => Ground.CellsWith(GroundState.Water);
 
-    public IReadOnlyList<GridPos> Steam => _steam.Keys.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+    public IReadOnlyList<GridPos> Steam => AreaEffects.CellsWith(AreaEffect.Steam);
 
     public IReadOnlyList<Unit> Units => _units;
 
@@ -138,54 +160,29 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public Unit? UnitAt(GridPos cell) => _units.FirstOrDefault(u => u.IsAlive && u.Occupies(cell));
 
-    public bool IsWet(GridPos cell) => _water.Contains(cell);
+    public bool IsWet(GridPos cell) => Ground.Has(cell, GroundState.Water);
+
+    public bool IsDark(GridPos cell) =>
+        AreaEffects.Has(cell, AreaEffect.Darkness)
+        && !Ground.CellsWith(GroundState.Burning)
+            .Any(b => Octagonal.Distance(b, cell) <= Rules.Terrain.BurningLightRadius);
 
     /// <summary>Makes <paramref name="cell"/> wet; false when it already was (Rulebook §4.9).</summary>
-    internal bool AddWater(GridPos cell) => _water.Add(cell);
+    internal bool AddWater(GridPos cell) => Ground.Add(cell, GroundState.Water);
 
     /// <summary>Dries <paramref name="cell"/>; false when it was dry.</summary>
-    internal bool RemoveWater(GridPos cell) => _water.Remove(cell);
+    internal bool RemoveWater(GridPos cell) => Ground.Remove(cell, GroundState.Water);
 
     /// <summary>
-    /// Steam on <paramref name="cell"/> for <see cref="Magic.MagicRules.SteamRounds"/> round ends (blocks sight, 
-    /// Rulebook §4.9); steam already there is refreshed. False when it was already there.
+    /// Steam on <paramref name="cell"/> for <see cref="TerrainRules.SteamRounds"/> round ends (Rulebook §4.9); steam
+    /// already there is refreshed. False when it was already there.
     /// </summary>
-    internal bool AddSteam(GridPos cell)
-    {
-        var added = !_steam.ContainsKey(cell);
-        _steam[cell] = Rules.Magic.SteamRounds;
-        return added;
-    }
+    internal bool AddSteam(GridPos cell) => AreaEffects.Add(cell, AreaEffect.Steam, Rules.Terrain.SteamRounds);
 
     /// <summary>Clears the steam on <paramref name="cell"/>; false when there was none.</summary>
-    internal bool RemoveSteam(GridPos cell) => _steam.Remove(cell);
-
-    /// <summary>A round end: every steam cell has one round end less; returns the cells whose steam is now gone.</summary>
-    internal IReadOnlyList<GridPos> AgeSteam()
-    {
-        foreach (var cell in _steam.Keys.ToList())
-        {
-            _steam[cell]--;
-        }
-
-        var gone = _steam.Where(s => s.Value <= 0).Select(s => s.Key).OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
-        foreach (var cell in gone)
-        {
-            _steam.Remove(cell);
-        }
-
-        return gone;
-    }
+    internal bool RemoveSteam(GridPos cell) => AreaEffects.Remove(cell, AreaEffect.Steam);
 
     internal void SetInitiative(IReadOnlyList<UnitId> order) => _initiative = order.ToList();
-
-    /// <summary>Removes every steam cell (a combat ended); returns them row by row.</summary>
-    internal IReadOnlyList<GridPos> ClearSteam()
-    {
-        var gone = Steam;
-        _steam.Clear();
-        return gone;
-    }
 
     /// <summary>Adds an object created during the battle; it never joins the initiative.</summary>
     internal void AddObject(Unit unit)
@@ -207,25 +204,46 @@ internal sealed class BattleState : IReadOnlyBattleState
         }
     }
 
-    private static GridMap WithWalls(GridMap terrain, IReadOnlyCollection<GridPos> walls, IReadOnlySet<GridPos> steam)
-    {
-        if (walls.Count == 0 && steam.Count == 0)
-        {
-            return terrain;
-        }
+    private string Key(bool withSight) =>
+        string.Join(";", _units.Where(u => u.IsObject && u.IsAlive).SelectMany(u => u.Cells)) + "|" + Ground.Version
+        + (withSight ? "|" + AreaEffects.Version : "");
 
-        var cells = new List<CellFlags>(terrain.Width * terrain.Height);
-        for (var y = 0; y < terrain.Height; y++)
+    private GridMap Derive(bool withSight)
+    {
+        var walls = _units.Where(u => u.IsObject && u.IsAlive).SelectMany(u => u.Cells).ToHashSet();
+        var cells = new List<CellFlags>(_terrain.Width * _terrain.Height);
+        for (var y = 0; y < _terrain.Height; y++)
         {
-            for (var x = 0; x < terrain.Width; x++)
+            for (var x = 0; x < _terrain.Width; x++)
             {
                 var cell = new GridPos(x, y);
-                cells.Add(walls.Contains(cell) ? CellFlags.BlocksSight
-                    : steam.Contains(cell) ? terrain.GetFlags(cell) | CellFlags.BlocksSight
-                    : terrain.GetFlags(cell));
+                var flags = _terrain.GetFlags(cell);
+                if (walls.Contains(cell))
+                {
+                    flags = CellFlags.BlocksSight;
+                }
+                else
+                {
+                    if (withSight && (AreaEffects.Has(cell, AreaEffect.Steam) || AreaEffects.Has(cell, AreaEffect.Smoke)))
+                    {
+                        flags |= CellFlags.BlocksSight;
+                    }
+
+                    if (Ground.Has(cell, GroundState.Rubble))
+                    {
+                        flags |= CellFlags.Rubble;
+                    }
+
+                    if (Ground.Has(cell, GroundState.Oil))
+                    {
+                        flags |= CellFlags.Slippery;
+                    }
+                }
+
+                cells.Add(flags);
             }
         }
 
-        return new GridMap(terrain.Width, terrain.Height, cells);
+        return new GridMap(_terrain.Width, _terrain.Height, cells);
     }
 }

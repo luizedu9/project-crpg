@@ -35,12 +35,24 @@ public static class TooltipText
         return $"MIG {a.Might} · FIN {a.Finesse} · INT {a.Intellect} · RES {a.Resilience}";
     }
 
-    /// <summary>Active conditions, e.g. <c>Overheated (2 turns): Melee damage dealt is halved.</c>; empty when none.</summary>
+    /// <summary>
+    /// Active conditions, e.g. <c>Frostbite (2 turns): Its attacks that deal physical damage…</c>, <c>Corruption ×2
+    /// (until combat ends): …</c>; empty when none.
+    /// </summary>
     public static string ForConditions(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
         return string.Join("\n", unit.Conditions.Select(c =>
-            $"{c.Definition.Name} ({c.TurnsLeft} {(c.TurnsLeft == 1 ? "turn" : "turns")}): {c.Definition.Description}"));
+            $"{c.Definition.Name}{(c.Stacks > 1 ? $" ×{c.Stacks}" : "")} ({ForDuration(c)}): {c.Definition.Description}"));
+    }
+
+    /// <summary>How long a condition still lasts: <c>2 turns</c>, <c>this turn</c>, <c>until combat ends</c>.</summary>
+    public static string ForDuration(Crpg.Core.Conditions.ActiveCondition condition)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        return condition.Definition.UntilCombatEnds ? "until combat ends"
+            : condition.TurnsLeft == 0 ? "this turn"
+            : $"{condition.TurnsLeft} {(condition.TurnsLeft == 1 ? "turn" : "turns")}";
     }
 
     /// <summary>Thermal value, e.g. <c>Thermal +2 (hot)</c>.</summary>
@@ -158,8 +170,9 @@ public static class TooltipText
     {
         ArgumentNullException.ThrowIfNull(plan);
         var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
+        var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
-            ? string.Join(" + ", water.Concat(
+            ? string.Join(" + ", hp.Concat(water).Concat(
                 plan.Changes.OrderBy(c => c.Pool == PoolKind.Mana ? 0 : 1).Select(ForPoolChange)))
             : ForReason(plan.Reason);
     }

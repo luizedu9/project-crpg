@@ -51,10 +51,11 @@ public sealed class ConditionTests
         Assert.Equal(30 - 5 - 5 - 3, target.Hp);
         Assert.Equal(
             [
-                "DiceRolled A → c Damage [d6 3] +2 = 5 Physical",
-                "DamageDealt { Target = c, Amount = 5, Type = Physical, HpAfter = 20 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 2, After = 0, Cause = Overload, Delta = -2 }",
-                "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2 }",
+                "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
+                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 20 }",
+                "ResourceChanged { Unit = c, Pool = Thermal, Before = 2, After = 3, Cause = Transfer, Delta = 1 }",
+                "ResourceChanged { Unit = c, Pool = Thermal, Before = 3, After = 0, Cause = Overload, Delta = -3 }",
+                "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2, Clock = c, Stacks = 1 }",
                 "DiceRolled c OverloadDamage [d4 3] +0 = 3 Fire",
                 "DamageDealt { Target = c, Amount = 3, Type = Fire, HpAfter = 17 }",
             ],
@@ -92,18 +93,39 @@ public sealed class ConditionTests
     }
 
     [Fact]
-    public void Overheated_PreviewShowsHalvedMeleeDamage_RoundedUp()
+    public void Frostbite_PreviewShowsTheDowngradedChances()
     {
-        var (battle, _) = Overload(TestContent.ThermalBolt, ["A.c."], 1);
+        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1); // two Ice Grasps: c gets Frostbite
+        battle.Use('A', TestContent.IceGrasp, 'c');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.Use('A', TestContent.IceGrasp, 'c');
         battle.EndTurn('A');
 
         var strike = battle.Engine.PreviewAbility(Id('c'), TestContent.Strike.Id, battle.UnitOf('A').Position);
 
-        Assert.Equal((2, 4), (strike.MinDamage, strike.MaxDamage)); // 1d6+2 = 3..8 halved, rounded up
+        // d20 + 0 vs 12: naturals 12–19 Hit and 20 Crits — downgraded, only 20 still Hits, 12–19 Graze
+        Assert.Equal((0.05, 0.40), (strike.HitChance, Math.Round(strike.GrazeChance, 2)));
     }
 
     [Fact]
-    public void Overheated_HalvesMeleeAttack_ButNotRanged()
+    public void Frostbite_DowngradesTheHoldersWeaponHit_ToAGraze()
+    {
+        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1, 15, 4);
+        battle.Use('A', TestContent.IceGrasp, 'c');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.Use('A', TestContent.IceGrasp, 'c');
+        battle.EndTurn('A');
+
+        var strike = battle.Use('c', TestContent.Strike, 'A'); // 15 vs 12: a Hit, one tier down
+
+        Assert.Equal(RollOutcome.Graze, strike.Events.OfType<AttackRolled>().Single().Outcome);
+        Assert.Contains(strike.Events, e => e is DamageDealt { Amount: 3 }); // 1d6 = 4 + 2 = 6 → 3
+    }
+
+    [Fact]
+    public void Overheated_LeavesPhysicalAttacksAlone()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 6), Tight,
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
@@ -121,7 +143,7 @@ public sealed class ConditionTests
     }
 
     [Fact]
-    public void Overheated_MeleeHit_DealsHalf()
+    public void Overheated_MeleeHit_DealsFullDamage()
     {
         var battle = Started(["A.c."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
@@ -132,10 +154,10 @@ public sealed class ConditionTests
         battle.EndTurn('A');
         battle.Move('c', new GridPos(1, 0)); // bolts are ranged (2+): the fight starts 2 cells apart
 
-        var strike = battle.Use('c', TestContent.Strike, 'A'); // 1d6+2 = 6 → 3
+        var strike = battle.Use('c', TestContent.Strike, 'A'); // physical: not downgraded, 1d6+2 = 6
 
-        Assert.Contains(strike.Events, e => e is DamageDealt { Amount: 3 });
-        Assert.Equal(17, battle.UnitOf('A').Hp);
+        Assert.Contains(strike.Events, e => e is DamageDealt { Amount: 6 });
+        Assert.Equal(14, battle.UnitOf('A').Hp);
     }
 
     [Fact]
@@ -174,22 +196,6 @@ public sealed class ConditionTests
         Assert.Contains(new BattleEnded(P), result.Events);
     }
 
-    [Theory]
-    [InlineData(6, 3)]
-    [InlineData(5, 3)]
-    [InlineData(1, 1)]
-    public void DamageDealtModifier_Half_RoundsUp(int damage, int expected)
-    {
-        var half = new DamageDealtModifier(Delivery.Melee, 1, 2);
-        var condition = new ConditionDefinition("x", "X", "", 2, [half]);
-
-        Assert.Equal(expected, half.Apply(damage));
-        Assert.Equal(expected, ConditionRules.ModifyDamageDealt(
-            [new ActiveCondition(condition, 2, false)], Delivery.Melee, damage, 1));
-        Assert.Equal(damage, ConditionRules.ModifyDamageDealt(
-            [new ActiveCondition(condition, 2, false)], Delivery.Ranged, damage, 1));
-    }
-
     [Fact]
     public void ReapplyingACondition_RefreshesIt_WithoutStacking()
     {
@@ -207,5 +213,79 @@ public sealed class ConditionTests
         var condition = Assert.Single(battle.UnitOf('c').Conditions);
         Assert.Equal(2, condition.TurnsLeft);
         Assert.Contains(again.Events, e => e is ConditionApplied);
+    }
+
+    private static ActiveCondition[] Holding(params ConditionDefinition[] conditions) =>
+        conditions.Select(c => new ActiveCondition(c, c.DurationTurns, false)).ToArray();
+
+    [Fact]
+    public void Catalog_HasEveryRulebookCondition()
+    {
+        var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
+
+        Assert.Equal(23, ids.Distinct().Count()); // Rulebook §7
+        Assert.Contains("corruption", ids);
+        Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
+        Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);
+    }
+
+    [Fact]
+    public void StrideConditions_HalveAddOrStop()
+    {
+        var c = ConditionCatalog.Default;
+
+        Assert.Equal(3, ConditionRules.ModifyStride(Holding(c.Heavy), 6));
+        Assert.Equal(8, ConditionRules.ModifyStride(Holding(c.Buoyant), 6));
+        Assert.Equal(0, ConditionRules.ModifyStride(Holding(c.Pinned), 6));
+        Assert.Equal(0, ConditionRules.ModifyStride(Holding(c.Levitated, c.Buoyant), 6));
+    }
+
+    [Fact]
+    public void DefenseAndAttackConditions_BonusesDontStack_PenaltiesDo()
+    {
+        var c = ConditionCatalog.Default;
+        var held = Holding(c.Stoneskin, c.CryoShell, c.Corroded);
+
+        Assert.Equal(2, ConditionRules.DefenseBonus(held, Delivery.Melee)); // Stoneskin and Cryo Shell: +2, once
+        Assert.Equal(2, ConditionRules.DefenseBonus(held, Delivery.Ranged)); // Stoneskin covers every attack
+        Assert.Equal(-2, ConditionRules.DefensePenalty(held, Delivery.Ranged)); // Corroded
+        Assert.Equal(-2, ConditionRules.AttackRollBonus(Holding(c.Dazzled)));
+    }
+
+    [Fact]
+    public void Overheated_And_Frostbite_DowngradeOppositeDamageKinds()
+    {
+        var c = ConditionCatalog.Default;
+
+        Assert.True(ConditionRules.DowngradesAttack(Holding(c.Overheated), physicalDamage: false));
+        Assert.False(ConditionRules.DowngradesAttack(Holding(c.Overheated), physicalDamage: true));
+        Assert.True(ConditionRules.DowngradesAttack(Holding(c.Frostbite), physicalDamage: true));
+        Assert.False(ConditionRules.DowngradesAttack(Holding(c.Frostbite), physicalDamage: false));
+    }
+
+    [Fact]
+    public void Corruption_CountsItsStacks()
+    {
+        var corruption = new ActiveCondition(ConditionCatalog.Default.Corruption, 0, false) { Stacks = 3 };
+
+        Assert.Equal(3, ConditionRules.Corruption([corruption]));
+        Assert.True(corruption.Definition.UntilCombatEnds);
+    }
+
+    [Fact]
+    public void AConditionCausedByAnEnemy_CountsTheBearersTurns()
+    {
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1), Tight with
+            {
+                Magic = Tight.Magic with { ThermalMax = 1 },
+            },
+            ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
+        var bolt = battle.Use('A', TestContent.ThermalBolt, 'c'); // overload: Overheated, on c's clock
+
+        Assert.Contains(bolt.Events, e => e is ConditionApplied { ConditionId: "overheated", Clock.Value: "c" });
+        battle.EndTurn('A'); // the caster's turn doesn't count it down
+        Assert.Equal(2, battle.UnitOf('c').Conditions.Single().TurnsLeft);
+        battle.EndTurn('c');
+        Assert.Equal(1, battle.UnitOf('c').Conditions.Single().TurnsLeft);
     }
 }

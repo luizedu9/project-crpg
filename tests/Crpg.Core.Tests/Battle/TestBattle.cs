@@ -4,6 +4,7 @@ using Crpg.Core.Battle.Commands;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Tests.Grid;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
@@ -60,9 +61,21 @@ public sealed class TestBattle
         var placements = units.Select(u => new UnitPlacement(Id(u.Marker), u.Definition, u.Faction, parsed.At(u.Marker)));
         return new TestBattle(
             new BattleEngine(
-                new BattleSetup(parsed.Map, placements.ToList(), rules, parsed.All(',')), dice, reactions),
+                new BattleSetup(
+                    parsed.Map,
+                    placements.ToList(),
+                    rules,
+                    parsed.All(','),
+                    Ground: [.. Marked(parsed, '%', GroundState.Rubble), .. Marked(parsed, '&', GroundState.Oil),
+                        .. Marked(parsed, '*', GroundState.Burning), .. Marked(parsed, '=', GroundState.Ice)],
+                    AreaEffects: [.. Marked(parsed, '+', AreaEffect.Smoke), .. Marked(parsed, '!', AreaEffect.Darkness)]),
+                dice,
+                reactions),
             parsed);
     }
+
+    private static IEnumerable<(GridPos, TKind)> Marked<TKind>(ParsedMap parsed, char marker, TKind kind) =>
+        parsed.All(marker).Select(c => (c, kind));
 
     /// <summary>Creates and starts a battle whose reactions are answered by <paramref name="reactions"/>.</summary>
     public static TestBattle StartedWith(

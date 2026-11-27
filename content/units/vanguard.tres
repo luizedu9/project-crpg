@@ -70,7 +70,6 @@ Finesse = 3
 Resilience = 2
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb")])
-Mass = 3
 MaxMana = 10
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

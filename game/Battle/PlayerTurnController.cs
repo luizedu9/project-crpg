@@ -448,7 +448,7 @@ public sealed class PlayerTurnController
         {
             var threats = _engine.PreviewMove(_unit, hovered);
             _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
-            var move = TooltipText.ForMove(path.Cost, StrideSteps.Walk(Self.Resources, Self.StridePerToken, path.Cells));
+            var move = TooltipText.ForMove(path.Cost, StrideSteps.For(Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.RubbleCostMultiplier));
             _tooltip.ShowText(threats.Count == 0
                 ? move
                 : $"{move}\n{TooltipText.ForOpportunityAttacks(threats.Select(t => _engine.State.GetUnit(t.Reactor)))}");

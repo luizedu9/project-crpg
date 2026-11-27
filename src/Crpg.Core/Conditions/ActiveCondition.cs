@@ -1,9 +1,21 @@
+using Crpg.Core.Units;
+
 namespace Crpg.Core.Conditions;
 
 /// <summary>A condition on a unit right now.</summary>
 /// <param name="Definition">What it is and does.</param>
-/// <param name="TurnsLeft">Own turns still to come in which it is active.</param>
+/// <param name="TurnsLeft">Turns of its <see cref="Clock"/> still to come in which it is active.</param>
 /// <param name="AppliedThisTurn">
-/// True when it was applied during the unit's own turn: that turn's end doesn't count, only future turns do.
+/// True when it was applied during its clock's turn: that turn's end doesn't count, only future turns do.
 /// </param>
-public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn);
+public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn)
+{
+    /// <summary>
+    /// The unit whose turns count it down (Rulebook §7): the caster, for a condition from one's own spell or from an
+    /// ally's spell aimed at the bearer; otherwise the bearer.
+    /// </summary>
+    public UnitId Clock { get; init; }
+
+    /// <summary>Stacks held (1 unless <see cref="ConditionDefinition.Stacks"/>).</summary>
+    public int Stacks { get; init; } = 1;
+}

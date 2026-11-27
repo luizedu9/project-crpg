@@ -1,16 +1,25 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Magic;
 
-/// <summary>Resolves a <see cref="PushEffect"/> (Rulebook §10): mass rule, cell-by-cell slides, collision damage.</summary>
+/// <summary>
+/// Forced movement (Rulebook §4.4): Push, slides (Gust, Tidal Wave) and pulls move a unit cell by cell without Striding;
+/// Heavy halves it, Buoyant doubles it, Pinned prevents it; it stops on oil; burning cells entered burn. Stopped early by
+/// a wall, the map edge, a blocked corner, an object or a unit, the unit takes the collision damage.
+/// </summary>
 internal static class PushResolver
 {
-    /// <summary>Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already hit).</summary>
+    /// <summary>
+    /// Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already landed): the
+    /// target slides away from the caster (a graze: half, at least 1). Against an object the object holds and the caster
+    /// is bounced back the same distance instead (Rulebook §10).
+    /// </summary>
     internal static IEnumerable<PendingReaction> Apply(
         BattleState state,
         Reactions reactions,
@@ -23,47 +32,30 @@ internal static class PushResolver
         List<IBattleEvent> events)
     {
         var (dx, dy) = GridDirection.Snap(caster.Position, target.Position);
-        var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1 (Rulebook §2.2)
-        int targetCells, casterCells;
-        if (caster.Mass > target.Mass)
+        var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1
+        if (target.IsObject)
         {
-            (targetCells, casterCells) = (cells, 0);
-        }
-        else if (caster.Mass == target.Mass)
-        {
-            targetCells = cells / 2;
-            casterCells = cells - targetCells;
-        }
-        else
-        {
-            (targetCells, casterCells) = (0, cells);
+            Slide(state, caster, -dx, -dy, cells, dice, events);
+            yield break;
         }
 
-        if (targetCells > 0)
+        var slide = Slide(state, target, dx, dy, cells, dice, events);
+        if (slide.StoppedEarly && target.IsAlive && state.Phase != BattlePhase.Ended)
         {
-            var slide = Slide(state, target, dx, dy, targetCells, events);
-            if (slide.StoppedEarly)
+            var damage = RollEvents.Damage(
+                caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, outcome, [], 0, ability.DamageType,
+                dice, state.Rules, events, doubleDice: HeavyCollision(state, target, slide.BlockedBy));
+            foreach (var pending in Collide(state, reactions, caster, target, slide.BlockedBy, damage, events))
             {
-                var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
-                    caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, outcome, extraDice: null,
-                    ability.DamageType, dice, state.Rules, events));
-                foreach (var pending in Collide(state, reactions, caster, target, slide.BlockedBy, damage, events))
-                {
-                    yield return pending;
-                }
+                yield return pending;
             }
-        }
-
-        if (casterCells > 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
-        {
-            Slide(state, caster, -dx, -dy, casterCells, events);
         }
     }
 
     /// <summary>
     /// A <see cref="SlideEffect"/> (Gust, Tidal Wave; Rulebook §13): <paramref name="target"/> slides along
-    /// <paramref name="direction"/> whatever its mass; stopped early it takes the collision roll (+ the caster's Might only
-    /// when the effect adds it), split with a unit it hits like Push.
+    /// <paramref name="direction"/>; stopped early it takes the collision roll (+ the caster's Might only when the effect
+    /// adds it), split with a unit it hits like Push.
     /// </summary>
     internal static IEnumerable<PendingReaction> SlideAndCollide(
         BattleState state,
@@ -82,51 +74,72 @@ internal static class PushResolver
             yield break; // walls don't slide; a spell cast on the caster's own cell has no direction
         }
 
-        var moved = Slide(state, target, direction.Dx, direction.Dy, Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome)), events);
-        if (!moved.StoppedEarly || !target.IsAlive)
+        var moved = Slide(
+            state, target, direction.Dx, direction.Dy, Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome)), dice, events);
+        if (!moved.StoppedEarly || !target.IsAlive || state.Phase == BattlePhase.Ended)
         {
             yield break;
         }
 
-        var damage = SpellExecutor.Dealt(state, caster, ability, RollEvents.Damage(
+        var damage = RollEvents.Damage(
             caster, target, RollPurpose.CollisionDamage, slide.CollisionDamage, outcome, [],
-            slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events));
+            slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events,
+            doubleDice: HeavyCollision(state, target, moved.BlockedBy));
         foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
         {
             yield return pending;
         }
     }
 
-    /// <summary>Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy), stopping before anything in the way (Push, Lodestone).</summary>
-    internal static UnitPushed Slide(BattleState state, Unit unit, int dx, int dy, int cells, List<IBattleEvent> events)
+    /// <summary>
+    /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, Lodestone): the
+    /// distance after its conditions (Heavy, Buoyant, Pinned); it stops before anything in the way (stopped early: a
+    /// collision) or on an oiled cell it enters (no collision; Rulebook §4.9). Records <see cref="UnitPushed"/> (also with
+    /// zero cells moved), then the cells it entered soak or burn it.
+    /// </summary>
+    internal static UnitPushed Slide(
+        BattleState state, Unit unit, int dx, int dy, int cells, IDiceRoller dice, List<IBattleEvent> events)
     {
+        cells = ConditionRules.ModifyForcedMovement(unit.Conditions, cells);
         var path = new List<GridPos> { unit.Position };
         Unit? blocker = null;
+        var blocked = false;
         var current = unit.Position;
         while (path.Count - 1 < cells)
         {
             var next = current.Offset(dx, dy);
             if (!GridDirection.CanStep(state.Map, current, dx, dy))
             {
+                blocked = true;
                 break;
             }
 
             if (state.UnitAt(next) is { } other && other.Id != unit.Id)
             {
                 blocker = other;
+                blocked = true;
                 break;
             }
 
             current = next;
             path.Add(current);
+            if (!unit.IgnoresGroundStates && state.Map.IsSlippery(current))
+            {
+                break; // shoved onto oil: it stops there
+            }
         }
 
         unit.Position = current;
-        var pushed = new UnitPushed(unit.Id, path, path.Count - 1 < cells, blocker?.Id);
+        var pushed = new UnitPushed(unit.Id, path, blocked, blocker?.Id);
         events.Add(pushed);
-        Water.AfterMove(state, unit, path, events); // pushed into water: Wet (Rulebook §4.9)
+        TerrainEffects.AfterSlide(state, unit, path, dice, events); // Wet from water, fire from burning cells
         return pushed;
     }
+
+    /// <summary>Whether a Heavy unit takes part in the collision (Rulebook §4.4): its dice are doubled before splitting.</summary>
+    private static bool HeavyCollision(BattleState state, Unit moved, UnitId? blockedBy) =>
+        ConditionRules.DoublesCollisionDice(moved.Conditions)
+        || (blockedBy is { } other && ConditionRules.DoublesCollisionDice(state.GetUnit(other).Conditions));
 
     /// <summary>
     /// Applies one collision roll (already including the caster's Might): full to the target against an obstacle, half

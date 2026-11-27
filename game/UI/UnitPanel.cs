@@ -46,7 +46,7 @@ public partial class UnitPanel : PanelContainer
         Stats.Text =
             $"{definition.Name}  ({unit.Faction})\n" +
             $"HP {unit.Hp}/{unit.MaxHp}   {Crpg.Game.UI.TooltipText.ForDefense(unit)}\n" +
-            $"Stride {definition.Stride}   Mass {unit.Mass}\n" +
+            $"Stride {definition.Stride}\n" +
             $"{Crpg.Game.UI.TooltipText.ForAttributes(unit)}\n" +
             (isActive
                 ? $"Tokens {unit.Resources.Tokens}   Stride points {unit.Resources.MovePoints}   "

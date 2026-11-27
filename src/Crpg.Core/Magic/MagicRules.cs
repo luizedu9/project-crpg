@@ -11,22 +11,34 @@ public sealed record MagicRules
     /// <summary>The spec's numbers.</summary>
     public static MagicRules Default { get; } = new();
 
-    /// <summary>Kinetic pool maximum (starts at 0).</summary>
+    /// <summary>Kinetic pool maximum before Might (Rulebook §3.2: <c>8 + Might</c>; starts at 0, never decays).</summary>
     public int KineticMax { get; init; } = 8;
 
-    /// <summary>Kinetic gained per cell stepped by a voluntary move.</summary>
-    public int KineticPerStep { get; init; } = 1;
+    /// <summary>Kinetic gained once per Stride action that ends at least <see cref="StrideKineticDistance"/> cells away (Rulebook §9.4).</summary>
+    public int KineticPerStride { get; init; } = 2;
 
-    /// <summary>Kinetic gained by the attacker when a melee or ranged attack hits.</summary>
-    public int KineticPerHit { get; init; } = 2;
+    /// <summary>How far (Rulebook §4.2) from its start a Stride action must end to give kinetic.</summary>
+    public int StrideKineticDistance { get; init; } = 2;
 
-    /// <summary>End-of-turn kinetic: value / this (integer division).</summary>
-    public int KineticDecayDivisor { get; init; } = 2;
+    /// <summary>Kinetic for a melee or unarmed weapon Hit (Rulebook §8.2).</summary>
+    public int KineticMeleeHit { get; init; } = 4;
 
-    /// <summary>Thermal minimum (coldest).</summary>
+    /// <summary>Kinetic for a melee or unarmed weapon Graze.</summary>
+    public int KineticMeleeGraze { get; init; } = 2;
+
+    /// <summary>Kinetic for a ranged weapon Hit.</summary>
+    public int KineticRangedHit { get; init; } = 2;
+
+    /// <summary>Kinetic for a ranged weapon Graze.</summary>
+    public int KineticRangedGraze { get; init; } = 1;
+
+    /// <summary>Spending this much kinetic or more on one spell makes the caster Charged (Rulebook §9.4).</summary>
+    public int ChargedKineticSpent { get; init; } = 5;
+
+    /// <summary>Thermal minimum before Resilience (coldest; Rulebook §3.2: <c>−(6 + Resilience)</c>).</summary>
     public int ThermalMin { get; init; } = -6;
 
-    /// <summary>Thermal maximum (hottest).</summary>
+    /// <summary>Thermal maximum before Resilience (hottest; <c>6 + Resilience</c>).</summary>
     public int ThermalMax { get; init; } = 6;
 
     /// <summary>End-of-turn thermal change toward 0.</summary>
@@ -38,18 +50,9 @@ public sealed record MagicRules
     /// </summary>
     public DiceExpression ThermalOverloadDamage { get; init; } = new(1, 4);
 
-    /// <summary>
-    /// A unit whose kinetic reaches its maximum becomes Charged (<c>RulesConfig.Conditions.Charged</c>, Rulebook §3.2):
-    /// friction builds static.
-    /// </summary>
-    public bool ChargeAtFullKinetic { get; init; } = true;
-
     /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, Rulebook §4.9): Ice Grasp −2 → −3.</summary>
     public int WetColdBonus { get; init; } = 1;
 
     /// <summary>How far from the caster a Flow water cost draws its wet cells (Rulebook §4.9).</summary>
     public int WaterReach { get; init; } = 3;
-
-    /// <summary>How many round ends steam lasts (Rulebook §4.9): formed in round 3, it clears at the end of round 4.</summary>
-    public int SteamRounds { get; init; } = 2;
 }

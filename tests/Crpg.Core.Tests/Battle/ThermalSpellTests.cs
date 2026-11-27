@@ -129,7 +129,7 @@ public sealed class ThermalSpellTests
         var result = battle.Use('A', TestContent.CryoShell, 'A');
 
         var a = battle.UnitOf('A');
-        Assert.Contains(new ConditionApplied(Id('A'), "cryo_shell", "Cryo Shell", 1), result.Events);
+        Assert.Contains(new ConditionApplied(Id('A'), "cryo_shell", "Cryo Shell", 1, Id('A')), result.Events);
         Assert.Equal(-3 + 2, a.Thermal.Value);
         Assert.Equal(12 + 2, a.DefenseAgainst(Delivery.Melee));
         Assert.Equal(12, a.DefenseAgainst(Delivery.Ranged));

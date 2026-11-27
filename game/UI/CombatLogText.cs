@@ -3,6 +3,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
@@ -35,7 +36,11 @@ public static class CombatLogText
         LightningJumped e => e.Conducted
             ? $"  Lightning jumps to {Name(state, e.To)} (conducts, no harm)"
             : $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
-        ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} turns ({ConditionText(state, e.Unit, e.ConditionId)})",
+        ConditionApplied { Stacks: > 1 } e => $"  {Name(state, e.Unit)}: {e.Name} ×{e.Stacks}",
+        ConditionApplied { Turns: 0 } e => $"  {Name(state, e.Unit)} is {e.Name} ({ConditionText(state, e.Unit, e.ConditionId)})",
+        ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} {(e.Turns == 1 ? "turn" : "turns")}"
+            + $"{(e.Clock != e.Unit ? $" of {Name(state, e.Clock)}" : "")} ({ConditionText(state, e.Unit, e.ConditionId)})",
+        HpSpent e => $"  {Name(state, e.Unit)} casts with {e.Amount} HP ({e.HpAfter} HP left)",
         ConditionRemoved e => $"{Name(state, e.Unit)} is no longer {e.Name}",
         UnitDefeated e => state.GetUnit(e.Unit).IsObject
             ? $"  {Name(state, e.Unit)} is gone"
@@ -43,9 +48,9 @@ public static class CombatLogText
         ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, "
             + $"{e.Hp} HP, thermal {e.Thermal})",
         ObjectMelted e => $"  {Name(state, e.Unit)} melts",
-        WaterChanged e => WaterLine(e),
-        SteamChanged { Added.Count: > 0 } e => $"  Steam rises ({Cells(e.Added.Count)}, blocks sight)",
-        SteamChanged e => $"The steam clears ({Cells(e.Removed.Count)})",
+        GroundChanged e => GroundLine(e),
+        AreaEffectChanged { Added.Count: > 0 } e => $"  {e.Effect} fills {Cells(e.Added.Count)}",
+        AreaEffectChanged e => $"The {e.Effect.ToString().ToLowerInvariant()} clears ({Cells(e.Removed.Count)})",
         ItemEquipped e => e.Slot == EquipmentSlot.Ammunition
             ? $"{Name(state, e.Unit)} loads {ItemName(state, e.Unit, e.ItemId)}"
             : $"{Name(state, e.Unit)} equips {ItemName(state, e.Unit, e.ItemId)}",
@@ -71,15 +76,22 @@ public static class CombatLogText
 
     private static string Cells(int count) => count == 1 ? "1 cell" : $"{count} cells";
 
-    private static string? WaterLine(WaterChanged e) => e.Cause switch
+    private static string? GroundLine(GroundChanged e) => (e.State, e.Cause) switch
     {
-        WaterChangeCause.Melt => $"  The ice leaves water ({Cells(e.Added.Count)})",
-        WaterChangeCause.Freeze => $"  The water freezes into the wall ({Cells(e.Removed.Count)})",
-        WaterChangeCause.Evaporate => $"  The water boils off ({Cells(e.Removed.Count)})",
-        WaterChangeCause.Cost => $"  Draws {Cells(e.Removed.Count)} of water",
-        WaterChangeCause.Spell => $"  The water lands ({Cells(e.Added.Count)})",
-        WaterChangeCause.Condense => $"  Water condenses ({Cells(e.Added.Count)})",
-        _ => null,
+        (GroundState.Water, GroundChangeCause.ObjectGone) => $"  The ice leaves water ({Cells(e.Added.Count)})",
+        (_, GroundChangeCause.ObjectPlaced) => null,
+        (GroundState.Water, GroundChangeCause.Evaporate) => $"  The water boils off ({Cells(e.Removed.Count)})",
+        (GroundState.Water, GroundChangeCause.Cost) => $"  Draws {Cells(e.Removed.Count)} of water",
+        (GroundState.Water, GroundChangeCause.Spell) => $"  The water lands ({Cells(e.Added.Count)})",
+        (GroundState.Water, GroundChangeCause.Condense) => $"  Water condenses ({Cells(e.Added.Count)})",
+        (GroundState.Water, GroundChangeCause.Thaw) => null,
+        (GroundState.Ice, GroundChangeCause.Thaw) => $"  The ice thaws ({Cells(e.Removed.Count)})",
+        (GroundState.Burning, GroundChangeCause.Ignite) => $"  The oil catches fire ({Cells(e.Added.Count)})",
+        (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
+        (GroundState.Oil, GroundChangeCause.Ignite) => null,
+        _ => e.Added.Count > 0
+            ? $"  {e.State} on {Cells(e.Added.Count)}"
+            : $"  {e.State} gone from {Cells(e.Removed.Count)}",
     };
 
     private static string Name(IReadOnlyBattleState state, UnitId id) => state.GetUnit(id).Definition.Name;

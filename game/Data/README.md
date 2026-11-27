@@ -34,7 +34,7 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
 `Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
-`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Mass` (default 2), base `int MaxMana`
+`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, base `int MaxMana`
 (default 0), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, PROJECT_SPEC §4.5)
@@ -66,7 +66,7 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `ConditionEffectResource.cs` — `ConditionEffectResource : SpellEffectResource` — `string ConditionId` (`arrested`; a condition of Core's catalog).
 ### `AccelerateEffectResource.cs` — `AccelerateEffectResource : SpellEffectResource` — `int AttackBonus` (2), `string BonusDamage` (`1d4`).
 ### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int DefenseBonus` (4).
-### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea`; throws on `AreaSize` < 1).
+### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line`, `Square` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea` / `SquareArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
 ### `ThermalTipEffectResource.cs` — `ThermalTipEffectResource : SpellEffectResource` — `int TargetHeat` (+2).
 ### `StaticBoltEffectResource.cs` — `StaticBoltEffectResource : SpellEffectResource` — `string ConditionId` (`charged`), given on a hit (Rulebook §14).
@@ -103,7 +103,7 @@ portrait as placeholders) and a stream down column 9 plus four pools.
   hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (mana effect,
   then heal; throws with no effect, unparsable dice or a negative cost),
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
-  — throw on empty `Id`/`Name`, empty array slots, non-positive `Mass`, or unparsable `Damage` / `BonusDamage`.
+  — throw on empty `Id`/`Name`, empty array slots, or unparsable `Damage` / `BonusDamage`.
 - `string WeaponAbilityKey(string weaponId, string abilityId)` — `longsword/slash` (ability ids repeat across weapons).
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
   the first damage effect's dice, else Push's / Lodestone's / a slide's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws

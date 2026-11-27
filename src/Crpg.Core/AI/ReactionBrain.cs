@@ -18,12 +18,23 @@ public static class ReactionBrain
 
     /// <summary>
     /// A policy for <c>BattleEngine</c>: AI units (enemies, and players when <paramref name="playersAreAi"/>) answer by
-    /// <see cref="Decide"/>; player units are asked (null). <paramref name="state"/> is read when an offer comes.
+    /// <see cref="Decide"/>, but decline a reaction spell they could only cast with HP (PROJECT_SPEC §4.8); player units
+    /// are asked (null). <paramref name="state"/> is read when an offer comes.
     /// </summary>
     public static ReactionPolicy Policy(Func<IReadOnlyBattleState> state, bool playersAreAi)
     {
         ArgumentNullException.ThrowIfNull(state);
         return reaction =>
-            playersAreAi || state().GetUnit(reaction.Reactor).Faction != Faction.Player ? Decide(reaction) : null;
+        {
+            var battle = state();
+            var reactor = battle.GetUnit(reaction.Reactor);
+            if (!playersAreAi && reactor.Faction == Faction.Player)
+            {
+                return null;
+            }
+
+            return reactor.FindAbility(reaction.Ability)?.Spell?.Cost.Plan(reactor, battle).CastsWithHp != true
+                && Decide(reaction);
+        };
     }
 }

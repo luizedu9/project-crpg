@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Grid;
+using Crpg.Core.Terrain;
 
 namespace Crpg.Core.Battle;
 
@@ -8,10 +9,14 @@ namespace Crpg.Core.Battle;
 /// <param name="Units">Units in placement order.</param>
 /// <param name="Rules">Rule numbers; null means <see cref="RulesConfig.Default"/>.</param>
 /// <param name="Water">Cells that start wet (Rulebook §4.9); each must be walkable. Null means none.</param>
+/// <param name="Ground">Other ground states the map starts with (rubble, oil…; Rulebook §4.9); each cell walkable. Null means none.</param>
+/// <param name="AreaEffects">Steam, smoke or darkness the battle starts with (Rulebook §4.9). Null means none.</param>
 /// <param name="Mode">A plain battle, or exploration with combats (PROJECT_SPEC §4.7).</param>
 public sealed record BattleSetup(
     GridMap Map,
     IReadOnlyList<UnitPlacement> Units,
     RulesConfig? Rules = null,
     IReadOnlyList<GridPos>? Water = null,
-    BattleMode Mode = BattleMode.Battle);
+    BattleMode Mode = BattleMode.Battle,
+    IReadOnlyList<(GridPos Cell, GroundState State)>? Ground = null,
+    IReadOnlyList<(GridPos Cell, AreaEffect Effect)>? AreaEffects = null);

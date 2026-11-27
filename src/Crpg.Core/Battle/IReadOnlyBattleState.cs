@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Grid;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Core.Battle;
@@ -13,13 +14,19 @@ public interface IReadOnlyBattleState
     /// <summary>Rule numbers in effect.</summary>
     RulesConfig Rules { get; }
 
+    /// <summary>The ground states now: water, ice, rubble, oil, burning (Rulebook §4.9).</summary>
+    TerrainLayer<GroundState> Ground { get; }
+
+    /// <summary>The area effects now: steam, smoke, darkness (Rulebook §4.9).</summary>
+    TerrainLayer<AreaEffect> AreaEffects { get; }
+
     /// <summary>The wet cells now (Rulebook §4.9), row by row.</summary>
     IReadOnlyList<GridPos> Water { get; }
 
-    /// <summary>The map melee reach uses: <see cref="Map"/> without the steam (Rulebook §4.9).</summary>
+    /// <summary>The map melee reach uses: <see cref="Map"/> without steam and smoke (Rulebook §4.9).</summary>
     GridMap MeleeMap { get; }
 
-    /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam.</summary>
+    /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam and smoke.</summary>
     GridMap MapFor(Delivery delivery);
 
     /// <summary>The steam cells now (block sight, Rulebook §4.9), row by row; <see cref="Map"/> already includes them.</summary>
@@ -54,6 +61,9 @@ public interface IReadOnlyBattleState
 
     /// <summary>Whether <paramref name="cell"/> is wet (Rulebook §4.9).</summary>
     bool IsWet(GridPos cell);
+
+    /// <summary>Whether <paramref name="cell"/> is dark: darkness not lit by a burning cell within 1 (Rulebook §4.9).</summary>
+    bool IsDark(GridPos cell);
 
     /// <summary>A plain battle or an exploration encounter (PROJECT_SPEC §4.7).</summary>
     BattleMode Mode { get; }

@@ -192,7 +192,7 @@ public sealed class CryoBarrierTests
         // The wall warms (−1 → 0), chills A and c (both touch it), melts, is removed; then the new round starts.
         var tail = result.Events.SkipWhile(e => e is not ResourceChanged).Select(e => e.GetType().Name).Take(7);
         Assert.Equal(
-            ["ResourceChanged", "ResourceChanged", "ResourceChanged", "ObjectMelted", "WaterChanged", "UnitDefeated",
+            ["ResourceChanged", "ResourceChanged", "ResourceChanged", "ObjectMelted", "UnitDefeated", "GroundChanged",
              "RoundStarted"],
             tail);
         Assert.Equal(ResourceChangeCause.Ambient, result.Events.OfType<ResourceChanged>().First().Cause);
@@ -299,5 +299,20 @@ public sealed class CryoBarrierTests
         var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.Contains(new BattleEnded(Faction.Player), result.Events);
+    }
+
+    [Fact]
+    public void PushingTheWall_BouncesTheCasterBack_TheWallHolds()
+    {
+        var push = TestContent.LabArcwright().KnownSpells.Single(s => s.Id == TestContent.Push.Id);
+        var battle = Battle(Open, TestContent.WallArcwright() with { Spells = [TestContent.LabCryoBarrier(), push] });
+        var wall = RaiseAndPassRound(battle);
+
+        var result = battle.Use('A', push, Front);
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(new GridPos(0, 1), battle.UnitOf('A').Position); // 2 cells back, then the map edge
+        Assert.Equal(20, wall.Hp);
+        Assert.Equal(Front, wall.Position);
     }
 }

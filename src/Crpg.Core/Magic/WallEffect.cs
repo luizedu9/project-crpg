@@ -13,4 +13,11 @@ namespace Crpg.Core.Magic;
 /// <param name="MeltThermal">At this thermal or above it melts (0).</param>
 /// <param name="ThermalPerRound">Warming at every round's end (+1).</param>
 public sealed record WallEffect(
-    string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound) : SpellEffect;
+    string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound) : SpellEffect
+{
+    /// <summary>The ground its cells become when destroyed or melted (Rulebook §4.8): water for a Cryo Barrier.</summary>
+    public Terrain.GroundState? Leaves { get; init; } = Terrain.GroundState.Water;
+
+    /// <summary>It stays after the combat (stone); a Cryo Barrier doesn't (Rulebook §18).</summary>
+    public bool LastsAfterCombat { get; init; }
+}

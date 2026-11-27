@@ -47,6 +47,7 @@ public sealed class KineticSpellTests
     [Fact]
     public void SurgeSteps_GiveNoKinetic()
     {
+        // each Stride ending 2+ cells away gives +2; the second one's distance is measured without its Surge steps
         var battle = Started(["K...........c"], new FixedDiceRoller(20, 1),
             ('K', TestContent.Kineticist(TestContent.Surge), P), ('c', TestContent.Dummy(), E));
         battle.Move('K', new GridPos(2, 0));
@@ -55,7 +56,7 @@ public sealed class KineticSpellTests
         battle.Move('K', new GridPos(10, 0)); // a new Stride: 6 own steps, then the 2 Surge ones
 
         var k = battle.UnitOf('K');
-        Assert.Equal(6, k.Kinetic.Value);
+        Assert.Equal(2 - 2 + 2, k.Kinetic.Value); // first Stride +2, Surge costs 2, the second Stride +2
         Assert.Equal(0, k.Resources.MovePoints);
         Assert.Equal(0, k.Resources.SpellMovePoints);
     }
@@ -67,9 +68,10 @@ public sealed class KineticSpellTests
     [InlineData(5, 2)] // the odd point is lost
     public void MomentumStrike_SpendsAllKinetic_AndAddsOnePerTwo_WithoutKineticFromTheHit(int steps, int bonus)
     {
-        var battle = Started(["K" + new string('.', steps) + "c"], new FixedDiceRoller(20, 1, 15, 5),
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = steps } };
+        var battle = Started(["K" + new string('.', steps) + "c"], new FixedDiceRoller(20, 1, 15, 5), rules,
             ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Move('K', new GridPos(steps, 0)); // one kinetic per step, beside c
+        battle.Move('K', new GridPos(steps, 0)); // this Stride gives `steps` kinetic, beside c
 
         var preview = battle.Engine.PreviewAbility(Id('K'), TestContent.MomentumStrike.Id, new GridPos(steps + 1, 0));
         var result = battle.Use('K', TestContent.MomentumStrike, 'c');
@@ -100,15 +102,16 @@ public sealed class KineticSpellTests
     [Fact]
     public void Arrest_StopsTheTargetsReactions_AndHalvesItsNextStride()
     {
-        var battle = Started(["K...c"], new FixedDiceRoller(20, 1, 15),
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 3 } };
+        var battle = Started(["K...c"], new FixedDiceRoller(20, 1, 15), rules,
             ('K', TestContent.Kineticist(TestContent.Arrest), P), ('c', TestContent.Dummy(), E));
-        battle.Move('K', new GridPos(3, 0)); // 3 kinetic, beside c
+        battle.Move('K', new GridPos(3, 0)); // 3 kinetic (this test's rules), beside c
 
         var cast = battle.Use('K', TestContent.Arrest, 'c');
         var walk = battle.Move('K', new GridPos(0, 0)); // out of c's reach: no opportunity attack
         battle.EndTurn('K');
 
-        Assert.Contains(new ConditionApplied(Id('c'), "arrested", "Arrested", 1), cast.Events);
+        Assert.Contains(new ConditionApplied(Id('c'), "arrested", "Arrested", 1, Id('c')), cast.Events);
         Assert.Empty(walk.Events.OfType<OpportunityAttackMade>());
         Assert.Equal(3, battle.UnitOf('c').StridePerToken); // Stride 6 halved for each Stride action
         Assert.False(battle.UnitOf('c').CanReact);

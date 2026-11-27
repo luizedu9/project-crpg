@@ -19,7 +19,6 @@ namespace Crpg.Core.Units;
 /// Starting equipment (slot → item id from <paramref name="Items"/>); null = the first weapon in the right hand and the
 /// first ammunition in the Ammunition slot.
 /// </param>
-/// <param name="Mass">How hard the unit is to move (kinetic spells); positive.</param>
 /// <param name="MaxMana">Base mana (Rulebook §9.3); the unit's max mana adds Intellect. Starts full.</param>
 /// <param name="Spells">Known spells (<see cref="AbilitySource.Spell"/>), usable regardless of the weapon in hand.</param>
 public sealed record UnitDefinition(
@@ -32,7 +31,6 @@ public sealed record UnitDefinition(
     IReadOnlyList<ItemStack> Items,
     IReadOnlyList<AbilityDefinition> InnateAbilities,
     IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null,
-    int Mass = 1,
     int MaxMana = 0,
     IReadOnlyList<AbilityDefinition>? Spells = null)
 {

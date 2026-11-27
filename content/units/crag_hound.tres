@@ -18,6 +18,5 @@ Might = 2
 Finesse = 3
 Intellect = 0
 Resilience = 3
-Mass = 2
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

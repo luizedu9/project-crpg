@@ -1,0 +1,27 @@
+# src/Crpg.Core/Terrain
+
+**Purpose:** What lies on and fills the battlefield's cells (Rulebook §4.1, §4.9): ground states (water, ice, rubble,
+oil, burning) and area effects (steam, smoke, darkness), held as two timed layers, and their rule numbers.
+**Depends on:** `Crpg.Core.Grid` (`GridPos`), `Crpg.Core.Dice` (`DiceExpression`)
+**Used by:** `Crpg.Core.Abilities` (`RulesConfig.Terrain`), `Crpg.Core.Battle` (state, `TerrainEffects`, events),
+`Crpg.Core.Magic` (water, heat), `game/Presentation/Board` (`GroundLayer`), `game/UI`
+**Rules:** No Godot types. Pure data: how ground states act on units and each other is `Battle/TerrainEffects`.
+
+## Files
+
+### `GroundState.cs` — `enum GroundState`
+`Water`, `Ice`, `Rubble`, `Oil`, `Burning`. A cell can hold several (wet and oiled); ice replaces water.
+
+### `AreaEffect.cs` — `enum AreaEffect`
+`Steam` (blocks ranged lines; Blind inside), `Smoke` (blocks all sight; no Blind), `Darkness` (one-way: outside can't
+target inside at range).
+
+### `TerrainLayer.cs` — `sealed class TerrainLayer<TKind>` (`GroundState` or `AreaEffect`)
+Which cells hold each kind, with the round ends left (null = until removed). Public reads: `Has(cell, kind)`,
+`CellsWith(kind)` (row by row), `At(cell)`, `RoundsLeft(cell, kind)`, `int Version` (changes with every change; the
+battle's derived map caches on it). Internal: `Add(cell, kind, rounds = null)` (refreshes; false if already there),
+`Remove`, `Age()` (a round end: timed entries lose one; returns those gone), `Clear(kind)`.
+
+### `TerrainRules.cs` — `sealed record TerrainRules` (`RulesConfig.Terrain`)
+`SteamRounds`, `SmokeRounds`, `DarknessRounds`, `IceRounds`, `BurningRounds` (2 each), `BurningDamage` (`1d4` Fire),
+`BurningHeat` (2), `RubbleCostMultiplier` (2), `BurningLightRadius` (1); `static Default`.

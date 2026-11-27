@@ -35,9 +35,9 @@ public sealed class MeleeBrain : IAiBrain
         var meleeWeapon = AiTactics.PreferredWeapon(self, Delivery.Melee);
         var canMelee = AiTactics.AbilitiesWith(self, meleeWeapon, Delivery.Melee).Any();
         var goal = MeleeGoal(context, self);
-        if (canMelee && goal is { } reachable && AiTactics.ArrivesWithTokens(self, reachable))
+        if (canMelee && goal is { } reachable && AiTactics.ArrivesWithTokens(context.State, self, reachable))
         {
-            return AiTactics.EquipIfNeeded(context, self, meleeWeapon) ?? AiTactics.MoveAlong(self, reachable) ?? end;
+            return AiTactics.EquipIfNeeded(context, self, meleeWeapon) ?? AiTactics.MoveAlong(context.State, self, reachable) ?? end;
         }
 
         var ranged = RangedOption.Choose(context, self);
@@ -47,7 +47,7 @@ public sealed class MeleeBrain : IAiBrain
         }
 
         var equip = canMelee ? AiTactics.EquipIfNeeded(context, self, meleeWeapon) : null;
-        return equip ?? (goal is { } far ? AiTactics.MoveAlong(self, far) : null) ?? end;
+        return equip ?? (goal is { } far ? AiTactics.MoveAlong(context.State, self, far) : null) ?? end;
     }
 
     /// <summary>

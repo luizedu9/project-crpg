@@ -8,7 +8,8 @@
 ## Files
 
 ### `CellFlags.cs` — `[Flags] enum CellFlags`
-Terrain of one cell: `None` (not walkable, see-through), `Walkable`, `BlocksSight`.
+Terrain of one cell: `None` (not walkable, see-through), `Walkable`, `BlocksSight`; on the battle's derived map also
+`Rubble` (double movement cost) and `Slippery` (oil: a walk stops there) — Rulebook §4.9.
 
 ### `GridPos.cs` — `readonly record struct GridPos(int X, int Y)`
 Cell coordinate; origin top-left, X right, Y down.
@@ -22,6 +23,8 @@ Rectangular map; size is per map.
 - `CellFlags GetFlags(GridPos pos)` — throws outside the map.
 - `bool IsWalkable(GridPos pos)` — false outside the map.
 - `bool BlocksSight(GridPos pos)` — throws outside the map.
+- `bool IsRubble(pos)`, `bool IsSlippery(pos)` (false outside); `int EnterCost(to, baseCost, ignoreGround = false,
+  rubbleMultiplier = 2)` — a step's cost onto `to`: doubled on rubble unless the walker ignores ground states.
 
 ### `Octagonal.cs` — static class `Octagonal`
 Octagonal distance and step costs (Rulebook §4.2).
@@ -36,8 +39,9 @@ A walked path. `Cells` includes start and destination.
 - `EndParity` — diagonal parity (0/1) after the path; pass it as `startParity` for the next move this turn.
 
 ### `Pathfinder.cs` — class `Pathfinder`
-Dijkstra over (cell, diagonal parity) with the corner-cutting rule (Rulebook §4.2, §4.3).
-- `Pathfinder(GridMap map)`
+Dijkstra over (cell, diagonal parity) with the corner-cutting rule (Rulebook §4.2, §4.3); rubble costs double and a path
+never continues past an oiled cell (it may end there) — Rulebook §4.9.
+- `Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2)` — `ignoreGround`: Buoyant / Levitated walkers, exploration.
 - `GridPath? FindPath(GridPos from, GridPos to, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`
   — null if unreachable within `maxCost`, or `to == from`.
 - `ReachableArea FindReachable(GridPos from, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`

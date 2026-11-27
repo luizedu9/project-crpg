@@ -13,6 +13,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Abilities/` | Abilities, range targeting, attack resolution | `AbilityDefinition`, `AttackResolver` | [README](../src/Crpg.Core/Abilities/README.md) |
 | `src/Crpg.Core/Items/` | Items (weapons, ammunition), equipment slots, unit inventory | `ItemDefinition`, `Inventory` | [README](../src/Crpg.Core/Items/README.md) |
 | `src/Crpg.Core/Conditions/` | Generic conditions (timed statuses) and their effects | `ConditionDefinition`, `ConditionRules` | [README](../src/Crpg.Core/Conditions/README.md) |
+| `src/Crpg.Core/Terrain/` | Ground states and area effects on the cells, their layers and numbers | `TerrainLayer`, `GroundState` | [README](../src/Crpg.Core/Terrain/README.md) |
 | `src/Crpg.Core/Magic/` | Magic pools, energy costs, spell data/effects, spell execution and Push | `SpellDefinition`, `EnergyCost`, `SpellExecutor` | [README](../src/Crpg.Core/Magic/README.md) |
 | `src/Crpg.Core/Exploration/` | Out-of-combat rules: vision cones, exploration numbers | `VisionCone`, `ExplorationRules` | [README](../src/Crpg.Core/Exploration/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |

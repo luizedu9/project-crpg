@@ -18,17 +18,44 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Kinetic gained by play (steps, hits, Absorb Impact; cause <c>Gain</c>). A unit whose kinetic reaches its maximum
-    /// with it becomes Charged (<see cref="MagicRules.ChargeAtFullKinetic"/>, Rulebook §3.2), with no Intellect bonus.
+    /// Kinetic gained by play (Strides, weapon Hits and Grazes, Absorb Impact; cause <c>Gain</c>), stopping at the
+    /// maximum. A unit whose kinetic reaches its maximum with it becomes Charged (Rulebook §9.4).
     /// </summary>
     internal static void GainKinetic(BattleState state, Unit unit, int delta, List<IBattleEvent> events)
     {
         var before = unit.Kinetic.Value;
         ChangePool(unit, PoolKind.Kinetic, delta, ResourceChangeCause.Gain, events);
-        if (state.Rules.Magic.ChargeAtFullKinetic && !unit.IsObject && before < unit.Kinetic.Max
-            && unit.Kinetic.Value == unit.Kinetic.Max)
+        if (!unit.IsObject && before < unit.Kinetic.Max && unit.Kinetic.Value == unit.Kinetic.Max)
         {
-            ApplyCondition(state, unit, state.Rules.Conditions.Charged, 0, events);
+            ApplyCondition(state, unit, state.Rules.Conditions.Charged, null, events);
+        }
+    }
+
+    /// <summary>
+    /// Pays a spell's cost <paramref name="plan"/> (Rulebook §9.2): the water leaves its cells, then each pool change
+    /// (cause <c>Cost</c>). Casting with HP (Rulebook §9.3): the caster gains 1 Corruption, then pays
+    /// <see cref="CostPlan.Hp"/> (<see cref="HpSpent"/>; the plan was made before the new stack, with it counted).
+    /// Spending <see cref="MagicRules.ChargedKineticSpent"/> or more kinetic makes the caster Charged (Rulebook §9.4).
+    /// </summary>
+    internal static void PayCost(BattleState state, Unit caster, CostPlan plan, List<IBattleEvent> events)
+    {
+        Water.Take(state, plan.WaterCells, events);
+        foreach (var change in plan.Changes)
+        {
+            ChangePool(caster, change.Pool, change.Delta, ResourceChangeCause.Cost, events);
+        }
+
+        if (plan.Hp > 0)
+        {
+            ApplyCondition(state, caster, state.Rules.Conditions.Corruption, null, events);
+            caster.Hp -= plan.Hp;
+            events.Add(new HpSpent(caster.Id, plan.Hp, caster.Hp));
+        }
+
+        var kinetic = -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta);
+        if (kinetic >= state.Rules.Magic.ChargedKineticSpent && !caster.IsObject)
+        {
+            ApplyCondition(state, caster, state.Rules.Conditions.Charged, null, events);
         }
     }
 
@@ -45,35 +72,72 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Gives <paramref name="unit"/> a fresh <paramref name="condition"/> (refreshing one it already has) and records
-    /// <see cref="ConditionApplied"/>; <paramref name="extraTurns"/> is the causer's Intellect bonus. Applied during the
-    /// unit's own turn, that turn does not count toward the duration.
+    /// Gives <paramref name="unit"/> <paramref name="condition"/> (Rulebook §7) and records <see cref="ConditionApplied"/>.
+    /// Its clock — whose turns count it down — is <paramref name="source"/> (the caster) when the unit casts it on itself
+    /// or an ally's spell is <paramref name="aimed"/> at it; otherwise the unit itself. Gained during its clock's turn,
+    /// that turn doesn't count. Gaining it again refreshes it, or adds a stack (<see cref="ConditionDefinition.Stacks"/>);
+    /// a condition it <see cref="ConditionDefinition.Cancels"/> ends first (Heavy and Buoyant).
     /// </summary>
     internal static void ApplyCondition(
-        BattleState state, Unit unit, ConditionDefinition condition, int extraTurns, List<IBattleEvent> events)
+        BattleState state,
+        Unit unit,
+        ConditionDefinition condition,
+        Unit? source,
+        List<IBattleEvent> events,
+        bool aimed = false)
     {
-        var turns = condition.DurationTurns + extraTurns;
-        unit.SetCondition(new ActiveCondition(condition, turns, state.ActiveUnit == unit.Id));
-        events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, turns));
+        if (condition.Cancels is { } cancelled && unit.Conditions.FirstOrDefault(c => c.Definition.Id == cancelled) is
+            { } other)
+        {
+            unit.RemoveCondition(cancelled);
+            events.Add(new ConditionRemoved(unit.Id, other.Definition.Id, other.Definition.Name));
+        }
+
+        var clock = source is not null && (source.Id == unit.Id || (aimed && source.Faction == unit.Faction))
+            ? source.Id
+            : unit.Id;
+        var held = unit.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id);
+        var stacks = condition.Stacks && held is not null ? held.Stacks + 1 : 1;
+        unit.SetCondition(new ActiveCondition(condition, condition.DurationTurns, state.ActiveUnit == clock)
+        {
+            Clock = clock,
+            Stacks = stacks,
+        });
+        events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, condition.DurationTurns, clock, stacks));
     }
 
-    /// <summary>End of <paramref name="unit"/>'s own turn: counts its conditions down and removes expired ones.</summary>
-    internal static void TickConditions(Unit unit, List<IBattleEvent> events)
+    /// <summary>
+    /// End of <paramref name="ending"/>'s turn (Rulebook §7): every condition it is the clock of — on any unit — counts
+    /// down, and so do the unit's own conditions whose clock (a caster) is no longer in the fight; expired ones end at
+    /// the end of their last turn. Conditions that last until the combat ends don't count.
+    /// </summary>
+    internal static void TickConditions(BattleState state, Unit ending, List<IBattleEvent> events)
     {
-        foreach (var condition in unit.Conditions.ToList())
+        foreach (var unit in state.Units.Where(u => u.IsAlive))
         {
-            if (condition.AppliedThisTurn)
+            foreach (var condition in unit.Conditions.ToList())
             {
-                unit.SetCondition(condition with { AppliedThisTurn = false });
-            }
-            else if (condition.TurnsLeft > 1)
-            {
-                unit.SetCondition(condition with { TurnsLeft = condition.TurnsLeft - 1 });
-            }
-            else
-            {
-                unit.RemoveCondition(condition.Definition.Id);
-                events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
+                var clock = condition.Clock == default ? unit.Id : condition.Clock;
+                var counts = clock == ending.Id
+                    || (unit.Id == ending.Id && !(state.GetUnit(clock).IsAlive && state.IsCombatant(clock)));
+                if (!counts || condition.Definition.UntilCombatEnds)
+                {
+                    continue;
+                }
+
+                if (condition.AppliedThisTurn && condition.TurnsLeft > 0)
+                {
+                    unit.SetCondition(condition with { AppliedThisTurn = false });
+                }
+                else if (!condition.AppliedThisTurn && condition.TurnsLeft > 1)
+                {
+                    unit.SetCondition(condition with { TurnsLeft = condition.TurnsLeft - 1 });
+                }
+                else
+                {
+                    unit.RemoveCondition(condition.Definition.Id);
+                    events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
+                }
             }
         }
     }
@@ -103,6 +167,11 @@ internal static class StateOps
 
             unit.Resources = TurnResources.None;
             events.Add(new UnitDefeated(unit.Id));
+            if (unit.IsObject)
+            {
+                TerrainEffects.LeaveTerrain(state, unit, events); // Rulebook §4.8
+            }
+
             any = true;
         }
 

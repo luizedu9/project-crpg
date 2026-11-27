@@ -96,20 +96,24 @@ internal static class AiTactics
         return context.Validate(command).IsValid ? command : null;
     }
 
+    /// <summary>The walk of <paramref name="cells"/> for <paramref name="self"/> now, ground states included (Rulebook §4.3, §4.9).</summary>
+    internal static StrideWalk Walk(Battle.IReadOnlyBattleState state, Unit self, IReadOnlyList<GridPos> cells) =>
+        StrideSteps.For(self, state.Map, cells, state.Rules.Terrain.RubbleCostMultiplier);
+
     /// <summary>
     /// Walks as far along <paramref name="path"/> as this turn's movement allows. Null when not even one step is
     /// affordable, so the caller can end the turn instead of issuing an empty move.
     /// </summary>
-    internal static MoveCommand? MoveAlong(Unit self, GridPath path)
+    internal static MoveCommand? MoveAlong(Battle.IReadOnlyBattleState state, Unit self, GridPath path)
     {
-        var walk = StrideSteps.Walk(self.Resources, self.StridePerToken, path.Cells);
+        var walk = Walk(state, self, path.Cells);
         return walk.Reached > 0 ? new MoveCommand(self.Id, path.Cells[walk.Reached]) : null;
     }
 
     /// <summary>Whether walking all of <paramref name="path"/> now leaves a token to act on arrival (Rulebook §5.2).</summary>
-    internal static bool ArrivesWithTokens(Unit self, GridPath path)
+    internal static bool ArrivesWithTokens(Battle.IReadOnlyBattleState state, Unit self, GridPath path)
     {
-        var walk = StrideSteps.Walk(self.Resources, self.StridePerToken, path.Cells);
+        var walk = Walk(state, self, path.Cells);
         return walk.Reached == path.Cells.Count - 1 && walk.After.Tokens >= 1;
     }
 
@@ -133,7 +137,7 @@ internal static class AiTactics
 
         var far = context.ReachableIgnoringBudget();
         return FiringCells(context, self, far, abilities).FirstOrDefault() is { } cell
-            ? MoveAlong(self, far.PathTo(cell))
+            ? MoveAlong(context.State, self, far.PathTo(cell))
             : null;
     }
 

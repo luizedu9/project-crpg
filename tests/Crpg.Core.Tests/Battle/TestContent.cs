@@ -80,14 +80,20 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition ThermalBolt = WithIntellect(WithTokens(2, Spell(
         "thermal_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ManaCost(2), -2, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2))));
+        new ManaCost(2), -2, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2)))) with
+    {
+        DamageType = DamageType.Fire,
+    };
 
     /// <summary>
     /// Ice Grasp (Rulebook §12.1): melee touch 1, Enemy, 2 mana, 2d6 + Might damage, target thermal −2; caster thermal +2 afterwards.
     /// </summary>
     public static readonly AbilityDefinition IceGrasp = WithIntellect(WithTokens(2, Spell(
         "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "2d6",
-        new ManaCost(2), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2))));
+        new ManaCost(2), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2)))) with
+    {
+        DamageType = DamageType.Ice,
+    };
 
     /// <summary>
     /// Fling (Rulebook §10): ranged 2–6, Enemy, 2 kinetic and 1 mana, spends one shot; 1d6 + Might damage (+ the shot's bonus).
@@ -244,7 +250,7 @@ public static class TestContent
 
     /// <summary>
     /// Gust (Rulebook §13): melee 1–3 at a cell (the cone's direction), 1 mana; cone 3: clears the steam, then every
-    /// unit hit slides 1 cell (mass doesn't matter), collision 1d4 without Might.
+    /// unit hit slides 1 cell, collision 1d4 without Might.
     /// </summary>
     public static readonly AbilityDefinition Gust = WithArea(new ConeArea(3), Spell(
         "gust", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d4",
@@ -377,17 +383,17 @@ public static class TestContent
     /// A caster (20 HP, Defense 12, Stride 6, 10 base mana, Might 2, other attributes 0 — so spells roll a plain d20 and
     /// deal dice + 2) knowing Push, Thermal Bolt and Ice Grasp, with no weapon.
     /// </summary>
-    public static UnitDefinition Arcwright(int mass = 2, int maxMana = 10, Attributes? attributes = null) =>
+    public static UnitDefinition Arcwright(int maxMana = 10, Attributes? attributes = null) =>
         new("arcwright", "Arcwright", 20, 12, 6, attributes ?? new Attributes(2, 0, 0, 0), [], [],
-            Mass: mass, MaxMana: maxMana, Spells: [Push, ThermalBolt, IceGrasp]);
+            MaxMana: maxMana, Spells: [Push, ThermalBolt, IceGrasp]);
 
     /// <summary>
     /// The <see cref="Arcwright"/> with lab versions of its spells (same ids and mana costs): no thermal consequence on the
     /// caster and a Push that needs no kinetic, so a test can isolate one rule (consequence and kinetic costs have their
     /// own tests in <c>ResourceTests</c>).
     /// </summary>
-    public static UnitDefinition LabArcwright(int mass = 2, int maxMana = 10, Attributes? attributes = null) =>
-        Arcwright(mass, maxMana, attributes) with
+    public static UnitDefinition LabArcwright(int maxMana = 10, Attributes? attributes = null) =>
+        Arcwright(maxMana, attributes) with
         {
             Spells =
             [
@@ -402,7 +408,7 @@ public static class TestContent
     /// </summary>
     public static readonly UnitDefinition AshKinPyromancer =
         new("ash_kin_marauder-thermal-arcwright", "Ash-Kin Pyromancer", 4, 10, 6, new Attributes(1, 3, 3, 1), [], [],
-            Mass: 2, MaxMana: 2, Spells: [ThermalBolt, IceGrasp]);
+            MaxMana: 2, Spells: [ThermalBolt, IceGrasp]);
 
     /// <summary>
     /// A spell ability; <paramref name="damage"/> is the previewed dice, <paramref name="casterThermal"/> the consequence on

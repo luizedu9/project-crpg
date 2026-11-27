@@ -1,10 +1,9 @@
 # src/Crpg.Core/Conditions
 
-**Purpose:** Generic conditions — statuses a unit carries for a number of its own turns, whose behaviour is data
-(Rulebook §7). First users: Overheated and Frostbite (thermal overload, Rulebook §9.5).
-**Depends on:** `Crpg.Core.Abilities` (`Delivery`)
+**Purpose:** Generic conditions — statuses a unit carries for some turns, whose behaviour is data (Rulebook §7).
+**Depends on:** `Crpg.Core.Abilities` (`Delivery`), `Crpg.Core.Units` (`UnitId`: a condition's clock)
 **Used by:** `Crpg.Core.Abilities` (`RulesConfig.Conditions`), `Crpg.Core.Units` (`Unit.Conditions`),
-`Crpg.Core.Battle` (apply / tick / damage), `Crpg.Core.Magic` (thermal overload applies them), `game/UI`
+`Crpg.Core.Battle` (apply / tick / attack rolls), `Crpg.Core.Magic` (overload, spells, HP casting), `game/UI`
 **Rules:** No Godot types. Rules never test for a specific condition id; they ask `ConditionRules` for the combined
 effect. A new condition is new data; only a new kind of effect needs a new `ConditionEffect` record (and its handling
 in `ConditionRules`).
@@ -12,22 +11,26 @@ in `ConditionRules`).
 ## Files
 
 ### `ConditionDefinition.cs` — `sealed record ConditionDefinition(string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects)`
-`DurationTurns` = own future turns it lasts. Same id again refreshes instead of stacking.
+`DurationTurns` = turns of its clock it lasts (0 = only the turn it is gained: Thermal Tip). Init: `bool Stacks` (gaining it
+again adds a stack: Corruption), `bool UntilCombatEnds` (never counts down), `string? Cancels` (the condition it removes when
+gained: Heavy ↔ Buoyant). Otherwise the same id again refreshes it.
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
-The conditions the rules can apply, independent of what causes them: `Overheated` (melee damage dealt × ½, 2 turns),
-`Frostbite` (ranged damage dealt × ½, 2 turns), `Arrested` (Stride × ½ and no reactions, 1 turn — Arrest),
-`CryoShell` (+2 Defense against melee, 1 turn — Cryo Shell), `Charged` (no effect of its own, 2 turns — the mark Electric
-spells read, Rulebook §14), `MagneticAura` (a `ChargeAura` of radius 1 giving `charged`, 2 turns — Magnetic Aura), `Wet` (`ConductsLightning`,
-2 turns — water, Rulebook §4.9), `Slipstream` (`NoOpportunityAttacks`, 1 turn — Rulebook §13), `Blind` (`NoRangedAttacks`; follows the steam —
-`Magic/Water.UpdateBlind`, Rulebook §4.9);
-`All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal overload (Magic) uses them today; other
-causes can apply them later.
+Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`, `Buoyant`, `Levitated`, `Overheated`,
+`Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind`, `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
+`ChargeAura` of radius 2), `Dazzled`, `Veiled`, `LuminousAura`, `Pinned`, `Stoneskin`, `VenomCoating`, `Poisoned`,
+`Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Effects that need a later
+school's mechanic are added with that school (Heavy's and Buoyant's forced movement, Levitated's attack rules, Thermal
+Tip, Static Bolt and Venom Coating as conditions, Veiled, Luminous Aura, Poisoned's damage).
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
 
-### `DamageDealtModifier.cs` — `DamageDealtModifier(Delivery Delivery, int Numerator, int Denominator) : ConditionEffect`
-Scales damage the unit deals with abilities **and spells** of that delivery; `int Apply(int damage)` rounds up (half of 5 = 3).
+### `AttackDowngrade.cs` — `AttackDowngrade(bool Physical) : ConditionEffect`
+The holder's attacks that deal physical (Frostbite) or other (Overheated) damage drop one tier (Rulebook §2.2) — in
+`Battle/Reactions.RollAttack` and the previews.
+
+### `AttackRollModifier.cs` — `AttackRollModifier(int Bonus) : ConditionEffect`
+Added to the holder's attack rolls (Dazzled −2).
 
 ### `ConductsLightning.cs` — `ConductsLightning : ConditionEffect`
 Lightning conducts through the holder as through the spell's conductor (Wet, Rulebook §4.9): `Magic/Lightning.Conducts`.
@@ -38,10 +41,32 @@ The holder gives `ConditionId` to every other unit within `Radius` (never an obj
 `Magic/ChargeField` when the aura starts, at turn starts and after walks.
 
 ### `StrideModifier.cs` — `StrideModifier(int Numerator, int Denominator) : ConditionEffect`
-Scales the movement points a turn starts with, rounded down (Arrested: 6 → 3); `int Apply(int speed)`.
+Scales the points of each Stride action, rounded down (Arrested, Heavy: 6 → 3); `int Apply(int speed)`.
 
-### `DefenseModifier.cs` — `DefenseModifier(Delivery Delivery, int Bonus) : ConditionEffect`
-Adds to the unit's Defense against attacks of that delivery (Cryo Shell: melee +2).
+### `StrideAdjustment.cs` — `StrideAdjustment(int Points) : ConditionEffect`
+Adds points to each Stride action after the scaling (Buoyant +2).
+
+### `ForcedMovementModifier.cs` — `ForcedMovementModifier(int Numerator, int Denominator) : ConditionEffect`
+Scales shoves, pulls and slides on the holder, rounded down (Heavy × ½, Buoyant × 2; Rulebook §4.4); `int Apply(int cells)`.
+
+### `NoForcedMovement.cs` — `NoForcedMovement : ConditionEffect`
+The holder can't be shoved, pulled or slid (Pinned); the effect's other damage still applies.
+
+### `DoublesCollisionDice.cs` — `DoublesCollisionDice : ConditionEffect`
+Collisions the holder takes part in double their dice before splitting (Heavy).
+
+### `IgnoresGroundStates.cs` — `IgnoresGroundStates : ConditionEffect`
+The holder ignores ground states (Buoyant, Levitated): no rubble cost, oil slip, soaking or burning from cells.
+
+### `NoStride.cs` — `NoStride : ConditionEffect`
+The holder can't Stride (Levitated, Pinned): Stride actions give 0 points.
+
+### `DefenseModifier.cs` — `DefenseModifier(Delivery? Delivery, int Bonus) : ConditionEffect`
+Adds to the unit's Defense against attacks of that delivery, or every attack when null (Cryo Shell: melee +2;
+Stoneskin +2; Corroded −2).
+
+### `HpCastingMultiplier.cs` — `HpCastingMultiplier : ConditionEffect`
+Corruption's marker: its stacks multiply the HP of casting with HP (Rulebook §9.3; `Magic/Energy.GiveMana`).
 
 ### `NoOpportunityAttacks.cs` — `NoOpportunityAttacks : ConditionEffect`
 The holder's movement provokes no opportunity attacks (Slipstream): `Battle/OpportunityAttacks.Along` returns none.
@@ -54,20 +79,24 @@ The holder can't use ranged-delivery abilities (shots, throws, ranged spells; Bl
 The unit can't react while it has it (Arrested): no opportunity attacks, no reaction spells.
 
 ### `ActiveCondition.cs` — `sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLeft, bool AppliedThisTurn)`
-A condition on a unit now. `AppliedThisTurn`: applied during the unit's own turn, so that turn's end doesn't count.
+A condition on a unit now. Init `UnitId Clock` — whose turns count it down (Rulebook §7: the caster for one's own spell
+or an ally's spell aimed at the bearer, otherwise the bearer); `int Stacks` (1). `AppliedThisTurn`: applied during its
+clock's turn, so that turn's end doesn't count.
 
 ### `ConditionRules.cs` — static class `ConditionRules`
-- `int ModifyDamageDealt(IEnumerable<ActiveCondition> conditions, Delivery delivery, int damage, int minimum)` — every
-  matching `DamageDealtModifier` in order, never below `minimum`. Used by weapon attacks, spell damage, Push collisions
-  and previews.
-- `int ModifyStride(IEnumerable<ActiveCondition> conditions, int speed)` — every `StrideModifier` (turn start).
+- `int ModifyStride(conditions, stride)` — 0 with `NoStride`; else every `StrideModifier`, then every `StrideAdjustment`.
+- `int DefenseBonus(conditions, delivery)` — the highest positive matching `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions, delivery)` — the negative ones, summed (`Unit.DefenseAgainst`).
+- `int AttackRollBonus(conditions)` — every `AttackRollModifier`. `bool DowngradesAttack(conditions, bool physicalDamage)` — an `AttackDowngrade` for that damage kind.
+- `int Corruption(conditions)` — the stacks of `HpCastingMultiplier` conditions.
+- `int ModifyForcedMovement(conditions, cells)` — 0 with `NoForcedMovement`, else every `ForcedMovementModifier`;
+  `bool DoublesCollisionDice(conditions)`; `bool IgnoresGroundStates(conditions)`.
 - `bool AllowsReactions(IEnumerable<ActiveCondition> conditions)` — false with a `NoReactions` effect (`Unit.CanReact`).
 - `bool ConductsLightning(IEnumerable<ActiveCondition> conditions)` — any `ConductsLightning` effect (Wet).
 - `bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoRangedAttacks` effect (Blind).
 - `bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions)` — false with a `NoOpportunityAttacks` effect.
 - `IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)` — the auras a unit holds (Magnetic Aura).
-- `int DefenseBonus(conditions, delivery)` — the highest positive matching `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions, delivery)` — the negative ones, summed (`Unit.DefenseAgainst`).
 
 ## Notes
-- Applying and counting down live in `Battle/StateOps` (`ApplyCondition`, `TickConditions` at the end of the unit's own
-  turn, before `TurnEnded`); events are `ConditionApplied` / `ConditionRemoved`.
+- Applying and counting down live in `Battle/StateOps` (`ApplyCondition`; `TickConditions` at the end of each turn, for
+  every condition whose clock that turn is, before `TurnEnded`); events are `ConditionApplied` / `ConditionRemoved`. All
+  conditions end with the combat (Corruption included).

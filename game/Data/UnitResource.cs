@@ -42,8 +42,6 @@ public partial class UnitResource : Resource
     /// <summary>Known spells (PROJECT_SPEC §4.5), usable with any weapon.</summary>
     [Export] public Godot.Collections.Array<SpellResource> Spells { get; set; } = [];
 
-    /// <summary>How hard the unit is to move (kinetic spells); positive.</summary>
-    [Export] public int Mass { get; set; } = 2;
 
     /// <summary>Base mana (max mana adds 2 per Intellect; starts full); 0 = none.</summary>
     [Export] public int MaxMana { get; set; }

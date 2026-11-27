@@ -40,6 +40,8 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the javelin's Hurl).
 `Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; Rulebook §8).
 - `bool IsAttack` — a weapon or innate attack (not a spell).
+- `bool DealsDamage` — a weapon / innate attack, or a spell with a damage, Momentum Strike, push, slide or Lodestone effect
+  (what Overheated / Frostbite downgrade, Rulebook §7).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
 - `int Tokens` (init, 1) — action tokens a spell costs (1–3); weapon attacks ignore it.
 - `bool IsPhysicalProjectile` — ranged and spends ammunition or throws its weapon (Shoot, Fling, Hurl): what Accelerate
@@ -72,8 +74,8 @@ The d20 part of an attack; shared by weapon attacks and the spell attack roll. `
   — dice (then `extraDice`) + Might; critical: all dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `int Graze(int damage, RollOutcome outcome)` — halved on a graze, rounded up, at least 1; `int Reduce(int amount, RollOutcome
   outcome)` — a reduced effect (thermal shift, slide) on a graze: half, toward zero.
-- `double HitChance(int attackBonus, int targetDefense, RulesConfig rules)` / `double GrazeChance(...)` — the share of the 20
-  naturals that Hit (or Crit) / Graze.
+- `double HitChance(int attackBonus, int targetDefense, RulesConfig rules, bool downgraded = false)` / `double GrazeChance(...)` —
+  the share of the 20 naturals that Hit (or Crit) / Graze; `downgraded`: each outcome one tier lower (Overheated, Frostbite).
 - `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.
 
 ### `AbilityTargeting.cs` — static class `AbilityTargeting`
