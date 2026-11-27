@@ -27,7 +27,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an object (Cryo Barrier) appeared on `Cells` (its position first).
 ### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` and `GroundChanged(Water, ObjectGone)` (its cells become wet) follow.
 
-### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Expire`) — a ground state appeared or left, row by row (Rulebook §4.9).
+### `GroundChanged.cs` — `GroundChanged(GroundState State, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed, GroundChangeCause Cause)` (+ `enum GroundChangeCause`: `Cost`, `Spell`, `ObjectGone`, `ObjectPlaced`, `Evaporate`, `Condense`, `Ignite`, `Thaw`, `Freeze`, `Expire`) — a ground state appeared or left, row by row (Rulebook §4.9).
 
 ### `AreaEffectChanged.cs` — `AreaEffectChanged(AreaEffect Effect, IReadOnlyList<GridPos> Added, IReadOnlyList<GridPos> Removed)` — steam, smoke or darkness filled or cleared (round end, Gust, end of combat).
 ### `TurnEnded.cs` — `TurnEnded(UnitId Unit)`
@@ -42,7 +42,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 
 ### `HpSpent.cs` — `HpSpent(UnitId Unit, int Amount, int HpAfter)` — HP paid to cast with HP (Rulebook §9.3); not damage.
 ### `ConditionRemoved.cs` — `ConditionRemoved(UnitId Unit, string ConditionId, string Name)` — ran out at the end of the unit's own turn.
-### `LightningJumped.cs` — `LightningJumped(UnitId From, UnitId To, bool Conducted)` — Arc Discharge jumped to a Charged unit (Rulebook §14); `Conducted` = on the caster's side (no effects, only grounded). Before the jumped unit's `DamageDealt` and its `ConditionRemoved`.
+### `LightningJumped.cs` — `LightningJumped(UnitId From, UnitId To)` — Arc Discharge jumped to a Charged or Wet enemy (Rulebook §14). Before the jump's own `AttackRolled`, `DamageDealt` and (on a Hit) `ConditionRemoved`.
 ### `OpportunityAttackMade.cs` — `OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability)` — the attacker spends its reaction on the target leaving its reach; `AbilityUsed` and the attack follow (Rulebook §6.2).
 ### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
 ### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Deflect raised the target's Defense; the `AttackRolled` that follows is a miss.

@@ -35,6 +35,23 @@ public sealed record ConeArea(int Radius) : SpellArea
         return Visible(map, caster, cells);
     }
 
+    /// <summary>
+    /// The cone's far edge among <paramref name="cells"/> (its cells, from <see cref="Cells"/>): those at distance
+    /// <see cref="Radius"/> from <paramref name="caster"/>, nearest the center line first (ties: row, then column) —
+    /// where Tidal Wave's water lands (Rulebook §13).
+    /// </summary>
+    public IReadOnlyList<GridPos> FarEdge(GridPos caster, GridPos clicked, IEnumerable<GridPos> cells)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        var (ux, uy) = GridDirection.Snap(caster, clicked);
+        return cells
+            .Where(c => Octagonal.Distance(caster, c) == Radius)
+            .OrderBy(c => Math.Abs(((c.X - caster.X) * uy) - ((c.Y - caster.Y) * ux)))
+            .ThenBy(c => c.Y)
+            .ThenBy(c => c.X)
+            .ToList();
+    }
+
     /// <summary>Not the origin, within <see cref="Radius"/> (octagonal), and within the half angle of (ux, uy).</summary>
     private bool InCone(int dx, int dy, int ux, int uy)
     {

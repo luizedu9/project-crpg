@@ -26,6 +26,15 @@
 [ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
 [ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
 [ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="t_cryo_barrier"]
+[ext_resource type="Resource" uid="uid://curmp2itgt86q" path="res://content/spells/gust.tres" id="f_gust"]
+[ext_resource type="Resource" uid="uid://c77ytaqvsjf31" path="res://content/spells/slipstream.tres" id="f_slipstream"]
+[ext_resource type="Resource" uid="uid://cjjyw3ewlukig" path="res://content/spells/condense.tres" id="f_condense"]
+[ext_resource type="Resource" uid="uid://drts73xylbfka" path="res://content/spells/water_lash.tres" id="f_water_lash"]
+[ext_resource type="Resource" uid="uid://cls0dayr3dixn" path="res://content/spells/tidal_wave.tres" id="f_tidal_wave"]
+[ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]
+[ext_resource type="Resource" path="res://content/spells/boil.tres" id="f_boil"]
+[ext_resource type="Resource" path="res://content/spells/freeze.tres" id="f_freeze"]
+[ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -74,7 +83,7 @@ Finesse = 4
 Intellect = 1
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_boil"), ExtResource("f_freeze"), ExtResource("f_quench")])
 MaxMana = 8
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

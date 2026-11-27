@@ -126,7 +126,7 @@ public sealed class CasterBrain : IAiBrain
 
     /// <summary>
     /// An area cast on <paramref name="units"/>: the sum, over the enemies, of the thermal scores and +0.5 per point of
-    /// average damage, minus the caster's own thermal (−8 if a consequence paid once per unit would overload it, else
+    /// average damage, minus the caster's own thermal (−8 if its consequence would overload it, else
     /// −0.5 per point away from 0 after the thermal cost and consequence).
     /// </summary>
     internal static double AreaScore(Unit self, IReadOnlyList<Unit> units, AbilityDefinition spell)
@@ -135,7 +135,7 @@ public sealed class CasterBrain : IAiBrain
         var damage = data.Effects.OfType<DamageEffect>().Sum(d => (d.Damage.Min + d.Damage.Max) / 2.0) * DamageWeight;
         var score = units.Where(u => u.Faction != self.Faction && !u.IsObject)
             .Sum(u => damage + data.Effects.OfType<ThermalEffect>().Sum(t => ThermalScore(u, t.TargetDelta)));
-        var consequence = data.CasterThermal * units.Count;
+        var consequence = data.CasterThermal;
         return !self.Thermal.CanAdd(consequence)
             ? score - SelfOverloadPenalty
             : score - (Math.Abs(self.Thermal.Value + PaidThermal(data) + consequence) * CasterThermalWeight);
@@ -189,16 +189,16 @@ public sealed class CasterBrain : IAiBrain
     }
 
     /// <summary>
-    /// The Electric part of a cast's score (PROJECT_SPEC §4.8): +0.5 per point of average damage for each enemy its chain
-    /// lightning would jump to (<see cref="Lightning.ChainPath"/>), and +2 when it gives the target a condition it lacks
+    /// The Electric part of a cast's score (PROJECT_SPEC §4.8): +0.5 per point of average jump damage for each enemy its chain
+    /// lightning would jump to if every jump hit (<see cref="Lightning.ChainPath"/>), and +2 when it gives the target a condition it lacks
     /// (Spark's Charged: setting up a chain).
     /// </summary>
     internal static double ElectricScore(AiContext context, Unit self, Unit target, AbilityDefinition spell)
     {
         ArgumentNullException.ThrowIfNull(context);
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
-        var damage = data.Effects.OfType<DamageEffect>().Sum(d => (d.Damage.Min + d.Damage.Max) / 2.0) * DamageWeight;
-        var jumped = Lightning.ChainPath(context.State, data, target).Count(j => j.To.Faction != self.Faction);
+        var damage = data.JumpDamage is { } jump ? (jump.Min + jump.Max) / 2.0 * DamageWeight : 0;
+        var jumped = Lightning.ChainPath(context.State, data, self, target).Count;
         var setup = data.Effects.OfType<ApplyConditionEffect>().Any(c => !target.HasCondition(c.ConditionId))
             ? ConditionBonus
             : 0;

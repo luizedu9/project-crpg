@@ -38,8 +38,8 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   command that `BattleEngine.Validate` accepts.
 - Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
   the tooltip lists who is caught with hit chances and your thermal afterwards (`TooltipText.ForArea`), or why the cell
-  can't be targeted. Flashpoint (Rulebook §12.3): when its area has wet cells, the first click fixes the target and the
-  wet cells are outlined (`GetChoosableCells`); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
+  can't be targeted. Flashpoint, Condense and Draw Water (Rulebook §12.3, §13): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
+  pickable cells are outlined (`GetChoosableCells`: the area's wet cells, or dry cells beside the target); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
   the cast goes out with the target clicked again or once the last allowed cell is picked; Escape returns to the target.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
@@ -49,7 +49,7 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   (`GetOpportunityAttack`) and the reaction spells as toggles; clicking one switches it in `ReactionToggles` and
   redraws the bar.
 - Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
-- Two-target spells (Conduit Line, Lodestone): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
+- Two-target spells (Conduit Line): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
   second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal

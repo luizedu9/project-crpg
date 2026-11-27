@@ -33,9 +33,7 @@ public static class CombatLogText
         DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
-        LightningJumped e => e.Conducted
-            ? $"  Lightning jumps to {Name(state, e.To)} (conducts, no harm)"
-            : $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
+        LightningJumped e => $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
         ConditionApplied { Stacks: > 1 } e => $"  {Name(state, e.Unit)}: {e.Name} ×{e.Stacks}",
         ConditionApplied { Turns: 0 } e => $"  {Name(state, e.Unit)} is {e.Name} ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} {(e.Turns == 1 ? "turn" : "turns")}"
@@ -86,6 +84,8 @@ public static class CombatLogText
         (GroundState.Water, GroundChangeCause.Condense) => $"  Water condenses ({Cells(e.Added.Count)})",
         (GroundState.Water, GroundChangeCause.Thaw) => null,
         (GroundState.Ice, GroundChangeCause.Thaw) => $"  The ice thaws ({Cells(e.Removed.Count)})",
+        (GroundState.Water, GroundChangeCause.Freeze) => null,
+        (GroundState.Ice, GroundChangeCause.Freeze) => $"  The water freezes ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Ignite) => $"  The oil catches fire ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
@@ -123,6 +123,7 @@ public static class CombatLogText
         {
             ReactionTrigger.ProjectileAttack => $" ({Name(state, e.Source)}'s shot)",
             ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
+            ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";

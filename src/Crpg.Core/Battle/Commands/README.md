@@ -15,7 +15,7 @@ Walk the cheapest path; spends its cost from the movement pool. Leaving a hostil
 opportunity attack on the way (Rulebook §6.2).
 
 ### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target, GridPos? SecondTarget = null, IReadOnlyList<GridPos>? Chosen = null) : ICommand`
-`SecondTarget`: the second unit's cell for a two-target spell (Conduit Line, Lodestone; Rulebook §14); null otherwise.
+`SecondTarget`: the second unit's cell for a two-target spell (Conduit Line; Rulebook §14); null otherwise.
 `Chosen`: cells the caster picks inside the area (Flashpoint's wet cells to boil, Rulebook §12.3); null or empty = none.
 Use an ability on a cell; pays `Unit.TokenCost` (a spell's `Tokens`; a weapon attack 1, or 2 after the turn's first) and ends the Stride under way.
 

@@ -30,6 +30,9 @@ public enum GroundChangeCause
     /// <summary>Ice thawed back into water (round end, heat, end of combat).</summary>
     Thaw,
 
+    /// <summary>Freeze turned water into ice.</summary>
+    Freeze,
+
     /// <summary>A timed ground state ran out (a fire burnt out) or the combat ended.</summary>
     Expire,
 }

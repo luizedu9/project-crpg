@@ -16,14 +16,14 @@ public sealed class ReactionGroupTests
     private const Faction E = Faction.Enemy;
 
     /// <summary>
-    /// 'M' knows Accelerate Shot and Static Bolt and walks 4 cells (2 kinetic); 'T' knows Static Bolt; the
+    /// 'M' knows Accelerate Shot and the lab shot reaction and walks 4 cells (2 kinetic); 'T' knows the lab shot reaction; the
     /// Emberwarden 'S' then shoots the dummy 'c' — initiative M 20, T 15, S 10, c 1.
     /// </summary>
     private static (TestBattle Battle, CommandResult Shot) EmberwardenShootsBesideTwoCasters(params int[] rolls)
     {
         var battle = StartedWith(["M....TS...c"], new FixedDiceRoller([20, 15, 10, 1, .. rolls]), AskEveryReaction,
-            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.StaticBolt), P),
-            ('T', TestContent.Electrician(TestContent.StaticBolt), P),
+            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.LabShot), P),
+            ('T', TestContent.Electrician(TestContent.LabShot), P),
             ('S', TestContent.Emberwarden, P),
             ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('M', new GridPos(4, 0));
@@ -33,7 +33,7 @@ public sealed class ReactionGroupTests
     }
 
     private const string Accelerate = "accelerate_shot";
-    private const string Heat = "static_bolt";
+    private const string Lab = "lab_shot";
 
     private static PendingReaction Offer(ReactionGroup group, char reactor, string ability) =>
         group.Offers.Single(o => o.Reactor == Id(reactor) && o.Ability.Value == ability);
@@ -47,7 +47,7 @@ public sealed class ReactionGroupTests
         Assert.NotNull(group);
         Assert.True(group.OneEachAbility);
         Assert.Equal([Id('M'), Id('T')], group.Reactors);
-        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, Static Bolt; T: Static Bolt
+        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, lab shot; T: lab shot
         Assert.Equal(group.Offers[0], shot.Pending);
         Assert.Empty(shot.Events.OfType<DiceRolled>());
     }
@@ -55,11 +55,11 @@ public sealed class ReactionGroupTests
     [Fact]
     public void TakingDifferentReactions_FromTwoReactors_AppliesBoth()
     {
-        var (battle, _) = EmberwardenShootsBesideTwoCasters(7, 3, 2); // 7 + 4 + 2 = 13 vs 12; recurve bow 3, Accelerate 2
+        var (battle, _) = EmberwardenShootsBesideTwoCasters(7, 3, 2, 1); // 7 + 4 + 2 = 13 vs 12; recurve bow 3, Accelerate 2, lab 1
         var group = battle.Engine.PendingReactions!;
 
         var result = battle.Engine.Execute(ReactCommand.Choose(
-            Id('M'), [Offer(group, 'M', Accelerate), Offer(group, 'T', Heat)]));
+            Id('M'), [Offer(group, 'M', Accelerate), Offer(group, 'T', Lab)]));
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.Null(result.Pending);
@@ -76,9 +76,9 @@ public sealed class ReactionGroupTests
         var group = battle.Engine.PendingReactions!;
 
         var twice = battle.Engine.Validate(ReactCommand.Choose(
-            Id('M'), [Offer(group, 'M', Heat), Offer(group, 'T', Heat)]));
+            Id('M'), [Offer(group, 'M', Lab), Offer(group, 'T', Lab)]));
         var both = battle.Engine.Validate(ReactCommand.Choose(
-            Id('M'), [Offer(group, 'M', Accelerate), Offer(group, 'M', Heat)]));
+            Id('M'), [Offer(group, 'M', Accelerate), Offer(group, 'M', Lab)]));
 
         Assert.Equal(ValidationReason.InvalidReactionChoice, twice.Reason);
         Assert.Equal(ValidationReason.InvalidReactionChoice, both.Reason);

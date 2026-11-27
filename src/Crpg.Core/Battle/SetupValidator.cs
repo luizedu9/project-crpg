@@ -71,7 +71,8 @@ internal static class SetupValidator
             if (ability.Spell is { } spell)
             {
                 // Rulebook §9.2: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
-                // may pay heat or cold — then they have no thermal consequence (Rulebook §9.5).
+                // may pay heat or cold — then they have no thermal consequence (Rulebook §9.5); Flow spells cost mana or
+                // water and mana.
                 var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
@@ -80,18 +81,19 @@ internal static class SetupValidator
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
                         : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost
                         : spell.School == Magic.SpellSchool.Flow
-                            ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost && spell.CasterThermal == 0
+                            ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost
                         : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
-                    "unless it produces kinetic; Electric spells cost only mana; Flow spells mana or water and mana, " +
-                    "with no thermal consequence.");
+                    "unless it produces kinetic; Electric spells cost only mana; Flow spells mana or water and mana.");
                 Require(
                     !spell.SecondTarget || (spell.Area is null && !ability.IsReaction
                         && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),
                     $"Two-target spell '{ability.Id}' of '{placement.Id}' must target units, without an area.");
                 Require(
-                    spell.JumpRange >= 0 && (spell.JumpRange == 0 || spell.Conductor is not null),
-                    $"Spell '{ability.Id}' of '{placement.Id}' jumps, so it needs a conductor condition.");
+                    spell.JumpRange >= 0 && (spell.JumpRange == 0
+                        || (spell.Conductor is not null && spell.MaxJumps > 0 && spell.JumpDamage is not null)),
+                    $"Spell '{ability.Id}' of '{placement.Id}' jumps, so it needs a conductor condition, a jump count " +
+                    "and jump damage.");
                 Require(
                     spell.Cost is not Magic.ThermalAndManaCost || spell.CasterThermal == 0,
                     $"Spell '{ability.Id}' of '{placement.Id}' pays thermal, so it can't also change the caster's thermal.");

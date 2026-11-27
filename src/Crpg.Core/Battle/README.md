@@ -26,7 +26,9 @@
 - `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
   hit from the unit's cell (empty for other spells or its own cell).
 - `IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)` — the cells the caster may
-  pick for that cast (Flashpoint: the wet cells of its area, row then column; empty for other spells).
+  pick for that cast (`Magic/CellChoices`: Flashpoint's wet cells of its area, Condense's and Draw Water's dry cells
+  beside the target; row then column; empty for other spells); `int GetMaxChosenCells(UnitId unit, AbilityId ability)` —
+  how many it may pick now (0 = none).
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets;
   a Blind unit's ranged ability has every range cell blocked.
 - `GridPos? GetSightBlocker(UnitId unit, AbilityId ability, GridPos target)` — the first cell blocking the line of sight
@@ -113,7 +115,7 @@ A reaction waiting for an answer: the reactor and its opportunity attack or reac
 ### `ReactionTrigger.cs` — `enum ReactionTrigger`
 `OpportunityAttack`, `ProjectileAttack` (Accelerate Shot, before the d20), `ProjectileHit` (Deflect, after the roll),
 `MeleeDamage` (Absorb Impact), `MeleeHit` (Cryo Snap, before a melee attack's damage), `Heat` (Quench, before a heating
-spell effect).
+spell effect), `MeleeAttack` (Repel, before an enemy's melee d20).
 
 ### `ReactionPolicy.cs` — `delegate bool? ReactionPolicy(PendingReaction reaction)`
 true = react, false = decline, null = ask (stop the command). The game answers for AI units (`AI/ReactionBrain`).
@@ -123,20 +125,23 @@ Offers reactions at their triggers and applies the ones taken (Rulebook §6.1). 
 `PendingReaction` when an answer is needed: `AskGroup(offers, oneEachAbility)` — the offers of one moment: the `Policy`
 answers what it can (each reactor once, each ability once with `oneEachAbility`), the rest waits as one group
 (`Waiting`; `SetAnswer(ReactCommand)` before resuming); `Taken` holds every offer taken, in order. One moment = one
-group: before a shot Accelerate Shot and Static Bolt together; after the roll Deflect; Absorb Impact;
+group: before a melee roll Repel; before a shot Accelerate Shot (shooter and allies together); after the roll Deflect; Absorb Impact;
 Cryo Snap; Quench; a cell left (opportunity attacks, `CommandExecutor`). The offers taken then apply in order.
-`RollAttack(attacker, target, ability, armor, result, events)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; physical projectiles first
-use up the shooter's Thermal Tip (`LoadShot`: every `ProjectileHeat` condition ends now, its heat rides on
-`AttackResult.OnHitThermal`), then offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20,
+`RollAttack(attacker, target, ability, armor, result, events)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; a melee attack by an
+enemy first offers the target Repel while it is Charged (`OfferRepel`: the Charged spent, the attacker `PushResolver.Slide`s
+away with no collision damage and, if Charged, loses it and takes the effect's dice + the reactor's Might; the attack is
+lost: `AttackResult.Repelled`, a Miss with no roll); physical projectiles first
+use up the shooter's Thermal Tip and Static Bolt (`LoadShot`: every `ProjectileHeat` / `ProjectileCharge` condition ends now; its heat rides on
+`AttackResult.OnHitThermal`, its condition on `OnHitConditions`), then offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20,
 dice to the damage), then after a
 Hit, Graze or Critical, Deflect (target, then its allies) when the raised Defense would lower the outcome (`AttackDeflected`; the roll is
 judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
-damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
-Static Bolt (offered like Accelerate Shot; on a Hit the target gets its condition, never on a Graze); `ApplyOnHit(result, target, events, outcome?)` —
-the shot's heat after the damage (halved on a Graze; `outcome` for a hit on an object, which has no roll); internal static
+damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic); `ApplyOnHit(result, target, events, outcome?)` —
+the shot's heat after the damage (halved on a Graze) and its conditions (Static Bolt's Charged; never on a Graze or on an
+object; `outcome` for a hit on an object, which has no roll); internal static
 `LoadShot(attacker, ability, result, events)` — also called for a weapon or Fling hit on an object; `OfferQuench(source, target, events)` — Quench by the target, then its
 allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
-the heat). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
+the heat; a quenched single target's oil still ignites). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
 

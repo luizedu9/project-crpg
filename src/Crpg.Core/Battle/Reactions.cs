@@ -22,6 +22,9 @@ internal sealed class AttackResult
 
     /// <summary>Conditions the shot gives the target on a hit (Static Bolt), with the unit that caused them.</summary>
     internal List<(Unit Causer, string ConditionId)> OnHitConditions { get; } = [];
+
+    /// <summary>The target Repelled the attack before its roll (Rulebook §14): it is lost, with no roll.</summary>
+    internal bool Repelled { get; set; }
 }
 
 /// <summary>
@@ -132,10 +135,11 @@ internal sealed class Reactions
 
     /// <summary>
     /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/> (its
-    /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A physical
-    /// projectile first offers, as one group (before the roll, Rulebook §6.1), the shooter's side's Accelerate Shot and
-    /// Static Bolt (itself, then allies in initiative order; each spell once) — after using up the shooter's Thermal Tip
-    /// (<see cref="LoadShot"/>) — and, once the outcome is
+    /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A melee attack
+    /// first offers the target Repel (before the roll, Rulebook §6.1, §14; taken, the attack is lost: a Miss with no roll
+    /// and no <see cref="AttackRolled"/>). A physical projectile first offers, as one group (before the roll), the
+    /// shooter's side's Accelerate Shot (itself, then allies in initiative order; each spell once) — after using up the
+    /// shooter's Thermal Tip and Static Bolt (<see cref="LoadShot"/>) — and, once the outcome is
     /// known, Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
     /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit.
     /// </summary>
@@ -163,23 +167,22 @@ internal sealed class Reactions
                 }
             }
 
-            foreach (var (reactor, spell, charge) in Offers<StaticBoltEffect>(attacker))
-            {
-                if (Reaches(reactor, spell, attacker))
-                {
-                    var offer = new PendingReaction(
-                        reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
-                    offers.Add((offer, () =>
-                    {
-                        Spend(reactor, spell, offer, events);
-                        result.OnHitConditions.Add((reactor, charge.ConditionId));
-                    }));
-                }
-            }
-
             foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
             {
                 yield return pending;
+            }
+        }
+        else if (ability.Delivery == Delivery.Melee)
+        {
+            foreach (var pending in OfferRepel(attacker, target, result, events))
+            {
+                yield return pending;
+            }
+
+            if (result.Repelled)
+            {
+                result.Roll = new AttackRoll(0, 0, RollOutcome.Miss); // the attack is lost: no roll, no effects
+                yield break;
             }
         }
 
@@ -390,9 +393,82 @@ internal sealed class Reactions
     }
 
     /// <summary>
+    /// Repel (Rulebook §14): an enemy is about to roll a melee attack against <paramref name="target"/> — the target alone
+    /// is offered it, while it holds the effect's condition (Charged). Taken: the cost and that condition are spent, the
+    /// attacker slides away (<see cref="PushResolver.Slide"/>, no collision damage) and, if it was Charged, loses it and
+    /// takes the effect's damage + the reactor's Might; <see cref="AttackResult.Repelled"/> is set.
+    /// </summary>
+    private IEnumerable<PendingReaction> OfferRepel(
+        Unit attacker, Unit target, AttackResult result, List<IBattleEvent> events)
+    {
+        if (attacker.Faction == target.Faction || attacker.IsObject || target.IsObject)
+        {
+            yield break;
+        }
+
+        var offers = new List<(PendingReaction Offer, Action Apply)>();
+        foreach (var (reactor, spell, repel) in Offers<RepelEffect>(target, sideToo: false))
+        {
+            if (!reactor.HasCondition(repel.ConditionId))
+            {
+                continue;
+            }
+
+            var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.MeleeAttack, attacker.Id, target.Id);
+            offers.Add((offer, () =>
+            {
+                if (result.Repelled || !reactor.HasCondition(repel.ConditionId))
+                {
+                    return;
+                }
+
+                Spend(reactor, spell, offer, events);
+                RemoveCondition(reactor, repel.ConditionId, events); // the Charged is part of the cost
+                Repel(reactor, attacker, spell, repel, events);
+                result.Repelled = true;
+            }));
+        }
+
+        foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+        {
+            yield return pending;
+        }
+    }
+
+    /// <summary>Repel's effect on <paramref name="attacker"/>: the slide away from the reactor, then the discharge if it was Charged.</summary>
+    private void Repel(Unit reactor, Unit attacker, AbilityDefinition spell, RepelEffect repel, List<IBattleEvent> events)
+    {
+        var charged = attacker.HasCondition(repel.ConditionId);
+        var (dx, dy) = Grid.GridDirection.Snap(reactor.Position, attacker.Position);
+        PushResolver.Slide(_state, attacker, dx, dy, repel.Cells, _dice, events);
+        if (!charged || !attacker.IsAlive || _state.Phase == BattlePhase.Ended)
+        {
+            StateOps.ResolveDefeats(_state, [attacker], events);
+            return;
+        }
+
+        RemoveCondition(attacker, repel.ConditionId, events);
+        var damage = RollEvents.Damage(
+            reactor, attacker, RollPurpose.Damage, repel.Damage, RollOutcome.Hit, extraDice: null, spell.DamageType,
+            _dice, _state.Rules, events);
+        StateOps.Damage(attacker, damage, spell.DamageType, events);
+        StateOps.ResolveDefeats(_state, [attacker], events);
+    }
+
+    private static void RemoveCondition(Unit unit, string conditionId, List<IBattleEvent> events)
+    {
+        if (unit.Conditions.FirstOrDefault(c => c.Definition.Id == conditionId) is { } held)
+        {
+            unit.RemoveCondition(conditionId);
+            events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
+        }
+    }
+
+    /// <summary>
     /// <paramref name="attacker"/> fires a physical projectile (<paramref name="ability"/>): every condition of its with a
-    /// <see cref="ProjectileHeat"/> (Thermal Tip) is used up now, whatever the roll (<see cref="ConditionRemoved"/>), and
-    /// its heat rides on <paramref name="result"/> for <see cref="ApplyOnHit"/>. Nothing for other attacks.
+    /// <see cref="ProjectileHeat"/> (Thermal Tip) or a <see cref="ProjectileCharge"/> (Static Bolt) is used up now,
+    /// whatever the roll (<see cref="ConditionRemoved"/>); its heat and conditions ride on <paramref name="result"/> for
+    /// <see cref="ApplyOnHit"/> (the bearer is their cause). Nothing for other attacks.
     /// </summary>
     internal static void LoadShot(Unit attacker, AbilityDefinition ability, AttackResult result, List<IBattleEvent> events)
     {
@@ -401,11 +477,14 @@ internal sealed class Reactions
             return;
         }
 
-        foreach (var tip in attacker.Conditions.Where(c => c.Definition.Effects.OfType<ProjectileHeat>().Any()).ToList())
+        foreach (var loaded in attacker.Conditions
+                     .Where(c => c.Definition.Effects.Any(e => e is ProjectileHeat or ProjectileCharge)).ToList())
         {
-            attacker.RemoveCondition(tip.Definition.Id);
-            events.Add(new ConditionRemoved(attacker.Id, tip.Definition.Id, tip.Definition.Name));
-            result.OnHitThermal.AddRange(tip.Definition.Effects.OfType<ProjectileHeat>().Select(h => (attacker, h.Heat)));
+            attacker.RemoveCondition(loaded.Definition.Id);
+            events.Add(new ConditionRemoved(attacker.Id, loaded.Definition.Id, loaded.Definition.Name));
+            result.OnHitThermal.AddRange(loaded.Definition.Effects.OfType<ProjectileHeat>().Select(h => (attacker, h.Heat)));
+            result.OnHitConditions.AddRange(
+                loaded.Definition.Effects.OfType<ProjectileCharge>().Select(c => (attacker, c.ConditionId)));
         }
     }
 

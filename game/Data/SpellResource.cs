@@ -88,15 +88,24 @@ public partial class SpellResource : Resource
     [Export] public string TargetCondition { get; set; } = "";
 
     /// <summary>
-    /// Lightning (Electric, Rulebook §14): the condition it travels through (<c>charged</c>) — every unit it reaches
-    /// loses it, and the caster's side takes no effects; empty = not lightning.
+    /// Lightning (Electric, Rulebook §14): the condition it travels through (<c>charged</c>) — every unit it
+    /// hits loses it (Wet conducts too); empty = not lightning.
     /// </summary>
     [Export] public string Conductor { get; set; } = "";
 
-    /// <summary>Arc Discharge: jumps to units with the <see cref="Conductor"/> within this many cells (Arc Discharge 2); 0 = none.</summary>
+    /// <summary>
+    /// Arc Discharge (Rulebook §14): after a Hit, jumps to a Charged or Wet enemy within this many cells of the last unit
+    /// hit (2); 0 = none.
+    /// </summary>
     [Export] public int JumpRange { get; set; }
 
-    /// <summary>The spell takes a second unit target (Conduit Line, Lodestone; Rulebook §14).</summary>
+    /// <summary>Arc Discharge: most jumps after the first target (3).</summary>
+    [Export] public int MaxJumps { get; set; }
+
+    /// <summary>Arc Discharge: each jump's damage dice (<c>1d6</c>; + Might), rolled with its own d20; empty = none.</summary>
+    [Export] public string JumpDamage { get; set; } = "";
+
+    /// <summary>The spell takes a second unit target (Conduit Line; Rulebook §14).</summary>
     [Export] public bool SecondTarget { get; set; }
 
     /// <summary>Each cast spends one <see cref="AmmoType"/> from the Ammunition slot, hit or miss (Fling: Shot).</summary>

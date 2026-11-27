@@ -208,38 +208,51 @@ public static class TestContent
         new ManaCost(1), 0, new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("charged")));
 
     /// <summary>
-    /// Arc Discharge (Rulebook §14): ranged 2–8 at an enemy, 3 mana; 2d6 + Might, then jumps to every Charged unit within 2
-    /// (enemies take it, the caster's side conducts), grounding each.
+    /// Arc Discharge (Rulebook §14): ranged 2–8 at an enemy, 3 mana; 2d6 + Might; on a Hit, up to 3 jumps to a Charged or Wet
+    /// enemy within 2 of the last one hit, each rolled for 1d6 + Might; every unit hit is grounded.
     /// </summary>
     public static readonly AbilityDefinition ArcDischarge = WithIntellect(WithTokens(2, Lightning(Spell(
         "arc_discharge", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Enemy, "2d6",
         new ManaCost(3), 0, new DamageEffect(DiceExpression.Parse("2d6"))), jumpRange: 2)));
 
-    /// <summary>Magnetic Aura (Rulebook §14): bonus action, self, 2 mana; the Magnetic Aura condition.</summary>
+    /// <summary>Magnetic Aura (Rulebook §14): 1 token, self, 2 mana; the Magnetic Aura condition.</summary>
     public static readonly AbilityDefinition MagneticAura = Spell(
         "magnetic_aura", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(2), 0, new ApplyConditionEffect("magnetic_aura")) with { Cost = AbilityCost.Tokens };
+        new ManaCost(2), 0, new ApplyConditionEffect("magnetic_aura")) with { Attack = AttackAttribute.None };
 
-    /// <summary>Static Bolt (Rulebook §14): reaction, self or ally within 6, 1 mana; the shot's target becomes Charged on a hit.</summary>
+    /// <summary>Static Bolt (Rulebook §14): 1 token, self or ally within 0–4, 1 mana, no roll; the Static Bolt condition.</summary>
     public static readonly AbilityDefinition StaticBolt = Spell(
-        "static_bolt", SpellSchool.Electric, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), 0, new StaticBoltEffect("charged")) with { Cost = AbilityCost.Reaction };
+        "static_bolt", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), 0, new ApplyConditionEffect("static_bolt")) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Conduit Line (Rulebook §14): ranged 2–8 at two Charged units, 2 mana; 1d8 + Might to every enemy on the line between them (a roll
-    /// each), grounding every unit on it.
+    /// Lab reaction: before you or an ally within 6 fires a physical projectile, 1 mana; +1d1 damage. A second
+    /// before-the-shot reaction beside Accelerate Shot, for reaction-group tests (Rulebook §6.1).
+    /// </summary>
+    public static readonly AbilityDefinition LabShot = Spell(
+        "lab_shot", SpellSchool.Electric, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), 0, new AccelerateEffect(0, DiceExpression.Parse("1d1"))) with { Cost = AbilityCost.Reaction };
+
+    /// <summary>
+    /// Repel (Rulebook §14): reaction, 1 mana + the caster's Charged, before an enemy's melee roll; the attacker slides 2 away
+    /// and its attack is lost; a Charged attacker loses it and takes 1d4 + Might Electric.
+    /// </summary>
+    public static readonly AbilityDefinition Repel = Spell(
+        "repel", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), 0, new RepelEffect(2, DiceExpression.Parse("1d4"))) with
+    {
+        Cost = AbilityCost.Reaction,
+        Attack = AttackAttribute.None,
+        DamageType = DamageType.Electric,
+    };
+
+    /// <summary>
+    /// Conduit Line (Rulebook §14): ranged 2–8 at two Charged or Wet units, 2 mana; 1d8 + Might to every unit on the line
+    /// between them, allies included (a roll each), grounding every unit hit.
     /// </summary>
     public static readonly AbilityDefinition ConduitLine = WithIntellect(WithTokens(2, Pair(Lightning(Spell(
         "conduit_line", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "1d8",
         new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("1d8")))))));
-
-    /// <summary>
-    /// Lodestone (Rulebook §14): ranged 2–8 at two Charged units, 3 mana; each is pulled up to 3 cells toward the other, and if
-    /// they meet both take 2d6 + Might.
-    /// </summary>
-    public static readonly AbilityDefinition Lodestone = WithIntellect(WithTokens(2, Pair(Spell(
-        "lodestone", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "2d6",
-        new ManaCost(3), 0, new LodestoneEffect(3, DiceExpression.Parse("2d6"))))));
 
     /// <summary>
     /// Lab spell: 1 token, free, at any cell within 9 (melee, so adjacent cells count): every unit within
@@ -258,21 +271,26 @@ public static class TestContent
         new ManaCost(0), 0, new ApplyConditionEffect("wet"))) with { Cost = AbilityCost.Tokens };
 
     /// <summary>
-    /// Gust (Rulebook §13): melee 1–3 at a cell (the cone's direction), 1 mana; cone 3: clears the steam, then every
-    /// unit hit slides 1 cell, collision 1d4 without Might.
+    /// Gust (Rulebook §13): melee 1–3 at a cell (the cone's direction), 1 mana, Finesse; cone 3: clears the steam and smoke,
+    /// then every unit hit takes 1d4 + Might and slides 1 cell away from the caster (also on a Graze), collision 1d4
+    /// without Might; the caster −1.
     /// </summary>
     public static readonly AbilityDefinition Gust = WithArea(new ConeArea(3), Spell(
         "gust", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d4",
-        new ManaCost(1), 0, new ClearSteamEffect(), new SlideEffect(1, DiceExpression.Parse("1d4"), AddsMight: false)));
+        new ManaCost(1), -1, new ClearSteamEffect(), new DamageEffect(DiceExpression.Parse("1d4")),
+        new SlideEffect(1, DiceExpression.Parse("1d4"), AddsMight: false)));
 
-    /// <summary>Slipstream (Rulebook §13): bonus action, self or ally within 4, 1 mana; the Slipstream condition.</summary>
+    /// <summary>Slipstream (Rulebook §13): 1 token, self or ally within 4, 1 mana; the Slipstream condition; the caster −1.</summary>
     public static readonly AbilityDefinition Slipstream = Spell(
         "slipstream", SpellSchool.Flow, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), 0, new ApplyConditionEffect("slipstream")) with { Cost = AbilityCost.Tokens };
+        new ManaCost(1), -1, new ApplyConditionEffect("slipstream")) with { Attack = AttackAttribute.None };
 
-    /// <summary>Condense (Rulebook §13): a dry walkable cell within 1–2, 3 mana; it becomes wet.</summary>
+    /// <summary>
+    /// Condense (Rulebook §13): a dry walkable cell within 1–2, 2 mana; it and up to 2 picked dry cells beside it become wet;
+    /// the caster +2.
+    /// </summary>
     public static readonly AbilityDefinition Condense = Spell(
-        "condense", SpellSchool.Flow, Delivery.Melee, 1, 2, TargetRule.Cell, "1d1", new ManaCost(3), 0, new CondenseEffect());
+        "condense", SpellSchool.Flow, Delivery.Melee, 1, 2, TargetRule.Cell, "1d1", new ManaCost(2), 2, new CondenseEffect());
 
     /// <summary>
     /// Water Lash (Rulebook §13): ranged 2–6 at an enemy, 1 water + 2 mana; 1d8 + Might and the target becomes Wet; the water
@@ -283,31 +301,62 @@ public static class TestContent
         new WaterAndManaCost(1, 2), 0, new DamageEffect(DiceExpression.Parse("1d8")), new ApplyConditionEffect("wet")));
 
     /// <summary>
-    /// Tidal Wave (Rulebook §13): melee 1–4 at a cell (the line's direction), 2 water + 3 mana; a line of 4: every unit hit becomes Wet
-    /// and slides 2 (collision 1d6 + Might); the water lands on the line's last 2 cells.
+    /// Tidal Wave (Rulebook §13): melee 1–3 at a cell (the cone's direction), 3 water + 3 mana; cone 3: every unit hit becomes
+    /// Wet and slides 2 away from the caster (collision 1d6 + Might); the water lands on the cone's far edge.
     /// </summary>
-    public static readonly AbilityDefinition TidalWave = WithTokens(3, WithArea(new LineArea(4), Spell(
-        "tidal_wave", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d6", new WaterAndManaCost(2, 3), 0,
+    public static readonly AbilityDefinition TidalWave = WithTokens(3, WithArea(new ConeArea(3), Spell(
+        "tidal_wave", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d6", new WaterAndManaCost(3, 3), 0,
         new ApplyConditionEffect("wet"), new SlideEffect(2, DiceExpression.Parse("1d6"), AddsMight: true))));
 
-    /// <summary>Draw Water (Rulebook §13): bonus action, a dry cell 1–4, 1 mana + up to 2 water (at least 1); the water lands there.</summary>
+    /// <summary>
+    /// Draw Water (Rulebook §13): 1 token, a dry cell 1–4, 1 mana + up to 2 water (at least 1); the water lands there (the
+    /// second on a picked dry cell beside it).
+    /// </summary>
     public static readonly AbilityDefinition DrawWater = Spell(
         "draw_water", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1",
-        new WaterAndManaCost(2, 1, UpTo: true), 0, new DrawWaterEffect()) with { Cost = AbilityCost.Tokens };
+        new WaterAndManaCost(2, 1, UpTo: true), 0, new DrawWaterEffect());
 
-    /// <summary>Quench (Rulebook §13): reaction, you or an ally within 3 about to be heated by a spell; 1 water + 1 mana.</summary>
+    /// <summary>Boil (Rulebook §13): 1 token, a wet cell 1–4, 1 mana; it boils into steam; the caster −2.</summary>
+    public static readonly AbilityDefinition Boil = Spell(
+        "boil", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1", new ManaCost(1), -2, new BoilEffect())
+        with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Freeze (Rulebook §13): 2 tokens, a cell 1–4, 2 mana, Intellect; radius 1: its wet cells become ice, and each unit on
+    /// one is rolled against and Pinned on a Hit; the caster +2.
+    /// </summary>
+    public static readonly AbilityDefinition Freeze = WithIntellect(WithTokens(2, WithArea(new RadiusArea(1), Spell(
+        "freeze", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1", new ManaCost(2), 2,
+        new FreezeEffect(), new ApplyConditionEffect("pinned")))));
+
+    /// <summary>
+    /// Quench (Rulebook §13): reaction, you or an ally within 3 about to be heated by a spell; 1 water + 1 mana; the caster
+    /// +1.
+    /// </summary>
     public static readonly AbilityDefinition Quench = Spell(
         "quench", SpellSchool.Flow, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
-        new WaterAndManaCost(1, 1), 0, new QuenchEffect()) with { Cost = AbilityCost.Reaction };
+        new WaterAndManaCost(1, 1), 1, new QuenchEffect()) with { Cost = AbilityCost.Reaction };
 
     /// <summary>An electrician: the test <see cref="Arcwright"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>
     public static UnitDefinition Electrician(params AbilityDefinition[] spells) => Arcwright() with { Spells = spells };
 
-    /// <summary><paramref name="spell"/> as lightning through Charged units, jumping <paramref name="jumpRange"/> cells.</summary>
+    /// <summary>
+    /// <paramref name="spell"/> as lightning through Charged (or Wet) units; with a <paramref name="jumpRange"/>, up to 3 jumps
+    /// of 1d6 within that many cells (Arc Discharge).
+    /// </summary>
     public static AbilityDefinition Lightning(AbilityDefinition spell, int jumpRange = 0) =>
-        spell with { Spell = spell.Spell! with { Conductor = "charged", JumpRange = jumpRange } };
+        spell with
+        {
+            Spell = spell.Spell! with
+            {
+                Conductor = "charged",
+                JumpRange = jumpRange,
+                MaxJumps = jumpRange > 0 ? 3 : 0,
+                JumpDamage = jumpRange > 0 ? DiceExpression.Parse("1d6") : null,
+            },
+        };
 
-    /// <summary><paramref name="spell"/> taking a second Charged unit target (Conduit Line, Lodestone).</summary>
+    /// <summary><paramref name="spell"/> taking a second Charged (or Wet) unit target (Conduit Line).</summary>
     public static AbilityDefinition Pair(AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { SecondTarget = true, TargetCondition = "charged" } };
 

@@ -20,8 +20,9 @@ Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`
 `Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind`, `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
 `ChargeAura` of radius 2), `Dazzled`, `Veiled`, `LuminousAura`, `Pinned`, `Stoneskin`, `VenomCoating`, `Poisoned`,
 `Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal Tip carries a
-`ProjectileHeat(2)`. Effects that need a later school's mechanic are added with that school (Levitated's attack rules,
-Static Bolt and Venom Coating as conditions, Veiled, Luminous Aura, Poisoned's damage).
+`ProjectileHeat(2)`, Static Bolt a `ProjectileCharge("charged")`; Magnetic Aura also charges its bearer. Effects that
+need a later school's mechanic are added with that school (Levitated's attack rules, Venom Coating, Veiled, Luminous
+Aura, Poisoned's damage).
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
 
@@ -37,7 +38,7 @@ Lightning conducts through the holder as through the spell's conductor (Wet, Rul
 Grounding removes only the conductor, so this stays.
 
 ### `ChargeAura.cs` — `ChargeAura(int Radius, string ConditionId) : ConditionEffect`
-The holder gives `ConditionId` to every other unit within `Radius` (never an object): applied by
+The holder gives `ConditionId` to itself and to every other unit within `Radius` (never an object): applied by
 `Magic/ChargeField` when the aura starts, at turn starts and after walks.
 
 ### `StrideModifier.cs` — `StrideModifier(int Numerator, int Denominator) : ConditionEffect`
@@ -61,6 +62,10 @@ The holder ignores ground states (Buoyant, Levitated): no rubble cost, oil slip,
 ### `ProjectileHeat.cs` — `ProjectileHeat(int Heat) : ConditionEffect`
 The bearer's next physical projectile carries `Heat` to its target on a Hit (half on a Graze); the condition ends when
 that shot is fired, whatever it rolls (Thermal Tip, Rulebook §12.1) — `Battle/Reactions.LoadShot`.
+
+### `ProjectileCharge.cs` — `ProjectileCharge(string ConditionId) : ConditionEffect`
+The bearer's next physical projectile gives its target `ConditionId` on a Hit (never on a Graze); the condition ends when
+that shot is fired, whatever it rolls (Static Bolt, Rulebook §14) — `Battle/Reactions.LoadShot`.
 
 ### `NoStride.cs` — `NoStride : ConditionEffect`
 The holder can't Stride (Levitated, Pinned): Stride actions give 0 points.

@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Gust (Rulebook §13): the steam in the area blows away first. No fields.</summary>
+/// <summary>Gust (Rulebook §13): the steam and smoke in the area blow away first. No fields.</summary>
 [GlobalClass]
 public partial class ClearSteamEffectResource : SpellEffectResource
 {

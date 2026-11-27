@@ -217,14 +217,15 @@ public static class TooltipText
             CryoSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
             HealingEffect h => $"heal {h.Amount} + Might",
-            StaticBoltEffect c => $"the shot's target becomes {ConditionName(c.ConditionId)} on a hit",
-            LodestoneEffect l => $"pulls both targets up to {l.Cells} toward each other; if they meet, each takes "
-                + $"{l.CollisionDamage} + Might",
+            RepelEffect r => $"the attacker slides {r.Cells} away and its attack is lost; a Charged attacker takes "
+                + $"{r.Damage} + Might",
+            BoilEffect => "the wet cell boils into steam",
+            FreezeEffect => "wet cells become ice; units on them are rolled against",
             SlideEffect s => $"slides {s.Cells} away from you, any mass (collision {s.CollisionDamage}"
                 + $"{(s.AddsMight ? " + Might" : "")})",
-            ClearSteamEffect => "blows the steam away",
-            CondenseEffect => "the dry cell becomes wet",
-            DrawWaterEffect => "the water lands on the dry cell (and spills beside it)",
+            ClearSteamEffect => "blows the steam and smoke away",
+            CondenseEffect c => $"the dry cell and up to {c.MaxCells} dry cells you pick beside it become wet",
+            DrawWaterEffect => "the water lands on the dry cell (a second on a dry cell you pick beside it)",
             QuenchEffect => "cancel the heat; the unit becomes Wet and the water lands under it",
             ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
             _ => e.GetType().Name,
@@ -244,14 +245,16 @@ public static class TooltipText
                 : $"\nOnly against a target that is {ConditionName(needed)}"
             : "";
         var lightning = spell.Conductor is { } conductor
-            ? $"\nLightning: spares your side, ends {ConditionName(conductor)} on every unit it reaches"
+            ? $"\nLightning: ends {ConditionName(conductor)} on every unit it hits"
                 + (spell.JumpRange > 0
-                    ? $"; jumps to every {ConditionName(conductor)} unit within {spell.JumpRange} (no limit, full damage)"
+                    ? $"; on a Hit, jumps up to {spell.MaxJumps} times to a {ConditionName(conductor)} or Wet enemy "
+                        + $"within {spell.JumpRange} of the last one hit ({spell.JumpDamage} + Might, a roll each; "
+                        + "a Graze or Miss stops it)"
                     : "")
             : "";
         var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
-            : spell.Area is { } area ? $"{ForArea(area)} · d20 vs Defense per enemy, allies always hit"
-            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs Defense per enemy"
+            : spell.Area is { } area ? $"{ForArea(area)} · d20 vs Defense per unit"
+            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs Defense per unit"
             : spell.SecondTarget ? "d20 vs Defense per enemy target"
             : "d20 vs Defense against enemies";
         return $"{spell.School} · {kind}\nRange {range} · {roll}\n{effects}" +
@@ -289,24 +292,22 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// The pick step of Flashpoint (Rulebook §12.3), e.g.
-    /// <c>Boil: 1 of up to 2 wet cells picked — click a wet cell, or the target to cast</c>.
+    /// The pick step of Flashpoint (Rulebook §12.3), Condense and Draw Water (§13), e.g.
+    /// <c>Picked 1 of up to 2 cells — click a highlighted cell, or the target to cast</c>.
     /// </summary>
     public static string ForPicking(int picked, int max) =>
-        $"Boil: {picked} of up to {max} wet cells picked — click a wet cell, or the target to cast";
+        $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
 
     /// <summary>
-    /// Arc Discharge's jumps on a hit (Rulebook §14), e.g. <c>Then jumps to: Ash-Kin Marauder, Vanguard (ally, conducts)</c>.
+    /// Arc Discharge's jumps on a hit, if each jump hits (Rulebook §14), e.g. <c>Then may jump to: Ash-Kin Marauder, Crag Hound</c>.
     /// </summary>
     public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(jumps);
         ArgumentNullException.ThrowIfNull(state);
-        var names = jumps.Select(j => state.GetUnit(j.To)).Select(u => u.Faction == caster.Faction
-            ? $"{u.Definition.Name} (ally, conducts)"
-            : u.Definition.Name);
-        return $"Then jumps to: {string.Join(", ", names)}";
+        var names = jumps.Select(j => state.GetUnit(j.To).Definition.Name);
+        return $"Then may jump to: {string.Join(", ", names)}";
     }
 
     /// <summary>Why a thermal cost can't be paid: <c>Too cold (needs thermal ≥ +4)</c> / <c>Too warm (needs thermal ≤ −4)</c>.</summary>
@@ -349,7 +350,7 @@ public static class TooltipText
             DeflectEffect => "when a projectile hits you or an adjacent ally",
             AbsorbEffect => "when you take melee or collision damage",
             CryoSnapEffect => "after an enemy hits you in melee",
-            StaticBoltEffect => "before you or an ally in range shoots or throws",
+            RepelEffect => "while Charged, before an enemy attacks you in melee",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             _ => "never",
         };

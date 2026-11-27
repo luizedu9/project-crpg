@@ -117,7 +117,7 @@ public enum ValidationReason
     /// <summary>Thermal Transfer at thermal 0: no heat or cold to move.</summary>
     NoThermalToMove,
 
-    /// <summary>A spell that takes two targets (Conduit Line, Lodestone) was given only the first.</summary>
+    /// <summary>A spell that takes two targets (Conduit Line) was given only the first.</summary>
     SecondTargetMissing,
 
     /// <summary>A two-target spell's targets can't see each other (a wall between them).</summary>

@@ -20,4 +20,7 @@ public enum ReactionTrigger
 
     /// <summary>A heating spell effect is about to hit the reactor or an ally in range (Quench, Rulebook §13).</summary>
     Heat,
+
+    /// <summary>An enemy is about to roll a melee attack against the reactor (Repel, before the d20, Rulebook §14).</summary>
+    MeleeAttack,
 }

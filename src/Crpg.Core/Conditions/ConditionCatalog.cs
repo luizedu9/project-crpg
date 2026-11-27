@@ -85,7 +85,7 @@ public sealed record ConditionCatalog
     /// <summary>The next physical projectile charges its target (Rulebook §14); until used or the caster's next turn ends.</summary>
     public ConditionDefinition StaticBolt { get; init; } = new(
         "static_bolt", "Static Bolt", "Its next physical projectile makes the target Charged on a Hit; then it ends.", 1,
-        []);
+        [new ProjectileCharge("charged")]);
 
     /// <summary>
     /// No effect of its own, 2 turns: a mark lightning travels through and Light spells spend (Rulebook §14, §15).
@@ -93,10 +93,11 @@ public sealed record ConditionCatalog
     public ConditionDefinition Charged { get; init; } = new(
         "charged", "Charged", "No effect by itself. Lightning travels through it; Light spells may spend it.", 2, []);
 
-    /// <summary>Units within 2 cells become Charged, 2 turns (Rulebook §14).</summary>
+    /// <summary>The bearer and units within 2 cells become Charged, 2 turns (Rulebook §14).</summary>
     public ConditionDefinition MagneticAura { get; init; } = new(
         "magnetic_aura", "Magnetic Aura",
-        "Every other unit within 2 becomes Charged on creation, at the start of its turn in range, or when the aura reaches it.",
+        "The bearer becomes Charged on creation and at its turn start; every other unit within 2 when the aura starts, "
+        + "at its turn start in range, or when the aura reaches it.",
         2, [new ChargeAura(2, "charged")]);
 
     /// <summary>−2 to attack rolls, 1 turn (Rulebook §15).</summary>

@@ -64,6 +64,7 @@ public static class ReactionText
             ReactionTrigger.MeleeHit =>
                 $"{source.Definition.Name} hit {target.Definition.Name} in melee ({reaction.Amount}).",
             ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
+            ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -95,7 +96,7 @@ public static class ReactionText
             DeflectEffect => "the shot misses",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
             CryoSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
-            StaticBoltEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
+            RepelEffect r => $"the attack is lost; the attacker slides {r.Cells} away",
             QuenchEffect => "no heat; the unit becomes Wet",
             _ => ability.Name,
         };

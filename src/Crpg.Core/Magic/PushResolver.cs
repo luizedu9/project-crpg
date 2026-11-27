@@ -98,7 +98,7 @@ internal static class PushResolver
     }
 
     /// <summary>
-    /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, Lodestone): the
+    /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, Repel): the
     /// distance after its conditions (Heavy, Buoyant, Pinned); it stops before anything in the way (stopped early: a
     /// collision) or on an oiled cell it enters (no collision; Rulebook §4.9). Records <see cref="UnitPushed"/> (also with
     /// zero cells moved), then the cells it entered soak or burn it.

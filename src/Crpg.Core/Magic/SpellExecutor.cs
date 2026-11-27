@@ -79,37 +79,51 @@ internal static class SpellExecutor
 
         if (spell.Effects.Any(e => e is CondenseEffect))
         {
-            Water.Add(state, [cell], GroundChangeCause.Condense, events); // Rulebook §13
+            Water.Add(state, [cell, .. chosen], GroundChangeCause.Condense, events); // Rulebook §13
         }
 
-        var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect);
+        if (spell.Effects.Any(e => e is BoilEffect))
+        {
+            Water.Evaporate(state, [cell], events); // Rulebook §13
+        }
+
+        var cellSpell = walls.Count > 0 || spell.Effects.Any(e => e is CondenseEffect or DrawWaterEffect or BoilEffect);
         var landing = new List<GridPos> { cell }; // where the water the cost took lands (Rulebook §4.9)
+        if (spell.Effects.Any(e => e is DrawWaterEffect))
+        {
+            landing.AddRange(chosen); // Draw Water's second water: the dry cell the caster picked
+        }
+
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
-        var inArea = 0;
         if (spell.Area is { } area)
         {
             var areaMap = state.MapFor(ability.Delivery); // melee areas (Endothermic Cone, Gust, Tidal Wave) ignore steam
             if (spell.Effects.Any(e => e is ClearSteamEffect))
             {
-                ClearSteam(state, area.Cells(areaMap, caster.Position, cell), events);
+                ClearAir(state, area.Cells(areaMap, caster.Position, cell), events);
             }
 
             // Rulebook §4.7: every living unit on the area's cells, each resolved like a single target; units that
             // slide go farthest first, so the ones in front don't block them (Rulebook §13)
             var areaCells = area.Cells(state.MapFor(ability.Delivery), caster.Position, cell);
-            if (area is LineArea && areaCells.Count > 0)
+            if (plan.WaterCells.Count > 0 && area is ConeArea cone
+                && cone.FarEdge(caster.Position, cell, areaCells) is { Count: > 0 } edge)
             {
-                landing = areaCells.Reverse().ToList(); // a wave carries its water to the far end
+                landing = edge.ToList(); // Tidal Wave carries its water to the cone's far edge (Rulebook §13)
             }
 
+            // Freeze (Rulebook §13): the area's wet cells freeze first; only the units standing on them are resolved
+            var freezing = spell.Effects.Any(e => e is FreezeEffect)
+                ? Water.Freeze(state, areaCells.Where(state.IsWet).ToList(), events)
+                : null;
             var slides = spell.Effects.Any(e => e is SlideEffect);
             var targets = areaCells
                 .Select(state.UnitAt)
                 .OfType<Unit>()
                 .Distinct()
+                .Where(u => freezing is null || (freezing.Contains(u.Position) && !u.IgnoresGroundStates))
                 .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position) : 0)
                 .ToList();
-            inArea = targets.Count;
             foreach (var hit in targets)
             {
                 if (state.Phase == BattlePhase.Ended)
@@ -126,7 +140,9 @@ internal static class SpellExecutor
                     state, reactions, caster, hit, ability, spell, ammunition, KineticSpent(plan), dice, events)
                 {
                     IsArea = true,
-                    Direction = direction,
+
+                    // slides go away from the caster (Rulebook §13: Gust, Tidal Wave)
+                    Direction = hit.Position == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, hit.Position),
                 };
                 foreach (var pending in Resolve(each))
                 {
@@ -148,10 +164,8 @@ internal static class SpellExecutor
         }
         else if (spell.SecondTarget && target is not null && second is not null)
         {
-            var pair = spell.Effects.OfType<LodestoneEffect>().FirstOrDefault() is { } lodestone
-                ? Lodestone(state, reactions, caster, target, second, ability, lodestone, dice, events)
-                : ConduitLine(state, reactions, caster, target, second, ability, spell, ammunition, dice, events);
-            foreach (var pending in pair)
+            foreach (var pending in ConduitLine(
+                state, reactions, caster, target, second, ability, spell, ammunition, dice, events))
             {
                 yield return pending;
             }
@@ -191,8 +205,8 @@ internal static class SpellExecutor
             Water.Land(state, landing, plan.WaterCells.Count, events); // hit or miss: the water flies
         }
 
-        // conservation (Rulebook §9): the caster gets the inverse of what it gives — hit or miss; an area pays per unit
-        var consequence = spell.Area is null ? spell.CasterThermal - transfer : spell.CasterThermal * inArea;
+        // conservation (Rulebook §9.5): the caster gets the inverse of what it gives — hit or miss, once per cast
+        var consequence = spell.CasterThermal - transfer;
         if (consequence != 0 && state.Phase != BattlePhase.Ended && caster.IsAlive)
         {
             ThermalShock.Shift(
@@ -226,30 +240,6 @@ internal static class SpellExecutor
     {
         var (caster, target) = (cast.Caster, cast.Target);
         var attack = new AttackResult();
-        if (cast.Spell.Conductor is not null && target.Faction == caster.Faction)
-        {
-            yield break; // lightning conducts through the caster's side (Rulebook §14): no effects
-        }
-
-        if (cast.Jumped)
-        {
-            cast.Hit = true; // a chain jump takes the first target's roll
-            foreach (var effect in cast.Spell.Effects)
-            {
-                if (cast.State.Phase == BattlePhase.Ended)
-                {
-                    break;
-                }
-
-                foreach (var pending in Apply(cast, effect))
-                {
-                    yield return pending;
-                }
-            }
-
-            yield break;
-        }
-
         var rolled = Rolls(caster, target, cast.Ability, cast.IsArea);
         if (rolled)
         {
@@ -321,7 +311,7 @@ internal static class SpellExecutor
         {
             case DamageEffect damage:
                 var dealt = RollEvents.Damage(
-                    caster, target, RollPurpose.Damage, damage.Damage, cast.Outcome, cast.ExtraDice, 0,
+                    caster, target, RollPurpose.Damage, cast.Damage ?? damage.Damage, cast.Outcome, cast.ExtraDice, 0,
                     ability.DamageType, cast.Dice, state.Rules, cast.Events);
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
@@ -371,6 +361,11 @@ internal static class SpellExecutor
                         state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
                         ResourceChangeCause.Transfer, cast.Dice, cast.Events, heatsCell: !cast.IsArea);
                 }
+                else if (!cast.IsArea)
+                {
+                    // quenched: no heat and no steam from its cell, but the oil there still ignites (Rulebook §13)
+                    TerrainEffects.Ignite(state, [target.Position], cast.Events);
+                }
 
                 break;
             case ThermalEffect thermal:
@@ -403,11 +398,12 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case LodestoneEffect:
             case ChosenBoilEffect:
             case ClearSteamEffect:
             case CondenseEffect:
             case DrawWaterEffect:
+            case BoilEffect:
+            case FreezeEffect:
                 break;
             case SlideEffect slide:
                 foreach (var pending in PushResolver.SlideAndCollide(
@@ -424,18 +420,21 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Gust (Rulebook §13): the steam on every cell of the area blows away before its units are resolved (the area
-    /// is computed ignoring steam: wind isn't stopped by it).
+    /// Gust (Rulebook §13): the steam and smoke on every cell of the area blow away before its units are resolved (the
+    /// area is computed ignoring them: wind isn't stopped by them).
     /// </summary>
-    private static void ClearSteam(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
+    private static void ClearAir(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
     {
-        var cleared = cells.Where(state.RemoveSteam).ToList();
-
-        if (cleared.Count > 0)
+        foreach (var effect in new[] { Terrain.AreaEffect.Steam, Terrain.AreaEffect.Smoke })
         {
-            events.Add(new AreaEffectChanged(Terrain.AreaEffect.Steam, [], cleared.OrderBy(c => c.Y).ThenBy(c => c.X).ToList()));
-            Water.UpdateBlind(state, events);
+            var cleared = cells.Where(c => state.AreaEffects.Remove(c, effect)).OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+            if (cleared.Count > 0)
+            {
+                events.Add(new AreaEffectChanged(effect, [], cleared));
+            }
         }
+
+        Water.UpdateBlind(state, events);
     }
 
     /// <summary>
@@ -466,46 +465,49 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Arc Discharge (Rulebook §14), after the first target was hit: the lightning follows
-    /// <see cref="Lightning.ChainPath"/>. An enemy takes the spell's effects with the first roll (a critical stays
-    /// critical); the caster's side conducts. Every unit reached is grounded and added to <paramref name="reached"/>.
+    /// Arc Discharge (Rulebook §14), after a Hit on the first target: up to <see cref="SpellDefinition.MaxJumps"/> jumps,
+    /// each to <see cref="Lightning.NextJump"/> from the last unit hit (<c>LightningJumped</c>), rolled against on its own
+    /// for <see cref="SpellDefinition.JumpDamage"/> + Might. A Hit grounds it and the chain goes on from it; a Graze deals
+    /// half and stops the chain, a Miss stops it. Every unit jumped to is added to <paramref name="reached"/>.
     /// </summary>
     private static IEnumerable<PendingReaction> Chain(CastContext first, string conductor, List<Unit> reached)
     {
-        foreach (var (from, to) in Lightning.ChainPath(first.State, first.Spell, first.Target))
+        var last = first.Target;
+        for (var jump = 0; jump < first.Spell.MaxJumps; jump++)
         {
-            if (first.State.Phase == BattlePhase.Ended)
+            if (first.State.Phase == BattlePhase.Ended || !first.Caster.IsAlive
+                || Lightning.NextJump(first.State, first.Spell, first.Caster, last, reached) is not { } to)
             {
                 yield break;
             }
 
             reached.Add(to);
-            var conducted = to.Faction == first.Caster.Faction;
-            first.Events.Add(new LightningJumped(from.Id, to.Id, conducted));
-            if (!conducted && to.IsAlive)
+            first.Events.Add(new LightningJumped(last.Id, to.Id));
+            var hit = new CastContext(
+                first.State, first.Reactions, first.Caster, to, first.Ability, first.Spell, first.Ammunition,
+                first.KineticSpent, first.Dice, first.Events)
             {
-                var hit = new CastContext(
-                    first.State, first.Reactions, first.Caster, to, first.Ability, first.Spell, first.Ammunition,
-                    first.KineticSpent, first.Dice, first.Events)
-                {
-                    IsArea = true,
-                    Jumped = true,
-                    Outcome = first.Outcome,
-                };
-                foreach (var pending in Resolve(hit))
-                {
-                    yield return pending;
-                }
+                Damage = first.Spell.JumpDamage,
+            };
+            foreach (var pending in Resolve(hit))
+            {
+                yield return pending;
+            }
+
+            if (!hit.Hit || hit.Graze)
+            {
+                yield break;
             }
 
             Ground(to, conductor, first.Events);
+            last = to;
         }
     }
 
     /// <summary>
     /// Conduit Line (Rulebook §14): lightning between the two targets — every living unit on the line between them (both
-    /// included, row order) is resolved like an area unit (a roll per enemy; the caster's side conducts), then every unit
-    /// on the line is grounded.
+    /// included, allies too, row order) is resolved like an area unit (a roll per unit; the caster, if on the line, is hit
+    /// without one); every unit it hits is grounded (not on a Graze or a Miss).
     /// </summary>
     private static IEnumerable<PendingReaction> ConduitLine(
         BattleState state,
@@ -535,93 +537,14 @@ internal static class SpellExecutor
             {
                 yield return pending;
             }
-        }
 
-        if (spell.Conductor is { } conductor)
-        {
-            foreach (var unit in units.Where(u => u.IsAlive))
+            if (each.Hit && !each.Graze && spell.Conductor is { } conductor && unit.IsAlive)
             {
                 Ground(unit, conductor, events);
             }
         }
 
         StateOps.ResolveDefeats(state, units, events);
-    }
-
-    /// <summary>
-    /// Lodestone (Rulebook §14): a roll against each enemy target (one that resists isn't pulled); each pulled target
-    /// slides toward the other, the first target first, up to <see cref="LodestoneEffect.Cells"/> (stopping before
-    /// anything in the way). If they end next to each other and one moved, one collision roll + the caster's Might hits
-    /// each pulled target.
-    /// </summary>
-    private static IEnumerable<PendingReaction> Lodestone(
-        BattleState state,
-        Reactions reactions,
-        Unit caster,
-        Unit first,
-        Unit second,
-        AbilityDefinition ability,
-        LodestoneEffect lodestone,
-        IDiceRoller dice,
-        List<IBattleEvent> events)
-    {
-        var pulled = new List<Unit>();
-        foreach (var unit in new[] { first, second })
-        {
-            if (unit.Faction == caster.Faction)
-            {
-                pulled.Add(unit);
-                continue;
-            }
-
-            var attack = new AttackResult();
-            foreach (var pending in reactions.RollAttack(
-                caster, unit, ability, unit.DefenseAgainst(ability.Delivery), attack, events))
-            {
-                yield return pending;
-            }
-
-            if (attack.Roll.Hit)
-            {
-                pulled.Add(unit);
-            }
-        }
-
-        if (state.Phase == BattlePhase.Ended || !caster.IsAlive)
-        {
-            yield break;
-        }
-
-        var moved = false;
-        foreach (var unit in pulled)
-        {
-            var other = unit == first ? second : first;
-            if (!unit.IsAlive || Octagonal.Distance(unit.Position, other.Position) <= 1)
-            {
-                continue;
-            }
-
-            var (dx, dy) = GridDirection.Snap(unit.Position, other.Position);
-            moved |= PushResolver.Slide(state, unit, dx, dy, lodestone.Cells, dice, events).CellsMoved > 0;
-        }
-
-        if (!moved || Octagonal.Distance(first.Position, second.Position) > 1)
-        {
-            yield break;
-        }
-
-        var damage = RollEvents.Damage(
-            caster, pulled[0], RollPurpose.CollisionDamage, lodestone.CollisionDamage, RollOutcome.Hit, extraDice: null,
-            ability.DamageType, dice, state.Rules, events);
-        foreach (var unit in pulled.Where(u => u.IsAlive))
-        {
-            foreach (var pending in reactions.TakeDamage(caster, unit, damage, DamageType.Physical, true, events))
-            {
-                yield return pending;
-            }
-        }
-
-        StateOps.ResolveDefeats(state, pulled, events);
     }
 
     /// <summary>Lightning grounds <paramref name="unit"/>: it loses <paramref name="conductor"/> (<c>ConditionRemoved</c>).</summary>
@@ -683,8 +606,8 @@ internal static class SpellExecutor
         /// <summary>Thermal Transfer's shift on the target (the caster gets the inverse); 0 for other spells.</summary>
         public int TransferDelta { get; init; }
 
-        /// <summary>An Arc Discharge jump (Rulebook §14): no roll of its own; it takes the first target's result.</summary>
-        public bool Jumped { get; init; }
+        /// <summary>Damage dice replacing the damage effect's (an Arc Discharge jump's <c>1d6</c>, Rulebook §14); null = its own.</summary>
+        public DiceExpression? Damage { get; init; }
 
         /// <summary>The outcome the effects apply with (a Critical doubles dice, a Graze reduces them, Rulebook §2.2).</summary>
         public RollOutcome Outcome { get; set; } = RollOutcome.Hit;

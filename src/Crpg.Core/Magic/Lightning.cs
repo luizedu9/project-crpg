@@ -26,43 +26,57 @@ public static class Lightning
         || (needed == spell.Conductor && Conducts(spell, unit));
 
     /// <summary>
-    /// The jumps of <paramref name="spell"/>'s Arc Discharge after it hits <paramref name="first"/>, in order: while a
-    /// living unit (never an object) with the spell's conductor is within <see cref="SpellDefinition.JumpRange"/>
-    /// of a unit already reached, the lightning jumps to it — nearest first (ties: the earlier unit reached, then row,
-    /// then column). Each unit is reached once; there is no other limit. Empty for a spell that doesn't jump.
+    /// Arc Discharge's next jump from <paramref name="last"/>, the last unit hit (Rulebook §14): a living enemy of
+    /// <paramref name="caster"/> (never an object or an ally) that the lightning conducts through (<see cref="Conducts"/>),
+    /// not in <paramref name="reached"/>, within <see cref="SpellDefinition.JumpRange"/> of <paramref name="last"/> — no
+    /// line of sight needed; the nearest to <paramref name="last"/>, ties: nearest the caster, then placement order.
+    /// Null when there is none or the spell doesn't jump.
     /// </summary>
-    public static IReadOnlyList<(Unit From, Unit To)> ChainPath(IReadOnlyBattleState state, SpellDefinition spell, Unit first)
+    public static Unit? NextJump(
+        IReadOnlyBattleState state, SpellDefinition spell, Unit caster, Unit last, IReadOnlyCollection<Unit> reached)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(spell);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(last);
+        ArgumentNullException.ThrowIfNull(reached);
+        if (spell.Conductor is null || spell.JumpRange <= 0)
+        {
+            return null;
+        }
+
+        return state.Units
+            .Select((unit, order) => (unit, order))
+            .Where(c => c.unit.IsAlive && !c.unit.IsObject && c.unit.Faction != caster.Faction
+                && !reached.Contains(c.unit) && Conducts(spell, c.unit)
+                && Octagonal.Distance(last.Position, c.unit.Position) <= spell.JumpRange)
+            .OrderBy(c => Octagonal.Distance(last.Position, c.unit.Position))
+            .ThenBy(c => Octagonal.Distance(caster.Position, c.unit.Position))
+            .ThenBy(c => c.order)
+            .Select(c => c.unit)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The jumps of <paramref name="caster"/>'s Arc Discharge after it hits <paramref name="first"/>, in order, if every
+    /// jump hits (a preview: a Graze or Miss stops the real chain): <see cref="NextJump"/> from the last unit hit, each
+    /// unit once, at most <see cref="SpellDefinition.MaxJumps"/>. Empty for a spell that doesn't jump.
+    /// </summary>
+    public static IReadOnlyList<(Unit From, Unit To)> ChainPath(
+        IReadOnlyBattleState state, SpellDefinition spell, Unit caster, Unit first)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
         var jumps = new List<(Unit From, Unit To)>();
-        if (spell.Conductor is not { } conductor || spell.JumpRange <= 0)
-        {
-            return jumps;
-        }
-
         var reached = new List<Unit> { first };
-        while (true)
+        var last = first;
+        while (jumps.Count < spell.MaxJumps && NextJump(state, spell, caster, last, reached) is { } next)
         {
-            var next = state.Units
-                .Where(u => u.IsAlive && !u.IsObject && !reached.Contains(u) && Conducts(spell, u))
-                .SelectMany(u => reached.Select((from, order) => (To: u, From: from, Order: order,
-                    Distance: Octagonal.Distance(from.Position, u.Position))))
-                .Where(j => j.Distance <= spell.JumpRange)
-                .OrderBy(j => j.Distance)
-                .ThenBy(j => j.Order)
-                .ThenBy(j => j.To.Position.Y)
-                .ThenBy(j => j.To.Position.X)
-                .Select(j => ((Unit From, Unit To)?)(j.From, j.To))
-                .FirstOrDefault();
-            if (next is not { } jump)
-            {
-                return jumps;
-            }
-
-            jumps.Add(jump);
-            reached.Add(jump.To);
+            jumps.Add((last, next));
+            reached.Add(next);
+            last = next;
         }
+
+        return jumps;
     }
 
     /// <summary>Conduit Line's cells: the line between the two targets' cells, both included, in row order.</summary>

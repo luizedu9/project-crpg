@@ -132,22 +132,33 @@ internal static class Water
     }
 
     /// <summary>
-    /// <paramref name="amount"/> water lands (Rulebook §4.9): the i-th on <paramref name="targets"/>[i mod count], or —
-    /// when that cell is already wet, not walkable or under an object — on the first such dry cell of its 8
-    /// neighbours (row, then column); with none, it splashes away. One <c>GroundChanged(Water, Spell)</c>.
+    /// Whether water can land on <paramref name="cell"/> (Rulebook §4.9): inside the map, walkable (no wall, no object),
+    /// neither wet nor frozen. A unit standing there doesn't matter.
+    /// </summary>
+    internal static bool IsDry(IReadOnlyBattleState state, GridPos cell) =>
+        state.Map.Contains(cell) && state.Map.IsWalkable(cell) && !state.IsWet(cell)
+        && !state.Ground.Has(cell, GroundState.Ice);
+
+    /// <summary>
+    /// <paramref name="amount"/> water lands (Rulebook §4.9), each on a distinct dry cell (<see cref="IsDry"/>): the i-th
+    /// on <paramref name="targets"/>[i] (the spell's named destinations, in order) if it is dry, otherwise the next
+    /// named cell that is, otherwise the first dry cell of the 8 neighbours (row, then column) of its own destination (the
+    /// last named one when there are fewer names than water); with none, it splashes away. One
+    /// <c>GroundChanged(Water, Spell)</c>.
     /// </summary>
     internal static void Land(BattleState state, IReadOnlyList<GridPos> targets, int amount, List<IBattleEvent> events)
     {
         var added = new List<GridPos>();
         for (var i = 0; i < amount && targets.Count > 0; i++)
         {
-            var start = targets[i % targets.Count];
-            var spot = new[] { start }
-                .Concat(TerrainEffects.Neighbours(start))
-                .FirstOrDefault(c => state.Map.Contains(c) && state.Map.IsWalkable(c) && !state.IsWet(c), start);
-            if (state.Map.Contains(spot) && state.Map.IsWalkable(spot) && state.AddWater(spot))
+            var own = targets[Math.Min(i, targets.Count - 1)];
+            var spot = targets.Skip(Math.Min(i, targets.Count - 1))
+                .Concat(TerrainEffects.Neighbours(own))
+                .Cast<GridPos?>()
+                .FirstOrDefault(c => IsDry(state, c!.Value));
+            if (spot is { } cell && state.AddWater(cell))
             {
-                added.Add(spot);
+                added.Add(cell);
             }
         }
 
@@ -157,6 +168,29 @@ internal static class Water
             SoakUnitsOn(state, added, events);
             TerrainEffects.Settle(state, added, events);
         }
+    }
+
+    /// <summary>
+    /// Freeze (Rulebook §4.9, §13): the wet ones of <paramref name="cells"/> turn to ice for
+    /// <see cref="TerrainRules.IceRounds"/> round ends (<c>GroundChanged(Water, Freeze)</c> then
+    /// <c>GroundChanged(Ice, Freeze)</c>); oil on them stays. Returns the frozen cells, row by row.
+    /// </summary>
+    internal static IReadOnlyList<GridPos> Freeze(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events)
+    {
+        var frozen = Sorted(cells.Distinct().Where(state.RemoveWater));
+        if (frozen.Count == 0)
+        {
+            return frozen;
+        }
+
+        events.Add(new GroundChanged(GroundState.Water, [], frozen, GroundChangeCause.Freeze));
+        foreach (var cell in frozen)
+        {
+            state.Ground.Add(cell, GroundState.Ice, TerrainEffects.RoundsFor(state, GroundState.Ice));
+        }
+
+        events.Add(new GroundChanged(GroundState.Ice, frozen, [], GroundChangeCause.Freeze));
+        return frozen;
     }
 
     /// <summary>A water cost takes <paramref name="cells"/> (they dry out): <c>GroundChanged(Water, Cost)</c>.</summary>

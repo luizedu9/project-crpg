@@ -34,7 +34,7 @@ public sealed class PlayerTurnController
     private UnitId _unit;
     private int? _abilityIndex;
     private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Lodestone; Rulebook §14)
-    private GridPos? _pickCenter; // Flashpoint's target while the player picks wet cells to boil (Rulebook §12.3)
+    private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Condense, Draw Water; Rulebook §12.3, §13)
     private readonly List<GridPos> _picked = [];
     private ReachableArea? _reachable;
 
@@ -406,9 +406,9 @@ public sealed class PlayerTurnController
             }
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
-            && boil.Spell?.Effects.OfType<ChosenBoilEffect>().FirstOrDefault() is { } picks)
+            && boil.Spell?.Effects.OfType<ICellChoice>().Any() == true)
         {
-            PickOrCast(boil, picks.MaxCells, cell);
+            PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability)
         {
@@ -417,9 +417,10 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Flashpoint (Rulebook §12.3): the first click picks the target cell; if its area has wet cells, the player then
-    /// clicks up to <paramref name="max"/> of them to boil (a second click unpicks) and casts by clicking the target
-    /// cell again or by picking the last one. Escape goes back to the target.
+    /// Flashpoint (Rulebook §12.3), Condense and Draw Water (§13): the first click picks the target cell; if there are
+    /// cells to pick (the area's wet cells to boil, dry cells beside the target to wet), the player then clicks up to
+    /// <paramref name="max"/> of them (a second click unpicks) and casts by clicking the target cell again or by picking
+    /// the last one. Escape goes back to the target.
     /// </summary>
     private void PickOrCast(AbilityDefinition spell, int max, GridPos cell)
     {
@@ -487,7 +488,11 @@ public sealed class PlayerTurnController
 
 
         var unitThere = _engine.State.UnitAt(hovered);
-        if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
+        if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
+        {
+            _tooltip.ShowText(TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
+        }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
         {
             var center = _pickCenter ?? hovered; // while picking cells, the area stays on its target
             var cells = _engine.GetAreaCells(_unit, area.Id, center);
@@ -495,7 +500,7 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
             var picking = _pickCenter is null ? ""
-                : $"\n{TooltipText.ForPicking(_picked.Count, area.Spell!.Effects.OfType<ChosenBoilEffect>().Sum(b => b.MaxCells))}";
+                : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
                 ? TooltipText.ForArea(Self, area, units) + picking
                 : TooltipText.ForReason(valid.Reason));

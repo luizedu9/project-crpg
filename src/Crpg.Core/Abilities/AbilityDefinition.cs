@@ -62,11 +62,11 @@ public sealed record AbilityDefinition(
 
     /// <summary>
     /// Whether it deals damage (of <see cref="DamageType"/>): every weapon and innate attack, and spells with a damage,
-    /// Momentum Strike, push, slide or Lodestone effect (collisions). Overheated and Frostbite downgrade only these
+    /// Momentum Strike, push or slide effect (collisions). Overheated and Frostbite downgrade only these
     /// (Rulebook §7).
     /// </summary>
     public bool DealsDamage => IsAttack || Spell?.Effects.Any(e =>
-        e is DamageEffect or MomentumStrikeEffect or PushEffect or SlideEffect or LodestoneEffect) == true;
+        e is DamageEffect or MomentumStrikeEffect or PushEffect or SlideEffect) == true;
 
     /// <summary>True for abilities offered as reactions (never used with a command).</summary>
     public bool IsReaction => Cost == AbilityCost.Reaction;

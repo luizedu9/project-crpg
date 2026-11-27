@@ -57,7 +57,7 @@
 - `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Surge +2".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged / Wet mark when Charged / Wet ends.
 - `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
-  lightning bolt (`VisualId` `lightning`) from the unit the chain left to the unit it reached; "Conducts" over an ally.
+  lightning bolt (`VisualId` `lightning`) from the unit the chain left to the enemy it jumps to.
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
   spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
 - `GroundChangedPresenter.cs` — `GroundChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)`:

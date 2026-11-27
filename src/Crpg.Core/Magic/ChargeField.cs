@@ -7,18 +7,20 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Auras (Magnetic Aura, Rulebook §14): a holder's <see cref="ChargeAura"/> gives its condition to every other living
+/// Auras (Magnetic Aura, Rulebook §14): a holder's <see cref="ChargeAura"/> gives its condition to the holder (when the aura
+/// starts and at the start of each of its turns) and to every other living
 /// unit (never an object) within its radius — when the aura starts, at the start of that unit's turn, and after
 /// a voluntary walk that passes within reach (the walker, or the units the holder walked past). It counts the bearer's
 /// own turns (Rulebook §7).
 /// </summary>
 internal static class ChargeField
 {
-    /// <summary>The aura just started on <paramref name="holder"/>: charges every unit in its reach now.</summary>
+    /// <summary>The aura just started on <paramref name="holder"/>: charges the holder and every unit in its reach now.</summary>
     internal static void Pulse(BattleState state, Unit holder, List<IBattleEvent> events)
     {
         foreach (var aura in ConditionRules.Auras(holder.Conditions).ToList())
         {
+            Charge(state, holder, holder, aura, events);
             foreach (var unit in Affected(state, holder).Where(u => Within(u.Position, holder.Position, aura)).ToList())
             {
                 Charge(state, holder, unit, aura, events);
@@ -26,12 +28,17 @@ internal static class ChargeField
         }
     }
 
-    /// <summary>Start of <paramref name="unit"/>'s turn: an aura that reaches it charges it.</summary>
+    /// <summary>Start of <paramref name="unit"/>'s turn: its own aura, and every aura that reaches it, charges it.</summary>
     internal static void StartOfTurn(BattleState state, Unit unit, List<IBattleEvent> events)
     {
         if (unit.IsObject)
         {
             return;
+        }
+
+        foreach (var aura in ConditionRules.Auras(unit.Conditions).ToList())
+        {
+            Charge(state, unit, unit, aura, events);
         }
 
         foreach (var (holder, aura) in Holders(state, unit))

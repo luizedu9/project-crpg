@@ -197,7 +197,9 @@ internal sealed class CommandValidator
             : ability.Spell is { } wall && wall.Effects.Any(e => e is Magic.WallEffect)
                 && Magic.WallShape.FreeCells(_state, unit.Position, target).Count == 0 ? ValidationReason.InvalidTarget
             : ability.Spell is { } condense && condense.Effects.Any(e => e is Magic.CondenseEffect or Magic.DrawWaterEffect)
-                && (!_state.Map.IsWalkable(target) || _state.IsWet(target)) ? ValidationReason.InvalidTarget
+                && !Magic.Water.IsDry(_state, target) ? ValidationReason.InvalidTarget
+            : ability.Spell is { } boil && boil.Effects.Any(e => e is Magic.BoilEffect) && !_state.IsWet(target)
+                ? ValidationReason.InvalidTarget
             : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
                 && OpportunityAttacks.ReactionAttack(unit) is null ? ValidationReason.NoMeleeAttack
             : ability.Spell is { TargetCondition: not null } required && _state.UnitAt(target) is { } held
@@ -214,7 +216,7 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// A spell with a second target (Conduit Line, Lodestone; Rulebook §14): it must be given, inside the map, another unit
+    /// A spell with a second target (Conduit Line; Rulebook §14): it must be given, inside the map, another unit
     /// than the first, in range, matching the target rule, in the caster's sight, with the spell's target condition, and
     /// in sight of the first. <see cref="ValidationReason.None"/> for other spells.
     /// </summary>
@@ -244,8 +246,9 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// The cells a spell lets its caster pick inside its area (Flashpoint's wet cells to boil, Rulebook §12.3): at most
-    /// the effect's number, distinct, each in the area and wet. None given is always fine; a spell without the effect
+    /// The cells a spell lets its caster pick (<see cref="Magic.CellChoices"/>: Flashpoint's wet cells to boil, Rulebook
+    /// §12.3; Condense's and Draw Water's dry cells next to the target, §13): at most <see cref="Magic.CellChoices.Max"/>,
+    /// distinct, each one of <see cref="Magic.CellChoices.Cells"/>. None given is always fine; a spell without a choice
     /// takes none.
     /// </summary>
     private ValidationReason ChosenCellsReason(
@@ -256,14 +259,9 @@ internal sealed class CommandValidator
             return ValidationReason.None;
         }
 
-        if (spell.Effects.OfType<Magic.ChosenBoilEffect>().FirstOrDefault() is not { } boil || spell.Area is not { } area)
-        {
-            return ValidationReason.InvalidChosenCell;
-        }
-
-        var cells = area.Cells(_state.MapFor(ability.Delivery), unit.Position, use.Target);
-        return chosen.Count > boil.MaxCells || chosen.Distinct().Count() != chosen.Count
-            || chosen.Any(c => !cells.Contains(c) || !_state.IsWet(c))
+        var cells = Magic.CellChoices.Cells(_state, unit, ability, use.Target);
+        return chosen.Count > Magic.CellChoices.Max(_state, unit, spell) || chosen.Distinct().Count() != chosen.Count
+            || chosen.Any(c => !cells.Contains(c))
             ? ValidationReason.InvalidChosenCell
             : ValidationReason.None;
     }

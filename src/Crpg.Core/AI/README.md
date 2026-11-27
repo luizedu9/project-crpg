@@ -58,13 +58,13 @@ For units that fight with spells. Uses known spells that target an enemy and hav
 Thermal Transfer, and area spells with damage or thermal (Flashpoint, Endothermic Cone) or a slide (Gust, Tidal Wave) (`internal static OffensiveSpells(Unit)`, `AffordableSpells(state, Unit)` — costs planned with the state, so water counts; Thermal Bolt, Ice Grasp, Fling,
 Detonate, Shatter, Thermal Transfer — not Push). Internal helpers shared with `RangedBrain`: `BestScoredCast(context,
 self, spells)` (the best valid cast and its score), `ThermalScore(target, delta)`, `AttackScore(self, target, attack)`
-`ElectricScore(context, self, target, spell)` is added to each single-target cast: +0.5 per point of average damage
-for every enemy its Arc Discharge would jump to, +2 when it gives the target a condition it lacks (Spark's Charged).
+`ElectricScore(context, self, target, spell)` is added to each single-target cast: +0.5 per point of average jump damage
+for every enemy its Arc Discharge would jump to if each jump hit (`Lightning.ChainPath`, at most 3), +2 when it gives the target a condition it lacks (Spark's Charged).
 (a weapon attack scored like a cast: dice damage with the ammunition's bonus, plus its on-hit heat). Thermal Transfer
 scores its shift like a thermal effect, and its consequence is the inverse. Area casts (`AreaScore(self, units, spell)`):
 every valid target cell whose area catches at least one enemy and **no ally** (the caster included), scored as the sum
-over the enemies of +0.5 per point of average damage and their thermal scores, minus the caster's thermal cost paid per
-unit, plus `FlowTactics.AreaScore`; only casts scoring above 0 count; an area cast wins only with a strictly higher
+over the enemies of +0.5 per point of average damage and their thermal scores, minus the caster's thermal cost and consequence (once per
+cast), plus `FlowTactics.AreaScore`; only casts scoring above 0 count; an area cast wins only with a strictly higher
 score than the best single-target cast; ties → the earlier cell. Flashpoint boils the wet cells of its area under enemies
 (row, column, up to its limit; none otherwise).
 `MoveToFire` uses only single-target spells.

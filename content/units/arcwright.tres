@@ -20,7 +20,9 @@
 [ext_resource type="Resource" uid="uid://cdxj7v8v5urfe" path="res://content/spells/conduit_line.tres" id="e_conduit_line"]
 [ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/arc_discharge.tres" id="e_arc_discharge"]
 [ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/static_bolt.tres" id="e_static_bolt"]
-[ext_resource type="Resource" uid="uid://geij0q1nde33" path="res://content/spells/lodestone.tres" id="e_lodestone"]
+[ext_resource type="Resource" path="res://content/spells/repel.tres" id="e_repel"]
+[ext_resource type="Resource" path="res://content/spells/boil.tres" id="f_boil"]
+[ext_resource type="Resource" path="res://content/spells/freeze.tres" id="f_freeze"]
 [ext_resource type="Resource" uid="uid://cbjxlwq3c1d1a" path="res://content/spells/magnetic_aura.tres" id="e_magnetic_aura"]
 [ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
 [ext_resource type="Resource" uid="uid://cjjyw3ewlukig" path="res://content/spells/condense.tres" id="f_condense"]
@@ -81,7 +83,7 @@ Finesse = 2
 Intellect = 4
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("7_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("4_fire"), ExtResource("5_ice"), ExtResource("8_wall"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("e_spark"), ExtResource("e_arc_discharge"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_conduit_line"), ExtResource("e_lodestone"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_quench")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("3_push"), ExtResource("7_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("4_fire"), ExtResource("5_ice"), ExtResource("8_wall"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("e_spark"), ExtResource("e_arc_discharge"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_conduit_line"), ExtResource("e_repel"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_boil"), ExtResource("f_freeze"), ExtResource("f_quench")])
 MaxMana = 6
 VisualScene = ExtResource("6_visual")
 Portrait = ExtResource("20_portrait")

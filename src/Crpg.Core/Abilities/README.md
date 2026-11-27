@@ -40,7 +40,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the javelin's Hurl).
 `Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; Rulebook §8).
 - `bool IsAttack` — a weapon or innate attack (not a spell).
-- `bool DealsDamage` — a weapon / innate attack, or a spell with a damage, Momentum Strike, push, slide or Lodestone effect
+- `bool DealsDamage` — a weapon / innate attack, or a spell with a damage, Momentum Strike, push or slide effect
   (what Overheated / Frostbite downgrade, Rulebook §7).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
 - `int Tokens` (init, 1) — action tokens a spell costs (1–3); weapon attacks ignore it.

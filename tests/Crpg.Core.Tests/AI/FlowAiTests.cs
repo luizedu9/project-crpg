@@ -45,7 +45,7 @@ public sealed class FlowAiTests
     [Fact]
     public void ItGustsAnEnemyIntoAWall()
     {
-        var battle = Started(["A.c#", "...."], new FixedDiceRoller(20, 1, 15, 3), Caster(TestContent.Gust), Foe('c'));
+        var battle = Started(["A.c#", "...."], new FixedDiceRoller(20, 1, 15, 1, 3), Caster(TestContent.Gust), Foe('c'));
 
         var command = Assert.IsType<UseAbilityCommand>(Decide(battle));
 
@@ -54,11 +54,12 @@ public sealed class FlowAiTests
     }
 
     [Fact]
-    public void ItDoesNotGust_WhenTheGustWouldDoNothing()
+    public void ItGusts_ForTheDamage_EvenIntoOpenGround()
     {
+        // Gust deals 1d4 + Might (Rulebook §13), so it is worth casting without a collision
         var battle = Started(["A.c....", "......."], new FixedDiceRoller(20, 1), Caster(TestContent.Gust), Foe('c'));
 
-        Assert.IsNotType<UseAbilityCommand>(Decide(battle));
+        Assert.Equal(TestContent.Gust.Id, Assert.IsType<UseAbilityCommand>(Decide(battle)).Ability);
     }
 
     [Fact]

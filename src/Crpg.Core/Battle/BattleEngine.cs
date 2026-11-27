@@ -118,15 +118,21 @@ public sealed class BattleEngine
     }
 
     /// <summary>
-    /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now (Flashpoint: the
-    /// wet cells of its area, Rulebook §12.3), row then column; empty for spells that pick none.
+    /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now
+    /// (<see cref="CellChoices.Cells"/>: Flashpoint's wet cells of its area, Condense's and Draw Water's dry cells next
+    /// to the target), row then column; empty for spells that pick none.
     /// </summary>
     public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)
     {
-        var definition = RequireAbility(_state.GetUnit(unit), ability);
-        return definition.Spell?.Effects.OfType<ChosenBoilEffect>().Any() == true
-            ? GetAreaCells(unit, ability, target).Where(_state.IsWet).OrderBy(c => c.Y).ThenBy(c => c.X).ToList()
-            : [];
+        var user = _state.GetUnit(unit);
+        return CellChoices.Cells(_state, user, RequireAbility(user, ability), target);
+    }
+
+    /// <summary>How many cells <paramref name="unit"/> may pick for that spell now (<see cref="CellChoices.Max"/>); 0 = none.</summary>
+    public int GetMaxChosenCells(UnitId unit, AbilityId ability)
+    {
+        var user = _state.GetUnit(unit);
+        return RequireAbility(user, ability).Spell is { } spell ? CellChoices.Max(_state, user, spell) : 0;
     }
 
     /// <summary>Every cell within the ability's range from the unit (LOS not applied; see <see cref="PreviewAbility"/>).</summary>
@@ -173,7 +179,7 @@ public sealed class BattleEngine
     }
 
     /// <summary>
-    /// A two-target spell (Conduit Line, Lodestone; Rulebook §14) after its first target <paramref name="first"/>: the range
+    /// A two-target spell (Conduit Line; Rulebook §14) after its first target <paramref name="first"/>: the range
     /// cells again, and the second targets that would be accepted now.
     /// </summary>
     public TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)
@@ -193,7 +199,7 @@ public sealed class BattleEngine
         var spell = RequireAbility(_state.GetUnit(unit), ability).Spell;
         return spell is null || _state.UnitAt(target) is not { } first
             ? []
-            : Lightning.ChainPath(_state, spell, first).Select(j => (j.From.Id, j.To.Id)).ToList();
+            : Lightning.ChainPath(_state, spell, _state.GetUnit(unit), first).Select(j => (j.From.Id, j.To.Id)).ToList();
     }
 
     /// <summary>Conduit Line's cells (Rulebook §14): the line between two targets' cells, both included.</summary>
@@ -275,8 +281,7 @@ public sealed class BattleEngine
             ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
                 ? OpportunityAttacks.ReactionAttack(user)?.Damage
                 : null)
-            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
-            ?? spell.Effects.OfType<LodestoneEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
+            ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
 
     /// <summary>Momentum Strike's bonus dice if cast now (all kinetic spent); null for other abilities.</summary>
     private static DiceExpression? MomentumDice(Unit user, AbilityDefinition ability) =>

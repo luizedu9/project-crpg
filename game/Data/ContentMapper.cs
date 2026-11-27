@@ -256,7 +256,6 @@ public static class ContentMapper
         var effects = spell.Effects.Select(e => e.ToEffect()).ToList();
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
-            ?? effects.OfType<LodestoneEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
         return new AbilityDefinition(
@@ -269,6 +268,8 @@ public static class ContentMapper
                 Area = ToArea(spell),
                 Conductor = spell.Conductor.Length > 0 ? spell.Conductor : null,
                 JumpRange = spell.JumpRange,
+                MaxJumps = spell.MaxJumps,
+                JumpDamage = spell.JumpDamage.Length > 0 ? ParseDice(spell, spell.JumpDamage, "jump") : null,
                 SecondTarget = spell.SecondTarget,
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
