@@ -118,7 +118,7 @@ public sealed class CryoBarrierTests
     [Fact]
     public void ThermalCost_Paid_Casts_AndTakesTheCold_WithNoConsequence()
     {
-        // No thermal decay; a wall paying 2 cold after one Thermal Bolt (−2). The bolt misses (natural 1).
+        // No thermal decay; a wall paying 2 cold after one Thermal Bolt (−3). The bolt misses (natural 1).
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { ThermalDecayPerTurn = 0 } };
         var wall = TestContent.PayThermal(-2, TestContent.CryoBarrier);
         var battle = Started(Open, new FixedDiceRoller(20, 1, 1), rules,
@@ -130,7 +130,7 @@ public sealed class CryoBarrierTests
         var result = battle.Use('A', wall, Front);
 
         Assert.True(result.IsAccepted);
-        Assert.Equal(-2 + 2, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(-3 + 2, battle.UnitOf('A').Thermal.Value);
         Assert.DoesNotContain(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Consequence);
         Assert.Equal(10 - 2 - 4, battle.UnitOf('A').Mana.Value);
     }
@@ -262,24 +262,25 @@ public sealed class CryoBarrierTests
     [Fact]
     public void ThermalBolt_OnTheWall_DamagesAndHeatsIt_WithoutARoll()
     {
-        var battle = Battle(Open, rolls: [3]);
-        var wall = RaiseAndPassRound(battle); // thermal −3
+        var cold = TestContent.LabCryoBarrier(startThermal: -5);
+        var battle = Battle(Open, TestContent.WallArcwright(TestContent.ThermalBolt, cold), rolls: [3]);
+        var wall = RaiseAndPassRound(battle, cold); // thermal −4
         battle.Move('A', new GridPos(0, 1));
 
         var result = battle.Use('A', TestContent.ThermalBolt, Front);
 
         Assert.DoesNotContain(result.Events, e => e is AttackRolled);
         Assert.Equal(20 - 5, wall.Hp); // 1d6 = 3 + Might 2
-        Assert.Equal(-1, wall.Thermal.Value);
+        Assert.Equal(-4 + 3, wall.Thermal.Value); // Thermal Bolt's listed +3
         Assert.Empty(wall.Conditions);
     }
 
     [Fact]
-    public void Fire_PastTheMeltPoint_MeltsItAtOnce()
+    public void Fire_ReachingTheMeltPoint_MeltsItAtOnce()
     {
-        var thin = TestContent.LabCryoBarrier(startThermal: -3);
+        var thin = TestContent.LabCryoBarrier(startThermal: -4);
         var battle = Battle(Open, TestContent.WallArcwright(TestContent.ThermalBolt, thin), rolls: [3]);
-        var wall = RaiseAndPassRound(battle, thin); // −2 after the round
+        var wall = RaiseAndPassRound(battle, thin); // −3 after the round
         battle.Move('A', new GridPos(0, 1));
 
         var result = battle.Use('A', TestContent.ThermalBolt, Front);

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_effect"]
 [ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_effect"]
+[ext_resource type="Script" path="res://game/Data/ChosenBoilEffectResource.cs" id="5_boil"]
 [ext_resource type="Texture2D" uid="uid://nao7gh15gc0x" path="res://assets/placeholder/abilities/flashpoint.png" id="icon_flashpoint"]
 
 [sub_resource type="Resource" id="Resource_3"]
@@ -14,13 +15,16 @@ Damage = "2d6"
 script = ExtResource("4_effect")
 TargetDelta = 2
 
+[sub_resource type="Resource" id="Resource_boil"]
+script = ExtResource("5_boil")
+
 [resource]
 script = ExtResource("1_spell")
 Id = "flashpoint"
 Name = "Flashpoint"
 DamageType = 1
 AttackAttribute = 1
-Description = "Pays 4 of your heat. Hurl it at a cell in sight: everyone within 1 of it (allies too) takes 2d6 + Might and +2 heat; one roll per enemy."
+Description = "Pays 4 of your heat and 4 mana. Everyone within 1 of the cell (allies too) takes 2d6 + Might Fire and +2 heat (Graze: half, +1). Whatever the rolls, the oil there ignites and up to 2 wet cells you pick boil into steam."
 School = 1
 Tokens = 3
 MinRange = 3
@@ -30,6 +34,6 @@ TargetRule = 4
 CostMana = 4
 CostThermal = 4
 AreaShape = 1
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4")])
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4"), SubResource("Resource_boil")])
 VisualId = "flashpoint"
 Icon = ExtResource("icon_flashpoint")

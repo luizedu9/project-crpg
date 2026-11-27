@@ -182,9 +182,9 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
-  "Spends all your kinetic (at least 2)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
+  "Spends all your kinetic (at least 3)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", "2 HP (not enough mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForChain(caster, jumps, state)` (`Then jumps to: Ash-Kin Marauder,
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (Flashpoint's pick step), `ForChain(caster, jumps, state)` (`Then jumps to: Ash-Kin Marauder,
   Vanguard (ally, conducts)`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:
   Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).

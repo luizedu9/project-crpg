@@ -19,9 +19,9 @@ gained: Heavy ↔ Buoyant). Otherwise the same id again refreshes it.
 Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`, `Buoyant`, `Levitated`, `Overheated`,
 `Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind`, `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
 `ChargeAura` of radius 2), `Dazzled`, `Veiled`, `LuminousAura`, `Pinned`, `Stoneskin`, `VenomCoating`, `Poisoned`,
-`Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Effects that need a later
-school's mechanic are added with that school (Heavy's and Buoyant's forced movement, Levitated's attack rules, Thermal
-Tip, Static Bolt and Venom Coating as conditions, Veiled, Luminous Aura, Poisoned's damage).
+`Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id); `static Default`. Thermal Tip carries a
+`ProjectileHeat(2)`. Effects that need a later school's mechanic are added with that school (Levitated's attack rules,
+Static Bolt and Venom Coating as conditions, Veiled, Luminous Aura, Poisoned's damage).
 
 ### `ConditionEffect.cs` — `abstract record ConditionEffect`
 
@@ -57,6 +57,10 @@ Collisions the holder takes part in double their dice before splitting (Heavy).
 
 ### `IgnoresGroundStates.cs` — `IgnoresGroundStates : ConditionEffect`
 The holder ignores ground states (Buoyant, Levitated): no rubble cost, oil slip, soaking or burning from cells.
+
+### `ProjectileHeat.cs` — `ProjectileHeat(int Heat) : ConditionEffect`
+The bearer's next physical projectile carries `Heat` to its target on a Hit (half on a Graze); the condition ends when
+that shot is fired, whatever it rolls (Thermal Tip, Rulebook §12.1) — `Battle/Reactions.LoadShot`.
 
 ### `NoStride.cs` — `NoStride : ConditionEffect`
 The holder can't Stride (Levitated, Pinned): Stride actions give 0 points.

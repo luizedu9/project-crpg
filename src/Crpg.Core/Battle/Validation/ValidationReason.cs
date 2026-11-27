@@ -124,6 +124,12 @@ public enum ValidationReason
     TargetsOutOfSight,
 
     /// <summary>
+    /// Chosen cells the spell can't take: too many, repeated, outside its area, not wet, or a spell that picks none
+    /// (Flashpoint, Rulebook §12.3).
+    /// </summary>
+    InvalidChosenCell,
+
+    /// <summary>
     /// A grouped reaction answer that takes an offer not in the group, two for one reactor, or one spell twice (Rulebook §6.1).
     /// </summary>
     InvalidReactionChoice,

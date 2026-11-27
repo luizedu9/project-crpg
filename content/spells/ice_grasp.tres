@@ -8,11 +8,11 @@
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("3_damage")
-Damage = "2d6"
+Damage = "1d8"
 
 [sub_resource type="Resource" id="Resource_thermal"]
 script = ExtResource("4_thermal")
-TargetDelta = -2
+TargetDelta = -3
 
 [resource]
 script = ExtResource("1_spell")
@@ -21,10 +21,10 @@ Name = "Ice Grasp"
 DamageType = 2
 AttackAttribute = 1
 Tokens = 2
-Description = "Grip an adjacent enemy with your body's cold (2 mana): it freezes for 2d6 and gets 2 colder. Afterwards you are 2 hotter."
+Description = "Grip an adjacent enemy with your body's cold (2 mana): 1d8 + Might Ice and the target gets -3 (-1 on a Graze). Afterwards you are 3 hotter, hit or miss."
 School = 1
 CostMana = 2
-CasterThermal = 2
+CasterThermal = 3
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_damage"), SubResource("Resource_thermal")])
 VisualId = "ice_grasp"
 Icon = ExtResource("icon_ice_grasp")

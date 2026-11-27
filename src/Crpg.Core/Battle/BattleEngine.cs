@@ -117,6 +117,18 @@ public sealed class BattleEngine
             : [];
     }
 
+    /// <summary>
+    /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now (Flashpoint: the
+    /// wet cells of its area, Rulebook §12.3), row then column; empty for spells that pick none.
+    /// </summary>
+    public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var definition = RequireAbility(_state.GetUnit(unit), ability);
+        return definition.Spell?.Effects.OfType<ChosenBoilEffect>().Any() == true
+            ? GetAreaCells(unit, ability, target).Where(_state.IsWet).OrderBy(c => c.Y).ThenBy(c => c.X).ToList()
+            : [];
+    }
+
     /// <summary>Every cell within the ability's range from the unit (LOS not applied; see <see cref="PreviewAbility"/>).</summary>
     public IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)
     {
@@ -208,9 +220,9 @@ public sealed class BattleEngine
             : 1;
         var grazeChance = rolls ? AttackResolver.GrazeChance(bonusToHit, defense, _state.Rules, downgraded) : 0;
         var damage = DamageDice(user, definition);
-        var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage;
+        var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage ?? MomentumDice(user, definition);
         var rules = _state.Rules;
-        var bonus = user.DamageBonus + MomentumBonus(user, definition);
+        var bonus = user.DamageBonus;
         return new AbilityPreview(
             validation.IsValid,
             validation.Reason,
@@ -266,9 +278,7 @@ public sealed class BattleEngine
             ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? spell.Effects.OfType<LodestoneEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault();
 
-    /// <summary>Momentum Strike's flat bonus if cast now (all kinetic spent); 0 for other abilities.</summary>
-    private static int MomentumBonus(Unit user, AbilityDefinition ability) =>
-        ability.Spell?.Effects.OfType<MomentumStrikeEffect>().FirstOrDefault() is { } momentum
-            ? SpellExecutor.MomentumBonus(user.Kinetic.Value, momentum)
-            : 0;
+    /// <summary>Momentum Strike's bonus dice if cast now (all kinetic spent); null for other abilities.</summary>
+    private static DiceExpression? MomentumDice(Unit user, AbilityDefinition ability) =>
+        ability.Spell?.Effects.OfType<MomentumStrikeEffect>().FirstOrDefault()?.BonusDice(user.Kinetic.Value);
 }

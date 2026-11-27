@@ -56,10 +56,11 @@ public sealed record ConditionCatalog
         "cryo_shell", "Cryo Shell", "+2 Defense against melee attacks.", 1,
         [new DefenseModifier(Delivery.Melee, 2)]);
 
-    /// <summary>The next physical projectile this turn heats its target (Rulebook §12); only this turn.</summary>
+    /// <summary>The next physical projectile this turn heats its target (Rulebook §12); this turn or until used.</summary>
     public ConditionDefinition ThermalTip { get; init; } = new(
         "thermal_tip", "Thermal Tip",
-        "Its next physical projectile this turn adds +2 heat on a Hit, +1 on a Graze; then it ends.", 0, []);
+        "Its next physical projectile this turn adds +2 heat on a Hit, +1 on a Graze; then it ends.", 0,
+        [new ProjectileHeat(2)]);
 
     /// <summary>
     /// A soaked unit, 2 turns (Rulebook §4.9): lightning conducts through it (<see cref="ConductsLightning"/>); fire dries

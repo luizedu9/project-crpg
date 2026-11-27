@@ -50,7 +50,13 @@ public sealed record MagicRules
     /// </summary>
     public DiceExpression ThermalOverloadDamage { get; init; } = new(1, 4);
 
-    /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, Rulebook §4.9): Ice Grasp −2 → −3.</summary>
+    /// <summary>
+    /// How far a Fire (+) or Ice (−) hit that lists no thermal shift moves an object's temperature (Cryo Barrier,
+    /// Rulebook §12.4).
+    /// </summary>
+    public int ObjectElementShift { get; init; } = 1;
+
+    /// <summary>Extra cold a cooling effect gives a Wet unit (Flow, Rulebook §4.9): Ice Grasp −3 → −4.</summary>
     public int WetColdBonus { get; init; } = 1;
 
     /// <summary>How far from the caster a Flow water cost draws its wet cells (Rulebook §4.9).</summary>

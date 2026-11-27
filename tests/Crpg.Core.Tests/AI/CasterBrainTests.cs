@@ -74,7 +74,7 @@ public sealed class CasterBrainTests
     [Fact]
     public void HotTarget_IsPreferredOverTheWeakest()
     {
-        // Turn 1: Thermal Bolt on c (+2, decays to +1). Turn 2: another bolt on c pushes it further the way it leans, which
+        // Turn 1: Thermal Bolt on c (+3, decays to +2). Turn 2: another bolt on c pushes it further the way it leans, which
         // outweighs d having less HP.
         var battle = Started(["A...c", ".....", "....d"], new FixedDiceRoller(20, 1, 1, 15, 3),
             ('A', TestContent.Arcwright(), E), ('c', TestContent.Dummy(hp: 30), P), ('d', TestContent.Dummy(hp: 10), P));
@@ -85,7 +85,7 @@ public sealed class CasterBrainTests
 
         var second = Assert.IsType<UseAbilityCommand>(Decide(battle));
 
-        Assert.Equal(1, battle.UnitOf('c').Thermal.Value);
+        Assert.Equal(2, battle.UnitOf('c').Thermal.Value);
         Assert.Equal((TestContent.ThermalBolt.Id, battle.UnitOf('c').Position), (second.Ability, second.Target));
     }
 

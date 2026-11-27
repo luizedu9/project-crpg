@@ -133,8 +133,9 @@ internal sealed class Reactions
     /// <summary>
     /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/> (its
     /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A physical
-    /// projectile first offers, as one group (before the roll, Rulebook §6.1), the shooter's side's Accelerate Shot,
-    /// Thermal Tip and Static Bolt (itself, then allies in initiative order; each spell once) and, once the outcome is
+    /// projectile first offers, as one group (before the roll, Rulebook §6.1), the shooter's side's Accelerate Shot and
+    /// Static Bolt (itself, then allies in initiative order; each spell once) — after using up the shooter's Thermal Tip
+    /// (<see cref="LoadShot"/>) — and, once the outcome is
     /// known, Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
     /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit.
     /// </summary>
@@ -145,6 +146,7 @@ internal sealed class Reactions
         var bonus = 0;
         if (physical)
         {
+            LoadShot(attacker, ability, result, events);
             var offers = new List<(PendingReaction Offer, Action Apply)>();
             foreach (var (reactor, spell, accelerate) in Offers<AccelerateEffect>(attacker))
             {
@@ -157,20 +159,6 @@ internal sealed class Reactions
                         Spend(reactor, spell, offer, events);
                         bonus += accelerate.AttackBonus;
                         result.ExtraDice.Add(accelerate.BonusDamage);
-                    }));
-                }
-            }
-
-            foreach (var (reactor, spell, heat) in Offers<ThermalTipEffect>(attacker))
-            {
-                if (Reaches(reactor, spell, attacker))
-                {
-                    var offer = new PendingReaction(
-                        reactor.Id, spell.Id, ReactionTrigger.ProjectileAttack, attacker.Id, target.Id);
-                    offers.Add((offer, () =>
-                    {
-                        Spend(reactor, spell, offer, events);
-                        result.OnHitThermal.Add((reactor, heat.TargetHeat));
                     }));
                 }
             }
@@ -402,12 +390,32 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// A hit's heat and conditions from reactions (Thermal Tip, Static Bolt), after the damage, if the target still
-    /// stands.
+    /// <paramref name="attacker"/> fires a physical projectile (<paramref name="ability"/>): every condition of its with a
+    /// <see cref="ProjectileHeat"/> (Thermal Tip) is used up now, whatever the roll (<see cref="ConditionRemoved"/>), and
+    /// its heat rides on <paramref name="result"/> for <see cref="ApplyOnHit"/>. Nothing for other attacks.
     /// </summary>
-    internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events)
+    internal static void LoadShot(Unit attacker, AbilityDefinition ability, AttackResult result, List<IBattleEvent> events)
     {
-        var outcome = result.Roll.Outcome;
+        if (!ability.IsPhysicalProjectile)
+        {
+            return;
+        }
+
+        foreach (var tip in attacker.Conditions.Where(c => c.Definition.Effects.OfType<ProjectileHeat>().Any()).ToList())
+        {
+            attacker.RemoveCondition(tip.Definition.Id);
+            events.Add(new ConditionRemoved(attacker.Id, tip.Definition.Id, tip.Definition.Name));
+            result.OnHitThermal.AddRange(tip.Definition.Effects.OfType<ProjectileHeat>().Select(h => (attacker, h.Heat)));
+        }
+    }
+
+    /// <summary>
+    /// A hit's heat and conditions carried by the shot (Thermal Tip, Static Bolt), after the damage, if the target still
+    /// stands; <paramref name="outcome"/> overrides the roll's (an object is hit without one).
+    /// </summary>
+    internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events, RollOutcome? outcome = null)
+    {
+        outcome ??= result.Roll.Outcome;
         foreach (var (_, delta) in result.OnHitThermal)
         {
             if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
@@ -415,11 +423,11 @@ internal sealed class Reactions
                 return;
             }
 
-            var heat = AttackResolver.Reduce(delta, outcome); // a graze carries half (Rulebook §2.2)
+            var heat = AttackResolver.Reduce(delta, outcome.Value); // a graze carries half (Rulebook §2.2)
             Water.ThermalHit(_state, target, heat, ResourceChangeCause.Transfer, _dice, events);
         }
 
-        foreach (var (causer, conditionId) in result.Roll.Graze ? [] : result.OnHitConditions)
+        foreach (var (causer, conditionId) in outcome == RollOutcome.Graze ? [] : result.OnHitConditions)
         {
             if (!target.IsAlive || target.IsObject || _state.Phase == BattlePhase.Ended)
             {
@@ -465,7 +473,7 @@ internal sealed class Reactions
 
     /// <summary>
     /// Spends <paramref name="reactor"/>'s reaction on <paramref name="spell"/> and pays its cost, then its thermal
-    /// consequence (Thermal Tip −2, Cryo Snap +3; it may overload the reactor).
+    /// consequence (Cryo Snap +3; it may overload the reactor).
     /// </summary>
     private CostPlan Spend(Unit reactor, AbilityDefinition spell, PendingReaction offer, List<IBattleEvent> events)
     {

@@ -20,6 +20,7 @@ public partial class HighlightLayer : Node2D
     private TargetingArea? _targeting;
     private IReadOnlyList<GridPos> _area = None;
     private IReadOnlyList<GridPos> _waterSources = None;
+    private IReadOnlyList<GridPos> _picked = None;
     private GridPos? _hover;
     private (GridPos From, GridPos To, GridPos? Blocker)? _sightLine;
 
@@ -35,6 +36,7 @@ public partial class HighlightLayer : Node2D
         _reachable = cells;
         _targeting = null;
         _waterSources = None;
+        _picked = None;
         QueueRedraw();
     }
 
@@ -73,6 +75,13 @@ public partial class HighlightLayer : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Outlines the cells the player picked inside an area (Flashpoint, Rulebook §12.3); an empty list hides them.</summary>
+    public void ShowPicked(IReadOnlyList<GridPos> cells)
+    {
+        _picked = cells;
+        QueueRedraw();
+    }
+
     /// <summary>
     /// Line from a ranged line-of-sight attacker's cell to the hovered cell (PROJECT_SPEC §5), or nothing for nulls. With a
     /// <paramref name="blocker"/> (from a Core query) the line is drawn in the blocked color and stops where it enters
@@ -100,6 +109,7 @@ public partial class HighlightLayer : Node2D
         _targeting = null;
         _area = None;
         _waterSources = None;
+        _picked = None;
         _hover = null;
         _sightLine = null;
         QueueRedraw();
@@ -123,6 +133,7 @@ public partial class HighlightLayer : Node2D
 
         BorderCells(_area, Styles.AreaBorder);
         OutlineCells(_waterSources, Styles.WaterSourceOutline);
+        OutlineCells(_picked, Styles.PickedOutline);
         DrawPath();
         DrawSightLine();
         if (_hover is { } hover)

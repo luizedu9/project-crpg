@@ -8,8 +8,8 @@ namespace Crpg.Core.Magic;
 /// </param>
 /// <param name="Effects">Applied in order on success.</param>
 /// <param name="CasterThermal">
-/// Consequence on the caster's own thermal after the spell resolves, hit or miss (Thermal Bolt −2: the caster gave heat;
-/// Ice Grasp +2). Never blocks the cast; passing a limit overloads the caster (Rulebook §9.5). Only spells that pay
+/// Consequence on the caster's own thermal after the spell resolves, hit or miss (Thermal Bolt −3: the caster gave heat;
+/// Ice Grasp +3). Never blocks the cast; passing a limit overloads the caster (Rulebook §9.5). Only spells that pay
 /// no thermal have one (0 with a <see cref="ThermalAndManaCost"/>).
 /// </param>
 public sealed record SpellDefinition(

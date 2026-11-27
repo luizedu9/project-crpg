@@ -25,6 +25,8 @@
 - `IReadOnlyList<GridPos> GetAbilityRangeCells(UnitId unit, AbilityId ability)` — throws for unknown unit/ability.
 - `IReadOnlyList<GridPos> GetAreaCells(UnitId unit, AbilityId ability, GridPos target)` — the cells an area spell would
   hit from the unit's cell (empty for other spells or its own cell).
+- `IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)` — the cells the caster may
+  pick for that cast (Flashpoint: the wet cells of its area, row then column; empty for other spells).
 - `TargetingArea GetTargetingArea(UnitId unit, AbilityId ability)` — range cells split by LOS + currently valid targets;
   a Blind unit's ranged ability has every range cell blocked.
 - `GridPos? GetSightBlocker(UnitId unit, AbilityId ability, GridPos target)` — the first cell blocking the line of sight
@@ -121,16 +123,18 @@ Offers reactions at their triggers and applies the ones taken (Rulebook §6.1). 
 `PendingReaction` when an answer is needed: `AskGroup(offers, oneEachAbility)` — the offers of one moment: the `Policy`
 answers what it can (each reactor once, each ability once with `oneEachAbility`), the rest waits as one group
 (`Waiting`; `SetAnswer(ReactCommand)` before resuming); `Taken` holds every offer taken, in order. One moment = one
-group: before a shot Accelerate Shot, Thermal Tip and Static Bolt together; after the roll Deflect; Absorb Impact;
+group: before a shot Accelerate Shot and Static Bolt together; after the roll Deflect; Absorb Impact;
 Cryo Snap; Quench; a cell left (opportunity attacks, `CommandExecutor`). The offers taken then apply in order.
 `RollAttack(attacker, target, ability, armor, result, events)` — the d20 (+ the ability's attack attribute) and `AttackRolled`; physical projectiles first
-offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20, dice to the damage) and Heat
-Arrows (same side; heat for the target on a hit, `AttackResult.OnHitThermal`), then after a
+use up the shooter's Thermal Tip (`LoadShot`: every `ProjectileHeat` condition ends now, its heat rides on
+`AttackResult.OnHitThermal`), then offer Accelerate Shot (shooter, then its allies in initiative order; +bonus to the d20,
+dice to the damage), then after a
 Hit, Graze or Critical, Deflect (target, then its allies) when the raised Defense would lower the outcome (`AttackDeflected`; the roll is
 judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic) and, after an enemy's
-Static Bolt (offered like Thermal Tip; on a Hit the target gets its condition, never on a Graze); `ApplyOnHit(result, target, events)` —
-the hit's reaction heat after the damage; `OfferQuench(source, target, events)` — Quench by the target, then its
+Static Bolt (offered like Accelerate Shot; on a Hit the target gets its condition, never on a Graze); `ApplyOnHit(result, target, events, outcome?)` —
+the shot's heat after the damage (halved on a Graze; `outcome` for a hit on an object, which has no roll); internal static
+`LoadShot(attacker, ability, result, events)` — also called for a weapon or Fling hit on an object; `OfferQuench(source, target, events)` — Quench by the target, then its
 allies within the spell's range of it (`QuenchedLast` = the protected unit, null when nobody took it; the caller skips
 the heat). Taking a reaction pays its cost through `Plan(reactor, state)` (water first). An offer needs the unit alive, able to react (`Unit.CanReact`) and to pay;
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
@@ -183,7 +187,8 @@ How ground states and area effects act; units ignoring ground states are neither
 `AfterWalk(state, unit, path, events)` (Wet from water, Blind follows steam), `AfterSlide(…, dice, …)` (also burns once
 per burning cell entered), `Burns(state, unit, cell)`, `Burn(state, unit, dice, events)` (`1d4` Fire, no Might, then +2
 heat through `Water.ThermalHit`, cause `Terrain`; defeats), `StartOfTurn` (Wet, Blind, burning), `Heat(state, cells,
-events)` (a heating effect on cells: oil ignites, ice thaws without steam, water boils), `Ignite(state, seeds, events)`
+events)` (a heating effect on cells: oil ignites, ice thaws without steam, water boils), `HeatWithoutBoiling(state, cells,
+events)` (the same without boiling; returns the thawed cells — Flashpoint's area), `Ignite(state, seeds, events)`
 (the fire spreads through every connected oiled cell, 8 directions; the oil is consumed), `Settle` (a burning wet cell
 boils and keeps burning), `Place` (an object removes every ground state of its cells), `LeaveTerrain` (a destroyed or
 melted object leaves its `BattleObject.Leaves`), `AddEffect(state, cells, effect, events)`, `EndOfRound` (everything ages;

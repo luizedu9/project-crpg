@@ -55,20 +55,20 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 - `abstract SpellEffect ToEffect()` — throws on malformed data.
 
 ### `DamageEffectResource.cs` — `DamageEffectResource : SpellEffectResource` — `string Damage` (dice, e.g. `1d6`; the caster's Might is added).
-### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Thermal Bolt +2, Ice Grasp −2).
-### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`).
+### `ThermalEffectResource.cs` — `ThermalEffectResource : SpellEffectResource` — `int TargetDelta` (Thermal Bolt +3, Ice Grasp −3).
+### `PushEffectResource.cs` — `PushEffectResource : SpellEffectResource` — `int Cells` (4), `string CollisionDamage` (`2d6`), `int GrazeRecoil` (2).
+### `ChosenBoilEffectResource.cs` — `ChosenBoilEffectResource : SpellEffectResource` — `int MaxCells` (2; Flashpoint, Rulebook §12.3).
 ### `WallEffectResource.cs` — `WallEffectResource : SpellEffectResource` — `string ObjectId` (`cryo_barrier`; also the key of its visual in `BoardView.ObjectVisuals`), `string ObjectName`, `int MaxHp` (20), `int StartThermal` (−4), `int MeltThermal` (0), `int ThermalPerRound` (+1); throws on an empty id/name, MaxHp < 1 or StartThermal ≥ MeltThermal.
 
 ### `SlideEffectResource.cs` — `SlideEffectResource : SpellEffectResource` — `int Cells` (Gust 1, Tidal Wave 2), `string CollisionDamage` (`1d4` / `1d6`), `bool AddsMight` (Rulebook §13).
 ### `ClearSteamEffectResource.cs`, `CondenseEffectResource.cs`, `DrawWaterEffectResource.cs`, `QuenchEffectResource.cs` — no fields (Gust, Condense, Draw Water, Quench).
 ### `SurgeEffectResource.cs` — `SurgeEffectResource : SpellEffectResource` — `int MovePoints` (2).
-### `MomentumStrikeEffectResource.cs` — `MomentumStrikeEffectResource : SpellEffectResource` — `int KineticPerDamage` (2).
-### `ConditionEffectResource.cs` — `ConditionEffectResource : SpellEffectResource` — `string ConditionId` (`arrested`; a condition of Core's catalog).
+### `MomentumStrikeEffectResource.cs` — `MomentumStrikeEffectResource : SpellEffectResource` — `int KineticPerDie` (3), `string BonusDie` (`1d4`).
+### `ConditionEffectResource.cs` — `ConditionEffectResource : SpellEffectResource` — `string ConditionId` (`arrested`, `thermal_tip`…; a condition of Core's catalog).
 ### `AccelerateEffectResource.cs` — `AccelerateEffectResource : SpellEffectResource` — `int AttackBonus` (2), `string BonusDamage` (`1d4`).
 ### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int DefenseBonus` (4).
 ### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line`, `Square` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea` / `SquareArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
-### `ThermalTipEffectResource.cs` — `ThermalTipEffectResource : SpellEffectResource` — `int TargetHeat` (+2).
 ### `StaticBoltEffectResource.cs` — `StaticBoltEffectResource : SpellEffectResource` — `string ConditionId` (`charged`), given on a hit (Rulebook §14).
 ### `LodestoneEffectResource.cs` — `LodestoneEffectResource : SpellEffectResource` — `int Cells` (3), `string CollisionDamage` (`2d6`) (Rulebook §14).
 ### `CryoSnapEffectResource.cs` — `CryoSnapEffectResource : SpellEffectResource` — `int AttackerDelta` (−3).

@@ -20,7 +20,8 @@ steam — using a ranged ability; checked right after ammunition), `TooWarm`
 `ReactCommand` from another unit), `ReactionOnly` (a reaction spell used as a command), `NoMeleeAttack` (Momentum Strike
 without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
 `TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (its two targets
-can't see each other)
+can't see each other), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
+area, not wet, or a spell that picks none)
 (Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
@@ -51,7 +52,7 @@ Check order (first failure wins):
   `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Conduit Line), `TooWarm` / `TooCold` (thermal requirements),
   `NoThermalToMove`, then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
   cell, out of range, wrong rule, out of sight, lacking the condition, or out of the first's sight →
-  `TargetsOutOfSight`), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  `TargetsOutOfSight`), then the chosen cells (`InvalidChosenCell`; Flashpoint), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
   pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoTokensLeft` (the equip cost).

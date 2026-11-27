@@ -129,7 +129,7 @@ public sealed class ResourceTests
     public void SpendingFiveKineticOnOneSpell_ChargesTheCaster()
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 5 } };
-        var battle = Started(["K....c"], new FixedDiceRoller(20, 1, 15, 3), rules,
+        var battle = Started(["K....c"], new FixedDiceRoller(20, 1, 15, 3, 2), rules,
             ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('K', new GridPos(4, 0)); // 5 kinetic
 
@@ -155,11 +155,11 @@ public sealed class ResourceTests
     {
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // Thermal Bolt misses
         battle.Use('A', TestContent.ThermalBolt, 'c');
-        Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(-3, battle.UnitOf('A').Thermal.Value);
 
         var end = battle.EndTurn('A');
 
-        Assert.Equal(-1, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
         Assert.DoesNotContain(end.Events, e => e is ResourceChanged { Pool: PoolKind.Mana });
         Assert.DoesNotContain(end.Events, e => e is ResourceChanged r && r.Unit == Id('c'));
     }
@@ -325,20 +325,17 @@ public sealed class ResourceTests
         var result = battle.Use('A', TestContent.ThermalBolt, 'c');
 
         Assert.IsType<AttackRolled>(result.Events[^2]);
-        Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Thermal, 0, -2, ResourceChangeCause.Consequence), result.Events[^1]);
+        Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Thermal, 0, -3, ResourceChangeCause.Consequence), result.Events[^1]);
     }
 
     [Fact]
     public void Consequence_NeverBlocks_AndPastTheLimitOverloadsTheCaster_WithoutIntellectBonus()
     {
-        // Limits ±2, no decay: the second Thermal Bolt takes the caster from −2 to −4 — it is cast anyway, then the caster
-        // overloads: thermal 0, Frostbite for 2 turns (its own Intellect 2 doesn't lengthen it), 1d4 = 3 damage.
+        // Limits ±2: Thermal Bolt's −3 takes the caster past −2 — it is cast anyway, then the caster overloads: thermal 0,
+        // Frostbite for 2 turns (its own Intellect 2 doesn't lengthen it), 1d4 = 3 damage.
         var arcwright = TestContent.Arcwright(attributes: new Attributes(2, 0, 2, 0));
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2, 2, 3), TightThermal,
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2, 3), TightThermal,
             ('A', arcwright, P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
-        battle.EndTurn('A');
-        battle.EndTurn('c');
 
         var second = battle.Use('A', TestContent.ThermalBolt, 'c');
 

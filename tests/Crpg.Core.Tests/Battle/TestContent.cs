@@ -70,27 +70,32 @@ public static class TestContent
     public static readonly UnitDefinition AshKinSkirmisher =
         MakeUnit("ash_kin_marauder-emberwarden", 2, 11, new Attributes(2, 4, 0, 2), [new(RecurveBow), new(Dagger), new(Arrow, 20)]);
 
-    /// <summary>Push (Rulebook §10): melee touch 1, OtherUnit, 4 kinetic and 1 mana, 4 cells, collision 2d6 + Might.</summary>
+    /// <summary>
+    /// Push (Rulebook §10): melee touch 1, OtherUnit, 4 kinetic and 1 mana, 4 cells, collision 2d6 + Might; on a Graze the
+    /// caster slides back 2.
+    /// </summary>
     public static readonly AbilityDefinition Push = WithTokens(2, Spell(
         "push", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "2d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 1), 0, new PushEffect(4, DiceExpression.Parse("2d6"))));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 1), 0, new PushEffect(4, DiceExpression.Parse("2d6"), 2)));
 
     /// <summary>
-    /// Thermal Bolt (Rulebook §12.1): ranged 2–6, Enemy, 2 mana, 1d6 + Might damage, target thermal +2; caster thermal −2 afterwards.
+    /// Thermal Bolt (Rulebook §12.1): ranged 2–6, Enemy, 2 mana, 1d6 + Might Fire, target thermal +3 (Graze +1); caster
+    /// thermal −3 afterwards.
     /// </summary>
     public static readonly AbilityDefinition ThermalBolt = WithIntellect(WithTokens(2, Spell(
         "thermal_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ManaCost(2), -2, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(2)))) with
+        new ManaCost(2), -3, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(3)))) with
     {
         DamageType = DamageType.Fire,
     };
 
     /// <summary>
-    /// Ice Grasp (Rulebook §12.1): melee touch 1, Enemy, 2 mana, 2d6 + Might damage, target thermal −2; caster thermal +2 afterwards.
+    /// Ice Grasp (Rulebook §12.1): melee touch 1, Enemy, 2 mana, 1d8 + Might Ice, target thermal −3 (Graze −1); caster
+    /// thermal +3 afterwards.
     /// </summary>
     public static readonly AbilityDefinition IceGrasp = WithIntellect(WithTokens(2, Spell(
-        "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "2d6",
-        new ManaCost(2), 2, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2)))) with
+        "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d8",
+        new ManaCost(2), 3, new DamageEffect(DiceExpression.Parse("1d8")), new ThermalEffect(-3)))) with
     {
         DamageType = DamageType.Ice,
     };
@@ -116,10 +121,10 @@ public static class TestContent
         "surge", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
         new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new SurgeEffect(2)) with { Cost = AbilityCost.Tokens };
 
-    /// <summary>Momentum Strike (Rulebook §10): melee 1, Enemy, all kinetic (at least 2) and 1 mana; weapon damage +1 per 2 kinetic.</summary>
+    /// <summary>Momentum Strike (Rulebook §10): melee 1, Enemy, all kinetic (at least 3) and 1 mana; weapon damage + 1d4 per 3 kinetic.</summary>
     public static readonly AbilityDefinition MomentumStrike = WithTokens(2, Spell(
         "momentum_strike", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
-        new AllKineticAndManaCost(2, 1), 0, new MomentumStrikeEffect(2)));
+        new AllKineticAndManaCost(3, 1), 0, new MomentumStrikeEffect(3, DiceExpression.Parse("1d4"))));
 
     /// <summary>Arrest (Rulebook §10): melee touch 1, Enemy, 3 kinetic and 1 mana; the target is Arrested.</summary>
     public static readonly AbilityDefinition Arrest = Spell(
@@ -147,10 +152,13 @@ public static class TestContent
         "thermal_transfer", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "1d1",
         new ManaCost(1), 0, new ThermalTransferEffect(3))));
 
-    /// <summary>Thermal Tip (Rulebook §12.1): reaction, self or ally within 6; the shot's target +2 heat on a hit, caster −2.</summary>
+    /// <summary>
+    /// Thermal Tip (Rulebook §12.1): 1 token, self, 1 mana, no roll; the caster gains Thermal Tip (its next physical
+    /// projectile this turn: +2 heat on a Hit, +1 on a Graze) and gets −2.
+    /// </summary>
     public static readonly AbilityDefinition ThermalTip = Spell(
-        "thermal_tip", SpellSchool.Thermal, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), -2, new ThermalTipEffect(2)) with { Cost = AbilityCost.Reaction };
+        "thermal_tip", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), -2, new ApplyConditionEffect("thermal_tip")) with { Attack = AttackAttribute.None };
 
     /// <summary>Detonate (Rulebook §12.2): ranged 2–6, only an Overheated enemy, 2 mana; 3d6 + Might, ends Overheated.</summary>
     public static readonly AbilityDefinition Detonate = WithIntellect(RequireTargetCondition("overheated", Spell(
@@ -178,12 +186,13 @@ public static class TestContent
         new ManaCost(1), 3, new CryoSnapEffect(-3)) with { Cost = AbilityCost.Reaction };
 
     /// <summary>
-    /// Flashpoint (Rulebook §4.7): ranged 3–8 at a cell, 4 heat and 4 mana; radius 1: 2d6 + Might and +2 heat to every unit hit
-    /// (a roll per enemy).
+    /// Flashpoint (Rulebook §12.3): ranged 3–8 at a cell, 4 heat and 4 mana; radius 1: 2d6 + Might Fire and +2 heat to every
+    /// unit hit (a roll per unit); ignites the oil there and boils up to 2 chosen wet cells.
     /// </summary>
     public static readonly AbilityDefinition Flashpoint = WithIntellect(WithTokens(3, WithArea(new RadiusArea(1), Spell(
         "flashpoint", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
-        new ThermalAndManaCost(4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2)))));
+        new ThermalAndManaCost(4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2),
+        new ChosenBoilEffect(2))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
     /// Endothermic Cone (Rulebook §12.3): melee 1–3 at a cell (the cone's direction), 4 cold and 4 mana; a radius-3 cone: 2d6 + Might

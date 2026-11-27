@@ -464,14 +464,14 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 | Spell | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| **Push** | Utility | FIN | `◆ ◆` · 4 Kinetic + 1 Mana | 1, any other unit | Shove up to 4 cells away. Graze: target slides up to 2 and the caster slides back up to 2. Collision `2d6 + Might`. Against a Cryo Barrier, the barrier holds and the caster is bounced back the same distance instead. |
+| **Push** | Utility | FIN | `◆ ◆` · 4 Kinetic + 1 Mana | 1, any other unit | Shove up to 4 cells away. Graze: target slides up to 2 and the caster slides back up to 2. Collision `2d6 + Might`. Against a Cryo Barrier, the barrier holds and the caster is bounced back the same distance instead. The caster's own slide never deals collision damage. |
 | **Fling** | Damage | FIN | `◆ ◆` · 2 Kinetic + 1 Mana + 1 Shot | 2–6, enemy | `1d6 + Might` Physical, plus the Shot's bonus. |
 | **Surge** | Utility | — | `◆` · 2 Kinetic + 1 Mana | Self | `+2` movement points to each Stride action this turn. |
 | **Momentum Strike** | Damage | FIN | `◆ ◆` · all Kinetic (min 3) + 1 Mana | 1, enemy; needs a melee weapon | Weapon dice + Might + `1d4` per 3 Kinetic spent. A spell, not a Basic Weapon Attack. |
 | **Arrest** | Utility | FIN | `◆` · 3 Kinetic + 1 Mana | 1, enemy | Arrested. |
 | **Accelerate Shot** | Utility | — | `↺` · 2 Kinetic + 1 Mana | You or an ally within 6 fires a physical projectile | `+2` to the roll and `+1d4` Physical damage. |
 | **Deflect** | Utility | — | `↺` · 2 Kinetic + 1 Mana | A physical projectile would Hit, Graze, or Crit you or an adjacent ally | `+4` Defense against it; recalculate. A natural-20 Critical becomes a Hit. |
-| **Absorb Impact** | Utility | — | `↺` · 1 Mana | You are about to take melee or collision damage | Reduce it by `1d4`; gain that much Kinetic. |
+| **Absorb Impact** | Utility | — | `↺` · 1 Mana | You are about to take melee or collision damage | Reduce it by `1d4`; gain the Kinetic actually absorbed (at most the damage). |
 
 ## 11. Gravity
 

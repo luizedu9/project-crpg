@@ -31,11 +31,13 @@ internal static class SpellExecutor
         IDiceRoller dice,
         List<IBattleEvent> events,
         AmmunitionDefinition? ammunition = null,
-        Unit? second = null)
+        Unit? second = null,
+        IReadOnlyList<GridPos>? chosen = null)
     {
         // Rulebook §9.5: a spell's overloads resolve after all its thermal changes
         var owns = ThermalShock.Open(state);
-        foreach (var pending in Resolve(state, reactions, caster, ability, cell, target, dice, events, ammunition, second))
+        foreach (var pending in Resolve(
+            state, reactions, caster, ability, cell, target, dice, events, ammunition, second, chosen ?? []))
         {
             yield return pending;
         }
@@ -56,7 +58,8 @@ internal static class SpellExecutor
         IDiceRoller dice,
         List<IBattleEvent> events,
         AmmunitionDefinition? ammunition,
-        Unit? second)
+        Unit? second,
+        IReadOnlyList<GridPos> chosen)
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
         var transfer = spell.Effects.OfType<ThermalTransferEffect>().Sum(t => t.TargetDelta(caster.Thermal.Value));
@@ -134,8 +137,13 @@ internal static class SpellExecutor
             StateOps.ResolveDefeats(state, targets, events);
             if (spell.Effects.OfType<ThermalEffect>().Any(t => t.TargetDelta > 0) && state.Phase != BattlePhase.Ended)
             {
-                // an area of fire heats every cell in it, empty or not: oil ignites, ice thaws, water boils (Rulebook §4.9)
-                TerrainEffects.Heat(state, areaCells, events);
+                // an area of fire, whatever the rolls, ignites the oil in it and thaws its ice; only the chosen wet cells
+                // boil (Rulebook §4.9, §12.3)
+                TerrainEffects.HeatWithoutBoiling(state, areaCells, events);
+                if (spell.Effects.OfType<ChosenBoilEffect>().Any())
+                {
+                    Water.Evaporate(state, chosen.Where(state.IsWet).ToList(), events);
+                }
             }
         }
         else if (spell.SecondTarget && target is not null && second is not null)
@@ -256,6 +264,10 @@ internal static class SpellExecutor
                 yield break;
             }
         }
+        else
+        {
+            Reactions.LoadShot(caster, cast.Ability, attack, cast.Events); // a Fling at an object still uses Thermal Tip
+        }
 
         cast.Hit = true;
         cast.Outcome = rolled ? attack.Roll.Outcome : RollOutcome.Hit;
@@ -278,7 +290,28 @@ internal static class SpellExecutor
             }
         }
 
-        cast.Reactions.ApplyOnHit(attack, target, cast.Events); // Thermal Tip on a Fling
+        cast.Reactions.ApplyOnHit(attack, target, cast.Events, cast.Outcome); // Thermal Tip on a Fling
+        ShiftObjectByElement(cast);
+    }
+
+    /// <summary>
+    /// A Fire or Ice spell that lists no thermal shift still moves an object's temperature by
+    /// <see cref="MagicRules.ObjectElementShift"/> (+ for Fire, − for Ice; Cryo Barrier, Rulebook §12.4).
+    /// </summary>
+    private static void ShiftObjectByElement(CastContext cast)
+    {
+        var (target, ability) = (cast.Target, cast.Ability);
+        if (!target.IsObject || !target.IsAlive || cast.State.Phase == BattlePhase.Ended
+            || ability.DamageType is not (DamageType.Fire or DamageType.Ice)
+            || cast.Spell.Effects.Any(e => e is ThermalEffect or ThermalTransferEffect))
+        {
+            return;
+        }
+
+        var shift = cast.State.Rules.Magic.ObjectElementShift;
+        Water.ThermalHit(
+            cast.State, target, ability.DamageType == DamageType.Fire ? shift : -shift, ResourceChangeCause.Transfer,
+            cast.Dice, cast.Events);
     }
 
     private static IEnumerable<PendingReaction> Apply(CastContext cast, SpellEffect effect)
@@ -336,7 +369,7 @@ internal static class SpellExecutor
                 {
                     Water.ThermalHit(
                         state, target, AttackResolver.Reduce(thermal.TargetDelta, cast.Outcome),
-                        ResourceChangeCause.Transfer, cast.Dice, cast.Events);
+                        ResourceChangeCause.Transfer, cast.Dice, cast.Events, heatsCell: !cast.IsArea);
                 }
 
                 break;
@@ -371,6 +404,7 @@ internal static class SpellExecutor
 
                 break;
             case LodestoneEffect:
+            case ChosenBoilEffect:
             case ClearSteamEffect:
             case CondenseEffect:
             case DrawWaterEffect:
@@ -406,16 +440,22 @@ internal static class SpellExecutor
 
     /// <summary>
     /// Momentum Strike (Rulebook §10): the hit deals the caster's melee attack damage (its dice and type) + Might +
-    /// 1 per <see cref="MomentumStrikeEffect.KineticPerDamage"/> kinetic spent (flat, never doubled). No kinetic gain.
+    /// the bonus dice for the kinetic spent (<see cref="MomentumStrikeEffect.BonusDice"/>; doubled on a Critical). No
+    /// kinetic gain.
     /// </summary>
     private static IEnumerable<PendingReaction> MomentumStrike(CastContext cast, MomentumStrikeEffect momentum)
     {
         var (state, caster, target) = (cast.State, cast.Caster, cast.Target);
         var weapon = OpportunityAttacks.ReactionAttack(caster)
             ?? throw new InvalidOperationException($"Validated Momentum Strike of '{caster.Id}' has no melee attack.");
-        var bonus = MomentumBonus(cast.KineticSpent, momentum);
+        var extra = cast.ExtraDice.ToList();
+        if (momentum.BonusDice(cast.KineticSpent) is { } bonusDice)
+        {
+            extra.Add(bonusDice);
+        }
+
         var rolled = RollEvents.Damage(
-            caster, target, RollPurpose.Damage, weapon.Damage, cast.Outcome, cast.ExtraDice, bonus, weapon.DamageType,
+            caster, target, RollPurpose.Damage, weapon.Damage, cast.Outcome, extra, 0, weapon.DamageType,
             cast.Dice, state.Rules, cast.Events);
         var dealt = rolled;
         foreach (var pending in cast.Reactions.TakeDamage(
@@ -595,10 +635,6 @@ internal static class SpellExecutor
         unit.RemoveCondition(conductor);
         events.Add(new ConditionRemoved(unit.Id, charge.Definition.Id, charge.Definition.Name));
     }
-
-    /// <summary>Momentum Strike's flat damage for <paramref name="kinetic"/> spent: one per full step (7 kinetic at 2 → +3).</summary>
-    internal static int MomentumBonus(int kinetic, MomentumStrikeEffect momentum) =>
-        kinetic / Math.Max(1, momentum.KineticPerDamage);
 
     private static int KineticSpent(CostPlan plan) =>
         -plan.Changes.Where(c => c.Pool == PoolKind.Kinetic).Sum(c => c.Delta);

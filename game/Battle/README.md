@@ -38,7 +38,9 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   command that `BattleEngine.Validate` accepts.
 - Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
   the tooltip lists who is caught with hit chances and your thermal afterwards (`TooltipText.ForArea`), or why the cell
-  can't be targeted.
+  can't be targeted. Flashpoint (Rulebook §12.3): when its area has wet cells, the first click fixes the target and the
+  wet cells are outlined (`GetChoosableCells`); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
+  the cast goes out with the target clicked again or once the last allowed cell is picked; Escape returns to the target.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
   click moves.

@@ -96,7 +96,9 @@ public sealed class CasterBrain : IAiBrain
                     .Select(context.State.UnitAt).OfType<Unit>().Distinct().ToList()))
             .Where(c => c.Units.Any(u => u.Faction != self.Faction && !u.IsObject)
                 && c.Units.All(u => u.Faction != self.Faction))
-            .Select(c => (c.order, c.cell, Command: (ICommand)new UseAbilityCommand(self.Id, c.spell.Id, c.cell),
+            .Select(c => (c.order, c.cell,
+                Command: (ICommand)new UseAbilityCommand(
+                    self.Id, c.spell.Id, c.cell, Chosen: BoilUnderEnemies(context, self, c.spell, c.cell)),
                 Score: AreaScore(self, c.Units, c.spell)
                     + FlowTactics.AreaScore(context, self, c.cell, c.Units, c.spell.Spell!)))
             .Where(c => c.Score > 0)
@@ -106,6 +108,21 @@ public sealed class CasterBrain : IAiBrain
             .ThenBy(c => c.order)
             .Select(c => ((ICommand Command, double Score)?)(c.Command, c.Score))
             .FirstOrDefault();
+
+    /// <summary>
+    /// Flashpoint's picks (Rulebook §12.3): the wet cells of the area under enemies (their steam blinds them), row then
+    /// column, up to the spell's limit; none for other spells.
+    /// </summary>
+    private static IReadOnlyList<GridPos>? BoilUnderEnemies(
+        AiContext context, Unit self, AbilityDefinition spell, GridPos cell)
+    {
+        var limit = spell.Spell!.Effects.OfType<ChosenBoilEffect>().Sum(b => b.MaxCells);
+        var picks = limit == 0 ? [] : context.ChoosableCells(spell.Id, cell)
+            .Where(c => context.State.UnitAt(c) is { } unit && unit.Faction != self.Faction && !unit.IsObject)
+            .Take(limit)
+            .ToList();
+        return picks.Count > 0 ? picks : null;
+    }
 
     /// <summary>
     /// An area cast on <paramref name="units"/>: the sum, over the enemies, of the thermal scores and +0.5 per point of

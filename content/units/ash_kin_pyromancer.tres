@@ -21,6 +21,7 @@
 [ext_resource type="Resource" uid="uid://bbei7l8q21n55" path="res://content/spells/cryo_shell.tres" id="t_cryo_shell"]
 [ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
 [ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
+[ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="t_cryo_barrier"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
@@ -49,7 +50,7 @@ Finesse = 3
 Intellect = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("3_fire"), ExtResource("4_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("3_fire"), ExtResource("4_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier")])
 MaxMana = 2
 VisualScene = ExtResource("5_visual")
 Portrait = ExtResource("20_portrait")

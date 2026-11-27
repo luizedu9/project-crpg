@@ -28,7 +28,7 @@ own caster), `Ambient` (an object warming at a round's end), `Item` (a consumabl
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8 (+ Might), `KineticPerStride` 2, `StrideKineticDistance` 2, `KineticMeleeHit` 4, `KineticMeleeGraze` 2,
 `KineticRangedHit` 2, `KineticRangedGraze` 1, `ChargedKineticSpent` 5 (Rulebook §9.4; kinetic never decays),
-`ThermalMin` −6, `ThermalMax` 6 (± Resilience), `ThermalDecayPerTurn` 1; `static Default`. No mana maximum: that is per character
+`ThermalMin` −6, `ThermalMax` 6 (± Resilience), `ThermalDecayPerTurn` 1, `ObjectElementShift` 1 (a Fire / Ice hit with no listed shift on an object, Rulebook §12.4); `static Default`. No mana maximum: that is per character
 (`UnitDefinition.MaxMana`, Rulebook §9.3); mana does not regenerate (Mana Shards restore it). Thermal overload: `ThermalOverloadDamage`
 (`1d4`); the conditions it gives are defined in `Conditions/ConditionCatalog` (`RulesConfig.Conditions`).
 
@@ -84,7 +84,7 @@ nothing. A spell with it has `CasterThermal` 0 (setup).
 reaches loses it, and the caster's side takes no effects. `int JumpRange` (init) — Arc Discharge's jump reach (0 =
 none; needs a conductor). `bool SecondTarget` (init) — a second unit target (Conduit Line, Lodestone; `UseAbilityCommand.SecondTarget`).
 Carried by `AbilityDefinition.Spell` when `Source == Spell`. `CasterThermal` — consequence on the caster's thermal after
-the spell, hit or miss (Thermal Bolt −2, Ice Grasp +2); never blocks; past the limit the caster overloads; only spells
+the spell, hit or miss (Thermal Bolt −3, Ice Grasp +3); never blocks; past the limit the caster overloads; only spells
 that pay no thermal have one.
 
 ### `SpellEffect.cs` — `abstract record SpellEffect`
@@ -98,9 +98,9 @@ resolves its units farthest first.
 ### `CondenseEffect.cs` — `CondenseEffect` — Condense: a cell effect; the dry clicked cell becomes wet (`GroundChanged(Water, Condense)`).
 ### `DrawWaterEffect.cs` — `DrawWaterEffect` — Draw Water: a cell effect; the cost's water lands on the dry clicked cell.
 ### `QuenchEffect.cs` — `QuenchEffect : ReactionEffect` — Quench: cancels a heating spell effect on you or an ally in range (`Reactions.OfferQuench`).
-### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage)`
+### `PushEffect.cs` — `PushEffect(int Cells, DiceExpression CollisionDamage, int GrazeRecoil = 0)` — Push (Rulebook §10): `GrazeRecoil` = cells the caster slides back on a Graze (2), never with collision damage.
 ### `SurgeEffect.cs` — `SurgeEffect(int MovePoints)` — every later Stride action this turn gets `MovePoints` more (`TurnResources.StrideBonus`, spent last as `SpellMovePoints`); steps paid with them give no kinetic (Rulebook §10).
-### `MomentumStrikeEffect.cs` — `MomentumStrikeEffect(int KineticPerDamage)` — a hit with the caster's melee attack (`OpportunityAttacks.ReactionAttack`: its dice and type) + Might + kinetic spent / `KineticPerDamage` (flat); no kinetic from the hit.
+### `MomentumStrikeEffect.cs` — `MomentumStrikeEffect(int KineticPerDie, DiceExpression BonusDie)` — a hit with the caster's melee attack (`OpportunityAttacks.ReactionAttack`: its dice and type) + Might + one `BonusDie` per `KineticPerDie` kinetic spent (3 → `1d4`; `BonusDice(kinetic)`, null below one die; doubled on a Critical); no kinetic from the hit.
 ### `ApplyConditionEffect.cs` — `ApplyConditionEffect(string ConditionId)` — gives the target that catalog condition (Arrest: `arrested`); the caster is its source (Rulebook §7 clock).
 ### `ReactionEffect.cs` — `abstract record ReactionEffect : SpellEffect` — the effect of a reaction spell; its type decides the trigger (`Battle/Reactions`).
 ### `AccelerateEffect.cs` — `AccelerateEffect(int AttackBonus, DiceExpression BonusDamage) : ReactionEffect` — before a physical projectile's d20 (the caster's or an ally's in range and sight).
@@ -118,11 +118,11 @@ the map or out of sight of the area's origin are dropped (protected `Visible`).
 ### `ThermalTransferEffect.cs` — `ThermalTransferEffect(int MaxAmount)` — moves up to `MaxAmount` of the caster's thermal into the target the way the caster leans; `int TargetDelta(int casterThermal)` (0 = nothing to move, refused). The caster gets the inverse, hit or miss.
 ### `RemoveConditionEffect.cs` — `RemoveConditionEffect(string ConditionId)` — ends that condition on the target (`ConditionRemoved`), if it has it.
 ### `HealingEffect.cs` — `HealingEffect(DiceExpression Amount)` — heals the target the roll + the caster's Might, up to max HP (`UnitHealed`).
-### `ThermalTipEffect.cs` — `ThermalTipEffect(int TargetHeat) : ReactionEffect` — before a physical projectile's d20; on a hit the target gets `TargetHeat` (the reactor pays `CasterThermal` when it reacts).
 ### `CryoSnapEffect.cs` — `CryoSnapEffect(int AttackerDelta) : ReactionEffect` — after an enemy's melee hit on the caster, the attacker's thermal shifts (may overload).
 ### `AbsorbEffect.cs` — `AbsorbEffect(DiceExpression Reduction) : ReactionEffect` — melee or collision damage to the caster drops by the roll; the prevented amount becomes kinetic.
 ### `StaticBoltEffect.cs` — `StaticBoltEffect(string ConditionId) : ReactionEffect` — before a physical projectile's d20 (the caster's or an ally's in range and sight); on a hit the target gets the condition (Charged).
 ### `LodestoneEffect.cs` — `LodestoneEffect(int Cells, DiceExpression CollisionDamage)` — Lodestone's pull of its two targets toward each other and the collision roll when they meet (resolved by `SpellExecutor`).
+### `ChosenBoilEffect.cs` — `ChosenBoilEffect(int MaxCells)` — Flashpoint (Rulebook §12.3): after the area resolves, up to `MaxCells` wet cells of the area that the caster picked (`UseAbilityCommand.Chosen`, checked by the validator) boil; no other water in the area boils.
 ### `WallEffect.cs` — `WallEffect(string Id, string Name, int MaxHp, int StartThermal, int MeltThermal, int ThermalPerRound)` — raises a wall object (Cryo Barrier, Rulebook §12.4); init `GroundState? Leaves` (water), `bool LastsAfterCombat` (false).
 
 ### `WallShape.cs` — static class `WallShape`
@@ -158,7 +158,7 @@ resists isn't pulled; each pulled target `Slide`s toward the other, first target
 move, one collision roll + Might hits each pulled target, absorbable) or Conduit Line (every unit on `Lightning.ConduitLineUnits`
 resolved like an area unit, then all grounded). An `ApplyConditionEffect` whose condition holds a `ChargeAura` pulses it
 at once (`ChargeField.Pulse`). `Dealt(state, caster, ability, damage)` applies the caster's conditions for the spell's delivery;
-`MomentumBonus(kinetic, effect)` — Momentum Strike's flat damage (7 kinetic at 2 per point → +3).
+An area of fire (a heating `ThermalEffect`), whatever the rolls, ignites its oil and thaws its ice (`TerrainEffects.HeatWithoutBoiling`); its units' heat doesn't heat their cells; then the `chosen` wet cells boil (`ChosenBoilEffect`). A Fire or Ice spell with no thermal effect that hits an object shifts its temperature by `MagicRules.ObjectElementShift` (Cryo Barrier, Rulebook §12.4). Thermal Tip (`Reactions.LoadShot`) is used by a Fling even when it hits an object without a roll.
 
 ### `Lightning.cs` — static class `Lightning` (pure; execution and previews share it)
 `Conducts(spell, unit)` — the unit has the spell's conductor or a `ConductsLightning` condition (Wet);
@@ -177,7 +177,7 @@ holds charges once every unit within reach of a cell it passed (the holder is th
 ### `Water.cs` — internal static class `Water`
 Water on the ground (Flow, Rulebook §4.9; soaking by cells is `Battle/TerrainEffects`): `Soak(state, unit, source, events,
 aimed = false)` — applies Wet (never to an object; terrain: no source). `ThermalHit(state, target, delta, cause, dice,
-events)` — every thermal **effect** (spell `ThermalEffect`, ammunition, Thermal Tip, Cryo Snap, a burning cell; not
+events, heatsCell = true)` — every thermal **effect** (spell `ThermalEffect`, ammunition, Thermal Tip, Cryo Snap, a burning cell; not
 consequences or ambient chill): cooling a Wet unit adds `MagicRules.WetColdBonus` cold, then `ThermalShock.Shift`; heating
 removes Wet (`ConditionRemoved`) and heats the target's cell (`TerrainEffects.Heat`: oil ignites, ice thaws, water boils).
 `Evaporate(state, cells, events)` — only the wet cells among `cells` dry (`GroundChanged(Water, Evaporate)`); steam covers

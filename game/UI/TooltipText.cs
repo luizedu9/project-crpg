@@ -202,18 +202,18 @@ public static class TooltipText
         {
             DamageEffect d => $"{d.Damage} damage",
             ThermalEffect t => t.TargetDelta > 0 ? $"target +{t.TargetDelta} heat" : $"target {t.TargetDelta} heat",
-            PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage})",
+            PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage} + Might; Graze: half, you slide back "
+                + $"{p.GrazeRecoil})",
             WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
                 + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
             SurgeEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
-            MomentumStrikeEffect m => $"melee weapon hit + 1 damage per {m.KineticPerDamage} kinetic spent "
+            MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} kinetic spent "
                 + "(no kinetic from the hit)",
             ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
             AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
             DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
             ThermalTransferEffect t => $"move up to {t.MaxAmount} of your heat or cold into the target",
-            ThermalTipEffect h => $"the shot's target {Signed(h.TargetHeat)} heat on a hit",
             CryoSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
             HealingEffect h => $"heal {h.Amount} + Might",
@@ -226,6 +226,7 @@ public static class TooltipText
             CondenseEffect => "the dry cell becomes wet",
             DrawWaterEffect => "the water lands on the dry cell (and spills beside it)",
             QuenchEffect => "cancel the heat; the unit becomes Wet and the water lands under it",
+            ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
@@ -288,6 +289,13 @@ public static class TooltipText
     }
 
     /// <summary>
+    /// The pick step of Flashpoint (Rulebook §12.3), e.g.
+    /// <c>Boil: 1 of up to 2 wet cells picked — click a wet cell, or the target to cast</c>.
+    /// </summary>
+    public static string ForPicking(int picked, int max) =>
+        $"Boil: {picked} of up to {max} wet cells picked — click a wet cell, or the target to cast";
+
+    /// <summary>
     /// Arc Discharge's jumps on a hit (Rulebook §14), e.g. <c>Then jumps to: Ash-Kin Marauder, Vanguard (ally, conducts)</c>.
     /// </summary>
     public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)
@@ -340,7 +348,6 @@ public static class TooltipText
             AccelerateEffect => "before you or an ally in range shoots or throws",
             DeflectEffect => "when a projectile hits you or an adjacent ally",
             AbsorbEffect => "when you take melee or collision damage",
-            ThermalTipEffect => "before you or an ally in range shoots or throws",
             CryoSnapEffect => "after an enemy hits you in melee",
             StaticBoltEffect => "before you or an ally in range shoots or throws",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
@@ -422,6 +429,7 @@ public static class TooltipText
         ValidationReason.NoThermalToMove => "No heat or cold to move",
         ValidationReason.SecondTargetMissing => "Pick the second target",
         ValidationReason.TargetsOutOfSight => "The targets can't see each other",
+        ValidationReason.InvalidChosenCell => "Pick wet cells inside the area",
         ValidationReason.InvalidReactionChoice => "One reaction per hero, each spell once",
         ValidationReason.NotInCombat => "Only in combat",
         ValidationReason.InCombat => "Not during combat",

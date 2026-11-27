@@ -51,6 +51,9 @@ public partial class HighlightStyles : Resource
     /// <summary>Outline of the wet cells a Flow water spell would draw from (Rulebook §4.9).</summary>
     [Export] public Color WaterSourceOutline { get; set; } = new(0.4f, 0.85f, 1f, 0.95f);
 
+    /// <summary>Outline of the cells the player picked inside an area (Flashpoint's wet cells to boil, Rulebook §12.3).</summary>
+    [Export] public Color PickedOutline { get; set; } = new(1f, 0.55f, 0.15f, 0.95f);
+
     /// <summary>Outline of the hovered cell.</summary>
     [Export] public Color HoverOutline { get; set; } = new(1f, 1f, 1f, 0.6f);
 

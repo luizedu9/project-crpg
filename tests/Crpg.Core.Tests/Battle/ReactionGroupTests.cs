@@ -16,14 +16,14 @@ public sealed class ReactionGroupTests
     private const Faction E = Faction.Enemy;
 
     /// <summary>
-    /// 'M' knows Accelerate Shot and Thermal Tip and walks 4 cells (2 kinetic after decay); 'T' knows Thermal Tip; the
+    /// 'M' knows Accelerate Shot and Static Bolt and walks 4 cells (2 kinetic); 'T' knows Static Bolt; the
     /// Emberwarden 'S' then shoots the dummy 'c' — initiative M 20, T 15, S 10, c 1.
     /// </summary>
     private static (TestBattle Battle, CommandResult Shot) EmberwardenShootsBesideTwoCasters(params int[] rolls)
     {
         var battle = StartedWith(["M....TS...c"], new FixedDiceRoller([20, 15, 10, 1, .. rolls]), AskEveryReaction,
-            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.ThermalTip), P),
-            ('T', TestContent.Thermalist(TestContent.ThermalTip), P),
+            ('M', TestContent.Kineticist(TestContent.AccelerateShot, TestContent.StaticBolt), P),
+            ('T', TestContent.Electrician(TestContent.StaticBolt), P),
             ('S', TestContent.Emberwarden, P),
             ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('M', new GridPos(4, 0));
@@ -33,7 +33,7 @@ public sealed class ReactionGroupTests
     }
 
     private const string Accelerate = "accelerate_shot";
-    private const string Heat = "thermal_tip";
+    private const string Heat = "static_bolt";
 
     private static PendingReaction Offer(ReactionGroup group, char reactor, string ability) =>
         group.Offers.Single(o => o.Reactor == Id(reactor) && o.Ability.Value == ability);
@@ -47,7 +47,7 @@ public sealed class ReactionGroupTests
         Assert.NotNull(group);
         Assert.True(group.OneEachAbility);
         Assert.Equal([Id('M'), Id('T')], group.Reactors);
-        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, Thermal Tip; T: Thermal Tip
+        Assert.Equal(3, group.Offers.Count); // M: Accelerate Shot, Static Bolt; T: Static Bolt
         Assert.Equal(group.Offers[0], shot.Pending);
         Assert.Empty(shot.Events.OfType<DiceRolled>());
     }

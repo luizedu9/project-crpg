@@ -94,7 +94,6 @@ public static class ReactionText
             AccelerateEffect a => $"+{a.AttackBonus} to hit, +{a.BonusDamage} damage",
             DeflectEffect => "the shot misses",
             AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
-            ThermalTipEffect h => $"target {h.TargetHeat:+0;-0} heat on a hit, you {spell.CasterThermal:+0;-0}",
             CryoSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
             StaticBoltEffect c => $"target becomes {TooltipText.ConditionName(c.ConditionId)} on a hit",
             QuenchEffect => "no heat; the unit becomes Wet",

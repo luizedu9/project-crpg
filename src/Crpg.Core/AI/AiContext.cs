@@ -74,4 +74,8 @@ public sealed class AiContext
     /// <summary>The cells an area spell would hit if the active unit cast it at <paramref name="target"/>.</summary>
     public IReadOnlyList<GridPos> AreaCells(AbilityId ability, GridPos target) =>
         _engine.GetAreaCells(Self.Id, ability, target);
+
+    /// <summary>The cells the active unit could pick for its spell cast at <paramref name="target"/> (Flashpoint's wet cells).</summary>
+    public IReadOnlyList<GridPos> ChoosableCells(AbilityId ability, GridPos target) =>
+        _engine.GetChoosableCells(Self.Id, ability, target);
 }

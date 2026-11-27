@@ -590,7 +590,7 @@ internal sealed class CommandExecutor
         {
             foreach (var pending in SpellExecutor.Cast(
                 _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition,
-                use.SecondTarget is { } second ? _state.UnitAt(second) : null))
+                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen))
             {
                 yield return pending;
             }
@@ -685,11 +685,14 @@ internal sealed class CommandExecutor
     private void HitObject(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
+        var shot = new AttackResult();
+        Reactions.LoadShot(user, ability, shot, events); // Thermal Tip
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, RollOutcome.Hit, ammunition?.BonusDamage,
             ability.DamageType, _dice, _state.Rules, events);
         var damage = rolled;
         StateOps.Damage(target, damage, ability.DamageType, events);
+        _reactions.ApplyOnHit(shot, target, events, RollOutcome.Hit);
         if (ammunition is not null && target.IsAlive)
         {
             ApplyOnHit(user, target, ammunition, RollOutcome.Hit, events);

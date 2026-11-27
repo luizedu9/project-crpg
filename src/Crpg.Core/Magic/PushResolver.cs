@@ -17,8 +17,9 @@ internal static class PushResolver
 {
     /// <summary>
     /// Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already landed): the
-    /// target slides away from the caster (a graze: half, at least 1). Against an object the object holds and the caster
-    /// is bounced back the same distance instead (Rulebook §10).
+    /// target slides away from the caster (a graze: half, at least 1), then on a graze the caster slides back
+    /// <see cref="PushEffect.GrazeRecoil"/> cells. Against an object the object holds and the caster is bounced back the
+    /// same distance instead (Rulebook §10). The caster's own slide never deals collision damage.
     /// </summary>
     internal static IEnumerable<PendingReaction> Apply(
         BattleState state,
@@ -49,6 +50,11 @@ internal static class PushResolver
             {
                 yield return pending;
             }
+        }
+
+        if (outcome == RollOutcome.Graze && push.GrazeRecoil > 0 && caster.IsAlive && state.Phase != BattlePhase.Ended)
+        {
+            Slide(state, caster, -dx, -dy, push.GrazeRecoil, dice, events); // the recoil: no collision damage
         }
     }
 

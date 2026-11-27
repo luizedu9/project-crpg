@@ -38,7 +38,8 @@ internal static class Water
         int delta,
         ResourceChangeCause cause,
         IDiceRoller dice,
-        List<IBattleEvent> events)
+        List<IBattleEvent> events,
+        bool heatsCell = true)
     {
         var wet = state.Rules.Conditions.Wet;
         if (delta < 0 && target.HasCondition(wet.Id))
@@ -58,7 +59,10 @@ internal static class Water
             events.Add(new ConditionRemoved(target.Id, wet.Id, wet.Name));
         }
 
-        TerrainEffects.Heat(state, [target.Position], events); // oil ignites, ice thaws, water boils
+        if (heatsCell)
+        {
+            TerrainEffects.Heat(state, [target.Position], events); // oil ignites, ice thaws, water boils
+        }
     }
 
     /// <summary>

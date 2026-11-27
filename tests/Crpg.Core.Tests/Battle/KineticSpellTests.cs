@@ -64,30 +64,51 @@ public sealed class KineticSpellTests
     // ---- Momentum Strike
 
     [Theory]
-    [InlineData(6, 3)]
-    [InlineData(5, 2)] // the odd point is lost
-    public void MomentumStrike_SpendsAllKinetic_AndAddsOnePerTwo_WithoutKineticFromTheHit(int steps, int bonus)
+    [InlineData(6, 2)]
+    [InlineData(5, 1)] // the 2 points left over add nothing
+    [InlineData(3, 1)]
+    public void MomentumStrike_SpendsAllKinetic_AndAdds1d4PerThree_WithoutKineticFromTheHit(int steps, int dice)
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = steps } };
-        var battle = Started(["K" + new string('.', steps) + "c"], new FixedDiceRoller(20, 1, 15, 5), rules,
+        var rolls = new[] { 20, 1, 15, 5 }.Concat(Enumerable.Repeat(3, dice)).ToArray(); // d8 5, each d4 3
+        var battle = Started(["K" + new string('.', steps) + "c"], new FixedDiceRoller(rolls), rules,
             ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('K', new GridPos(steps, 0)); // this Stride gives `steps` kinetic, beside c
 
         var preview = battle.Engine.PreviewAbility(Id('K'), TestContent.MomentumStrike.Id, new GridPos(steps + 1, 0));
         var result = battle.Use('K', TestContent.MomentumStrike, 'c');
 
-        Assert.Equal((1 + 2 + bonus, 8 + 2 + bonus), (preview.MinDamage, preview.MaxDamage));
+        Assert.Equal((1 + dice + 2, 8 + (4 * dice) + 2), (preview.MinDamage, preview.MaxDamage));
         Assert.True(result.IsAccepted);
         var damage = result.Events.OfType<DamageDealt>().Single();
-        Assert.Equal(5 + 2 + bonus, damage.Amount);
+        Assert.Equal(5 + (3 * dice) + 2, damage.Amount);
         Assert.Equal(DamageType.Physical, damage.Type);
         Assert.Equal(0, battle.UnitOf('K').Kinetic.Value);
         Assert.Equal(9, battle.UnitOf('K').Mana.Value);
     }
 
     [Fact]
-    public void MomentumStrike_NeedsTwoKinetic_AndAMeleeAttack()
+    public void MomentumStrike_Critical_DoublesTheBonusDice()
     {
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 6 } };
+        var battle = Started(["K......c"], new FixedDiceRoller(20, 1, 20, 5, 5, 3, 3, 3, 3), rules,
+            ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(hp: 40), E));
+        battle.Move('K', new GridPos(6, 0)); // 6 kinetic: 2d4
+
+        var result = battle.Use('K', TestContent.MomentumStrike, 'c');
+
+        Assert.Equal(5 + 5 + (4 * 3) + 2, result.Events.OfType<DamageDealt>().Single().Amount); // 2d8 + 4d4 + Might
+    }
+
+    [Fact]
+    public void MomentumStrike_NeedsThreeKinetic_AndAMeleeAttack()
+    {
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 2 } };
+        var two = Started(["K..c"], new FixedDiceRoller(20, 1), rules,
+            ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(), E));
+        two.Move('K', new GridPos(2, 0)); // 2 kinetic: one short
+        Assert.Equal(ValidationReason.NotEnoughResources, two.Use('K', TestContent.MomentumStrike, 'c').Reason);
+
         var armed = Started(["Kc"], new FixedDiceRoller(20, 1),
             ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(), E));
         var unarmed = Started(["Kc"], new FixedDiceRoller(20, 1),

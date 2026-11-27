@@ -160,6 +160,23 @@ public sealed class AreaSpellTests
     }
 
     [Fact]
+    public void CasterBrain_Flashpoint_BoilsTheWaterUnderAnEnemy_NotTheEmptyWetCells()
+    {
+        var warm = TestContent.Warm(5);
+        var battle = Started(["A....b.", "....,,."], new FixedDiceRoller(20, 10),
+            ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', warm, 'A');
+        battle.EndTurn('A');
+        battle.Move('b', new GridPos(5, 1)); // onto the water
+        battle.EndTurn('b');
+
+        var command = Assert.IsType<UseAbilityCommand>(new CasterBrain().ChooseNext(new AiContext(battle.Engine)));
+
+        Assert.Equal(TestContent.Flashpoint.Id, command.Ability);
+        Assert.Equal([new GridPos(5, 1)], command.Chosen);
+    }
+
+    [Fact]
     public void CasterBrain_NeverCatchesAnAllyInItsArea()
     {
         var warm = TestContent.Warm(4);

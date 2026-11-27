@@ -22,7 +22,8 @@ Read-only window on a battle: state and queries, no `Execute`.
 - `ValidationResult Validate(ICommand command)` — the engine's validation, but a spell the unit could only cast with HP is
   refused (`NotEnoughResources`): the AI never casts with HP (PROJECT_SPEC §4.8).
 - `IReadOnlyList<GridPos> TargetCells(AbilityId ability)` — valid target cells now; `AreaCells(AbilityId, GridPos)` — the
-  cells an area spell would hit (`BattleEngine.GetAreaCells`).
+  cells an area spell would hit (`BattleEngine.GetAreaCells`); `ChoosableCells(AbilityId, GridPos)` — the cells it may pick
+  (`BattleEngine.GetChoosableCells`).
 
 ### `ConsumableBrain.cs` — class `ConsumableBrain(IAiBrain inner) : IAiBrain`
 Wraps the melee, ranged and caster brains (`BrainSelector`): first uses a consumable from the bag when nothing would be
@@ -64,7 +65,8 @@ scores its shift like a thermal effect, and its consequence is the inverse. Area
 every valid target cell whose area catches at least one enemy and **no ally** (the caster included), scored as the sum
 over the enemies of +0.5 per point of average damage and their thermal scores, minus the caster's thermal cost paid per
 unit, plus `FlowTactics.AreaScore`; only casts scoring above 0 count; an area cast wins only with a strictly higher
-score than the best single-target cast; ties → the earlier cell.
+score than the best single-target cast; ties → the earlier cell. Flashpoint boils the wet cells of its area under enemies
+(row, column, up to its limit; none otherwise).
 `MoveToFire` uses only single-target spells.
 1. No token left → end turn.
 2. No affordable spell (cost, and loaded ammunition for Fling) → `FlowTactics.MoveToWater`, else `MeleeBrain`.

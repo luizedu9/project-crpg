@@ -55,12 +55,14 @@ minimum range of 2+ keeps its inner border.
   (ranged abilities that need LOS).
 - `void ShowWaterSources(IReadOnlyList<GridPos> cells)` — outlines the wet cells a selected Flow water spell would draw
   from (`WaterSourceOutline`; hidden by `ShowReachable` / `Clear`).
+- `void ShowPicked(IReadOnlyList<GridPos> cells)` — outlines the cells the player picked inside an area (Flashpoint's wet
+  cells, `PickedOutline`; hidden by `ShowReachable` / `Clear`).
 - `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`
   cells (leaving them provokes an opportunity attack) get a red ring; `void ShowHover(GridPos? cell)`; `void Clear()`
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
 Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableBorder`, `PathColor`, `PathShadowColor` (dark outline under the path and sight line), `PathCellFill` (tint of the path cells, doubled on the destination), `RangeBorder`,
-`TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `WaterSourceOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+`TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `WaterSourceOutline`, `PickedOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.

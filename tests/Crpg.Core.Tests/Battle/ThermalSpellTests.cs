@@ -5,7 +5,10 @@ using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
 using Crpg.Core.Dice;
+using Crpg.Core.Grid;
 using Crpg.Core.Items;
+using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
 
@@ -137,35 +140,52 @@ public sealed class ThermalSpellTests
 
     // ---- Thermal Tip
 
-    /// <summary>The thermalist 'M' (Thermal Tip) ends its turn; the Emberwarden 'S' then shoots the dummy 'c'.</summary>
-    private static TestBattle EmberwardenWithHeater(params int[] rolls)
+    /// <summary>
+    /// The Emberwarden 'S' (Finesse 4, knows Thermal Tip) casts Thermal Tip on itself, then (when
+    /// <paramref name="shoot"/>) shoots the dummy 'c' (Defense 12) with its bow.
+    /// </summary>
+    private static (TestBattle Battle, CommandResult Tip, CommandResult? Shot) TipAndShoot(bool shoot, params int[] rolls)
     {
-        var battle = Started(["M....S...c"], new FixedDiceRoller([20, 10, 1, .. rolls]),
-            ('M', TestContent.Thermalist(TestContent.ThermalTip), P), ('S', TestContent.Emberwarden, P),
-            ('c', TestContent.Dummy(hp: 30), E));
-        battle.EndTurn('M');
-        return battle;
+        var battle = Started(["S...c"], new FixedDiceRoller([20, 1, .. rolls]),
+            ('S', TestContent.Emberwarden with { Spells = [TestContent.ThermalTip] }, P), ('c', TestContent.Dummy(hp: 30), E));
+        var tip = battle.Use('S', TestContent.ThermalTip, 'S');
+        return (battle, tip, shoot ? battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c') : null);
     }
 
     [Fact]
-    public void ThermalTip_HeatsTheTargetOnAHit_AndCoolsTheCaster()
+    public void ThermalTip_IsAOneTokenSelfSpell_WithoutARoll_ThatCoolsTheCaster()
     {
-        var battle = EmberwardenWithHeater(15, 3);
+        var (battle, tip, _) = TipAndShoot(shoot: false);
 
-        var result = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
+        Assert.True(tip.IsAccepted, tip.Reason.ToString());
+        Assert.DoesNotContain(tip.Events, e => e is AttackRolled);
+        Assert.True(battle.UnitOf('S').HasCondition("thermal_tip"));
+        Assert.Equal(-2, battle.UnitOf('S').Thermal.Value);
+        Assert.Equal(2, battle.UnitOf('S').Resources.Tokens);
+    }
 
-        Assert.Equal(ReactionTrigger.ProjectileAttack, result.Events.OfType<ReactionUsed>().Single().Trigger);
-        Assert.Equal((-2, 2), (battle.UnitOf('M').Thermal.Value, battle.UnitOf('c').Thermal.Value));
+    [Theory]
+    [InlineData(15, 2)] // 19 vs 12: a Hit, +2
+    [InlineData(5, 1)] // 9 vs 12: a Graze, +1
+    [InlineData(2, 0)] // 6: a Miss, nothing
+    public void ThermalTip_HeatsTheNextShotsTarget_ThenEnds_WhateverTheRoll(int natural, int heat)
+    {
+        var (battle, _, shot) = TipAndShoot(true, natural, 3);
+
+        Assert.True(shot!.IsAccepted);
+        Assert.Equal(heat, battle.UnitOf('c').Thermal.Value);
+        Assert.False(battle.UnitOf('S').HasCondition("thermal_tip"));
+        Assert.Contains(shot.Events, e => e is ConditionRemoved { ConditionId: "thermal_tip" });
     }
 
     [Fact]
-    public void ThermalTip_OnAMiss_StillCoolsTheCaster()
+    public void ThermalTip_Unused_EndsWithTheCastersTurn()
     {
-        var battle = EmberwardenWithHeater(2);
+        var (battle, _, _) = TipAndShoot(shoot: false);
 
-        battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
+        battle.EndTurn('S');
 
-        Assert.Equal((-2, 0), (battle.UnitOf('M').Thermal.Value, battle.UnitOf('c').Thermal.Value));
+        Assert.False(battle.UnitOf('S').HasCondition("thermal_tip"));
     }
 
     // ---- Cryo Snap
@@ -206,5 +226,70 @@ public sealed class ThermalSpellTests
         var command = new RangedBrain().ChooseNext(new AiContext(battle.Engine));
 
         Assert.Equal(TestContent.RecurveBow.Abilities[0].Id, Assert.IsType<UseAbilityCommand>(command).Ability);
+    }
+
+    // ---- S5: strong spells and Cryo Barrier (Rulebook §12.3, §12.4)
+
+    [Fact]
+    public void Flashpoint_IgnitesTheOilInItsArea_EvenWhenEveryRollMisses()
+    {
+        var battle = Started(["A....&c&."], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Thermalist(TestContent.Warm(4), TestContent.Flashpoint), P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', TestContent.Warm(4), new GridPos(0, 0));
+
+        var result = battle.Use('A', TestContent.Flashpoint, 'c'); // natural 1: c is missed
+
+        Assert.False(result.Events.OfType<AttackRolled>().Single().Hit);
+        Assert.Equal([new GridPos(5, 0), new GridPos(7, 0)], battle.State.Ground.CellsWith(GroundState.Burning));
+        Assert.Equal(0, battle.UnitOf('A').Thermal.Value); // the 4 heat is paid anyway
+    }
+
+    [Fact]
+    public void Flashpoint_HeatsTheUnitsItHits_ButBoilsNoWaterUnderThem()
+    {
+        var battle = Started(["A.....c.", "......,."], new FixedDiceRoller(20, 1, 15, 3, 3),
+            ('A', TestContent.Thermalist(TestContent.Warm(5), TestContent.Flashpoint), P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', TestContent.Warm(5), new GridPos(0, 0)); // 4 left after A's turn ends
+        battle.EndTurn('A');
+        battle.Move('c', new GridPos(6, 1)); // onto the water
+        battle.EndTurn('c');
+
+        battle.Use('A', TestContent.Flashpoint, 'c');
+
+        Assert.Equal(2, battle.UnitOf('c').Thermal.Value);
+        Assert.True(battle.State.IsWet(new GridPos(6, 1)));
+        Assert.Empty(battle.State.Steam);
+    }
+
+    [Fact]
+    public void EndothermicCone_Graze_HalfDamage_AndMinusOne()
+    {
+        var battle = Started(["A.c.."], new FixedDiceRoller(20, 1, 10, 3, 3),
+            ('A', TestContent.Thermalist(TestContent.Chill(4), TestContent.EndothermicCone), P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', TestContent.Chill(4), new GridPos(0, 0));
+
+        battle.Use('A', TestContent.EndothermicCone, new GridPos(2, 0)); // 10 vs 12: a Graze; 2d6 6 + 2 = 8 → 4
+
+        Assert.Equal((30 - 4, -1), (battle.UnitOf('c').Hp, battle.UnitOf('c').Thermal.Value));
+    }
+
+    [Theory]
+    [InlineData(DamageType.Fire, -3)]
+    [InlineData(DamageType.Ice, -5)]
+    public void CryoBarrier_AFireOrIceHitWithNoListedShift_MovesItsTemperatureByOne(DamageType type, int after)
+    {
+        var bolt = TestContent.Spell(
+            "lab_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d4",
+            new ManaCost(0), 0, new DamageEffect(DiceExpression.Parse("1d4"))) with { DamageType = type };
+        var wall = TestContent.WithTokens(0, TestContent.LabCryoBarrier());
+        var battle = Started([".....", "..A..", ".....", "....c"], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.WallArcwright(wall, bolt), P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', wall, new GridPos(3, 1));
+        var barrier = battle.State.Units.Single(u => u.IsObject);
+        battle.Move('A', new GridPos(0, 1));
+
+        battle.Use('A', bolt, new GridPos(3, 1));
+
+        Assert.Equal(after, barrier.Thermal.Value);
     }
 }

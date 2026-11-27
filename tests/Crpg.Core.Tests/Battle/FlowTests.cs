@@ -269,20 +269,44 @@ public sealed class FlowTests
 
         battle.Use('A', TestContent.IceGrasp, 'c');
 
-        Assert.Equal(-3, battle.UnitOf('c').Thermal.Value);
+        Assert.Equal(-3 - 1, battle.UnitOf('c').Thermal.Value);
     }
 
     [Fact]
-    public void Flashpoint_BoilsOffEveryWetCellInItsArea_EmptyOrNot()
+    public void Flashpoint_BoilsOnlyTheWetCellsItsCasterPicks()
     {
         var battle = Started(["A....,,,.c"], new FixedDiceRoller(20, 1),
             Arcwright(TestContent.Warm(4), TestContent.Flashpoint), Foe('c'));
         battle.Use('A', TestContent.Warm(4), new GridPos(0, 0));
 
-        battle.Use('A', TestContent.Flashpoint, new GridPos(6, 0));
+        var cast = battle.Engine.Execute(
+            new UseAbilityCommand(Id('A'), TestContent.Flashpoint.Id, new GridPos(6, 0), Chosen: [new GridPos(7, 0)]));
 
-        Assert.Equal(Enumerable.Range(4, 5).Select(x => new GridPos(x, 0)), battle.State.Steam); // each spreads 1
-        Assert.Empty(battle.State.Water);
+        Assert.True(cast.IsAccepted, cast.Reason.ToString());
+        Assert.Equal(Enumerable.Range(6, 3).Select(x => new GridPos(x, 0)), battle.State.Steam); // (7, 0) and beside it
+        Assert.Equal([new GridPos(5, 0), new GridPos(6, 0)], battle.State.Water);
+    }
+
+    [Fact]
+    public void Flashpoint_WithNoPick_BoilsNothing_AndRefusesBadPicks()
+    {
+        var battle = Started(["A....,,,.c"], new FixedDiceRoller(20, 1),
+            Arcwright(TestContent.Warm(4), TestContent.Flashpoint), Foe('c'));
+        battle.Use('A', TestContent.Warm(4), new GridPos(0, 0));
+        UseAbilityCommand Cast(params GridPos[] chosen) =>
+            new(Id('A'), TestContent.Flashpoint.Id, new GridPos(6, 0), Chosen: chosen);
+
+        Assert.Equal(ValidationReason.InvalidChosenCell,
+            battle.Engine.Validate(Cast(new GridPos(5, 0), new GridPos(6, 0), new GridPos(7, 0))).Reason); // more than 2
+        Assert.Equal(ValidationReason.InvalidChosenCell, battle.Engine.Validate(Cast(new GridPos(4, 0))).Reason); // outside
+        Assert.Equal(ValidationReason.InvalidChosenCell, battle.Engine.Validate(Cast(new GridPos(6, 0), new GridPos(6, 0))).Reason);
+        Assert.Equal([new GridPos(5, 0), new GridPos(6, 0), new GridPos(7, 0)],
+            battle.Engine.GetChoosableCells(Id('A'), TestContent.Flashpoint.Id, new GridPos(6, 0)));
+
+        battle.Engine.Execute(Cast());
+
+        Assert.Empty(battle.State.Steam);
+        Assert.Equal(3, battle.State.Water.Count);
     }
 
     [Fact]
@@ -343,7 +367,8 @@ public sealed class FlowTests
         var flashpoint = TestContent.Flashpoint with { Spell = TestContent.Flashpoint.Spell! with { Cost = new ManaCost(0) }, Tokens = 0 };
         var gust = TestContent.Gust with { Cost = AbilityCost.Tokens };
         var battle = Started(["A..,,..c"], new FixedDiceRoller(20, 1), Arcwright(flashpoint, gust), Foe('c'));
-        battle.Use('A', flashpoint, new GridPos(4, 0)); // water on (3, 0) and (4, 0): steam on (2..5, 0)
+        battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), flashpoint.Id, new GridPos(4, 0), Chosen: [new GridPos(3, 0), new GridPos(4, 0)])); // steam (2..5, 0)
 
         var result = battle.Use('A', gust, new GridPos(1, 0)); // aimed at the near cell: the steam hides the rest
 
@@ -361,7 +386,7 @@ public sealed class FlowTests
         var gust = TestContent.Gust with { Cost = AbilityCost.Tokens };
         var battle = Started(["....c", ".....", ".....", ".....", "..,..", ".....", "..A.."], new FixedDiceRoller(20, 1),
             Arcwright(flashpoint, gust), Foe('c'));
-        battle.Use('A', flashpoint, new GridPos(2, 3));
+        battle.Engine.Execute(new UseAbilityCommand(Id('A'), flashpoint.Id, new GridPos(2, 3), Chosen: [new GridPos(2, 4)]));
         Assert.Equal(9, battle.State.Steam.Count);
 
         battle.Use('A', gust, new GridPos(2, 5));

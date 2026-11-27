@@ -205,7 +205,10 @@ internal sealed class CommandValidator
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
                 && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
             : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
-                && second != ValidationReason.None ? second : spell.Cost.Plan(unit, _state).Reason
+                && second != ValidationReason.None ? second
+                : ChosenCellsReason(unit, ability, spell, use) is var chosen && chosen != ValidationReason.None ? chosen
+                : spell.Cost.Plan(unit, _state).Reason
+            : use.Chosen is { Count: > 0 } ? ValidationReason.InvalidChosenCell
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
@@ -237,6 +240,31 @@ internal sealed class CommandValidator
                 ? ValidationReason.NoLineOfSight
             : !Magic.Lightning.MeetsTargetCondition(spell, other) ? ValidationReason.TargetLacksCondition
             : !LineOfSight.HasLineOfSight(_state.Map, use.Target, second) ? ValidationReason.TargetsOutOfSight
+            : ValidationReason.None;
+    }
+
+    /// <summary>
+    /// The cells a spell lets its caster pick inside its area (Flashpoint's wet cells to boil, Rulebook §12.3): at most
+    /// the effect's number, distinct, each in the area and wet. None given is always fine; a spell without the effect
+    /// takes none.
+    /// </summary>
+    private ValidationReason ChosenCellsReason(
+        Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
+    {
+        if (use.Chosen is not { Count: > 0 } chosen)
+        {
+            return ValidationReason.None;
+        }
+
+        if (spell.Effects.OfType<Magic.ChosenBoilEffect>().FirstOrDefault() is not { } boil || spell.Area is not { } area)
+        {
+            return ValidationReason.InvalidChosenCell;
+        }
+
+        var cells = area.Cells(_state.MapFor(ability.Delivery), unit.Position, use.Target);
+        return chosen.Count > boil.MaxCells || chosen.Distinct().Count() != chosen.Count
+            || chosen.Any(c => !cells.Contains(c) || !_state.IsWet(c))
+            ? ValidationReason.InvalidChosenCell
             : ValidationReason.None;
     }
 

@@ -102,15 +102,26 @@ internal static class TerrainEffects
     internal static void Heat(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events)
     {
         var list = cells.Distinct().ToList();
-        Ignite(state, list.Where(c => state.Ground.Has(c, GroundState.Oil)), events);
-        var thawed = Sorted(list.Where(c => state.Ground.Remove(c, GroundState.Ice)));
+        var thawed = HeatWithoutBoiling(state, list, events);
+        Water.Evaporate(state, list.Except(thawed).Where(state.IsWet), events);
+    }
+
+    /// <summary>
+    /// <see cref="Heat"/> without boiling the water (an area of fire that boils only chosen cells — Flashpoint, Rulebook
+    /// §12.3): oil ignites and ice thaws into water. Returns the thawed cells.
+    /// </summary>
+    internal static IReadOnlyList<GridPos> HeatWithoutBoiling(
+        BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
+    {
+        Ignite(state, cells.Where(c => state.Ground.Has(c, GroundState.Oil)), events);
+        var thawed = Sorted(cells.Where(c => state.Ground.Remove(c, GroundState.Ice)));
         if (thawed.Count > 0)
         {
             events.Add(new GroundChanged(GroundState.Ice, [], thawed, GroundChangeCause.Thaw));
             Water.Add(state, thawed, GroundChangeCause.Thaw, events);
         }
 
-        Water.Evaporate(state, list.Except(thawed).Where(state.IsWet), events);
+        return thawed;
     }
 
     /// <summary>

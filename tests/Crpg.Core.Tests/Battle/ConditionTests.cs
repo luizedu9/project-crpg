@@ -19,7 +19,7 @@ public sealed class ConditionTests
     /// <summary>Limits ±3 and no thermal decay: a second bolt on the same target (2 → 4) passes the limit.</summary>
     private static readonly RulesConfig Tight = RulesConfig.Default with
     {
-        Magic = MagicRules.Default with { ThermalMin = -3, ThermalMax = 3, ThermalDecayPerTurn = 0 },
+        Magic = MagicRules.Default with { ThermalMin = -5, ThermalMax = 5, ThermalDecayPerTurn = 0 },
     };
 
     /// <summary>
@@ -53,8 +53,8 @@ public sealed class ConditionTests
             [
                 "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
                 "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 20 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 2, After = 3, Cause = Transfer, Delta = 1 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 3, After = 0, Cause = Overload, Delta = -3 }",
+                "ResourceChanged { Unit = c, Pool = Thermal, Before = 3, After = 5, Cause = Transfer, Delta = 2 }",
+                "ResourceChanged { Unit = c, Pool = Thermal, Before = 5, After = 0, Cause = Overload, Delta = -5 }",
                 "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2, Clock = c, Stacks = 1 }",
                 "DiceRolled c OverloadDamage [d4 3] +0 = 3 Fire",
                 "DamageDealt { Target = c, Amount = 3, Type = Fire, HpAfter = 17 }",
@@ -65,8 +65,8 @@ public sealed class ConditionTests
     [Fact]
     public void IceGrasp_PastTheMinimum_GivesFrostbite()
     {
-        // Ice Grasp is melee (touch) and rolls 2d6: two damage dice per hit.
-        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1);
+        // Ice Grasp is melee (touch) and rolls 1d8: one damage die per hit; −3 twice passes −5.
+        var battle = Duel(["Ac"], 15, 3, 15, 3, 1);
         battle.Use('A', TestContent.IceGrasp, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -82,20 +82,20 @@ public sealed class ConditionTests
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3), Tight with
             {
-                Magic = Tight.Magic with { ThermalMax = 2 },
+                Magic = Tight.Magic with { ThermalMax = 3 },
             },
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
 
         battle.Use('A', TestContent.ThermalBolt, 'c');
 
-        Assert.Equal(2, battle.UnitOf('c').Thermal.Value);
+        Assert.Equal(3, battle.UnitOf('c').Thermal.Value);
         Assert.Empty(battle.UnitOf('c').Conditions);
     }
 
     [Fact]
     public void Frostbite_PreviewShowsTheDowngradedChances()
     {
-        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1); // two Ice Grasps: c gets Frostbite
+        var battle = Duel(["Ac"], 15, 3, 15, 3, 1); // two Ice Grasps: c gets Frostbite
         battle.Use('A', TestContent.IceGrasp, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
@@ -111,7 +111,7 @@ public sealed class ConditionTests
     [Fact]
     public void Frostbite_DowngradesTheHoldersWeaponHit_ToAGraze()
     {
-        var battle = Duel(["Ac"], 15, 3, 3, 15, 3, 3, 1, 15, 4);
+        var battle = Duel(["Ac"], 15, 3, 15, 3, 1, 15, 4);
         battle.Use('A', TestContent.IceGrasp, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');

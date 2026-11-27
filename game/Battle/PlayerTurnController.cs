@@ -34,6 +34,8 @@ public sealed class PlayerTurnController
     private UnitId _unit;
     private int? _abilityIndex;
     private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Lodestone; Rulebook §14)
+    private GridPos? _pickCenter; // Flashpoint's target while the player picks wet cells to boil (Rulebook §12.3)
+    private readonly List<GridPos> _picked = [];
     private ReachableArea? _reachable;
 
     /// <summary>
@@ -291,6 +293,8 @@ public sealed class PlayerTurnController
     {
         _abilityIndex = null;
         _firstTarget = null;
+        _pickCenter = null;
+        _picked.Clear();
         _actionBar.SetSelected(null);
         Mode = Self.Resources is { MovePoints: 0, Tokens: 0 } ? InputMode.Idle : InputMode.Move;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
@@ -313,6 +317,9 @@ public sealed class PlayerTurnController
 
         _abilityIndex = index;
         _firstTarget = null;
+        _pickCenter = null;
+        _picked.Clear();
+        _highlights.ShowPicked([]);
         _actionBar.SetSelected(index);
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
@@ -330,6 +337,14 @@ public sealed class PlayerTurnController
         if (_inventory.IsOpen)
         {
             _inventory.Close();
+        }
+        else if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { } picking)
+        {
+            _pickCenter = null; // back to choosing the target cell
+            _picked.Clear();
+            _highlights.ShowPicked([]);
+            _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, picking.Id));
+            UpdateHover();
         }
         else if (Mode == InputMode.Targeting && _firstTarget is not null && SelectedAbility is { } pair)
         {
@@ -390,10 +405,66 @@ public sealed class PlayerTurnController
                 UpdateHover();
             }
         }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
+            && boil.Spell?.Effects.OfType<ChosenBoilEffect>().FirstOrDefault() is { } picks)
+        {
+            PickOrCast(boil, picks.MaxCells, cell);
+        }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability)
         {
             Complete(new UseAbilityCommand(_unit, ability.Id, cell));
         }
+    }
+
+    /// <summary>
+    /// Flashpoint (Rulebook §12.3): the first click picks the target cell; if its area has wet cells, the player then
+    /// clicks up to <paramref name="max"/> of them to boil (a second click unpicks) and casts by clicking the target
+    /// cell again or by picking the last one. Escape goes back to the target.
+    /// </summary>
+    private void PickOrCast(AbilityDefinition spell, int max, GridPos cell)
+    {
+        if (_pickCenter is not { } center)
+        {
+            if (!_engine.Validate(new UseAbilityCommand(_unit, spell.Id, cell)).IsValid)
+            {
+                return;
+            }
+
+            var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell);
+            if (choosable.Count == 0)
+            {
+                Complete(new UseAbilityCommand(_unit, spell.Id, cell));
+                return;
+            }
+
+            _pickCenter = cell;
+            _picked.Clear();
+            _highlights.ShowTargeting(new TargetingArea([], [], choosable));
+            _highlights.ShowPicked([]);
+            UpdateHover();
+            return;
+        }
+
+        if (cell != center && _engine.GetChoosableCells(_unit, spell.Id, center).Contains(cell))
+        {
+            if (!_picked.Remove(cell))
+            {
+                _picked.Add(cell);
+            }
+
+            _highlights.ShowPicked(_picked.ToList());
+            UpdateHover();
+            if (_picked.Count < max)
+            {
+                return;
+            }
+        }
+        else if (cell != center)
+        {
+            return;
+        }
+
+        Complete(new UseAbilityCommand(_unit, spell.Id, center, Chosen: _picked.ToList()));
     }
 
     private void UpdateHover()
@@ -418,12 +489,15 @@ public sealed class PlayerTurnController
         var unitThere = _engine.State.UnitAt(hovered);
         if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
         {
-            var cells = _engine.GetAreaCells(_unit, area.Id, hovered);
+            var center = _pickCenter ?? hovered; // while picking cells, the area stays on its target
+            var cells = _engine.GetAreaCells(_unit, area.Id, center);
             _highlights.ShowArea(cells);
-            var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, hovered));
+            var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
+            var picking = _pickCenter is null ? ""
+                : $"\n{TooltipText.ForPicking(_picked.Count, area.Spell!.Effects.OfType<ChosenBoilEffect>().Sum(b => b.MaxCells))}";
             _tooltip.ShowText(valid.IsValid
-                ? TooltipText.ForArea(Self, area, units)
+                ? TooltipText.ForArea(Self, area, units) + picking
                 : TooltipText.ForReason(valid.Reason));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.SecondTarget: true } pair)
@@ -468,7 +542,7 @@ public sealed class PlayerTurnController
     /// </summary>
     private void ShowSightLine(GridPos hovered)
     {
-        if (Mode != InputMode.Targeting
+        if (Mode != InputMode.Targeting || _pickCenter is not null
             || SelectedAbility is not { Delivery: Delivery.Ranged, RequiresLineOfSight: true } ability
             || ability.Spell?.SecondTarget == true)
         {

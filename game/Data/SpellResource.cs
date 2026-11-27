@@ -59,7 +59,7 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public bool SpendAllKinetic { get; set; }
 
-    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Thermal Bolt −2, Ice Grasp +2); only for spells with no <see cref="CostThermal"/>.</summary>
+    /// <summary>Consequence on the caster's thermal after the cast, hit or miss (Thermal Bolt −3, Ice Grasp +3); only for spells with no <see cref="CostThermal"/>.</summary>
     [Export] public int CasterThermal { get; set; }
 
     /// <summary>
