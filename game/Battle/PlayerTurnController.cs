@@ -563,14 +563,13 @@ public sealed class PlayerTurnController
             var cells = _engine.GetAreaCells(_unit, area.Id, center);
             _highlights.ShowArea(cells);
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
-            var units = cells.Select(_engine.State.UnitAt).OfType<Unit>().Distinct().ToList();
             var picking = _pickCenter is null ? ""
                 : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
                 : IsStoneSpell(area)
                     ? $"\n{TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}"
                     : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
-                ? TooltipText.ForArea(Self, area, units) + picking
+                ? TooltipText.ForArea(Self, area, _engine.PreviewArea(_unit, area.Id, center), _engine.State) + picking
                 : TooltipText.ForReason(valid.Reason));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } pair && IsTwoStep(pair))
@@ -581,31 +580,67 @@ public sealed class PlayerTurnController
         {
             var jumps = _engine.PreviewChain(_unit, chain.Id, hovered);
             _highlights.ShowArea(jumps.Select(j => _engine.State.GetUnit(j.To).Position).ToList());
-            var preview = TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, chain.Id, hovered));
+            var preview = TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, chain.Id, hovered), ability: chain);
             _tooltip.ShowText(jumps.Count == 0 ? preview : $"{preview}\n{TooltipText.ForChain(Self, jumps, _engine.State)}");
+        }
+        else if (Mode == InputMode.Targeting && SelectedAbility is { TargetRule: TargetRule.Cell, Spell.Area: null } cellSpell
+            && unitThere is null)
+        {
+            ShowCellHover(cellSpell, hovered);
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
         {
             var onHit = ability.Ammunition is null
                 ? ""
                 : TooltipText.ForOnHit(Self.EquippedAmmunition?.Item as AmmunitionDefinition, unitThere);
-            _tooltip.ShowText(TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, ability.Id, hovered), onHit));
+            _tooltip.ShowText(TooltipText.ForAttack(
+                unitThere, _engine.PreviewAbility(_unit, ability.Id, hovered), onHit, ability));
         }
         else if (Mode == InputMode.Move && _reachable?.TryGetPath(hovered) is { } path)
         {
             var threats = _engine.PreviewMove(_unit, hovered);
             _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
             var move = TooltipText.ForMove(path.Cost, StrideSteps.For(Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.RubbleCostMultiplier));
-            _tooltip.ShowText(threats.Count == 0
+            var terrain = TooltipText.ForTerrain(_engine.State, hovered);
+            _tooltip.ShowText((threats.Count == 0
                 ? move
-                : $"{move}\n{TooltipText.ForOpportunityAttacks(threats.Select(t => _engine.State.GetUnit(t.Reactor)))}");
+                : $"{move}\n{TooltipText.ForOpportunityAttacks(threats.Select(t => _engine.State.GetUnit(t.Reactor)))}")
+                + (terrain.Length > 0 ? $"\n{terrain}" : ""));
         }
         else if (unitThere is not null)
         {
-            _tooltip.ShowText(TooltipText.ForUnit(unitThere));
+            var terrain = TooltipText.ForTerrain(_engine.State, hovered);
+            _tooltip.ShowText(TooltipText.ForUnit(unitThere) + (terrain.Length > 0 ? $"\n{terrain}" : ""));
+        }
+        else if (Mode != InputMode.Targeting)
+        {
+            _tooltip.ShowText(TooltipText.ForTerrain(_engine.State, hovered)); // empty hides
         }
 
         ShowSightLine(hovered);
+    }
+
+    /// <summary>
+    /// Hover on an empty cell while targeting a cell spell without an area (walls, Condense, Draw Water, Boil,
+    /// Quicklime): a wall's cells are outlined, any other spell its cell; the tooltip names the spell and its cost, or why
+    /// it can't be cast there. In-range cells only, so the range border stays readable.
+    /// </summary>
+    private void ShowCellHover(AbilityDefinition spell, GridPos hovered)
+    {
+        if (!_engine.GetAbilityRangeCells(_unit, spell.Id).Contains(hovered))
+        {
+            return;
+        }
+
+        var valid = _engine.Validate(new UseAbilityCommand(_unit, spell.Id, hovered));
+        var wall = _engine.GetWallCells(_unit, spell.Id, hovered);
+        if (valid.IsValid)
+        {
+            _highlights.ShowArea(wall.Count > 0 ? wall : [hovered]);
+        }
+
+        _tooltip.ShowText(TooltipText.ForCell(
+            spell, valid.Reason, _engine.PreviewCost(_unit, spell.Id), Math.Max(wall.Count, 1)));
     }
 
     /// <summary>
@@ -650,7 +685,7 @@ public sealed class PlayerTurnController
                 var preview = _engine.PreviewAbility(_unit, pair.Id, hovered);
                 _tooltip.ShowText(preview.Reason == ValidationReason.SecondTargetMissing
                     ? $"{unitThere.Definition.Name}: first target — then pick the second"
-                    : TooltipText.ForAttack(unitThere, preview));
+                    : TooltipText.ForAttack(unitThere, preview, ability: pair));
             }
 
             return;
@@ -674,7 +709,8 @@ public sealed class PlayerTurnController
         _highlights.ShowArea(line);
         if (unitThere is not null)
         {
-            _tooltip.ShowText(TooltipText.ForAttack(unitThere, _engine.PreviewAbility(_unit, pair.Id, first, hovered)));
+            _tooltip.ShowText(TooltipText.ForAttack(
+                unitThere, _engine.PreviewAbility(_unit, pair.Id, first, hovered), ability: pair));
         }
     }
 

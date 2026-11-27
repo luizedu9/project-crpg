@@ -1,8 +1,10 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Validation;
+using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 
 namespace Crpg.Game.UI;
@@ -63,6 +65,36 @@ public static class TooltipText
         _ => "Thermal 0",
     };
 
+    /// <summary>
+    /// The ground states and area effects on <paramref name="cell"/> (Rulebook §4.9), one line each with the round ends
+    /// left, e.g. <c>Oil: walking onto it ends that Stride; heat ignites it</c>, <c>Steam (2 round ends): blocks ranged
+    /// lines through it; Blind inside</c>; empty when the cell has none.
+    /// </summary>
+    public static string ForTerrain(IReadOnlyBattleState state, GridPos cell)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var ground = state.Ground.At(cell).Select(g => Line(g.ToString(), state.Ground.RoundsLeft(cell, g), g switch
+        {
+            GroundState.Water => "wet: makes units Wet; feeds Flow spells; heat boils it into steam",
+            GroundState.Ice => "not wet; thaws to water (heat: at once)",
+            GroundState.Rubble => "double movement cost; permanent",
+            GroundState.Oil => "walking onto it ends that Stride; heat ignites it",
+            GroundState.Burning => "entering or starting a turn here: 1d4 Fire and +2 heat; lights within 1",
+            _ => "",
+        }));
+        var effects = state.AreaEffects.At(cell).Select(a => Line(a.ToString(), state.AreaEffects.RoundsLeft(cell, a), a switch
+        {
+            AreaEffect.Steam => "blocks ranged lines through it; Blind inside",
+            AreaEffect.Smoke => "blocks all sight through it; melee unaffected",
+            AreaEffect.Darkness => "units outside can't target units inside at range",
+            _ => "",
+        }));
+        return string.Join("\n", ground.Concat(effects));
+
+        static string Line(string name, int? rounds, string text) =>
+            rounds is > 0 ? $"{name} ({rounds} round {(rounds == 1 ? "end" : "ends")}): {text}" : $"{name}: {text}";
+    }
+
     /// <summary>Path cost against remaining movement, e.g. <c>4 / 6</c>.</summary>
     public static string ForMove(int cost, StrideWalk walk)
     {
@@ -81,10 +113,11 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// Attack or spell preview on <paramref name="target"/>: hit chance (or "No roll" for allies), damage, the spell cost
-    /// that would be paid and the target's thermal; or why it is not allowed.
+    /// Attack or spell preview on <paramref name="target"/> (Rulebook §2.2): Hit and Graze chances (or "No roll"), damage,
+    /// the conditions a Hit gives, the spell cost that would be paid (its tokens first, when <paramref name="ability"/> is
+    /// given) and the target's thermal; or why it is not allowed.
     /// </summary>
-    public static string ForAttack(Unit target, AbilityPreview preview, string onHit = "")
+    public static string ForAttack(Unit target, AbilityPreview preview, string onHit = "", AbilityDefinition? ability = null)
     {
         var header = $"{target.Definition.Name} · {ForThermal(target.Thermal.Value)}";
         if (!preview.IsValid)
@@ -95,9 +128,48 @@ public static class TooltipText
         var hit = preview.HitChance >= 1 ? "No roll"
             : $"Hit {Math.Round(preview.HitChance * 100)}% · Graze {Math.Round(preview.GrazeChance * 100)}%";
         var damage = preview.MaxDamage > 0 ? $" · {preview.MinDamage}–{preview.MaxDamage} dmg" : "";
-        var cost = preview.Cost is { } plan ? $"\nCost: Action + {ForCost(plan)}" : "";
+        var tokens = ability is null ? "" : $"{ForTokens(ability.Tokens)} + ";
+        var cost = preview.Cost is { } plan ? $"\nCost: {tokens}{ForCost(plan)}" : "";
+        var conditions = ability?.Spell is { } spell ? ForConditionsGiven(spell, rolled: preview.HitChance < 1) : "";
         var extra = onHit.Length > 0 ? $"\n{onHit}" : "";
-        return $"{header}\n{hit}{damage}{cost}{extra}";
+        return $"{header}\n{hit}{damage}{(conditions.Length > 0 ? $"\n{conditions}" : "")}{cost}{extra}";
+    }
+
+    /// <summary>Action tokens as pips, e.g. <c>◆◆</c> (Rulebook §5.2).</summary>
+    public static string ForTokens(int tokens) => new('◆', Math.Max(tokens, 0));
+
+    /// <summary>
+    /// The conditions a spell gives its target (Rulebook §7): <c>On a Hit: Pinned (a Graze gives none)</c> when rolled,
+    /// <c>Gives Stoneskin</c> otherwise; empty when it gives none.
+    /// </summary>
+    public static string ForConditionsGiven(SpellDefinition spell, bool rolled)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        var names = spell.Effects.OfType<ApplyConditionEffect>().Select(c => ConditionName(c.ConditionId)).Distinct().ToList();
+        if (names.Count == 0)
+        {
+            return "";
+        }
+
+        var list = string.Join(", ", names);
+        return rolled ? $"On a Hit: {list} (a Graze gives none)" : $"Gives {list}";
+    }
+
+    /// <summary>
+    /// A cell-targeted spell without an area on the hovered cell (walls, Condense, Draw Water, Boil, Quicklime): its name,
+    /// the cells it would fill and the cost; or why it can't be cast there.
+    /// </summary>
+    public static string ForCell(AbilityDefinition ability, ValidationReason reason, CostPlan? cost, int cells)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        if (reason != ValidationReason.None)
+        {
+            return $"{ability.Name}\n{ForReason(reason)}";
+        }
+
+        var where = cells > 1 ? $" · {cells} cells" : "";
+        var paid = cost is { } plan ? $"\nCost: {ForTokens(ability.Tokens)} + {ForCost(plan)}" : "";
+        return $"{ability.Name}{where}{paid}";
     }
 
     /// <summary>
@@ -164,7 +236,7 @@ public static class TooltipText
     };
 
     /// <summary>
-    /// What a spell cost would take now, mana first (the cost line's order), e.g. <c>2 mana</c>, <c>1 mana + 4 kin</c>;
+    /// What a spell cost would take now, Mana first (the cost line's order), e.g. <c>2 Mana</c>, <c>1 Mana + 4 Kinetic</c>;
     /// or why it can't be paid.
     /// </summary>
     public static string ForCost(CostPlan plan)
@@ -175,7 +247,7 @@ public static class TooltipText
         water = plan.SpentCondition is not null ? [.. water, "1 Charged"] : water;
         water = plan.RubbleCells.Count > 0 ? [.. water, $"{plan.RubbleCells.Count} rubble"] : water;
         water = [.. water, .. plan.ReagentItems.Select(r => $"{r.Count} {ReagentName(r.ItemId)}")];
-        var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough mana: +1 Corruption)"] : Array.Empty<string>();
+        var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough Mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
             ? string.Join(" + ", hp.Concat(water).Concat(
                 plan.Changes.OrderBy(c => c.Pool == PoolKind.Mana ? 0 : 1).Select(ForPoolChange)))
@@ -240,13 +312,14 @@ public static class TooltipText
             FractureEffect f => $"the object takes {f.ObjectDamage} + Might; each unit within {f.Radius} of it is rolled "
                 + $"against for {f.BurstDamage} + Might",
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it (a natural 20 still crits)",
-            SurgeEffect h => $"+{h.MovePoints} movement this turn (no kinetic from those steps)",
-            MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} kinetic spent "
-                + "(no kinetic from the hit)",
+            SurgeEffect h => $"+{h.MovePoints} movement points to each Stride this turn (no Kinetic from them)",
+            MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} Kinetic spent "
+                + "(no Kinetic from the hit)",
             ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
             AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
-            DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile",
-            AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
+            DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile, recalculated (a natural-20 "
+                + "Critical becomes a Hit)",
+            AbsorbEffect a => $"reduce the damage by {a.Reduction}; gain the Kinetic absorbed",
             ThermalTransferEffect t => $"move up to {t.MaxAmount} of your heat or cold into the target",
             CryoSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
@@ -287,7 +360,7 @@ public static class TooltipText
             ? $"\nSpends one {type.ToString().ToLowerInvariant()} (hit or miss)"
             : "";
         var allKinetic = spell.Cost is AllKineticAndManaCost all
-            ? $"\nSpends all your kinetic (at least {all.Minimum})"
+            ? $"\nSpends all your Kinetic (at least {all.Minimum})"
             : "";
         var requirement = spell.TargetCondition is { } needed
             ? spell.SecondTarget
@@ -315,33 +388,48 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// What an area cast would hit (Rulebook §4.7): each unit with its hit chance (allies and objects: always hit,
-    /// marked), the damage dice and the caster's thermal afterwards (once per unit), e.g.
-    /// <c>Flashpoint hits 2: Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might · your thermal 4 → 0</c>.
+    /// What an area cast would reach (Rulebook §4.7, §2.4), from <see cref="BattleEngine.PreviewArea"/>: one line per unit
+    /// with its Hit and Graze chances (allies marked; objects and willing allies: no roll), the damage range and the
+    /// caster's thermal afterwards (the consequence once per unit), e.g.
+    /// <c>Flashpoint reaches 2:\nAsh-Kin Marauder: Hit 55% · Graze 20%\nVanguard (ally!): Hit 60% · Graze 20%\n5–14 dmg
+    /// (Graze: half)\nYour thermal +4 → 0</c>.
     /// </summary>
-    public static string ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)
+    public static string ForArea(Unit caster, AbilityDefinition spell, AreaPreview preview, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(spell);
-        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(preview);
+        ArgumentNullException.ThrowIfNull(state);
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
-        if (units.Count == 0)
+        var paid = data.Cost is ThermalAndManaCost cost ? -cost.Thermal : 0;
+        var consequence = data.CasterThermal * preview.Units.Count;
+        var after = caster.Thermal.Value + paid + consequence;
+        var thermal = paid == 0 && consequence == 0 ? ""
+            : $"\nYour thermal {Signed(caster.Thermal.Value)} → {Signed(after)}"
+                + (caster.Thermal.Add(paid).CanAdd(consequence) ? "" : " (overload!)");
+        if (preview.Units.Count == 0)
         {
-            return $"{spell.Name} hits nobody here";
+            return $"{spell.Name} reaches nobody here{thermal}";
         }
 
-        var rules = Crpg.Core.Abilities.RulesConfig.Default;
-        var bonus = caster.AttackBonusFor(spell);
-        var names = units.Select(u => u.IsObject ? u.Definition.Name
-            : $"{u.Definition.Name}{(u.Faction == caster.Faction ? " (ally!)" : "")} " +
-              $"({AttackResolver.HitChance(bonus, u.DefenseAgainst(spell.Delivery), rules):P0})");
-        var damage = data.Effects.OfType<DamageEffect>().Select(d => $" · {d.Damage} + Might").FirstOrDefault() ?? "";
-        var paid = data.Cost is ThermalAndManaCost cost ? -cost.Thermal : 0;
-        var consequence = data.CasterThermal * units.Count;
-        var after = caster.Thermal.Value + paid + consequence;
-        return $"{spell.Name} hits {units.Count}: {string.Join(", ", names)}{damage}\n" +
-            $"Your thermal {Signed(caster.Thermal.Value)} → {Signed(after)}" +
-            (caster.Thermal.Add(paid).CanAdd(consequence) ? "" : " (overload!)");
+        var lines = preview.Units.Select(p =>
+        {
+            var unit = state.GetUnit(p.Unit);
+            var who = unit.IsObject ? $"{unit.Definition.Name} (object)"
+                : unit.Id == caster.Id ? $"{unit.Definition.Name} (you!)"
+                : unit.Faction == caster.Faction ? $"{unit.Definition.Name} (ally!)"
+                : unit.Definition.Name;
+            var odds = p.Rolled
+                ? $"Hit {Math.Round(p.HitChance * 100)}% · Graze {Math.Round(p.GrazeChance * 100)}%"
+                : "no roll";
+            return $"{who}: {odds}";
+        });
+        var damage = preview.MaxDamage > 0
+            ? $"\n{preview.MinDamage}–{preview.MaxDamage} dmg{(preview.Units.Any(u => u.Rolled) ? " (Graze: half)" : "")}"
+            : "";
+        var conditions = ForConditionsGiven(data, rolled: preview.Units.Any(u => u.Rolled));
+        return $"{spell.Name} reaches {preview.Units.Count}:\n{string.Join("\n", lines)}{damage}"
+            + $"{(conditions.Length > 0 ? $"\n{conditions}" : "")}{thermal}";
     }
 
     /// <summary>
@@ -422,9 +510,9 @@ public static class TooltipText
         return spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
         {
             AccelerateEffect => "before you or an ally in range shoots or throws",
-            DeflectEffect => "when a projectile hits you or an adjacent ally",
-            AbsorbEffect => "when you take melee or collision damage",
-            CryoSnapEffect => "after an enemy hits you in melee",
+            DeflectEffect => "when a physical projectile would Hit, Graze or Crit you or an adjacent ally",
+            AbsorbEffect => "when you are about to take melee or collision damage",
+            CryoSnapEffect => "when an enemy would Hit, Graze or Crit you in melee",
             RepelEffect => "while Charged, before an enemy attacks you in melee",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
@@ -526,11 +614,14 @@ public static class TooltipText
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 
-    /// <summary>A paid pool change, e.g. <c>4 kin</c>, <c>2 mana</c>, <c>2 heat</c> (thermal down), <c>2 cold</c> (thermal up).</summary>
+    /// <summary>
+    /// A paid pool change in Rulebook terms (§9.2), e.g. <c>4 Kinetic</c>, <c>2 Mana</c>, <c>2 heat</c> (thermal down),
+    /// <c>2 cold</c> (thermal up).
+    /// </summary>
     public static string ForPoolChange(PoolChange change) => change.Pool switch
     {
-        PoolKind.Mana => $"{-change.Delta} mana",
-        PoolKind.Kinetic => $"{-change.Delta} kin",
+        PoolKind.Mana => $"{-change.Delta} Mana",
+        PoolKind.Kinetic => $"{-change.Delta} Kinetic",
         PoolKind.Thermal => change.Delta < 0 ? $"{-change.Delta} heat" : $"{change.Delta} cold",
         _ => change.ToString(),
     };

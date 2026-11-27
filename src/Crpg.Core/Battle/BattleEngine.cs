@@ -215,6 +215,49 @@ public sealed class BattleEngine
     /// <summary>Conduit Line's cells (Rulebook §14): the line between two targets' cells, both included.</summary>
     public static IReadOnlyList<GridPos> GetConduitLineCells(GridPos first, GridPos second) => Lightning.ConduitLineCells(first, second);
 
+    /// <summary>
+    /// The cells a wall spell (Cryo Barrier, Stone Wall, Stone Pillar; Rulebook §12.4, §16) cast by
+    /// <paramref name="unit"/> at <paramref name="target"/> would fill now (occupied and blocked cells skipped); empty for
+    /// other abilities or a cell it can't be raised from.
+    /// </summary>
+    public IReadOnlyList<GridPos> GetWallCells(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        return RequireAbility(user, ability).Spell?.Effects.OfType<WallEffect>().FirstOrDefault() is { } wall
+            ? WallShape.FreeCells(_state, user.Position, target, wall.OneCell)
+            : [];
+    }
+
+    /// <summary>
+    /// The units an area spell (Rulebook §4.7) would resolve if <paramref name="unit"/> cast it at
+    /// <paramref name="target"/> now, each with its odds (Rulebook §2.2, §2.4), and the damage range; no units for a
+    /// spell without an area. Freeze reaches only the units on the wet cells it freezes; Tremor spares its caster.
+    /// </summary>
+    public AreaPreview PreviewArea(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        var definition = RequireAbility(user, ability);
+        var spell = definition.Spell;
+        var freezes = spell?.Effects.Any(e => e is FreezeEffect) == true;
+        var units = GetAreaCells(unit, ability, target)
+            .Select(_state.UnitAt)
+            .OfType<Unit>()
+            .Distinct()
+            .Where(u => !freezes || (_state.IsWet(u.Position) && !u.IgnoresGroundStates))
+            .Where(u => spell?.SparesCaster != true || u.Id != user.Id)
+            .Select(u =>
+            {
+                var (hit, graze) = Odds(_state.Rules, user, u, definition, inArea: true);
+                return new AreaPreviewUnit(u.Id, SpellExecutor.Rolls(user, u, definition, inArea: true), hit, graze);
+            })
+            .ToList();
+        var damage = DamageDice(user, definition, _state.Rules);
+        return new AreaPreview(
+            units,
+            damage is { } min ? AttackResolver.MinDamage(min, user.DamageBonus, _state.Rules) : 0,
+            damage is { } max ? AttackResolver.MaxDamage(max, user.DamageBonus, _state.Rules) : 0);
+    }
+
     /// <summary>Validity, LOS, hit chance, damage range and (spells) cost for using an ability on <paramref name="target"/>.</summary>
     public AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)
     {
@@ -303,8 +346,8 @@ public sealed class BattleEngine
         ?? throw new ArgumentException($"Unit '{unit.Id}' has no ability '{ability}'.", nameof(ability));
 
     /// <summary>
-    /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, Push's
-    /// or Gravitic Pull's collision dice, Gravity Well's or Drop's damage; null for spells that deal none.
+    /// The damage dice shown in previews: weapon damage, a spell's damage effect, Momentum Strike's melee weapon, Push's,
+    /// Gravitic Pull's or a slide's collision dice, Gravity Well's or Drop's damage; null for spells that deal none.
     /// </summary>
     private static DiceExpression? DamageDice(Unit user, AbilityDefinition ability, RulesConfig rules) =>
         ability.Spell is not { } spell
@@ -316,6 +359,7 @@ public sealed class BattleEngine
             ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? spell.Effects.OfType<PullEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? spell.Effects.OfType<GravityWellEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
+            ?? spell.Effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
             ?? spell.Effects.OfType<DropEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault();
 
     /// <summary>Momentum Strike's bonus dice if cast now (all kinetic spent); null for other abilities.</summary>

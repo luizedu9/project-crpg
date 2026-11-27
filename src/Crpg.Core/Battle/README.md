@@ -38,6 +38,11 @@
   (Ground Slide: the destinations of the unit on `first`, `Magic/GroundSlide.Destinations`, all valid ones visible).
 - `IReadOnlyList<(UnitId From, UnitId To)> PreviewChain(UnitId unit, AbilityId ability, GridPos target)` — chain
   lightning's jumps on a hit (`Magic/Lightning.ChainPath`); `static GetConduitLineCells(first, second)` — Conduit Line's line.
+- `AreaPreview PreviewArea(UnitId unit, AbilityId ability, GridPos target)` — the units an area spell would resolve
+  there (Freeze: only those on the wet cells it freezes; Tremor spares its caster), each with `Odds(..., inArea: true)`
+  and whether it is rolled against, and the damage range; no units without an area.
+- `IReadOnlyList<GridPos> GetWallCells(UnitId unit, AbilityId ability, GridPos target)` — the cells a wall spell (Cryo
+  Barrier, Stone Wall, Stone Pillar) would fill there now (`Magic/WallShape.FreeCells`); empty otherwise.
 - `AbilityPreview PreviewAbility(UnitId unit, AbilityId ability, GridPos target, GridPos? second = null)` — its Hit and
   Graze chances come from internal static `Odds(rules, user, target, ability, inArea)`, which the AI shares (`AiContext.Odds`).
 - `CostPlan? PreviewCost(UnitId unit, AbilityId ability)` — for a spell, what its energy cost would take now (or why it can't); null for weapon abilities.
@@ -170,9 +175,13 @@ a fallen unit). The roll adds the target's
 taking one spends the reaction (`ReactionUsed`), the cost, then the spell's thermal consequence (may overload the
 reactor).
 
+### `AreaPreview.cs` — `sealed record AreaPreview(IReadOnlyList<AreaPreviewUnit> Units, int MinDamage, int MaxDamage)`
+What an area spell would reach (PROJECT_SPEC §5); `sealed record AreaPreviewUnit(UnitId Unit, bool Rolled, double
+HitChance, double GrazeChance)` — `Rolled` false for objects and beneficial effects on allies (Rulebook §2.4; chances 1, 0).
+
 ### `AbilityPreview.cs` — `sealed record AbilityPreview(bool IsValid, ValidationReason Reason, bool HasLineOfSight, double HitChance, double GrazeChance, int MinDamage, int MaxDamage, CostPlan? Cost = null)`
 `HitChance` (Hit or Critical) is 0 when no unit stands on the target cell, 1 when there is no roll (`SpellExecutor.Rolls`); `GrazeChance` 0 then. Spells preview the damage
-effect's dice (or Push's / Gravitic Pull's collision dice, Gravity Well's or Drop's damage) and their `Cost`; the hit
+effect's dice (or Push's / Gravitic Pull's / a slide's collision dice, Gravity Well's or Drop's damage) and their `Cost`; the hit
 chance includes the target's `IncomingAttackBonus` (Levitated).
 
 ### `TargetingArea.cs` — `sealed record TargetingArea(IReadOnlyList<GridPos> VisibleCells, IReadOnlyList<GridPos> BlockedCells, IReadOnlyList<GridPos> ValidTargets)`

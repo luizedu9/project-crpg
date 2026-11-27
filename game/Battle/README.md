@@ -38,8 +38,10 @@ hover and Esc are left to another controller (a hero outside the fight is walked
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
   command that `BattleEngine.Validate` accepts.
 - Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
-  the tooltip lists who is caught with hit chances and your thermal afterwards (`TooltipText.ForArea`), or why the cell
-  can't be targeted. Flashpoint, Condense and Draw Water (Rulebook §12.3, §13): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
+  the tooltip lists who is reached, one line each with Hit and Graze chances (`PreviewArea` → `TooltipText.ForArea`),
+  the damage, the conditions a Hit gives and your thermal afterwards, or why the cell can't be targeted. A cell spell
+  without an area (walls, Condense, Draw Water, Boil, Quicklime) hovered on an empty in-range cell tints the cells it
+  would fill (`GetWallCells`, else the cell) with its name and cost, or why not (`TooltipText.ForCell`). Flashpoint, Condense and Draw Water (Rulebook §12.3, §13): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
   pickable cells are outlined (`GetChoosableCells`: the area's wet cells, or dry cells beside the target); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
   the cast goes out with the target clicked again or once the last allowed cell is picked; Escape returns to the target.
   Matter spells (Rulebook §16) use the same step for their stone: selecting one outlines the suggested stone
@@ -52,12 +54,14 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   `TooltipText.ForRubblePicking`).
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
-  click moves.
+  click moves. The ground and area effects of the hovered cell (`TooltipText.ForTerrain`) follow the move or unit
+  tooltip, or show alone on an empty cell outside targeting.
 - Ability buttons are disabled when the unit can't pay their tokens (`Unit.TokenCost`). The move tooltip says how many Stride tokens a path takes (`StrideSteps.Walk`).
   Reaction spells are not in the Kinetic group: the reactions button (left of the bag) opens a panel with the opportunity attack
   (`GetOpportunityAttack`) and the reaction spells as toggles; clicking one switches it in `ReactionToggles` and
   redraws the bar.
-- Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (hit %, damage or reason), click uses.
+- Targeting: `GetTargetingArea` tints/outlines, hover on a unit shows `PreviewAbility` (Hit and Graze %, damage, the
+  conditions a Hit gives, the cost with its tokens — `TooltipText.ForAttack(..., ability)` — or the reason), click uses.
 - Two-target spells (Conduit Line): the first click on a valid unit stores it (`GetSecondTargetingArea` outlines the
   second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.

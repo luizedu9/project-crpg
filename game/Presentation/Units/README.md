@@ -80,9 +80,17 @@ The Charged mark (Rulebook §14): a pale blue ring of turning, pulsing dashes dr
 The Wet mark (Rulebook §4.9): a deep blue ring with drops falling around it, drawn by code (`Color`, `Radius`,
 `Drops`); `UnitView` adds it under the figure.
 
+### `ConditionBadges.cs` — `partial class ConditionBadges : Node2D`
+Placeholder condition marks (Rulebook §7): a centered row of chips above the HP bar, one per condition, with a short
+label (`Pi` Pinned, `Cr2` Corruption ×2; unknown ids: the name's initials) tinted red (harmful), green (helpful) or blue
+(Wet, Charged, Levitated); colors, `FontSize`, `ChipHeight`, `Gap` exported. `void Set(string conditionId, string name,
+int stacks = 1)` (adds or updates in place), `void Remove(string conditionId)`, `int Count`.
+
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
 - `void SetCharged(bool charged)` — shows or hides a `ChargedMarker` under the unit (created on first use);
   `void SetWet(bool wet)` — the same with a `WetMarker`.
+- `void SetCondition(string conditionId, string name, int stacks = 1)` / `void ClearCondition(string conditionId)` — the
+  unit's `ConditionBadges`, created on first use `BadgeGap` (11) above the HP bar.
 - `[Export] PackedScene VisualScene` — root must implement `IUnitVisual`; `[Export] HealthBar HealthBar`
 - `UnitId Id`, `IUnitVisual Visual` (throws before `Setup`)
 - `[Export] float HealthBarGap` — gap between the visual's `TopOffset` and the HP bar.

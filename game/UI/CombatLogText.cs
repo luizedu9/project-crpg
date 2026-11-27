@@ -20,16 +20,16 @@ public static class CombatLogText
             $"  {DiceRollText.Title(e)}: {Dice(e)}",
         RoundStarted e => $"— Round {e.Round} —",
         TurnStarted e => $"{Name(state, e.Unit)}'s turn",
-        UnitMoved e => $"{Name(state, e.Unit)} moves {e.CostSpent}",
+        UnitMoved e => $"{Name(state, e.Unit)} strides ({e.CostSpent} movement)",
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         ReactionUsed e => Reacted(state, e),
-        AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the shot (+{e.DefenseBonus} Defense)",
+        AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the projectile (+{e.DefenseBonus} Defense, recalculated)",
         DefenseRaised e => $"  {Name(state, e.Reactor)} raises a bulwark for {Name(state, e.Target)} (+{e.DefenseBonus} Defense)",
         AttackMiraged e => $"  {Name(state, e.Reactor)} blurs into a mirage: {Name(state, e.Attacker)}'s attack drops one tier",
-        ReactionLost e => $"  {Name(state, e.Unit)} is shaken: no reaction until its turn",
+        ReactionLost e => $"  {Name(state, e.Unit)} loses its Reaction until its next turn",
         MovementAnchored e => $"  {Name(state, e.Reactor)} anchors {Name(state, e.Target)}: it doesn't move",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
-        MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement ({e.MovePointsAfter} left)",
+        MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement points ({e.MovePointsAfter} left)",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
             ? $"  d20 {e.NaturalRoll} vs {Defense(state, e)}: {Outcome(e)}"
@@ -190,8 +190,8 @@ public static class CombatLogText
         var change = e.Pool switch
         {
             PoolKind.Thermal => $"{(e.Delta < 0 ? "−" : "+")}{amount} heat (thermal {e.After:+0;-0;0})",
-            PoolKind.Kinetic => $"spends {amount} kinetic",
-            _ => e.Delta < 0 ? $"spends {amount} mana" : $"+{amount} mana",
+            PoolKind.Kinetic => e.Delta < 0 ? $"spends {amount} Kinetic" : $"+{amount} Kinetic",
+            _ => e.Delta < 0 ? $"spends {amount} Mana" : $"+{amount} Mana",
         };
         return $"  {Name(state, e.Unit)} {change}";
     }
@@ -205,9 +205,9 @@ public static class CombatLogText
     {
         var cells = e.CellsMoved == 1 ? "1 cell" : $"{e.CellsMoved} cells";
         var stop = !e.StoppedEarly ? ""
-            : e.BlockedBy is { } other ? $", slams into {Name(state, other)}"
-            : ", hits an obstacle";
-        return $"  {Name(state, e.Unit)} is pushed {cells}{stop}";
+            : e.BlockedBy is { } other ? $", collides with {Name(state, other)}"
+            : ", collides with an obstacle";
+        return $"  {Name(state, e.Unit)} is moved {cells}{stop}"; // shove, pull or slide (Rulebook §4.4)
     }
 
     private static string DamageTypeText(DamageType type) => $" {type.ToString().ToLowerInvariant()}";
@@ -231,9 +231,9 @@ public static class CombatLogText
 
     private static string Outcome(AttackRolled e) => e.Outcome switch
     {
-        RollOutcome.Critical => "CRITICAL HIT",
-        RollOutcome.Hit => "hit",
-        RollOutcome.Graze => "graze (half damage)",
-        _ => "miss",
+        RollOutcome.Critical => "Critical!",
+        RollOutcome.Hit => "Hit",
+        RollOutcome.Graze => "Graze (half damage, no condition)",
+        _ => "Miss",
     };
 }

@@ -8,13 +8,39 @@ namespace Crpg.Game.UI;
 /// <summary>Player-facing text of a pending reaction for the <see cref="ReactionPrompt"/> (Rulebook §6.1, PROJECT_SPEC §5).</summary>
 public static class ReactionText
 {
-    /// <summary>Who may react to a group: <c>Vanguard can react</c>, or <c>Arcwright and Emberwarden can react</c>.</summary>
+    /// <summary>
+    /// Who may react to a group, after its timing window: <c>Before the roll · Vanguard can react</c>, or
+    /// <c>Before effects · Arcwright and Emberwarden can react</c>.
+    /// </summary>
     public static string Title(ReactionGroup group, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(group);
         ArgumentNullException.ThrowIfNull(state);
-        return $"{Names(group.Reactors, state)} can react";
+        return $"{Window(group.Offers[0].Trigger)} · {Names(group.Reactors, state)} can react";
     }
+
+    /// <summary>
+    /// The timing window of a trigger (Rulebook §6.1, §6.2): <c>Opportunity attack</c>; <c>Before the roll</c> (Accelerate
+    /// Shot, Bulwark, Repel); <c>Before effects</c> (the outcome is known; Deflect, Mirage, Absorb Impact, Cryo Snap,
+    /// Quench, Neutralize, Anchor).
+    /// </summary>
+    public static string Window(ReactionTrigger trigger) => trigger switch
+    {
+        ReactionTrigger.OpportunityAttack => "Opportunity attack",
+        ReactionTrigger.ProjectileAttack or ReactionTrigger.MeleeAttack or ReactionTrigger.RangedAttack => "Before the roll",
+        _ => "Before effects",
+    };
+
+    /// <summary>
+    /// What the window means for the choice: <c>The d20 hasn't been rolled yet.</c> / <c>The outcome is known; nothing
+    /// has applied yet.</c>; empty for an opportunity attack.
+    /// </summary>
+    public static string WindowHint(ReactionTrigger trigger) => Window(trigger) switch
+    {
+        "Before the roll" => "The d20 hasn't been rolled yet.",
+        "Before effects" => "The outcome is known; no damage, condition or movement has applied yet.",
+        _ => "",
+    };
 
     /// <summary>
     /// What happened, for a group: like <see cref="Trigger(PendingReaction, IReadOnlyBattleState)"/> for its first offer; a
@@ -36,12 +62,12 @@ public static class ReactionText
         return names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
     }
 
-    /// <summary>Who may react, e.g. <c>Vanguard can react</c>.</summary>
+    /// <summary>Who may react, after the window, e.g. <c>Before effects · Vanguard can react</c>.</summary>
     public static string Title(PendingReaction reaction, IReadOnlyBattleState state)
     {
         ArgumentNullException.ThrowIfNull(reaction);
         ArgumentNullException.ThrowIfNull(state);
-        return $"{state.GetUnit(reaction.Reactor).Definition.Name} can react";
+        return $"{Window(reaction.Trigger)} · {state.GetUnit(reaction.Reactor).Definition.Name} can react";
     }
 
     /// <summary>What happened, e.g. <c>Ash-Kin Marauder is leaving Vanguard's reach.</c> or <c>Ash-Kin Marauder's blow deals 7 to Vanguard.</c></summary>
@@ -57,12 +83,12 @@ public static class ReactionText
             ReactionTrigger.OpportunityAttack => $"{source.Definition.Name} is leaving {reactor}'s reach.",
             ReactionTrigger.ProjectileAttack => $"{source.Definition.Name} is about to shoot {target.Definition.Name}.",
             ReactionTrigger.ProjectileHit =>
-                $"{source.Definition.Name}'s shot hits {target.Definition.Name} " +
+                $"{source.Definition.Name}'s shot would land on {target.Definition.Name} " +
                 $"({reaction.Amount} vs Defense {target.DefenseAgainst(Delivery.Ranged)}).",
             ReactionTrigger.MeleeDamage =>
-                $"{source.Definition.Name}'s blow deals {reaction.Amount} to {target.Definition.Name}.",
+                $"{source.Definition.Name}'s blow is about to deal {reaction.Amount} to {target.Definition.Name}.",
             ReactionTrigger.MeleeHit =>
-                $"{source.Definition.Name} hit {target.Definition.Name} in melee ({reaction.Amount}).",
+                $"{source.Definition.Name}'s melee attack would land on {target.Definition.Name} ({reaction.Amount} damage).",
             ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
             ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
             ReactionTrigger.RangedAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} at range.",
@@ -77,7 +103,7 @@ public static class ReactionText
 
     /// <summary>
     /// The button that takes the reaction, e.g. <c>Opportunity attack (Slash, 65 %)</c> or
-    /// <c>Deflect: 2 kin + 1 mana → the shot misses</c>.
+    /// <c>Deflect: 1 Mana + 2 Kinetic → +4 Defense against it, recalculated (a natural 20 becomes a Hit)</c>.
     /// </summary>
     public static string Use(PendingReaction reaction, IReadOnlyBattleState state)
     {
@@ -99,9 +125,9 @@ public static class ReactionText
         var effect = spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
         {
             AccelerateEffect a => $"+{a.AttackBonus} to hit, +{a.BonusDamage} damage",
-            DeflectEffect => "the shot misses",
-            AbsorbEffect a => $"−{a.Reduction} damage, gain that much kinetic",
-            CryoSnapEffect c => $"attacker {c.AttackerDelta:+0;-0} heat, you {spell.CasterThermal:+0;-0}",
+            DeflectEffect d => $"+{d.DefenseBonus} Defense against it, recalculated (a natural 20 becomes a Hit)",
+            AbsorbEffect a => $"−{a.Reduction} damage, gain the Kinetic absorbed",
+            CryoSnapEffect c => $"attacker thermal {c.AttackerDelta:+0;-0}, yours {spell.CasterThermal:+0;-0}",
             RepelEffect r => $"the attack is lost; the attacker slides {r.Cells} away",
             QuenchEffect => "no heat; the unit becomes Wet",
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",

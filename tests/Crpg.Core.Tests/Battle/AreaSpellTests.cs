@@ -122,6 +122,26 @@ public sealed class AreaSpellTests
         Assert.Equal(10 - 4, battle.UnitOf('A').Mana.Value);
     }
 
+    [Fact]
+    public void PreviewArea_ListsEveryUnitReached_AlliesRolledToo_WithTheSingleTargetOdds()
+    {
+        var warm = TestContent.Warm(4);
+        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5),
+            ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
+            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), P));
+        battle.Use('A', warm, 'A');
+        var at = battle.UnitOf('c').Position;
+
+        var area = battle.Engine.PreviewArea(Id('A'), TestContent.Flashpoint.Id, at);
+        var single = battle.Engine.PreviewAbility(Id('A'), TestContent.Flashpoint.Id, at);
+
+        Assert.Equal([Id('b'), Id('c'), Id('d')], area.Units.Select(u => u.Unit));
+        Assert.All(area.Units, u => Assert.True(u.Rolled)); // harmful areas roll against allies (Rulebook §2.4)
+        Assert.All(area.Units, u => Assert.Equal((single.HitChance, single.GrazeChance), (u.HitChance, u.GrazeChance)));
+        Assert.Equal((single.MinDamage, single.MaxDamage), (area.MinDamage, area.MaxDamage));
+        Assert.Empty(battle.Engine.PreviewArea(Id('A'), warm.Id, battle.UnitOf('A').Position).Units); // no area
+    }
+
     // ---- Endothermic Cone
 
     [Fact]

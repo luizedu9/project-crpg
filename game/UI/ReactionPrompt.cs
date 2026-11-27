@@ -65,7 +65,8 @@ public partial class ReactionPrompt : PanelContainer
         ArgumentNullException.ThrowIfNull(group);
         _group = group;
         _title.Text = title;
-        _trigger.Text = trigger;
+        var hint = ReactionText.WindowHint(group.Offers[0].Trigger);
+        _trigger.Text = hint.Length > 0 ? $"{trigger}\n{hint}" : trigger;
         foreach (var child in _columns.GetChildren())
         {
             child.QueueFree();

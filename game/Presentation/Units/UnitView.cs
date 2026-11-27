@@ -10,6 +10,7 @@ public partial class UnitView : Node2D
     private int _maxHp;
     private ChargedMarker? _charged;
     private WetMarker? _wet;
+    private ConditionBadges? _badges;
 
     /// <summary>Scene whose root implements <see cref="IUnitVisual"/> (v1: <c>ShapeUnitVisual.tscn</c>).</summary>
     [Export] public PackedScene VisualScene { get; set; } = null!;
@@ -19,6 +20,9 @@ public partial class UnitView : Node2D
 
     /// <summary>Pixels between the top of the visual and the center of the health bar.</summary>
     [Export] public float HealthBarGap { get; set; } = 6f;
+
+    /// <summary>Pixels between the center of the health bar and the center of the condition badges above it.</summary>
+    [Export] public float BadgeGap { get; set; } = 11f;
 
     /// <summary>The unit this view shows.</summary>
     public UnitId Id { get; private set; }
@@ -78,6 +82,25 @@ public partial class UnitView : Node2D
             _wet.Visible = wet;
         }
     }
+
+    /// <summary>
+    /// Shows or updates a condition's badge above the health bar (Rulebook §7; <see cref="ConditionBadges"/>), created on
+    /// first use.
+    /// </summary>
+    public void SetCondition(string conditionId, string name, int stacks = 1)
+    {
+        if (_badges is null)
+        {
+            _badges = new ConditionBadges { ZIndex = 1 };
+            _badges.Position = new Vector2(0, HealthBar.Position.Y - BadgeGap);
+            AddChild(_badges);
+        }
+
+        _badges.Set(conditionId, name, stacks);
+    }
+
+    /// <summary>Hides a condition's badge.</summary>
+    public void ClearCondition(string conditionId) => _badges?.Remove(conditionId);
 
     private static string Initials(string name) =>
         string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0])));

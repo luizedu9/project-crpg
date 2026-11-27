@@ -76,7 +76,8 @@ The after-victory loot window (Rulebook §8.6, §18): one row per drop (icon, it
   only asks; `ExplorationController` sends the `CollectDropCommand`s.
 
 ### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
-The reaction question, below the screen center: who may react, what happened, then one column per hero with a radio
+The reaction question, below the screen center: the timing window and who may react, what happened (with the
+window's hint: `ReactionText.WindowHint`), then one column per hero with a radio
 choice of its reactions (icon + `ReactionText.Use`) and "None" (default); with `OneEachAbility` a spell picked by one
 hero is greyed out for the others; Confirm answers. Click only.
 - `static ReactionPrompt Create()` (hidden), `bool IsAsking`, `Task<IReadOnlyList<PendingReaction>> AskAsync(string title,
@@ -84,10 +85,13 @@ hero is greyed out for the others; Confirm answers. Click only.
   Func<PendingReaction, Texture2D?> iconOf)` — the offers picked, in group order (empty = nobody reacts).
 
 ### `ReactionText.cs` — static class `ReactionText`
-Prompt text for a `ReactionGroup` — `Title` (`Arcwright and Emberwarden can react`), `Trigger` (the first offer's; a walk leaving
-several reaches: `Ash-Kin Marauder is leaving the reach of Vanguard and Arcwright.`) — and for a `PendingReaction`: `Title` (`Vanguard can react`), `Trigger` (`Ash-Kin Marauder is leaving Vanguard's reach.`,
-`Ash-Kin Skirmisher's shot hits Emberwarden (14 vs Defense 13).`, `Ash-Kin Marauder's blow deals 7 to Vanguard.`), `Use`
-(`Opportunity attack (Slash, 65 %)`, `Deflect: 2 kin + 1 mana → the shot misses`).
+Prompt text for a `ReactionGroup` — `Title` (`Before effects · Arcwright and Emberwarden can react`), `Trigger` (the first offer's; a walk leaving
+several reaches: `Ash-Kin Marauder is leaving the reach of Vanguard and Arcwright.`) — and for a `PendingReaction`: `Title` (`Before the roll · Vanguard can react`), `Trigger` (`Ash-Kin Marauder is leaving Vanguard's reach.`,
+`Ash-Kin Skirmisher's shot would land on Emberwarden (14 vs Defense 13).`, `Ash-Kin Marauder's blow is about to deal 7 to Vanguard.`), `Use`
+(`Opportunity attack (Slash, hit 65% · graze 20%)`, `Deflect: 1 Mana + 2 Kinetic → +4 Defense against it, recalculated (a natural 20 becomes a Hit)`).
+`Window(ReactionTrigger)` — Rulebook §6.1, §6.2: `Opportunity attack`, `Before the roll` (Accelerate Shot, Bulwark, Repel),
+`Before effects` (the rest); `WindowHint(ReactionTrigger)` — `The d20 hasn't been rolled yet.` / `The outcome is known; no
+damage, condition or movement has applied yet.` (empty for opportunity attacks).
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
 Follows the mouse; ignores mouse input.
@@ -127,12 +131,14 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
 - `void Append(string line)` — plain text; trims oldest lines.
 
 ### `CombatLogText.cs` — static class `CombatLogText`
-- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event (`d20 11 + 3 = 14 vs Defense 13 (11 + 2 ranged): hit`;
-  spells: `Emberwarden casts Thermal Bolt`, `d20 14 vs Defense 12: hit`, `Emberwarden spends 2 mana`, `Ash-Kin Marauder +2 heat (thermal +2)`, `Emberwarden cools by 2 (thermal -2)`, `Ash-Kin Marauder is pushed 1 cell, hits an obstacle`);
+- `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event, in Rulebook terms (`d20 11 + 3 = 14 vs Defense 13 (11 + 2): Hit`,
+  outcomes `Critical!` / `Hit` / `Graze (half damage, no condition)` / `Miss`; `Vanguard strides (4 movement)`;
+  spells: `Emberwarden casts Thermal Bolt`, `d20 14 vs Defense 12: Hit`, `Emberwarden spends 2 Mana`, `Ash-Kin Marauder +2 heat (thermal +2)`, `Emberwarden cools by 2 (thermal -2)`,
+  forced movement (shove, pull or slide) `Ash-Kin Marauder is moved 1 cell, collides with an obstacle`);
   conditions: `Ash-Kin Marauder's body overloads (thermal +5 → 0)`, `Ash-Kin Marauder is Overheated for 2 turns (…)`, `Ash-Kin Marauder is no longer Overheated`;
   items: `Emberwarden equips Dagger`, `Emberwarden loads Thermite Arrow`, `Emberwarden puts away Recurve Bow`, `  Thermite Arrow (9 left)`,
   `  Vanguard's Javelin is gone`; `Ash-Kin Marauder makes an opportunity attack on Emberwarden`; reactions: `Arcwright reacts: Accelerate Shot (Emberwarden's shot)`,
-  `  Vanguard deflects the shot (+4 Defense)`, `  Vanguard absorbs 4 of 7`, `  Vanguard gains 2 movement (6 left)`;
+  `  Vanguard deflects the projectile (+4 Defense, recalculated)`, `  Vanguard absorbs 4 of 7`, `  Vanguard gains 2 movement points (6 left)`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
@@ -186,19 +192,24 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
   `withName: false` (under a cost line) `Ranged 2–6, …`.
 - `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
-  `ForAttack(Unit target, AbilityPreview, string onHit = "")` (hit chance or "No roll", damage, spell cost, target thermal,
-  ammunition on-hit line), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
+  `ForAttack(Unit target, AbilityPreview, string onHit = "", AbilityDefinition? ability = null)` (Hit and Graze chances or
+  "No roll", damage, the conditions a Hit gives, spell cost after its token pips, target thermal, ammunition on-hit line),
+  `ForTokens(int)` (`◆◆`), `ForConditionsGiven(SpellDefinition, bool rolled)` (`On a Hit: Pinned (a Graze gives none)` /
+  `Gives Stoneskin`), `ForCell(AbilityDefinition, ValidationReason, CostPlan?, int cells)` (a cell spell without an area:
+  `Stone Wall · 3 cells` + cost, or the reason), `ForTerrain(IReadOnlyBattleState, GridPos)` (one line per ground state
+  or area effect on the cell, Rulebook §4.9: `Steam (2 round ends): blocks ranged lines through it; Blind inside`), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
   `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
   `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Ash-Kin Marauder`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
   "Spends all your kinetic (at least 3)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
-  delegates to it), `ForCost(CostPlan)` (mana first: "2 mana", "1 mana + 4 kin", "2 HP (not enough mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
+  delegates to it), `ForCost(CostPlan)` (Mana first: "2 Mana", "1 Mana + 4 Kinetic", "2 HP (not enough Mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
   reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForStonePicking(picked, max)` (a Matter spell's stone pick, Rulebook §16), `ForChargePicking()` (a Light spell's Charged pick, §15), `ForRubblePicking(picked, max)` (Refine's rubble pick, §17), `ReagentName(id)`, `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
   Crag Hound`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
-  radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, IReadOnlyList<Unit> units)` (`Flashpoint hits 2:
-  Ash-Kin Marauder (55 %), Vanguard (ally!) · 2d6 + Might` / `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
+  radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, AreaPreview, IReadOnlyBattleState)` (`Flashpoint reaches 2:`, then one line
+  per unit — `Ash-Kin Marauder: Hit 55% · Graze 20%`, `Vanguard (ally!): …`, `Cryo Barrier (object): no roll` —, `5–14 dmg
+  (Graze: half)`, the conditions a Hit gives, `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.

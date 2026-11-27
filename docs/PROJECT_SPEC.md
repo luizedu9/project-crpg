@@ -106,7 +106,7 @@ Technical terms only; game terms are defined in the Rulebook.
 ### 3.3 The Core public API (the contract)
 
 `BattleEngine` (`src/Crpg.Core/Battle/README.md`) is the only entry point: `Start()`; pure **queries** for highlights,
-previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewCost`, `PreviewMove`,
+previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewArea`, `PreviewCost`, `PreviewMove`,
 `GetVisionCells`, `Validate`); and `Execute(ICommand)`. Commands and events are listed in `Battle/Commands/README.md`
 and `Battle/Events/README.md`.
 

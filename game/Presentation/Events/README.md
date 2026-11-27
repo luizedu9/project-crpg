@@ -46,7 +46,7 @@
   skipping hidden views, then clears. PROJECT_SPEC §5.
 - `RoundEndSummaryPresenter.cs` — `RoundEndSummaryPresenter(RoundEndSummary summary, UnitViewRegistry units, FeedbackLayer feedback)`:
   presents `RoundStarted` and `BattleEnded` by flushing the summary.
-- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!"; Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
+- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!" and shows its badge (`UnitView.SetCondition`, with the stacks); Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
 - `OpportunityAttackMadePresenter.cs` — `OpportunityAttackMadePresenter(UnitViewRegistry units, FeedbackLayer feedback)`:
   floats "Opportunity attack!" over the reacting unit; its swing plays on the following `AbilityUsed`.
 - `ReactionUsedPresenter.cs` — `ReactionUsedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)`:
@@ -55,7 +55,7 @@
   over the target; the miss plays on the following `AttackRolled`.
 - `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
 - `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Surge +2".
-- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides the Charged / Wet mark when Charged / Wet ends.
+- `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides its badge (`UnitView.ClearCondition`) and the Charged / Wet mark when Charged / Wet ends.
 - `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
   lightning bolt (`VisualId` `lightning`) from the unit the chain left to the enemy it jumps to.
 - `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
