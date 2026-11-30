@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="EncounterResource" format=3]
 
-[ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_map"]
+[ext_resource type="PackedScene" path="res://content/maps/sandbox.tscn" id="1_map"]
 [ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
 [ext_resource type="Resource" uid="uid://blhwy7ph3dsdq" path="res://content/units/vanguard.tres" id="u_vanguard"]

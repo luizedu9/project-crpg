@@ -24,6 +24,10 @@ has constructs that never act; `ruined_village` is the exploration map.
 ## 2. Board and camera
 - [ ] The map is centered; floor, walls and village tiles are crisp (no blur); highlights stay aligned with the cells
       while panning and zooming.
+- [ ] Each map has its own placeholder tiles, and walls and pits read as such: First Encounter (grass, trees,
+      sinkholes), Ash-Kin Ambush (ash, basalt, glowing chasm), Storm Ambush (wet moor, standing stones), Flooded Ford
+      (mud, reeds and rocks), Training Ground (sand, palisade), Sandbox (grey test checker), Boss (flagstones, carved
+      walls, dark pit). Floor variants don't form visible stripes or patterns.
 - [ ] Camera: WASD and middle-drag pan, the mouse wheel zooms.
 - [ ] Move mode: a blue border around the reachable area, no fill; the ground is readable inside it.
 - [ ] Targeting: one orange border around the whole range; inner corners are closed (no notches); every border has a
@@ -175,7 +179,9 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group shows the Victory screen.
 
 ## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
-- [ ] Boss: the Stone Colossus (larger, reddish Stonewright sprite) shows 100 HP, fights with both Kinetic and Matter
+- [ ] Boss: the Stone Colossus is a stone golem (glowing chest core and eyes, moss on the shoulders) about a cell wide,
+      standing on its cell; it walks, raises and slams its fist on attacks (the hit lands on the slam), flashes red when
+      hit, crumbles into rubble on death; its portrait is the golem's head; the Longsword sits at its east fist. It shows 100 HP, fights with both Kinetic and Matter
       spells (stone around it turns to rubble), and the arena's walls and pit block as drawn.
 - [ ] A `sandbox` fight reaches "Battle over … wins": no unit freezes on its turn (each AI turn ends within a few
       seconds) and none repeats a useless action every turn.

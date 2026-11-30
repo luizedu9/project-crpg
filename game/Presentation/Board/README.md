@@ -90,5 +90,7 @@ cell holding a drop. `void Initialize(GridLayout layout)`; `void SetCells(IEnume
 
 ## Notes
 The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start
-at cell (0, 0). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
+at cell (0, 0). Each encounter has its own map scene; the tileset `content/maps/terrain_tileset.tres` has source 0 (`terrain_atlas.png`, plain floor / wall / pit), source 1
+(`village_atlas.png`, Ruined Village) and source 2 (`map_atlas.png`: one row per map theme — columns 0–2 floor
+variants, 3–4 walls, 5 pit; the same walkable / blocks_sight data on every row). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
 them.

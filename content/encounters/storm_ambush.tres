@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="EncounterResource" format=3 uid="uid://bjjo0podcpaa2"]
 
-[ext_resource type="PackedScene" path="res://content/maps/first_encounter.tscn" id="1_l1h2o"]
+[ext_resource type="PackedScene" path="res://content/maps/storm_ambush.tscn" id="1_l1h2o"]
 [ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_1a5fw"]
 [ext_resource type="Resource" uid="uid://blhwy7ph3dsdq" path="res://content/units/vanguard.tres" id="3_gtsch"]
 [ext_resource type="Resource" uid="uid://bcndug0fmft4f" path="res://content/units/emberwarden.tres" id="4_cgsfo"]

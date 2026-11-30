@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="3_stack"]
 [ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="4_longsword"]
 [ext_resource type="PackedScene" path="res://content/visuals/stone_colossus_visual.tscn" id="5_visual"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/stonewright.png" id="6_portrait"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/stone_colossus.png" id="6_portrait"]
 [ext_resource type="Resource" path="res://content/spells/push.tres" id="s_push"]
 [ext_resource type="Resource" path="res://content/spells/surge.tres" id="s_surge"]
 [ext_resource type="Resource" path="res://content/spells/momentum_strike.tres" id="s_momentum_strike"]
