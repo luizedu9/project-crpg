@@ -121,7 +121,8 @@ previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewA
 
 | Area | Responsibility | Key nodes / types |
 |---|---|---|
-| `Battle/` | Owns the `BattleEngine`; runs the turn flow; routes player intents and AI commands; feeds events to the presenter | `BattleController`, `TurnFlow`, `PlayerTurnController`, `ExplorationController`, `BattleSettings`, `RunOverrides` |
+| `Menu/` | Main scene: start screen (Start / Exit game) and the map choice, listed from `content/encounters/` | `MainMenu` |
+| `Battle/` | Owns the `BattleEngine`; runs the turn flow; routes player intents and AI commands; feeds events to the presenter | `BattleController`, `TurnFlow`, `PlayerTurnController`, `ExplorationController`, `BattleSettings`, `RunOverrides`, `BattleLaunch` |
 | `Presentation/Board/` | Terrain view, ground and area-effect overlays, cell↔pixel mapping, highlights, camera | `BoardView`, `GroundLayer`, `GridLayout`, `HighlightLayer`, `BoardCamera` |
 | `Presentation/Units/` | One view per unit; visuals behind an interface; condition chips | `UnitView`, `IUnitVisual`, `ShapeUnitVisual`, `SpriteUnitVisual` |
 | `Presentation/Events/` | Plays battle events in order, one presenter per event type | `EventPlayer`, `IEventPresenter<T>` |
@@ -133,6 +134,8 @@ previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewA
 `content/settings/battle_settings.tres` picks the encounter, the seed (0 = random), the AI "thinking" delay,
 `WorldTickSeconds`, `ShowCombatRange` and `PlayersAreAi`. Command-line overrides after `--` (`--encounter=…`,
 `--players-ai`, `--seed=N`; `game/Battle/RunOverrides.cs`) change them for one run without editing the file (§12).
+The map picked on the main menu (`BattleLaunch`) replaces the settings' encounter; `--encounter=…` skips the menu the
+first time and is played until a map is picked there. The HUD's Menu button and the end screen return to the menu.
 
 ### 3.5 Turn flow (controller state machine)
 

@@ -417,7 +417,7 @@ Eight schools in four pairs. A **basic** school moves a physical resource; its *
 
 Every school is meant to have offensive, defensive, utility, and movement options, so no character is helpless outside its role.
 
-**Learning:** a character knows exactly **one basic school**. It may learn spells of the paired advanced school, one by one through progression or scenario rules, and keeps its basic school. Heroes know every spell of their basic school; enemy spells are listed in the bestiary. A hero with an advanced school may take a title (a Stonewright with Chemistry is an Alchemist).
+**Learning:** a character knows exactly **one basic school** (a boss may know two; its spells are listed in the bestiary, §19). It may learn spells of the paired advanced school, one by one through progression or scenario rules, and keeps its basic school. Heroes know every spell of their basic school; enemy spells are listed in the bestiary. A hero with an advanced school may take a title (a Stonewright with Chemistry is an Alchemist).
 
 ### 9.2 Costs
 
@@ -662,13 +662,14 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 | **Ash-Kin Pyromancer** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 8 (2) | Every Thermal spell |
 | **Volt-Caller** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Spark, Arc Discharge, Static Bolt |
 | **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench |
+| **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell |
 | **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts |
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
-**Starting supplies:** every hero carries one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing.
+**Starting supplies:** every hero carries one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
 
-**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), and the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite).
+**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Boss (the four heroes against the Stone Colossus in a small walled arena), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), and the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite).
 
 ### Elites
 

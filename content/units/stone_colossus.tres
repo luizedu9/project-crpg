@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="3_stack"]
+[ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="4_longsword"]
+[ext_resource type="PackedScene" path="res://content/visuals/stone_colossus_visual.tscn" id="5_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/stonewright.png" id="6_portrait"]
+[ext_resource type="Resource" path="res://content/spells/push.tres" id="s_push"]
+[ext_resource type="Resource" path="res://content/spells/surge.tres" id="s_surge"]
+[ext_resource type="Resource" path="res://content/spells/momentum_strike.tres" id="s_momentum_strike"]
+[ext_resource type="Resource" path="res://content/spells/arrest.tres" id="s_arrest"]
+[ext_resource type="Resource" path="res://content/spells/deflect.tres" id="s_deflect"]
+[ext_resource type="Resource" path="res://content/spells/absorb_impact.tres" id="s_absorb_impact"]
+[ext_resource type="Resource" path="res://content/spells/stone_shard.tres" id="s_stone_shard"]
+[ext_resource type="Resource" path="res://content/spells/piezo_spike.tres" id="s_piezo_spike"]
+[ext_resource type="Resource" path="res://content/spells/tremor.tres" id="s_tremor"]
+[ext_resource type="Resource" path="res://content/spells/pin.tres" id="s_pin"]
+[ext_resource type="Resource" path="res://content/spells/stoneskin.tres" id="s_stoneskin"]
+[ext_resource type="Resource" path="res://content/spells/ground_slide.tres" id="s_ground_slide"]
+[ext_resource type="Resource" path="res://content/spells/stone_pillar.tres" id="s_stone_pillar"]
+[ext_resource type="Resource" path="res://content/spells/stone_wall.tres" id="s_stone_wall"]
+[ext_resource type="Resource" path="res://content/spells/fracture.tres" id="s_fracture"]
+[ext_resource type="Resource" path="res://content/spells/bulwark.tres" id="s_bulwark"]
+
+[sub_resource type="Resource" id="ItemStack_longsword"]
+script = ExtResource("3_stack")
+Item = ExtResource("4_longsword")
+Equipped = true
+
+[resource]
+script = ExtResource("1_unit")
+Id = "stone_colossus"
+Name = "Stone Colossus"
+Stride = 4
+MaxHp = 94
+Defense = 15
+Might = 3
+Finesse = 2
+Intellect = 1
+Resilience = 2
+Items = Array[ExtResource("3_stack")]([SubResource("ItemStack_longsword")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("s_push"), ExtResource("s_surge"), ExtResource("s_momentum_strike"), ExtResource("s_arrest"), ExtResource("s_deflect"), ExtResource("s_absorb_impact"), ExtResource("s_stone_shard"), ExtResource("s_piezo_spike"), ExtResource("s_tremor"), ExtResource("s_pin"), ExtResource("s_stoneskin"), ExtResource("s_ground_slide"), ExtResource("s_stone_pillar"), ExtResource("s_stone_wall"), ExtResource("s_fracture"), ExtResource("s_bulwark")])
+MaxMana = 12
+VisualScene = ExtResource("5_visual")
+Portrait = ExtResource("6_portrait")

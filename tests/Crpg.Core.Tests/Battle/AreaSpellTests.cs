@@ -34,6 +34,15 @@ public sealed class AreaSpellTests
     }
 
     [Fact]
+    public void ARadius_CenteredOutsideTheMap_HasNoCells()
+    {
+        // Hovering past the map's edge while aiming an area spell must not throw (line of sight needs both cells inside).
+        var cells = new RadiusArea(1).Cells(TestMap.Open(9, 9), new GridPos(4, 4), new GridPos(4, 9));
+
+        Assert.Empty(cells);
+    }
+
+    [Fact]
     public void AStraightCone_Radius3_Is1_3_3()
     {
         var cells = new ConeArea(3).Cells(TestMap.Open(9, 9), new GridPos(1, 4), new GridPos(2, 4));

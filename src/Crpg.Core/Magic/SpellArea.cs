@@ -11,10 +11,18 @@ public abstract record SpellArea
     /// <summary>The cells hit, row by row, when <paramref name="caster"/> targets <paramref name="clicked"/>.</summary>
     public abstract IReadOnlyList<GridPos> Cells(GridMap map, GridPos caster, GridPos clicked);
 
-    /// <summary>Keeps the cells inside the map and in sight of <paramref name="origin"/> (the origin itself always).</summary>
+    /// <summary>
+    /// Keeps the cells inside the map and in sight of <paramref name="origin"/> (the origin itself always); none when the
+    /// origin is outside the map (a hovered cell past the edge).
+    /// </summary>
     protected static IReadOnlyList<GridPos> Visible(GridMap map, GridPos origin, IEnumerable<GridPos> cells)
     {
         ArgumentNullException.ThrowIfNull(map);
+        if (!map.Contains(origin))
+        {
+            return [];
+        }
+
         return cells
             .Where(c => map.Contains(c) && (c == origin || LineOfSight.HasLineOfSight(map, origin, c)))
             .Distinct()

@@ -77,6 +77,7 @@ public partial class BattleController : Node
         PlayerInput.Initialize(Board.Layout);
         Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);
         Hud.EndScreen.RestartRequested += Restart;
+        Hud.MainMenuRequested += ReturnToMenu;
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
@@ -145,6 +146,8 @@ public partial class BattleController : Node
     }
 
     private void Restart() => GetTree().ReloadCurrentScene();
+
+    private void ReturnToMenu() => GetTree().ChangeSceneToFile(BattleLaunch.MenuScenePath);
 
     /// <summary>
     /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the

@@ -16,6 +16,12 @@ public partial class Hud : CanvasLayer
     private UnitId? _hovered;
     private Control? _hoveredPortrait;
     private IReadOnlyDictionary<string, Texture2D?> _abilityIcons = new Dictionary<string, Texture2D?>();
+    private ConfirmationDialog _leaveDialog = null!;
+
+    /// <summary>
+    /// The player chose to go back to the main menu: from the Menu button (after confirming) or the end screen.
+    /// </summary>
+    [Signal] public delegate void MainMenuRequestedEventHandler();
 
     /// <summary>The bottom action bar.</summary>
     [Export] public ActionBar ActionBar { get; set; } = null!;
@@ -41,6 +47,9 @@ public partial class Hud : CanvasLayer
     /// <summary>The dice HUD in the screen center (also the <see cref="DiceRolled"/> presenter).</summary>
     [Export] public DiceTray DiceTray { get; set; } = null!;
 
+    /// <summary>The top-right Menu button (asks before leaving the battle).</summary>
+    [Export] public Button MenuButton { get; set; } = null!;
+
     /// <summary>The reaction question (created in code; shown by <see cref="AskReactionAsync"/>).</summary>
     public ReactionPrompt ReactionPrompt { get; } = ReactionPrompt.Create();
 
@@ -63,6 +72,17 @@ public partial class Hud : CanvasLayer
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
+        _leaveDialog = new ConfirmationDialog
+        {
+            Title = "Main menu",
+            DialogText = "Leave this battle and return to the main menu?\nThe battle's progress is lost.",
+            OkButtonText = "Leave",
+            CancelButtonText = "Stay",
+        };
+        AddChild(_leaveDialog);
+        _leaveDialog.Confirmed += () => EmitSignal(SignalName.MainMenuRequested);
+        MenuButton.Pressed += () => _leaveDialog.PopupCentered();
+        EndScreen.MainMenuRequested += () => EmitSignal(SignalName.MainMenuRequested);
     }
 
     /// <summary>Feeds an event as it starts presenting (subscribe to <c>EventPlayer.EventStarting</c>).</summary>
@@ -116,6 +136,7 @@ public partial class Hud : CanvasLayer
         _hovered = null;
         _hoveredPortrait = null;
         UnitPanel.ShowUnit(null);
+        MenuButton.Visible = false;
         EndScreen.ShowResult(victory, round);
     }
 

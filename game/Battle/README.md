@@ -2,7 +2,7 @@
 
 **Purpose:** Owns the `BattleEngine`, runs the turn flow, routes player and AI commands, feeds events to the presenter.
 **Depends on:** `Crpg.Core`, `game/Data`, `game/Presentation/Board`, `game/Presentation/Events`, Godot
-**Used by:** main scene `Battle.tscn`
+**Used by:** `Battle.tscn`, opened from the main menu (`game/Menu/`)
 **Rules:** Godot 4 API only. No timing here (no timers/tweens); pauses go through `EventPlayer`. One `async Task` loop; no `async void`.
 
 ## Files
@@ -18,7 +18,7 @@
   reaction group is pending (player units may react, Rulebook §6.1): `Hud.AskReactionsAsync` → `ReactCommand.Choose` → present the rest;
   otherwise decide → command
   (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
-  its Restart reloads the scene. Errors are logged with `GD.PushError`.
+  its Restart reloads the scene. `Hud.MainMenuRequested` (HUD Menu button, end screen) changes to the main menu. Errors are logged with `GD.PushError`.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (PROJECT_SPEC §5). `Func<bool> BoardTaken` — while true, board clicks,
@@ -97,7 +97,13 @@ Per-run overrides of `BattleSettings` from the command line after `--`: `--encou
 `--seed=N`. Headless checks use them instead of editing `battle_settings.tres`, e.g.
 `godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai`.
 - `static RunOverrides Parse(IEnumerable<string> args)` (unknown arguments ignored), `static FromCommandLine()`.
-- `EncounterResource Encounter(BattleSettings settings)` — the override (loaded; throws if missing) or the setting's.
+- `EncounterResource Encounter(BattleSettings settings)` — the menu's pick (`BattleLaunch`), else the override (loaded,
+  throws if missing), else the setting's.
+
+### `BattleLaunch.cs` — `static class BattleLaunch`
+Hands the main menu's encounter choice to the battle scene (kept across Restart's reload).
+- `const string BattleScenePath`, `const string MenuScenePath`; `static string? EncounterPath` — the chosen
+  encounter, null = none.
 
 ### `ExplorationController.cs` — class `ExplorationController` (PROJECT_SPEC §4.7)
 Routes player intents outside combat; the action bar stays hidden.

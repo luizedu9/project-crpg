@@ -9,7 +9,7 @@
 [ext_resource type="Resource" uid="uid://7dmy1r6472vi" path="res://content/units/crag_hound.tres" id="7_dkr3t"]
 [ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="8_r4p11"]
 [ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/arcwright.tres" id="20_arcwright"]
-[ext_resource type="Resource" uid="uid://lx47cwesebwec" path="res://content/units/volt_caller.tres" id="21_gmage"]
+[ext_resource type="Resource" uid="uid://xpn784rf8dl8" path="res://content/units/volt_caller.tres" id="21_gmage"]
 [ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
 
 [sub_resource type="Resource" id="Resource_ws7oi"]

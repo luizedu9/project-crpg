@@ -26,6 +26,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 
 | Folder | Purpose | Main entry type | README |
 |---|---|---|---|
+| `game/Menu/` | Start screen (main scene): Start / Exit, map choice | `MainMenu` | [README](../game/Menu/README.md) |
 | `game/Battle/` | Battle controller, turn flow, player turn routing; main scene | `BattleController` | [README](../game/Battle/README.md) |
 | `game/Input/` | Input → player intents, targeting modes | `BattleInput`, `InputMode` | [README](../game/Input/README.md) |
 | `game/Presentation/Board/` | Terrain view, cell↔pixel mapping, highlights, camera | `GridLayout`, `HighlightLayer` | [README](../game/Presentation/Board/README.md) |

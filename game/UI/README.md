@@ -10,7 +10,9 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
 - `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
-  `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`
+  `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`, `Button MenuButton` (top right)
+- Signal: `MainMenuRequested()` — the Menu button after its "Leave this battle?" confirmation, or the end screen's
+  Main menu button. The Menu button hides when the end screen shows.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits, IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — name/stat lookups; portraits go to the turn order bar; ability icons feed the reaction prompt.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, dice tray and log.
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
@@ -176,8 +178,8 @@ Headless runs never wait for a key.
   `Outcome(RollCheck?)` (`CRITICAL!`, `HIT`, `MISS`, empty).
 
 ### `EndScreen.cs` — `partial class EndScreen : Control` (scene `EndScreen.tscn`)
-- Signal: `RestartRequested()`
-- `[Export] Label TitleLabel`, `Label DetailLabel`, `Button RestartButton`
+- Signals: `RestartRequested()`, `MainMenuRequested()`
+- `[Export] Label TitleLabel`, `Label DetailLabel`, `Button RestartButton`, `Button MainMenuButton`
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)

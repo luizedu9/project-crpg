@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://game/UI/InventoryPanel.tscn" id="8_inventory"]
 [ext_resource type="Script" path="res://game/UI/DiceTray.cs" id="9_dice"]
 
-[node name="Hud" type="CanvasLayer" node_paths=PackedStringArray("ActionBar", "Tooltip", "TurnOrderBar", "UnitPanel", "CombatLog", "EndScreen", "Inventory", "DiceTray")]
+[node name="Hud" type="CanvasLayer" node_paths=PackedStringArray("ActionBar", "Tooltip", "TurnOrderBar", "UnitPanel", "CombatLog", "EndScreen", "Inventory", "DiceTray", "MenuButton")]
 script = ExtResource("1_hud")
 ActionBar = NodePath("Root/ActionBar")
 Tooltip = NodePath("Tooltip")
@@ -20,6 +20,7 @@ CombatLog = NodePath("Root/CombatLog")
 EndScreen = NodePath("Root/EndScreen")
 Inventory = NodePath("Root/Inventory")
 DiceTray = NodePath("Root/DiceTray")
+MenuButton = NodePath("Root/MenuButton")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
@@ -85,6 +86,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_dice")
+
+[node name="MenuButton" type="Button" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -136.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Menu"
 
 [node name="EndScreen" parent="Root" instance=ExtResource("7_end")]
 layout_mode = 1

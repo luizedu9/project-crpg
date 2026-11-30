@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/UI/EndScreen.cs" id="1_end"]
 
-[node name="EndScreen" type="Control" node_paths=PackedStringArray("TitleLabel", "DetailLabel", "RestartButton")]
+[node name="EndScreen" type="Control" node_paths=PackedStringArray("TitleLabel", "DetailLabel", "RestartButton", "MainMenuButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,8 @@ grow_vertical = 2
 script = ExtResource("1_end")
 TitleLabel = NodePath("Center/Panel/Margin/Column/Title")
 DetailLabel = NodePath("Center/Panel/Margin/Column/Detail")
-RestartButton = NodePath("Center/Panel/Margin/Column/Restart")
+RestartButton = NodePath("Center/Panel/Margin/Column/Buttons/Restart")
+MainMenuButton = NodePath("Center/Panel/Margin/Column/Buttons/MainMenu")
 
 [node name="Dim" type="ColorRect" parent="."]
 layout_mode = 1
@@ -54,7 +55,15 @@ horizontal_alignment = 1
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Restart" type="Button" parent="Center/Panel/Margin/Column"]
+[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_constants/separation = 16
+
+[node name="Restart" type="Button" parent="Center/Panel/Margin/Column/Buttons"]
+layout_mode = 2
 text = "Restart"
+
+[node name="MainMenu" type="Button" parent="Center/Panel/Margin/Column/Buttons"]
+layout_mode = 2
+text = "Main menu"

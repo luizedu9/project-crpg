@@ -41,16 +41,20 @@ public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int
     /// <summary>The overrides passed to this run (<c>OS.GetCmdlineUserArgs</c>).</summary>
     public static RunOverrides FromCommandLine() => Parse(OS.GetCmdlineUserArgs());
 
-    /// <summary>The encounter to play: the override when given (loaded; throws if missing), else the settings' one.</summary>
+    /// <summary>
+    /// The encounter to play: the one picked on the main menu (<see cref="BattleLaunch.EncounterPath"/>), else the
+    /// override (either is loaded and throws if missing), else the settings' one.
+    /// </summary>
     public EncounterResource Encounter(BattleSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (EncounterPath is null)
+        var path = BattleLaunch.EncounterPath ?? EncounterPath;
+        if (path is null)
         {
             return settings.Encounter ?? throw new InvalidOperationException("BattleSettings has no Encounter.");
         }
 
-        return GD.Load<EncounterResource>(EncounterPath)
-            ?? throw new InvalidOperationException($"No encounter at '{EncounterPath}'.");
+        return GD.Load<EncounterResource>(path)
+            ?? throw new InvalidOperationException($"No encounter at '{path}'.");
     }
 }

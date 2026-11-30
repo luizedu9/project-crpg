@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EncounterResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/maps/boss.tscn" id="1_map"]
+[ext_resource type="Script" uid="uid://bh4ep3jv2v7jc" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Script" uid="uid://dgmul6ugly4pu" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
+[ext_resource type="Resource" path="res://content/units/vanguard.tres" id="u_vanguard"]
+[ext_resource type="Resource" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
+[ext_resource type="Resource" path="res://content/units/arcwright.tres" id="u_arcwright"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/stone_colossus.tres" id="u_stone_colossus"]
+
+[sub_resource type="Resource" id="Spawn_vanguard"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_vanguard")
+Cell = Vector2i(3, 3)
+
+[sub_resource type="Resource" id="Spawn_emberwarden"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_emberwarden")
+Cell = Vector2i(2, 5)
+
+[sub_resource type="Resource" id="Spawn_arcwright"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_arcwright")
+Cell = Vector2i(2, 3)
+
+[sub_resource type="Resource" id="Spawn_stonewright"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 5)
+
+[sub_resource type="Resource" id="Spawn_boss"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stone_colossus")
+Faction = 1
+Cell = Vector2i(11, 4)
+Facing = 6
+
+[resource]
+script = ExtResource("3_encounter")
+Name = "Boss"
+Map = ExtResource("1_map")
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_vanguard"), SubResource("Spawn_emberwarden"), SubResource("Spawn_arcwright"), SubResource("Spawn_stonewright"), SubResource("Spawn_boss")])

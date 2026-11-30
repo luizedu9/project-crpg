@@ -9,12 +9,17 @@ watch AI vs AI, `--seed=N` to replay). `sandbox` has every hero and enemy on wat
 has constructs that never act; `ruined_village` is the exploration map.
 
 ## 1. Start and run
+- [ ] Launching the game opens the start screen (title, Start game, Exit game); Exit game closes it.
+- [ ] Start game lists every encounter by name; picking one opens that map, Back / Esc returns to the start screen,
+      and Restart on the end screen replays the same map.
+- [ ] In battle, the top-right Menu button asks "Leave this battle…?": Stay keeps playing, Leave opens the start screen;
+      the button is hidden on the end screen, whose Main menu button also opens the start screen.
 - [ ] The project opens in Godot with no import or C# errors in the Output panel; the FileSystem dock doesn't show
       `src/` or `tests/`.
 - [ ] A battle prints `Encounter: <name>, seed: N` at the start and `Battle over in round R: <Faction> wins.` at the end, with no
       errors in between; `--seed=N` with that number replays the same opening.
 - [ ] Every encounter opens: First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford, Training Ground, Sandbox,
-      Ruined Village. Each party encounter starts with the four heroes.
+      Ruined Village, Boss. Each party encounter starts with the four heroes.
 
 ## 2. Board and camera
 - [ ] The map is centered; floor, walls and village tiles are crisp (no blur); highlights stay aligned with the cells
@@ -170,6 +175,8 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group shows the Victory screen.
 
 ## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
+- [ ] Boss: the Stone Colossus (larger, reddish Stonewright sprite) shows 100 HP, fights with both Kinetic and Matter
+      spells (stone around it turns to rubble), and the arena's walls and pit block as drawn.
 - [ ] A `sandbox` fight reaches "Battle over … wins": no unit freezes on its turn (each AI turn ends within a few
       seconds) and none repeats a useless action every turn.
 - [ ] Units usually spend all three tokens; melee units swing at the enemy they're likely to hit.

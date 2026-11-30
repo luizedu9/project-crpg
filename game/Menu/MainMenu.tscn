@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Menu/MainMenu.cs" id="1_menu"]
+
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("MainPanel", "MapPanel", "StartButton", "ExitButton", "BackButton", "MapList")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+MainPanel = NodePath("Center/Main")
+MapPanel = NodePath("Center/Maps")
+StartButton = NodePath("Center/Main/Start")
+ExitButton = NodePath("Center/Main/Exit")
+BackButton = NodePath("Center/Maps/Back")
+MapList = NodePath("Center/Maps/Scroll/List")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.07, 0.09, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Main" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Center/Main"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 72
+text = "Project CRPG"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Center/Main"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="Start" type="Button" parent="Center/Main"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Start game"
+
+[node name="Exit" type="Button" parent="Center/Main"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Exit game"
+
+[node name="Maps" type="VBoxContainer" parent="Center"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Center/Maps"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Choose a map"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Maps"]
+custom_minimum_size = Vector2(400, 480)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Center/Maps/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 6
+theme_override_constants/separation = 10
+
+[node name="Back" type="Button" parent="Center/Maps"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+text = "Back"

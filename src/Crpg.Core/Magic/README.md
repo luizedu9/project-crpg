@@ -197,7 +197,7 @@ what it gives on a Hit; `StartOfTurn(state, unit, dice, events)` — every `Star
 
 ### `SpellArea.cs` — `abstract record SpellArea`
 `IReadOnlyList<GridPos> Cells(GridMap map, GridPos caster, GridPos clicked)` — the cells hit, row by row; cells outside
-the map or out of sight of the area's origin are dropped (protected `Visible`).
+the map or out of sight of the area's origin are dropped (protected `Visible`); an origin outside the map gives no cells.
 ### `RadiusArea.cs` — `RadiusArea(int Radius) : SpellArea` — every cell within octagonal distance `Radius` of the clicked cell, in its sight (Flashpoint: 1 → 9 cells).
 ### `LineArea.cs` — `LineArea(int Length) : SpellArea` — Line X (Rulebook §4.7): up to `Length` cells straight from the caster toward the clicked cell (snapped), stopping before an unwalkable cell, a cut corner or the map edge; in line order (nearest first), not row order. No spell uses it now.
 ### `SquareArea.cs` — `SquareArea : SpellArea` — Square 2: a 2×2 block with the clicked cell as a corner, toward the caster; on an axis where the caster is level, 90° clockwise of the caster → target direction (Rulebook §4.7; Oil Slick).
