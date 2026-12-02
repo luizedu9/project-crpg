@@ -143,6 +143,25 @@ internal sealed class CommandExecutor
                 _state.RemoveDrop(drop.Id);
                 events.Add(new DropCollected(unit.Id, drop, unit.Inventory.Add(drop.Stack)));
                 break;
+            case BuyItemCommand buy:
+                var vendor = _state.GetUnit(buy.Vendor);
+                var offer = vendor.Definition.Shop.First(o => o.Id == buy.ItemId);
+                var gold = unit.Inventory.ChangeGold(-offer.Price);
+                var stockLeft = vendor.SellOne(offer.Id);
+                events.Add(new ItemBought(
+                    unit.Id, vendor.Id, offer.Item, offer.Price, gold, unit.Inventory.Add(offer.Item), stockLeft));
+                break;
+            case GiveItemCommand give:
+                var given = unit.Inventory.Remove(give.ItemId, give.Quantity);
+                events.Add(new ItemGiven(
+                    unit.Id, give.Recipient, given, _state.GetUnit(give.Recipient).Inventory.Add(given)));
+                break;
+            case GiveGoldCommand giveGold:
+                var recipient = _state.GetUnit(giveGold.Recipient);
+                var left = unit.Inventory.ChangeGold(-giveGold.Amount);
+                events.Add(new GoldGiven(
+                    unit.Id, recipient.Id, giveGold.Amount, left, recipient.Inventory.ChangeGold(giveGold.Amount)));
+                break;
             default:
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
         }

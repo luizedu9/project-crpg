@@ -34,6 +34,17 @@ every shard and salve); free for a party member while exploring.
 A living hero takes the drop `Drop` (its `Drop.Id`) into its bag (Rulebook §8.6): only while exploring, from anywhere,
 free. Also: `UseItemCommand` is free while exploring (Rulebook §8.1).
 
+### `BuyItemCommand.cs` — `sealed record BuyItemCommand(UnitId Unit, UnitId Vendor, string ItemId) : ICommand`
+A living hero buys one item from a vendor (Rulebook §8.7): pays the price from its own gold, gets the item in its bag,
+the vendor's stock drops by one. Only while exploring, from anywhere.
+
+### `GiveItemCommand.cs` — `sealed record GiveItemCommand(UnitId Unit, UnitId Recipient, string ItemId, int Quantity = 1) : ICommand`
+A living hero hands that many of a bag item to another living hero (Rulebook §8.1): only while exploring, from
+anywhere, free. Equipped items must be put away first.
+
+### `GiveGoldCommand.cs` — `sealed record GiveGoldCommand(UnitId Unit, UnitId Recipient, int Amount) : ICommand`
+A living hero hands gold to another living hero (Rulebook §8.1, §8.7): only while exploring, free.
+
 ### `EndTurnCommand.cs` — `sealed record EndTurnCommand(UnitId Unit) : ICommand`
 
 ### `ReactCommand.cs` — `sealed record ReactCommand(UnitId Unit, bool Use) : ICommand`

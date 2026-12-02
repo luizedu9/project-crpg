@@ -13,6 +13,7 @@ public sealed class Unit
     private readonly AttributeRules _attributeRules;
     private readonly RulesConfig _rules;
     private readonly IReadOnlyList<GridPos>? _objectCells;
+    private readonly Dictionary<string, int> _stock = [];
 
     /// <summary>
     /// Creates a unit at <paramref name="position"/>. An object may span <paramref name="cells"/> (its
@@ -45,7 +46,11 @@ public sealed class Unit
         Position = position;
         Home = position;
         Hp = MaxHp;
-        Inventory = new Inventory(definition.Items, definition.StartingEquipment);
+        Inventory = new Inventory(definition.Items, definition.StartingEquipment, definition.Gold);
+        foreach (var offer in definition.Shop)
+        {
+            _stock[offer.Id] = offer.Stock;
+        }
     }
 
     /// <summary>Battle identity.</summary>
@@ -79,6 +84,21 @@ public sealed class Unit
 
     /// <summary>True for objects (no turns, no side; Rulebook §12.4).</summary>
     public bool IsObject => Definition.IsObject;
+
+    /// <summary>
+    /// A neutral character (Rulebook §18): a <see cref="Faction.Neutral"/> creature, not an object — a vendor or a
+    /// townsperson. It never joins a combat, takes no turns and can't be targeted.
+    /// </summary>
+    public bool IsNeutralCharacter => Faction == Faction.Neutral && !IsObject;
+
+    /// <summary>A neutral character with something to sell (Rulebook §8.7).</summary>
+    public bool IsVendor => IsNeutralCharacter && Definition.Shop.Count > 0;
+
+    /// <summary>How many of <paramref name="itemId"/> this vendor has left (0 when it doesn't sell it).</summary>
+    public int StockOf(string itemId) => _stock.GetValueOrDefault(itemId);
+
+    /// <summary>Takes one of <paramref name="itemId"/> from the vendor's stock; returns what is left.</summary>
+    internal int SellOne(string itemId) => --_stock[itemId];
 
     /// <summary>True when the unit stands on (or, for an object, covers) <paramref name="cell"/>.</summary>
     public bool Occupies(GridPos cell) => _objectCells?.Contains(cell) ?? Position == cell;

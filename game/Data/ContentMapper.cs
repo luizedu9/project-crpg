@@ -89,6 +89,11 @@ public static class ContentMapper
                 id, definition, spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
+            foreach (var offer in unit.Shop)
+            {
+                itemSprites[offer.Item!.Id] = offer.Item.Sprite; // a vendor's wares (Rulebook §8.7)
+            }
+
             foreach (var stack in unit.Items)
             {
                 if (stack?.Item is { } item)
@@ -133,6 +138,9 @@ public static class ContentMapper
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
         Require(unit.Spells.All(s => s is not null), unit, "has an empty spell slot");
         Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
+        Require(unit.Gold >= 0, unit, "starts with negative gold");
+        Require(unit.Shop.All(o => o?.Item is not null), unit, "has an empty shop entry");
+        Require(unit.Shop.All(o => o.Price >= 0 && o.Stock >= 1), unit, "has a shop offer with a negative price or no stock");
         var attributes = new Attributes(unit.Might, unit.Finesse, unit.Intellect, unit.Resilience);
         var points = AttributeRules.Default.Points;
         Require(attributes.Total == points, unit, $"spends {attributes.Total} attribute points; must be {points}");
@@ -159,6 +167,9 @@ public static class ContentMapper
         {
             RubbleImmunity = unit.RubbleImmunity,
             NeverActs = unit.NeverActs,
+            Gold = unit.Gold,
+            Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock)).ToList(),
+            Greeting = unit.Greeting,
         };
     }
 

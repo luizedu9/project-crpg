@@ -23,6 +23,22 @@ internal static class SetupValidator
             ValidateDefinition(placement, setup.Rules ?? Abilities.RulesConfig.Default);
         }
 
+        Require(
+            setup.Mode == BattleMode.Exploration
+                || setup.Units.All(u => u.Faction != Units.Faction.Neutral || u.Definition.IsObject),
+            "Neutral characters only appear in exploration encounters (Rulebook §18).");
+        foreach (var placement in setup.Units)
+        {
+            var shop = placement.Definition.Shop;
+            Require(
+                shop.Count == 0 || (placement.Faction == Units.Faction.Neutral && !placement.Definition.IsObject),
+                $"Unit '{placement.Id}' sells items but isn't a neutral character (Rulebook §8.7).");
+            Require(
+                shop.All(o => o.Price >= 0 && o.Stock >= 1) && shop.Select(o => o.Id).Distinct().Count() == shop.Count,
+                $"Unit '{placement.Id}' has a shop offer with a negative price, no stock or a repeated item.");
+            Require(placement.Definition.Gold >= 0, $"Unit '{placement.Id}' starts with negative gold.");
+        }
+
         var factions = setup.Units.Select(u => u.Faction).Distinct().Count();
         Require(factions >= 2, "A battle needs units from at least two factions.");
         foreach (var cell in setup.Water ?? [])

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="PackedScene" path="res://content/visuals/townsfolk_weaver_visual.tscn" id="3_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/townsfolk_weaver.png" id="4_portrait"]
+
+
+[resource]
+script = ExtResource("1_unit")
+Id = "townsfolk_weaver"
+Name = "Weaver"
+MaxHp = 8
+Defense = 10
+Stride = 4
+Might = 2
+Finesse = 2
+Intellect = 2
+Resilience = 2
+VisualScene = ExtResource("3_visual")
+Portrait = ExtResource("4_portrait")

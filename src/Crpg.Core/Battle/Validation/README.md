@@ -23,7 +23,8 @@ without a melee weapon or innate attack), `TooCold` (colder than a spell's "at l
 can't see each other), `TargetsTooFar` (beyond its pair range: Shift Mass 6), `Levitated` (a melee attack by or at a
 Levitated unit, Rulebook §7), `NoChargeToSpend` (a Light cost finds no Charged unit — the caster or one within 2;
 Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
-area, not wet, or a spell that picks none)
+area, not wet, or a spell that picks none), `NotAVendor`, `NotForSale`, `SoldOut`, `NotEnoughGold`, `InvalidRecipient`
+(not another living hero), `InvalidAmount` (Rulebook §8.1, §8.7)
 (Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
@@ -37,7 +38,11 @@ area, not wet, or a spell that picks none)
 ### Exploration (PROJECT_SPEC §4.7)
 While exploring, turn commands (move, abilities, End Turn) fail with `NotInCombat`; equip / unequip and consumables
 are accepted for any living party member and cost nothing (Rulebook §8.1). `CollectDropCommand`: `BattleNotStarted`,
-`BattleOver`, `InCombat` (any combat running), `UnknownUnit`, `UnitDefeated`, `NotInParty`, `NoSuchDrop`. `WorldTickCommand`: from a living party member (`NotInParty`
+`BattleOver`, `InCombat` (any combat running), `UnknownUnit`, `UnitDefeated`, `NotInParty`, `NoSuchDrop`. Trading
+(Rulebook §8.1, §8.7) has the same first checks, then — `BuyItemCommand`: `NotAVendor`, `NotForSale`, `SoldOut`,
+`NotEnoughGold`; `GiveItemCommand`: `InvalidRecipient`, `ItemNotCarried` / `AlreadyEquipped`, `InvalidAmount`;
+`GiveGoldCommand`: `InvalidRecipient`, `InvalidAmount` (below 1), `NotEnoughGold`. No unit rule matches a neutral
+character as a target (`InvalidTarget`; Rulebook §18). `WorldTickCommand`: from a living party member (`NotInParty`
 otherwise), any time between `Start()` and the end; a destination fails with `InCombat` during a combat, then the move
 checks (`OutsideMap`, `NotWalkable`, `Occupied`, `Unreachable`; its own cell is fine).
 

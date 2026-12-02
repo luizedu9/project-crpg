@@ -16,6 +16,11 @@ public static class TooltipText
     public static string ForUnit(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
+        if (unit.IsNeutralCharacter)
+        {
+            return unit.IsVendor ? $"{unit.Definition.Name}\nVendor · click to talk" : unit.Definition.Name;
+        }
+
         var conditions = unit.Conditions.Count > 0 ? $"\n{ForConditions(unit)}" : "";
         return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp} · {ForDefense(unit)} · " +
             $"{ForThermal(unit.Thermal.Value)}\n{ForAttributes(unit)}{conditions}";
@@ -611,6 +616,13 @@ public static class TooltipText
         ValidationReason.NotInParty => "Not a party member",
         ValidationReason.NotEnoughReagents => "Missing Reagents in your bag",
         ValidationReason.NotEnoughRubble => "Not enough rubble beside you",
+        ValidationReason.NoSuchDrop => "Already taken",
+        ValidationReason.NotAVendor => "Not a vendor",
+        ValidationReason.NotForSale => "Not for sale here",
+        ValidationReason.SoldOut => "Sold out",
+        ValidationReason.NotEnoughGold => "Not enough gold",
+        ValidationReason.InvalidRecipient => "Pick another hero",
+        ValidationReason.InvalidAmount => "Not that many",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

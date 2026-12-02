@@ -60,6 +60,17 @@ public sealed record UnitDefinition(
     /// <summary>Flat bonus added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.</summary>
     public int FlatDamageBonus { get; init; }
 
+    /// <summary>Gold carried at the start (Rulebook §8.7; every hero starts with 50); 0 by default.</summary>
+    public int Gold { get; init; }
+
+    /// <summary>
+    /// What this unit sells when it is a vendor (Rulebook §8.7): a neutral character with offers. Empty = not a vendor.
+    /// </summary>
+    public IReadOnlyList<ShopOffer> Shop { get; init; } = [];
+
+    /// <summary>What a vendor says when the party talks to it (UI text, no rule); empty = a default line.</summary>
+    public string Greeting { get; init; } = "";
+
     /// <summary>True for objects (<see cref="BattleObject"/> set).</summary>
     public bool IsObject => BattleObject is not null;
 

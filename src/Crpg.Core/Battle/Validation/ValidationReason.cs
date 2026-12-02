@@ -172,4 +172,22 @@ public enum ValidationReason
 
     /// <summary>A collect command for a drop that isn't on the ground (never dropped, or already collected; Rulebook §8.6).</summary>
     NoSuchDrop,
+
+    /// <summary>A buy from a unit that isn't a living vendor (Rulebook §8.7).</summary>
+    NotAVendor,
+
+    /// <summary>A buy of an item the vendor doesn't sell.</summary>
+    NotForSale,
+
+    /// <summary>A buy of an item the vendor has none of left.</summary>
+    SoldOut,
+
+    /// <summary>A buy the buyer can't pay for, or gold given beyond what the giver has (Rulebook §8.7).</summary>
+    NotEnoughGold,
+
+    /// <summary>A hand-over to someone who isn't another living hero (Rulebook §8.1).</summary>
+    InvalidRecipient,
+
+    /// <summary>A hand-over of a quantity below 1, or more than the bag holds.</summary>
+    InvalidAmount,
 }

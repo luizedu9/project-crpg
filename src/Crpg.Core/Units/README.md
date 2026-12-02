@@ -66,6 +66,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `int FlatDamageBonus` (init) — added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.
 - `bool RubbleImmunity` (init) — Rulebook §4.9's unlockable passive: rubble costs it no extra movement (no hero has it yet).
 - `bool NeverActs` (init) — the Training Construct (Rulebook §19): no unarmed Strike, so no Opportunity Attacks.
+- `int Gold` (init) — gold at the start (Rulebook §8.7; heroes 50). `IReadOnlyList<ShopOffer> Shop` (init; empty = not a
+  vendor; only neutral characters may sell), `string Greeting` (init; a vendor's line, UI text only).
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
@@ -85,6 +87,9 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,
   `bool IsObject`. Internal constructor `(id, definition, faction, position, rules, cells = null)`.
+- `bool IsNeutralCharacter` (Neutral and not an object: vendors, townsfolk — never fight, never targets; Rulebook §18),
+  `bool IsVendor` (a neutral character with a `Shop`), `int StockOf(itemId)` (what is left; 0 when not sold),
+  internal `SellOne(itemId)` (−1; returns what is left).
 - `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
 - `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might + `FlatDamageBonus`; healing adds Might only)
 - `int Stride` — base + Finesse (Rulebook §3.2).

@@ -208,6 +208,22 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] While exploring, equipping and double-clicking consumables in the inventory are free.
 - [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group shows the Victory screen.
 
+### Market (`market`)
+- [ ] The map is a walled cobblestone square: a red-and-cream striped stall with fruit, a second stall, crates and
+      barrels, a well in the middle; no vision cones, no fight ever starts.
+- [ ] Odo the Trader (wide brown hat, beard, teal vest, cream apron) stands in front of his stall; a Farmer (green
+      tunic, cap) and a Weaver (blue dress, red headscarf) wander slowly near their spots and never leave the square.
+- [ ] Hovering Odo says "Vendor · click to talk"; hovering a townsperson shows only its name.
+- [ ] Clicking Odo walks the leader to the cell in front of him; on arrival his greeting opens with "Show me your
+      wares" / "Goodbye". Clicking elsewhere on the way cancels the talk.
+- [ ] The wares list six items with icons, "N left" and prices 10 / 25 / 50; the Buyer picker shows each hero's gold.
+      Buy takes the gold from that hero and the item lands in its bag (I shows it; the inventory title shows the gold);
+      the window stays open and keeps its size (the list scrolls when it is longer); a sold-out row says "sold out"; Buy is greyed with "Not enough gold" when the
+      hero can't pay. The log says who bought what.
+- [ ] T opens Trade: From / To pickers, the giver's gold with an amount and Give gold, one row per bag stack with
+      Give 1 / Give all; the window keeps its size after each hand-over (long bags scroll); picking the same hero greys the buttons; T or Esc
+      closes it; T does nothing during a fight.
+
 ## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
 - [ ] Boss: the Stone Colossus is a stone golem (glowing chest core and eyes, moss on the shoulders) about a cell wide,
       standing on its cell; it walks, raises and slams its fist on attacks (the hit lands on the slam), flashes red when

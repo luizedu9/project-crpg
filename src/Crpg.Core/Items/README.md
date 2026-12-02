@@ -47,6 +47,10 @@ Action tokens a consumable's use takes in combat; `static Free`. Content: every 
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
 ### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
 
+### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock)`
+One item a vendor sells (Rulebook §8.7): price in gold for one, stock at the start (≥ 1; checked at setup); `string Id`.
+The runtime stock lives on the vendor's `Unit` (`StockOf`).
+
 ### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
 An item with a quantity; `string Id`.
 
@@ -54,6 +58,7 @@ An item with a quantity; `string Id`.
 What left a slot for the bag when something else was equipped.
 
 ### `Inventory.cs` — class `Inventory` (runtime; read-only outside Core)
+- `int Gold` (Rulebook §8.7; never negative; set by the constructor's `gold`, from `UnitDefinition.Gold`).
 - `IReadOnlyList<ItemStack> Bag` (unequipped items; stackable items merge), `IReadOnlyDictionary<EquipmentSlot, ItemStack> Equipment`.
 - `ItemStack? InSlot(EquipmentSlot)`, `WeaponDefinition? Weapon` (right hand), `ItemStack? Ammunition`,
   `IEnumerable<WeaponDefinition> Weapons` (every carried weapon, the one in hand first).
@@ -64,7 +69,9 @@ What left a slot for the bag when something else was equipped.
   (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
 - `int CountInBag(itemId)` — how many the bag holds (Reagent costs).
 - Internal: `Add(item, quantity = 1)` (into the bag, merging stacks; returns the count — Refine), `Add(ItemStack)` (a
-  collected drop; returns the count), `TakeAll()` (empties slots — in slot order — then the bag; a defeated unit's drop, Rulebook §8.6), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
+  collected drop; returns the count), `TakeAll()` (empties slots — in slot order — then the bag; a defeated unit's drop, Rulebook §8.6), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Remove(itemId, quantity)`
+  (takes that many out of the bag — a hand-over, Rulebook §8.1; returns the stack taken), `ChangeGold(delta)` (throws
+  below 0; returns the gold now), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
   two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left).
 
 ## Notes

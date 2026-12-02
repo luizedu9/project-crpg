@@ -56,6 +56,12 @@ public partial class Hud : CanvasLayer
     /// <summary>The after-victory loot window (created in code; Rulebook §8.6).</summary>
     public LootPanel Loot { get; } = LootPanel.Create();
 
+    /// <summary>The talk with a vendor and its wares (created in code; Rulebook §8.7).</summary>
+    public ShopPanel Shop { get; } = ShopPanel.Create();
+
+    /// <summary>Trading between heroes outside combat (created in code; Rulebook §8.1).</summary>
+    public TradePanel Trade { get; } = TradePanel.Create();
+
     /// <summary>
     /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
     /// icons by ability id (the reaction prompt shows them).
@@ -69,6 +75,8 @@ public partial class Hud : CanvasLayer
         _abilityIcons = abilityIcons;
         GetNode<Control>("Root").AddChild(ReactionPrompt);
         GetNode<Control>("Root").AddChild(Loot);
+        GetNode<Control>("Root").AddChild(Shop);
+        GetNode<Control>("Root").AddChild(Trade);
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
@@ -133,6 +141,8 @@ public partial class Hud : CanvasLayer
         Tooltip.HideText();
         Inventory.Close();
         Loot.Close();
+        Shop.Close();
+        Trade.Close();
         _hovered = null;
         _hoveredPortrait = null;
         UnitPanel.ShowUnit(null);

@@ -35,6 +35,8 @@ public sealed class ExplorationController
     private bool _exploring;
     private bool _reopenInventory;
     private bool _reopenLoot;
+    private bool _refreshTrading;
+    private UnitId? _talkTo;
     private UnitId? _leader;
     private UnitId? _outside;
     private GridPos? _destination;
@@ -74,6 +76,11 @@ public sealed class ExplorationController
         hud.Loot.CollectRequested += (drop, hero) => QueueFromLoot([new CollectDropCommand(hero, drop)]);
         hud.Loot.CollectAllRequested += (drops, hero) =>
             QueueFromLoot(drops.Select(d => (ICommand)new CollectDropCommand(hero, d)).ToList());
+        input.TradeToggled += ToggleTrade;
+        hud.Shop.BuyRequested += (buyer, vendor, item) => QueueTrading(new BuyItemCommand(buyer, vendor, item));
+        hud.Trade.GiveItemRequested += (from, to, item, quantity) =>
+            QueueTrading(new GiveItemCommand(from, to, item, quantity));
+        hud.Trade.GiveGoldRequested += (from, to, amount) => QueueTrading(new GiveGoldCommand(from, to, amount));
     }
 
     /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
@@ -152,6 +159,15 @@ public sealed class ExplorationController
             ShowLoot();
         }
 
+        if (_refreshTrading && _queued.Count == 0)
+        {
+            _refreshTrading = false; // a purchase or hand-over was presented: stock, bags and gold changed
+            _hud.Shop.Refresh();
+            _hud.Trade.Refresh();
+        }
+
+        TalkIfArrived();
+
         var elapsed = (Time.GetTicksMsec() - _lastTick) / 1000.0;
         if (_queued.Count == 0 && elapsed < _tickSeconds)
         {
@@ -212,10 +228,14 @@ public sealed class ExplorationController
         _destination = null;
         _queued.Clear();
         _reopenLoot = false;
+        _refreshTrading = false;
+        _talkTo = null;
         _highlights.Clear();
         _hud.Tooltip.HideText();
         _hud.Inventory.Close();
         _hud.Loot.Close();
+        _hud.Shop.Close();
+        _hud.Trade.Close();
         _hud.TurnOrderBar.ShowOutside(Party, null);
     }
 
@@ -363,6 +383,14 @@ public sealed class ExplorationController
         {
             _hud.Loot.Close();
         }
+        else if (_exploring && _hud.Shop.IsOpen)
+        {
+            _hud.Shop.Close();
+        }
+        else if (_exploring && _hud.Trade.IsOpen)
+        {
+            _hud.Trade.Close();
+        }
         else if (OwnsBoard && _destination is not null)
         {
             _destination = null;
@@ -373,16 +401,86 @@ public sealed class ExplorationController
         }
     }
 
-    /// <summary>A click sets where the leader walks (from the next tick on); a cell it can't reach is ignored.</summary>
+    /// <summary>
+    /// A click sets where the leader walks (from the next tick on); a cell it can't reach is ignored. Exploring, a click
+    /// on a vendor walks the leader to the cell in front of it and opens the talk on arrival (Rulebook §8.7).
+    /// </summary>
     private void OnCellClicked(GridPos cell)
     {
+        if (_exploring && _engine.State.UnitAt(cell) is { IsVendor: true, IsAlive: true } vendor)
+        {
+            WalkToVendor(vendor);
+            return;
+        }
+
         if (OwnsBoard && cell != _engine.State.GetUnit(Leader).Position
             && _engine.Validate(new WorldTickCommand(Leader, cell)).IsValid)
         {
             _destination = cell;
+            _talkTo = null;
             Follow(Leader);
         }
     }
+
+    /// <summary>
+    /// Sends the leader to the cell in front of <paramref name="vendor"/> (its facing), else to the nearest free cell beside
+    /// it; already beside it, the talk opens at once.
+    /// </summary>
+    private void WalkToVendor(Unit vendor)
+    {
+        var leader = _engine.State.GetUnit(Leader);
+        _talkTo = vendor.Id;
+        if (Beside(leader.Position, vendor.Position))
+        {
+            _destination = null;
+            TalkIfArrived();
+            return;
+        }
+
+        var front = vendor.Position.Offset(vendor.Facing.Step().Dx, vendor.Facing.Step().Dy);
+        var around = Enum.GetValues<Facing>()
+            .Select(f => vendor.Position.Offset(f.Step().Dx, f.Step().Dy))
+            .Where(c => _reachable?.CanReach(c) == true && _engine.State.UnitAt(c) is null)
+            .OrderBy(c => c != front)
+            .ThenBy(c => _reachable!.CostTo(c))
+            .Cast<GridPos?>()
+            .FirstOrDefault();
+        if (around is { } goal && _engine.Validate(new WorldTickCommand(Leader, goal)).IsValid)
+        {
+            _destination = goal;
+            Follow(Leader);
+        }
+        else
+        {
+            _talkTo = null; // no way to reach it
+        }
+    }
+
+    /// <summary>Opens the vendor talk once the leader stands beside the vendor it walked to; drops it if the walk ended elsewhere.</summary>
+    private void TalkIfArrived()
+    {
+        if (_talkTo is not { } vendorId || !_exploring)
+        {
+            return;
+        }
+
+        var vendor = _engine.State.GetUnit(vendorId);
+        if (Beside(_engine.State.GetUnit(Leader).Position, vendor.Position))
+        {
+            _talkTo = null;
+            _destination = null;
+            _hud.Inventory.Close();
+            _hud.Loot.Close();
+            _hud.Trade.Close();
+            _hud.Shop.ShowGreeting(_engine.State, vendorId, Leader, _itemSprites.For);
+        }
+        else if (_destination is null)
+        {
+            _talkTo = null; // the walk stopped short (Esc, or the way closed)
+        }
+    }
+
+    private static bool Beside(GridPos a, GridPos b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)) == 1;
 
     /// <summary>
     /// Hover while this controller owns the board: a unit shows its summary; a reachable cell shows the path the leader
@@ -470,4 +568,37 @@ public sealed class ExplorationController
     }
 
     private void ShowLoot() => _hud.Loot.ShowDrops(_engine.State, Leader, _itemSprites.For);
+
+    /// <summary>T while exploring: opens the trade window between heroes (Rulebook §8.1) or closes it.</summary>
+    private void ToggleTrade()
+    {
+        if (!_exploring)
+        {
+            return;
+        }
+
+        if (_hud.Trade.IsOpen)
+        {
+            _hud.Trade.Close();
+        }
+        else
+        {
+            _hud.Shop.Close();
+            _hud.Trade.ShowTrade(_engine.State, Leader, _itemSprites.For);
+        }
+    }
+
+    /// <summary>
+    /// A purchase (Rulebook §8.7) or a hand-over between heroes (§8.1): sent at once; the open shop and trade windows
+    /// redraw after it is presented.
+    /// </summary>
+    private void QueueTrading(ICommand command)
+    {
+        if (_exploring && _engine.Validate(command).IsValid)
+        {
+            _refreshTrading = true;
+            _queued.Enqueue(command);
+            _wake?.TrySetResult();
+        }
+    }
 }

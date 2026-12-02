@@ -90,5 +90,6 @@ Resilience = 3
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark"), ExtResource("c_acid_flask"), ExtResource("c_dissolve"), ExtResource("c_venom_coating"), ExtResource("c_quicklime"), ExtResource("c_oil_slick"), ExtResource("c_smoke_pot"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_refine"), ExtResource("c_neutralize")])
 MaxMana = 8
+Gold = 50
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

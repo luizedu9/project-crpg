@@ -18,7 +18,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
-- `LootPanel Loot` (created in code, added under `Root`; closed by `ShowResult`).
+- `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade` (created in code, added under `Root`; closed by `ShowResult`).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
   AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (Rulebook §6.1),
   each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
@@ -81,6 +81,27 @@ The after-victory loot window (Rulebook §8.6, §18): one row per drop (icon, it
   Func<string, Texture2D?> spriteFor)` (centered; closes when nothing is left), `void Close()`.
 - Events `CollectRequested(int drop, UnitId hero)`, `CollectAllRequested(IReadOnlyList<int> drops, UnitId hero)` — it
   only asks; `ExplorationController` sends the `CollectDropCommand`s.
+
+### `ShopPanel.cs` — `partial class ShopPanel : PanelContainer` (code-only)
+Talking to a vendor (Rulebook §8.7): the vendor's name and greeting (`UnitDefinition.Greeting`, else a default line) with
+"Show me your wares" / "Goodbye"; then the wares — a "Buyer (pays and receives)" picker of the living heroes with their
+gold (the leader first) and one row per offer (icon, item, stock or "sold out", price, Buy — disabled with the reason
+when sold out or too poor) in a fixed-height list that scrolls. The window keeps one size. Close (Esc).
+- `static ShopPanel Create()` (hidden), `bool IsOpen`, `UnitId? Vendor`, `void ShowGreeting(IReadOnlyBattleState state,
+  UnitId vendor, UnitId leader, Func<string, Texture2D?> spriteFor)`, `void Refresh()` (after a purchase; keeps the
+  buyer), `void Close()`.
+- Event `BuyRequested(UnitId buyer, UnitId vendor, string itemId)` — it only asks; `ExplorationController` sends the
+  `BuyItemCommand`.
+
+### `TradePanel.cs` — `partial class TradePanel : PanelContainer` (code-only)
+Trading between heroes outside combat (Rulebook §8.1), opened with T: From / To pickers (the leader gives, the next
+hero receives), the giver's gold with an amount and Give gold, then one row per bag stack (icon, item ×quantity,
+Give 1, Give all for stacks) in a fixed-height list that scrolls. Buttons are disabled while From and To are the same hero. A hint says equipped items
+must be put away first. Close (T).
+- `static TradePanel Create()` (hidden), `bool IsOpen`, `void ShowTrade(IReadOnlyBattleState state, UnitId leader,
+  Func<string, Texture2D?> spriteFor)`, `void Refresh()` (after a hand-over; keeps the picks), `void Close()`.
+- Events `GiveItemRequested(UnitId from, UnitId to, string itemId, int quantity)`, `GiveGoldRequested(UnitId from,
+  UnitId to, int amount)` — `ExplorationController` sends the commands.
 
 ### `ReactionPrompt.cs` — `partial class ReactionPrompt : PanelContainer` (code-only)
 The reaction question, below the screen center: the timing window and who may react, what happened (with the
@@ -190,7 +211,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
   `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
   `CloseRequested()`
 - `[Export] Label TitleLabel`, `HBoxContainer Content`, `Button CloseButton`; `bool IsOpen`
-- `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — left: body slots as a figure (Head, Neck,
+- `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — the title shows the hero's gold; left: body slots as a figure (Head, Neck,
   Ring 1, Chest, Ring 2, Hands, Feet; empty for now), then Right hand, Left hand ("blocked" under a two-handed weapon)
   and Ammunition; right: the bag with icons and quantities. Item tooltips; hovering a bag item tints the slots it fits.
   `void Close()`

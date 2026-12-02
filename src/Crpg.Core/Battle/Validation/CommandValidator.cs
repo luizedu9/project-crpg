@@ -30,6 +30,9 @@ internal sealed class CommandValidator
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         WorldTickCommand tick => ValidateWorldTick(tick),
         CollectDropCommand collect => ValidateCollect(collect),
+        BuyItemCommand buy => ValidateBuy(buy),
+        GiveItemCommand give => ValidateGive(give),
+        GiveGoldCommand gold => ValidateGiveGold(gold),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 
@@ -343,6 +346,71 @@ internal sealed class CommandValidator
         return new ValidationResult(reason);
     }
 
+    /// <summary>
+    /// Why a hero can't trade now (Rulebook §8.1, §8.7): only while exploring — never during a combat — and only a living
+    /// party member; <see cref="ValidationReason.None"/> when it can.
+    /// </summary>
+    private ValidationReason TraderReason(UnitId id, out Unit? unit)
+    {
+        unit = _state.FindUnit(id);
+        return _state.Phase switch
+        {
+            BattlePhase.NotStarted => ValidationReason.BattleNotStarted,
+            BattlePhase.Ended => ValidationReason.BattleOver,
+            BattlePhase.InProgress => ValidationReason.InCombat,
+            _ when unit is null => ValidationReason.UnknownUnit,
+            _ when !unit.IsAlive => ValidationReason.UnitDefeated,
+            _ when unit.Faction != Faction.Player || unit.IsObject => ValidationReason.NotInParty,
+            _ => ValidationReason.None,
+        };
+    }
+
+    /// <summary>A buy (Rulebook §8.7): a hero, a living vendor selling the item with stock left, enough gold.</summary>
+    private ValidationResult ValidateBuy(BuyItemCommand buy)
+    {
+        var reason = TraderReason(buy.Unit, out var unit);
+        var vendor = _state.FindUnit(buy.Vendor);
+        var offer = vendor?.Definition.Shop.FirstOrDefault(o => o.Id == buy.ItemId);
+        reason = reason != ValidationReason.None ? reason
+            : vendor is not { IsVendor: true, IsAlive: true } ? ValidationReason.NotAVendor
+            : offer is null ? ValidationReason.NotForSale
+            : vendor.StockOf(offer.Id) < 1 ? ValidationReason.SoldOut
+            : unit!.Inventory.Gold < offer.Price ? ValidationReason.NotEnoughGold
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
+    /// <summary>Why <paramref name="recipient"/> can't receive from <paramref name="giver"/>: another living hero only.</summary>
+    private ValidationReason RecipientReason(UnitId giver, UnitId recipient) =>
+        recipient == giver || _state.FindUnit(recipient) is not { IsAlive: true, IsObject: false, Faction: Faction.Player }
+            ? ValidationReason.InvalidRecipient
+            : ValidationReason.None;
+
+    /// <summary>Handing a bag item to another hero (Rulebook §8.1): while exploring; the bag holds that many.</summary>
+    private ValidationResult ValidateGive(GiveItemCommand give)
+    {
+        var reason = TraderReason(give.Unit, out var unit);
+        reason = reason != ValidationReason.None ? reason
+            : RecipientReason(give.Unit, give.Recipient) is var to and not ValidationReason.None ? to
+            : unit!.Inventory.FindInBag(give.ItemId) is not { } stack
+                ? unit.Inventory.SlotOf(give.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
+            : give.Quantity < 1 || give.Quantity > stack.Quantity ? ValidationReason.InvalidAmount
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
+    /// <summary>Handing gold to another hero (Rulebook §8.1, §8.7): while exploring; at least 1, at most what it has.</summary>
+    private ValidationResult ValidateGiveGold(GiveGoldCommand give)
+    {
+        var reason = TraderReason(give.Unit, out var unit);
+        reason = reason != ValidationReason.None ? reason
+            : RecipientReason(give.Unit, give.Recipient) is var to and not ValidationReason.None ? to
+            : give.Amount < 1 ? ValidationReason.InvalidAmount
+            : give.Amount > unit!.Inventory.Gold ? ValidationReason.NotEnoughGold
+            : ValidationReason.None;
+        return new ValidationResult(reason);
+    }
+
     private ValidationResult ValidateEquip(EquipItemCommand equip)
     {
         var actor = ValidateItemActor(equip.Unit, out var unit);
@@ -413,6 +481,11 @@ internal sealed class CommandValidator
     private bool MatchesTargetRule(Unit user, TargetRule rule, GridPos target)
     {
         var other = _state.UnitAt(target);
+        if (other is { IsNeutralCharacter: true })
+        {
+            return false; // neutral characters are never targets (Rulebook §18)
+        }
+
         return rule switch
         {
             TargetRule.Enemy => other is not null && other.Faction != user.Faction,

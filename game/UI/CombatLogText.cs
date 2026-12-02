@@ -80,6 +80,10 @@ public static class CombatLogText
         DropCollected e => $"{Name(state, e.Unit)} takes {e.Drop.Stack.Item.Name}"
             + (e.Drop.Stack.Quantity > 1 ? $" ×{e.Drop.Stack.Quantity}" : "") + $" ({e.Total} now)",
         FieldRest => "Field Rest and Attunement",
+        ItemBought e => $"{Name(state, e.Buyer)} buys {e.Item.Name} for {e.Price} gold ({e.GoldLeft} gold left)",
+        ItemGiven e => $"{Name(state, e.From)} gives {Name(state, e.To)} {e.Stack.Item.Name}"
+            + (e.Stack.Quantity > 1 ? $" ×{e.Stack.Quantity}" : ""),
+        GoldGiven e => $"{Name(state, e.From)} gives {Name(state, e.To)} {e.Amount} gold",
         _ => battleEvent.ToString(),
     };
 

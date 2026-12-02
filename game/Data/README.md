@@ -32,13 +32,17 @@ No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to 
 `string RestoreMana` (mana dice; Mana Shard Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
 Vitality Salve, same sizes) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
 
+### `ShopOfferResource.cs` — `[GlobalClass] partial class ShopOfferResource : Resource`
+`ItemResource? Item`, `int Price` (gold), `int Stock` (≥ 1) — one item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
+
 ### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
 `Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
-`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, base `int MaxMana`
+`Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Gold` (heroes 50; Rulebook §8.7),
+`Array<ShopOfferResource> Shop` (a vendor's wares; `market_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
 (default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `bool NeverActs` (Training Construct: no Strike, no Opportunity
 Attacks), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
@@ -114,7 +118,10 @@ that start wet, Rulebook §4.9; each must be walkable), `Array<Vector2I> Oil`, `
 oiled / as rubble), `Array<UnitSpawnResource> Spawns` (placement order = final
 initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Crag Hound swapped for the Tide-Shaper
 (`content/units/tide_shaper.tres`: Water Lash, Gust, Draw Water, Quench; the Volt-Caller's numbers, its own sea-robed
-visual and portrait) and a stream down column 9 plus four pools.
+visual and portrait) and a stream down column 9 plus four pools. `market.tres` is an exploration map with no enemies:
+the heroes, Odo the Trader (`market_trader.tres`, faction Neutral, facing south at his stall) and three wandering
+townsfolk (`townsfolk_farmer.tres`, `townsfolk_weaver.tres`; Neutral, patrol radius 1–2); its map `market.tscn` uses the
+market row of `map_atlas.png`.
 
 ### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode, IReadOnlyList<(GridPos Cell, GroundState State)> Ground)`
 `Ground`: the encounter's oil and rubble (`BattleSetup.Ground`).

@@ -52,6 +52,15 @@ public partial class UnitResource : Resource
     /// <summary>Base mana (max mana adds 2 per Intellect; starts full); 0 = none.</summary>
     [Export] public int MaxMana { get; set; }
 
+    /// <summary>Gold carried at the start (Rulebook §8.7; heroes 50); 0 = none.</summary>
+    [Export] public int Gold { get; set; }
+
+    /// <summary>What a vendor sells (Rulebook §8.7); empty = not a vendor. Only for neutral characters.</summary>
+    [Export] public Godot.Collections.Array<ShopOfferResource> Shop { get; set; } = [];
+
+    /// <summary>A vendor's greeting when the party talks to it (UI text); empty = a default line.</summary>
+    [Export(PropertyHint.MultilineText)] public string Greeting { get; set; } = "";
+
     /// <summary>Visual scene (root implements <c>IUnitVisual</c>); null uses the unit view's default shape visual.</summary>
     [Export] public PackedScene? VisualScene { get; set; }
 

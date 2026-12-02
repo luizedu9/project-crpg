@@ -9,9 +9,13 @@ public sealed class Inventory
     private readonly List<ItemStack> _bag = [];
     private readonly Dictionary<EquipmentSlot, ItemStack> _equipment = [];
 
-    /// <summary>Starts with <paramref name="items"/>; those named in <paramref name="equipment"/> go to their slots.</summary>
-    internal Inventory(IEnumerable<ItemStack> items, IReadOnlyDictionary<EquipmentSlot, string> equipment)
+    /// <summary>
+    /// Starts with <paramref name="items"/> and <paramref name="gold"/>; those named in <paramref name="equipment"/> go to
+    /// their slots.
+    /// </summary>
+    internal Inventory(IEnumerable<ItemStack> items, IReadOnlyDictionary<EquipmentSlot, string> equipment, int gold = 0)
     {
+        Gold = gold;
         foreach (var stack in items)
         {
             var slot = equipment.Where(e => e.Value == stack.Id).Select(e => (EquipmentSlot?)e.Key).FirstOrDefault();
@@ -25,6 +29,9 @@ public sealed class Inventory
             }
         }
     }
+
+    /// <summary>Gold carried (Rulebook §8.7); never negative.</summary>
+    public int Gold { get; private set; }
 
     /// <summary>Carried items that are not equipped, in the order they were added.</summary>
     public IReadOnlyList<ItemStack> Bag => _bag;
@@ -176,6 +183,43 @@ public sealed class Inventory
         _equipment.Clear();
         _bag.Clear();
         return all;
+    }
+
+    /// <summary>Adds <paramref name="delta"/> gold (negative = spent); returns the gold now. Never below 0.</summary>
+    internal int ChangeGold(int delta)
+    {
+        if (Gold + delta < 0)
+        {
+            throw new InvalidOperationException($"Not enough gold: {Gold} + {delta}.");
+        }
+
+        Gold += delta;
+        return Gold;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="quantity"/> of the bag stack <paramref name="itemId"/> out of the bag (an item handed to
+    /// another hero); the entry goes at 0. Returns what was taken.
+    /// </summary>
+    internal ItemStack Remove(string itemId, int quantity)
+    {
+        var stack = FindInBag(itemId) ?? throw new InvalidOperationException($"Item '{itemId}' is not in the bag.");
+        if (quantity < 1 || quantity > stack.Quantity)
+        {
+            throw new InvalidOperationException($"Can't take {quantity} of '{itemId}' (has {stack.Quantity}).");
+        }
+
+        var index = _bag.IndexOf(stack);
+        if (quantity == stack.Quantity)
+        {
+            _bag.RemoveAt(index);
+        }
+        else
+        {
+            _bag[index] = stack with { Quantity = stack.Quantity - quantity };
+        }
+
+        return stack with { Quantity = quantity };
     }
 
     /// <summary>Puts a whole stack in the bag (a collected drop); returns the count now.</summary>

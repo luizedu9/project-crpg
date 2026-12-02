@@ -71,6 +71,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Oil | Walking in ends that Stride; any heating effect ignites it, spreading through connected oil | 4.9 |
 | Items | `◆` in combat (equip, reload, salve, shard), free in exploration; individual bags only | 8.1 |
 | Loot | Defeated units drop everything they carry; collected after the fight | 8.6 |
+| Gold and vendors | Each hero has its own gold (starts 50); talk to a vendor to buy; the buyer pays and receives | 8.7 |
+| Neutral characters | Never fight, never start or join a combat, can't be targeted | 18 |
 | After a victory | Collect drops, Field Rest (+25% max HP), Attunement (+1 Mana) | 18 |
 | Combat join | Within 10 cells of a fighter, or seeing or seen by one; no surprise round | 18 |
 | Elite | Total HP × 2.5, Defense +1, +1 damage, extra Standard Salve; replaces two ordinary enemies | 19 |
@@ -348,7 +350,9 @@ Reaction spells (`↺`) are listed in their school's table.
 * One item per slot; equipping into an occupied slot returns the old item to the bag. Two-handed weapons use both hands. **Only the right-hand weapon grants its abilities.**
 * A character with no weapon in its right hand can make an unarmed **Strike**; with a weapon equipped it can't.
 * Equipping, unequipping, swapping, reloading, and using consumables cost `◆` in combat and nothing in exploration.
-* In combat, units cannot hand items to others or pick items up. Outside combat, heroes trade and collect freely.
+* In combat, units cannot hand items to others or pick items up. Outside combat, heroes trade and collect freely: any
+  hero can hand bag items (one or the whole stack) or gold to another living hero, from anywhere on the map. Equipped
+  items must be put back in the bag first.
 
 ### 8.2 Weapons
 
@@ -401,6 +405,20 @@ Chemistry spells spend Reagents from the caster's bag; they need no slot. Reagen
 ### 8.6 Loot
 
 A defeated unit drops everything it carries (equipped items and bag) on its cell; ammunition and Javelins already spent in the fight are gone. What a creature carries is fixed by its profile (§19); nothing is rolled. Drops can't be collected during combat; after the fight, heroes collect them from anywhere on the map and share them out.
+
+### 8.7 Gold and vendors
+
+* Each hero carries its own **gold** (never below 0) and starts with **50**. Gold is traded like items (§8.1).
+* A **vendor** is a neutral character (§18) with wares: each item has a price in gold and a limited stock.
+* Outside combat, clicking a vendor walks the party leader to it; the vendor greets the party, then shows its wares.
+* To buy, pick a hero: that hero pays the price from its own gold and the item goes to its bag, wherever the hero stands.
+  A hero can't buy with less gold than the price; a sold-out item can't be bought. Vendors don't buy items.
+
+| Item | Price | Stock (Odo the Trader) |
+| ----- | ----- | ----- |
+| Minor Vitality Salve / Mana Shard | 10 | 3 each |
+| Standard Vitality Salve / Mana Shard | 25 | 2 each |
+| Major Vitality Salve / Mana Shard | 50 | 1 each |
 
 ## 9. Magic
 
@@ -644,6 +662,9 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 * **Patrols** wander within a small radius of their post; each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
 * **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins, spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter or see, or are seen by, one. There is no surprise round.
 * **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated.
+* **Neutral characters** (vendors and townsfolk) belong to no side: they never start or join a combat, take no turns,
+  can't be targeted, and don't count for victory. They appear only in exploration encounters. Townsfolk with a patrol
+  radius wander like patrols, with no vision cone.
 * **After a victory:** **Field Rest** — each surviving hero, including those who stayed out of the fight, recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3), which reaches the same heroes. Neither applies after fleeing or a loss.
 
 ## 19. Bestiary and heroes
@@ -664,12 +685,15 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 | **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench |
 | **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell |
 | **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts |
+| **Odo the Trader** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
+| **Farmer**, **Weaver** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Townsfolk; wander |
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
-**Starting supplies:** every hero carries one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
+**Starting supplies:** every hero carries 50 gold and one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
 
-**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Boss (the four heroes against the Stone Colossus in a small walled arena), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), and the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite).
+**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Boss (the four heroes against the Stone Colossus in a small walled arena), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite), and the
+Market exploration map (no enemies: Odo the Trader at his stall and three wandering townsfolk).
 
 ### Elites
 
@@ -692,11 +716,11 @@ An Elite is a stronger version of any non-hero creature:
 These have no rules yet and must not be inferred from the combat rules:
 
 * **Advancement:** creation beyond the fixed arrays, XP, levels, spell progression, unlocking Rubble Immunity.
-* **Non-combat checks:** ability checks, skills, contests, dialogue.
+* **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
 * **Stealth:** hiding, detection beyond vision cones, attacking unaware enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
 * **Creature defenses:** actual Resistance and Weakness values for units and objects.
-* **Equipment:** armor, shields, rings, dual wielding, retrieving thrown or spent items, loot tables, shops.
+* **Equipment:** armor, shields, rings, dual wielding, retrieving thrown or spent items, loot tables, selling to vendors.
 * **Terrain:** elevation, more hazards, destructible map walls, repairing rubble by other means.
 * **Magic:** more spells, Reagents, and enemies for the advanced schools; Undertow (a Flow restraint effect).
 

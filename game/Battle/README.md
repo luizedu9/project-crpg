@@ -122,7 +122,11 @@ Routes player intents outside combat; the action bar stays hidden.
   (and stops); I opens the leader's inventory (equip / unequip and consumables free, reopened afterwards). Loot
   (Rulebook §8.6): entering exploration with drops on the field (after a fight) opens `Hud.Loot`; L toggles it; Take /
   Take all queue `CollectDropCommand`s for the picked hero (sent one per request, before any tick) and the window
-  reopens while drops remain. Esc closes the inventory, else the loot window, else stops.
+  reopens while drops remain. Vendors (Rulebook §8.7): a click on one walks the leader to the cell in front of it (its
+  facing; else the cheapest free cell beside it) and opens `Hud.Shop` on arrival (at once when already beside it; a
+  click elsewhere or a stop drops the talk); Buy queues a `BuyItemCommand`. T toggles `Hud.Trade` (Rulebook §8.1):
+  Give / Give gold queue `GiveItemCommand` / `GiveGoldCommand`. The shop and trade windows stay open and redraw once
+  the command is presented. Esc closes the inventory, else the loot, shop or trade window, else stops.
 - `WorldTickCommand CombatTick()` — the combat-time clock's tick: the selected outside hero walks toward its destination
   (the others follow), else a patrol-only tick; refreshes the turn-order bar's Exploring strip and drops a selection
   that joined or fell. In a combat a portrait click on an outside hero selects it (the board is its: clicks walk it,

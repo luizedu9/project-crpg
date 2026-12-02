@@ -67,7 +67,7 @@ public partial class InventoryPanel : PanelContainer
     public void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        TitleLabel.Text = $"{unit.Definition.Name} — Inventory";
+        TitleLabel.Text = $"{unit.Definition.Name} — Inventory · {unit.Inventory.Gold} gold";
         foreach (var child in Content.GetChildren())
         {
             child.QueueFree();

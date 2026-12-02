@@ -175,7 +175,8 @@ internal static class ExplorationSteps
     }
 
     /// <summary>
-    /// The patrols' turn on one world tick (Rulebook §18): every bystander enemy with a patrol radius counts its
+    /// The patrols' turn on one world tick (Rulebook §18): every bystander enemy and every neutral character with a
+    /// patrol radius (townsfolk wander the same way, Rulebook §18) counts its
     /// ticks down (rolled between <see cref="ExplorationRules.PatrolMinTicks"/> and <see cref="ExplorationRules.PatrolMaxTicks"/>);
     /// at 0 it acts on a d6 — 1–3 walks one legal step to a free cell within its radius of <see cref="Unit.Home"/> (a
     /// die picks among them; none: it turns instead), 4–5 turns to a d8 facing (its own facing: the next one clockwise,
@@ -184,7 +185,8 @@ internal static class ExplorationSteps
     internal static void Patrol(BattleState state, IDiceRoller dice, List<IBattleEvent> turns)
     {
         var rules = state.Rules.Exploration;
-        foreach (var unit in Bystanders(state).Where(u => u.PatrolRadius > 0).ToList())
+        var wanderers = state.Units.Where(u => u.IsAlive && u.IsNeutralCharacter);
+        foreach (var unit in Bystanders(state).Concat(wanderers).Where(u => u.PatrolRadius > 0).ToList())
         {
             if (unit.PatrolCountdown < 0)
             {

@@ -89,6 +89,8 @@ holds the ones not collected yet; `CollectDropCommand` takes one.
 
 ### `SetupValidator.cs` — internal static class `SetupValidator`
 - `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
+  neutral characters outside an exploration encounter, a shop on anything but a neutral character, a shop offer with a
+  negative price, no stock or a repeated item, negative gold,
   water on a non-walkable cell, non-positive HP, negative Stride, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
   starting weapon not carried, duplicate ability ids, invalid ranges, `Source == Spell` without spell data (or the reverse),
   attributes outside 0..max, ranged weapon or innate abilities with `MinRange` below `RangedMinRange` (spells use their
@@ -250,7 +252,7 @@ player units outside combat in placement order), `OutsideHeroes(state)`, `Bystan
 spotter, the seen hero, then every unit within the combat range `JoinRadius` of one already in, spreading),
 `Joiners(state)` (units outside the fight within the combat range of a fighter — spreading through the joiners — plus
 heroes an enemy sees and enemies seeing a hero, Rulebook §18), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
-`Patrol(state, dice, turns)` (Rulebook §18: bystanders with a patrol radius count down, then walk a step within
+`Patrol(state, dice, turns)` (Rulebook §18: bystanders and neutral characters with a patrol radius count down, then walk a step within
 their radius of home — or back toward it when outside it — turn, recording `UnitTurned`, or wait), `Tick(state, party, leaderNext, trail)` (one lockstep step, a snake: the leader steps — swapping with a party member
 there — and its cell joins `trail`; each follower whose unit ahead moved steps into the cell it left (or toward it when
 out of line); one whose unit ahead stood still walks to its slot on the trail (i cells behind the leader) or closes up;
@@ -267,7 +269,9 @@ false when nobody moved).
   (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → after a victory only: `FieldRest` → `UnitHealed`
   (each living hero, `RulesConfig.Exploration.FieldRestPercent` of max HP rounded up) → `ResourceChanged(Mana,
   Attunement)` (+`AttunementMana`; Rulebook §18, §9.3) → `ExplorationStarted`. The last enemy falling is the usual
-  `BattleEnded` (no rest). While exploring, `CollectDropCommand` → `DropCollected`; `UseItemCommand` is free.
+  `BattleEnded` (no rest). While exploring, `CollectDropCommand` → `DropCollected`; `UseItemCommand` is free;
+  `BuyItemCommand` → `ItemBought`, `GiveItemCommand` → `ItemGiven`, `GiveGoldCommand` → `GoldGiven` (Rulebook §8.1, §8.7).
+  `CheckVictory` ignores objects and neutral characters.
 - Turn flow (Rulebook §5): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
   is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.

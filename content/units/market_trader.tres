@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="PackedScene" path="res://content/visuals/market_trader_visual.tscn" id="3_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/market_trader.png" id="4_portrait"]
+[ext_resource type="Script" path="res://game/Data/ShopOfferResource.cs" id="2_offer"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="c_vitality_salve_minor"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="c_vitality_salve_standard"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="c_vitality_salve_major"]
+[ext_resource type="Resource" path="res://content/consumables/mana_shard_minor.tres" id="c_mana_shard_minor"]
+[ext_resource type="Resource" path="res://content/consumables/mana_shard_standard.tres" id="c_mana_shard_standard"]
+[ext_resource type="Resource" path="res://content/consumables/mana_shard_major.tres" id="c_mana_shard_major"]
+
+[sub_resource type="Resource" id="Offer_vitality_salve_minor"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_vitality_salve_minor")
+Price = 10
+Stock = 3
+
+[sub_resource type="Resource" id="Offer_vitality_salve_standard"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_vitality_salve_standard")
+Price = 25
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_vitality_salve_major"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_vitality_salve_major")
+Price = 50
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_mana_shard_minor"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_mana_shard_minor")
+Price = 10
+Stock = 3
+
+[sub_resource type="Resource" id="Offer_mana_shard_standard"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_mana_shard_standard")
+Price = 25
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_mana_shard_major"]
+script = ExtResource("2_offer")
+Item = ExtResource("c_mana_shard_major")
+Price = 50
+Stock = 1
+
+[resource]
+script = ExtResource("1_unit")
+Id = "market_trader"
+Name = "Odo the Trader"
+MaxHp = 8
+Defense = 10
+Stride = 4
+Might = 2
+Finesse = 2
+Intellect = 2
+Resilience = 2
+Shop = Array[ExtResource("2_offer")]([SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_vitality_salve_major"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard"), SubResource("Offer_mana_shard_major")])
+Greeting = "Ah, travellers! Roads are hard these days. Salves for your wounds, shards for your spark — fair prices, and not a copper more."
+VisualScene = ExtResource("3_visual")
+Portrait = ExtResource("4_portrait")
