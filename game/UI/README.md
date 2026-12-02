@@ -128,7 +128,7 @@ several reaches: `Ash-Kin Marauder is leaving the reach of Vanguard and Arcwrigh
 damage, condition or movement has applied yet.` (empty for opportunity attacks).
 
 ### `TargetTooltip.cs` — `partial class TargetTooltip : PanelContainer` (scene `TargetTooltip.tscn`)
-Follows the mouse; ignores mouse input.
+Follows the mouse (below-right; flipped to the other side of the cursor and clamped where it would leave the screen); ignores mouse input.
 - `[Export] Label TextLabel`, `[Export] Vector2 MouseOffset`
 - `void ShowText(string text)` (empty hides), `void HideText()`
 
@@ -162,7 +162,9 @@ The full unit info, shown by `Hud` as a popup under a hovered turn-order portrai
   centered: cold blue to the left, heat red to the right.
 
 ### `CombatLog.cs` — `partial class CombatLog : PanelContainer` (scene `CombatLog.tscn`)
-- `[Export] RichTextLabel Lines`, `[Export] int MaxLines`
+- `[Export] RichTextLabel Lines`, `[Export] int MaxLines`, `[Export] float ResizeBand` (8), `[Export] Vector2 MinResize` (220×120)
+- Resizable: drag the left edge (width), top edge (height) or top-left corner (both) — the grab band is the panel's
+  margin, with a resize cursor; right and bottom stay anchored; kept on screen and above `MinResize`.
 - `void Append(string line)` — plain text; trims oldest lines.
 
 ### `CombatLogText.cs` — static class `CombatLogText`

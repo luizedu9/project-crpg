@@ -88,6 +88,8 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Hovering a portrait shows the unit's full info just below it (HP, Defense, Stride, attributes, weapon, pools,
       conditions).
 - [ ] No empty turn order bar shows while the initiative dice roll.
+- [ ] Hovering a unit on the bottom (or right) screen edge: the hover tooltip flips above (or left of) the cursor and
+      stays fully on screen, windowed and full screen.
 
 **Action bar** (own turn only; hidden on enemy turns, while actions play and after the battle)
 - [ ] Status row: weapon icon (fist when unarmed), three token pips (spent ones dark) with no reaction diamond beside
@@ -127,6 +129,9 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] The combat log keeps pace with the animations and auto-scrolls; it reads in Rulebook terms: `Critical!`, `Hit`,
       `Graze (half damage, no condition)`, `Miss`; `strides (N movement)`; `is moved N cells` / `collides with …`;
       `spends 2 Mana`, `spends 4 Kinetic`.
+- [ ] The combat log resizes: hovering its left edge, top edge or top-left corner shows a resize cursor; dragging
+      changes width / height (right and bottom edges stay put; it stops at a minimum size and the screen edge); text
+      selection inside still works.
 - [ ] Floating text for damage, heals, costs, resource changes, conditions gained and lost, reactions and pushes; a
       round-end summary floats one net result per unit; thermal tints units blue (cold) or red (hot).
 - [ ] When one side is wiped out, a dimmed `Victory!` or `Defeat` overlay shows the round; the board can't be clicked;
