@@ -15,7 +15,7 @@ Turn-based tactical CRPG: Godot 4.7 .NET, C# 12 / .NET 8. Rules engine in `src/C
 - Test: `dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj` (includes DocsCoverageTests: every code folder has a
   README listing each `.cs`; `docs/CODEMAP.md` lists every folder).
 - Godot: `C:\Users\Luiz Eduardo\Documents\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe`.
-  Headless battle: `--headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai`.
+  Headless battle: `--headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai`.
   **Never edit `content/settings/battle_settings.tres` for a test run** — use these overrides (`game/Battle/RunOverrides.cs`).
 - **Never open the game window in an agent task.** Every Godot run is `--headless` (with `--quit-after` so it ends by
   itself) — no windowed runs, screenshots or `--write-movie` captures; they pop up on the user's screen and wait. Visual

@@ -73,6 +73,12 @@ public sealed class Unit
     /// <summary>How far (octagonal) it may wander from <see cref="Home"/> on patrol outside combat; 0 = stands still.</summary>
     public int PatrolRadius { get; internal init; }
 
+    /// <summary>
+    /// Lying in ambush (Rulebook §18): not shown, and its vision cone not drawn, until it joins a combat. It sees and
+    /// spots like any enemy.
+    /// </summary>
+    public bool IsHidden { get; internal set; }
+
     /// <summary>World ticks until its next patrol action; negative = not rolled yet.</summary>
     internal int PatrolCountdown { get; set; } = -1;
 

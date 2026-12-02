@@ -6,28 +6,29 @@ matching section and remove the ones that no longer apply (PROJECT_SPEC §11.3).
 
 **How to run:** pick an encounter with `-- --encounter=res://content/encounters/<name>.tres` (add `--players-ai` to
 watch AI vs AI, `--seed=N` to replay). `sandbox` has every hero and enemy on water, oil and rubble; `training_ground`
-has constructs that never act; `ruined_village` is the exploration map.
+has constructs that never act. `-- --campaign` starts the campaign (add
+`--encounter=res://content/campaign/<map>.tres` to start at that part); the Ruined Village is the exploration map.
 
 ## 1. Start and run
-- [ ] Launching the game opens the start screen (title, Start game, Exit game); Exit game closes it.
-- [ ] Start game lists every encounter by name; picking one opens that map, Back / Esc returns to the start screen,
-      and Restart on the end screen replays the same map.
+- [ ] Launching the game opens the start screen (title, Campaign, Select map, Exit game); Exit game closes it.
+- [ ] Select map lists "Part 1 - Forest Road", "Part 2 - Ruined Village", "Part 3 - Chapel Crypt", then Sandbox and
+      Training Ground; a part starts the campaign on that map with the heroes at its start; Sandbox / Training Ground
+      open that map; Back / Esc returns to the start screen; Restart on the end screen replays the same map (a
+      campaign begun at a part restarts at that part).
 - [ ] In battle, the top-right Menu button asks "Leave this battle…?": Stay keeps playing, Leave opens the start screen;
       the button is hidden on the end screen, whose Main menu button also opens the start screen.
 - [ ] The project opens in Godot with no import or C# errors in the Output panel; the FileSystem dock doesn't show
       `src/` or `tests/`.
 - [ ] A battle prints `Encounter: <name>, seed: N` at the start and `Battle over in round R: <Faction> wins.` at the end, with no
       errors in between; `--seed=N` with that number replays the same opening.
-- [ ] Every encounter opens: First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford, Training Ground, Sandbox,
-      Ruined Village, Boss. Each party encounter starts with the four heroes.
+- [ ] Every map opens: the three campaign parts, Sandbox, Training Ground. Each starts with the four heroes.
 
 ## 2. Board and camera
 - [ ] The map is centered; floor, walls and village tiles are crisp (no blur); highlights stay aligned with the cells
       while panning and zooming.
-- [ ] Each map has its own placeholder tiles, and walls and pits read as such: First Encounter (grass, trees,
-      sinkholes), Ash-Kin Ambush (ash, basalt, glowing chasm), Storm Ambush (wet moor, standing stones), Flooded Ford
-      (mud, reeds and rocks), Training Ground (sand, palisade), Sandbox (grey test checker), Boss (flagstones, carved
-      walls, dark pit). Floor variants don't form visible stripes or patterns.
+- [ ] Each map has its own placeholder tiles, and walls and pits read as such: Forest Road (dirt road, pines, ferns),
+      Ruined Village (grass, dirt streets, cobbles, stone cottages, pale chapel stone), Chapel Crypt (flagstones, carved walls, dark pits), Training
+      Ground (sand, palisade), Sandbox (grey test checker). Floor variants don't form visible stripes or patterns.
 - [ ] Camera: WASD and middle-drag pan, the mouse wheel zooms.
 - [ ] Move mode: a blue border around the reachable area, no fill; the ground is readable inside it.
 - [ ] Targeting: one orange border around the whole range; inner corners are closed (no notches); every border has a
@@ -185,7 +186,7 @@ has constructs that never act; `ruined_village` is the exploration map.
       thrusts).
 - [ ] Training Constructs (`training_ground`) never make an opportunity attack: walking out of their reach is free.
 
-## 8. Exploration (`ruined_village`)
+## 8. Exploration (Part 2 - Ruined Village)
 - [ ] The party stands on the west road; no fight starts; each Ash-Kin has a pale yellow vision cone cut by walls; no
       action bar; the leader's portrait frame is gold.
 - [ ] Clicking walks the leader with no limit and the others follow in single file; clicking elsewhere mid-walk changes
@@ -198,7 +199,9 @@ has constructs that never act; `ruined_village` is the exploration map.
       fight goes on; coming within 10 cells of a fighter makes it join (its die rolls). Enemies outside join the same
       way.
 - [ ] `ShowCombatRange` in battle settings draws one red area around all fighters.
-- [ ] The fountain: water to draw for Flow spells; fire on a wet unit there raises steam.
+- [ ] The fountain: a round stone basin over 3×3 cells in the middle of the plaza (cracked rim, lily pads, a broken
+      spout); it can't be walked through but can be seen over (its spout blocks sight). The puddles around it are wet:
+      water to draw for Flow spells; fire on a wet unit there raises steam.
 - [ ] A fallen unit leaves a loot sack (burlap, tied neck, a coin and a red gem peeking out) in the lower-right corner
       of its cell, bobbing gently over a shadow with a glint now and then, readable on every map; after a won fight the Loot window opens by itself (one row per stack, "Give
       to" with the leader first); Take and Take all give the stacks; Close / L / Esc leave the rest; L reopens it while
@@ -206,29 +209,62 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] After a won fight: "Field Rest and Attunement" in the log; steam clears, barriers melt into water; water, oil,
       rubble, pillars and walls stay on the map. No Field Rest after a lost fight.
 - [ ] While exploring, equipping and double-clicking consumables in the inventory are free.
-- [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group shows the Victory screen.
+- [ ] The last group's Marauder is an "Elite Ash-Kin Marauder"; beating every group ends with Field Rest and exploring
+      goes on (no Victory screen).
 
-### Market (`market`)
-- [ ] The map is a walled cobblestone square: a red-and-cream striped stall with fruit, a second stall, crates and
-      barrels, a well in the middle; no vision cones, no fight ever starts.
-- [ ] Odo the Trader (wide brown hat, beard, teal vest, cream apron) stands in front of his stall; a Farmer (green
-      tunic, cap) and a Weaver (blue dress, red headscarf) wander slowly near their spots and never leave the square.
-- [ ] Hovering Odo says "Vendor · click to talk"; hovering a townsperson shows only its name.
-- [ ] Clicking Odo walks the leader to the cell in front of him; on arrival his greeting opens with "Show me your
-      wares" / "Goodbye". Clicking elsewhere on the way cancels the talk.
-- [ ] The wares list six items with icons, "N left" and prices 10 / 25 / 50; the Buyer picker shows each hero's gold.
+### Campaign (main menu → Campaign)
+- [ ] Campaign opens the Forest Road.
+- [ ] Forest Road: a long dirt road winding east through pines and bushes, ferns along the edges; no vision cones show
+      anywhere, and no enemy is visible.
+- [ ] Near the road's end, walking past the fern hollows makes four Ash-Kin appear with "!" (two Marauders, a Skirmisher,
+      a Pyromancer); the fight starts, no surprise round. Hovering a hollow before that shows nothing.
+- [ ] After the ambush: "Field Rest and Attunement", the loot window, and exploring goes on (no Victory screen).
+- [ ] South of the road's end: a camp (tent, campfire, crates) with Wren the Traveller (wide brown hat, beard, vest, apron, greener
+      tint); hovering says "Vendor · click to talk"; clicking walks the leader to the cell in front of Wren; the
+      greeting opens with "Show me your wares" / "Goodbye"; clicking elsewhere on the way cancels the talk. The wares
+      show "Arrow ×10", "Thermite Arrow ×5", "Scraps ×10", "Lead Slug ×5" and Minor / Standard salves and shards with
+      the Rulebook §8.7 prices; buying a bundle adds the whole bundle to the bag.
+- [ ] Wren's wares have icons and "N left"; the Buyer picker shows each hero's gold.
       Buy takes the gold from that hero and the item lands in its bag (I shows it; the inventory title shows the gold);
       the window stays open and keeps its size (the list scrolls when it is longer); a sold-out row says "sold out"; Buy is greyed with "Not enough gold" when the
       hero can't pay. The log says who bought what.
 - [ ] T opens Trade: From / To pickers, the giver's gold with an amount and Give gold, one row per bag stack with
       Give 1 / Give all; the window keeps its size after each hand-over (long bags scroll); picking the same hero greys the buttons; T or Esc
       closes it; T does nothing during a fight.
+- [ ] The signpost north of the road: hover says "Signpost — click to read"; clicking walks the leader beside it and a
+      window says "Village ahead."; OK or Esc closes it.
+- [ ] The road's last two cells glow gold and pulse; hovering one says "To the Ruined Village" above the walk; stepping
+      on it loads the Ruined Village with the party on the west road, HP, mana, bags and gold as they were.
+- [ ] Ruined Village: the west edge cells glow ("Back to the forest road"); going back shows the forest as it was left
+      (the ambushers' bodies gone, uncollected loot sacks still there, Wren's stock as left), then return again.
+- [ ] Ruined Village: forest all round; the top and bottom edges can't be walked, so the way east runs through the
+      village. Stone cottages without roofs (floorboards, crates, tables, woodpiles inside; burned ones with charred
+      boards and fallen beams) line the streets; a farmyard with hay bales and a cart north of the plaza, a vegetable
+      garden behind a picket fence south of it; the plaza has stalls, crates and a cart. No prop sits on a square of
+      the wrong ground.
+- [ ] Three burned cottages still burn: flames flicker on fallen beams and on a wall (with smoke), neighbouring fires
+      out of step; a burning beam can't be walked onto, a burning wall blocks sight like a wall.
+- [ ] Some cottages (not all) have a fallen stretch of wall (stones on the boards): the party walks in through it as
+      well as through the door.
+- [ ] The four Ash-Kin groups: at the west gate, around the fountain, on the north lane, and before the churchyard gate
+      (the Elite Marauder and the Volt-Caller); the churchyard can only be entered through that gate.
+- [ ] East of the village: a stone wall with one gate on the road; behind it a fenced cemetery north of the chapel
+      (headstones, crosses, graves, cypresses), old graves and dead trees south of it.
+- [ ] The broken chapel (pale stone walls with breaches and rubble, a door on the road): a red carpet up the aisle, pews
+      either side, the altar with two candelabras, headless statues in the corners; stairs by the east wall glow
+      ("Down into the chapel crypt").
+- [ ] Chapel Crypt: a dark hall with pillars and two pits; the Stone Colossus waits at the far end and starts the fight
+      when the party comes close; the stairs behind the party don't glow during this.
+- [ ] Killing the Colossus: "Campaign complete" window once; the stairs glow ("Up to the chapel"); taking them returns
+      to the chapel stairs; enemies killed in the village stay dead, the rest stand where they were.
+- [ ] A party wipe shows Defeat; Restart begins again at the Forest Road with fresh heroes; Main menu leaves the
+      campaign.
 
 ## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
 - [ ] Boss: the Stone Colossus is a stone golem (glowing chest core and eyes, moss on the shoulders) about a cell wide,
       standing on its cell; it walks, raises and slams its fist on attacks (the hit lands on the slam), flashes red when
       hit, crumbles into rubble on death; its portrait is the golem's head; the Longsword sits at its east fist. It shows 100 HP, fights with both Kinetic and Matter
-      spells (stone around it turns to rubble), and the arena's walls and pit block as drawn.
+      spells (stone around it turns to rubble), and the crypt's walls, pillars and pits block as drawn.
 - [ ] A `sandbox` fight reaches "Battle over … wins": no unit freezes on its turn (each AI turn ends within a few
       seconds) and none repeats a useless action every turn.
 - [ ] Units usually spend all three tokens; melee units swing at the enemy they're likely to hit.

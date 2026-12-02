@@ -550,7 +550,7 @@ public sealed class PlayerTurnController
         }
 
 
-        var unitThere = _engine.State.UnitAt(hovered);
+        var unitThere = _engine.State.UnitAt(hovered) is { IsHidden: false } seen ? seen : null; // ambushers stay unseen
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
             _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()

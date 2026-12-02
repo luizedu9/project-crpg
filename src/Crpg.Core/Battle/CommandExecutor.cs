@@ -149,7 +149,8 @@ internal sealed class CommandExecutor
                 var gold = unit.Inventory.ChangeGold(-offer.Price);
                 var stockLeft = vendor.SellOne(offer.Id);
                 events.Add(new ItemBought(
-                    unit.Id, vendor.Id, offer.Item, offer.Price, gold, unit.Inventory.Add(offer.Item), stockLeft));
+                    unit.Id, vendor.Id, offer.Item, offer.Price, gold, unit.Inventory.Add(offer.Item, offer.Quantity),
+                    stockLeft, offer.Quantity));
                 break;
             case GiveItemCommand give:
                 var given = unit.Inventory.Remove(give.ItemId, give.Quantity);
@@ -210,6 +211,7 @@ internal sealed class CommandExecutor
         foreach (var unit in joiners)
         {
             unit.HasReaction = true;
+            unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
         }
 
         var scores = TurnOrder.RollScores(joiners, _dice, _state.Rules, events);
@@ -284,6 +286,68 @@ internal sealed class CommandExecutor
         }
     }
 
+    /// <summary>
+    /// The party arrives from another map (Rulebook §18; <see cref="BattleEngine.Arrive"/> checked the call): the
+    /// incoming units replace this map's heroes, the living take the entry cells (or the nearest free walkable cells),
+    /// the line starts a new trail; <see cref="PartyArrived"/>, then the detection check.
+    /// </summary>
+    internal IReadOnlyList<IBattleEvent> Arrive(IReadOnlyList<Unit> party, IReadOnlyList<GridPos> entry, Facing facing)
+    {
+        var events = new List<IBattleEvent>();
+        var ids = party.Select(u => u.Id).ToHashSet();
+        foreach (var hero in party)
+        {
+            _state.ReplaceUnit(hero);
+        }
+
+        var taken = new HashSet<GridPos>();
+        bool Free(GridPos cell) => _state.Map.IsWalkable(cell) && !taken.Contains(cell)
+            && _state.Units.All(u => !u.IsAlive || ids.Contains(u.Id) || !u.Occupies(cell)); // heroes' old cells are stale
+        var placed = new List<UnitId>();
+        foreach (var hero in party.Where(h => h.IsAlive))
+        {
+            var cell = entry.Where(Free).Cast<GridPos?>().FirstOrDefault() ?? NearestFree(entry[0], Free)
+                ?? throw new InvalidOperationException("No free cell for the arriving party.");
+            hero.Position = cell;
+            hero.Facing = facing;
+            hero.Resources = TurnResources.None;
+            hero.HasReaction = true;
+            taken.Add(cell);
+            placed.Add(hero.Id);
+        }
+
+        _state.Trail.Clear();
+        _state.TrailLeader = null;
+        events.Add(new PartyArrived(placed));
+        if (ExplorationSteps.FindSpotter(_state) is { } found)
+        {
+            StartCombat(found.Spotter, found.Seen, events);
+        }
+
+        return events;
+    }
+
+    /// <summary>The free cell closest to <paramref name="from"/> in steps (breadth first, row order among equals).</summary>
+    private GridPos? NearestFree(GridPos from, Func<GridPos, bool> free)
+    {
+        var seen = new HashSet<GridPos> { from };
+        var frontier = new Queue<GridPos>([from]);
+        while (frontier.TryDequeue(out var cell))
+        {
+            if (free(cell))
+            {
+                return cell;
+            }
+
+            foreach (var next in TerrainEffects.Neighbours(cell).Where(n => _state.Map.Contains(n) && seen.Add(n)))
+            {
+                frontier.Enqueue(next);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Enters exploring (PROJECT_SPEC §4.7) and starts a combat at once if an enemy already sees the party.</summary>
     private void StartExploring(List<IBattleEvent> events)
     {
@@ -312,6 +376,7 @@ internal sealed class CommandExecutor
         foreach (var unit in combatants)
         {
             unit.HasReaction = true;
+            unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
         }
 
         _state.Scores.Clear();

@@ -19,6 +19,16 @@
   otherwise decide → command
   (player: `PlayerTurnController`; AI: pause + `BrainSelector.For(unit)`) → execute. On `Ended` shows the end screen;
   its Restart reloads the scene. `Hud.MainMenuRequested` (HUD Menu button, end screen) changes to the main menu. Errors are logged with `GD.PushError`.
+- The campaign (Rulebook §18, `Campaign.Active`): the map is `Campaign.EncounterPath`; a map visited before resumes its
+  kept engine and reaction switches (`Campaign.Visited`; no `Start()`), a new one is built with `BattleSetup.Campaign`
+  and started; then, when the party is travelling, `BattleEngine.Arrive` on the entry named `Campaign.Entry`. Views are
+  spawned from the state after that. After each presentation: open exits glow (`BoardView.Exits`; one with
+  `OpensWhenCleared` only once no enemy lives), and exploring with a living hero on an open exit cell →
+  `Campaign.Travel` (every hero, living or fallen) and the scene reloads on the target map; a cleared map with
+  `CompletesCampaign` shows "Campaign complete" once (`Hud.Notice`). Restart starts the campaign over; Main menu ends
+  it. `_ExitTree` stops both loops so a kept engine is never touched by a left scene.
+- Signs (`EncounterResource.Signs`) and exit labels go to `ExplorationController.Signs` / `ExitLabel`. Ambushers
+  (`Unit.IsHidden`) get no vision cone.
 
 ### `PlayerTurnController.cs` — class `PlayerTurnController`
 Routes player intents during a player unit's turn (PROJECT_SPEC §5). `Func<bool> BoardTaken` — while true, board clicks,
@@ -89,16 +99,26 @@ Reactions the player switched off, per unit (a UI preference; Core never sees it
   `[Export] double AiThinkSeconds`, `[Export] double WorldTickSeconds` (0.25; the world clock outside combat), `[Export] bool ShowCombatRange` (debug,
   off by default; when on: after each presentation `BattleController` draws the running fight's `CombatRange.Cells` on `BoardView.CombatRange`),
   `[Export] bool PlayersAreAi`.
-- Which encounter runs: `Encounter` in `content/settings/battle_settings.tres` (`ash_kin_ambush`, `ruined_village` (exploration), `first_encounter`,
-  `training_ground`, `sandbox`).
+- Which encounter runs when none was picked: `Encounter` in `content/settings/battle_settings.tres` (`sandbox`; the
+  other is `training_ground`).
 
-### `RunOverrides.cs` — `sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)`
+### `RunOverrides.cs` — `sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed, bool Campaign = false)`
 Per-run overrides of `BattleSettings` from the command line after `--`: `--encounter=res://…tres`, `--players-ai`,
-`--seed=N`. Headless checks use them instead of editing `battle_settings.tres`, e.g.
-`godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai`.
+`--seed=N`, `--campaign` (starts the campaign, at `--encounter`'s map when given; read by the main menu). Headless checks use them instead of editing `battle_settings.tres`, e.g.
+`godot --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai`.
 - `static RunOverrides Parse(IEnumerable<string> args)` (unknown arguments ignored), `static FromCommandLine()`.
 - `EncounterResource Encounter(BattleSettings settings)` — the menu's pick (`BattleLaunch`), else the override (loaded,
   throws if missing), else the setting's.
+
+### `Campaign.cs` — `static class Campaign` (Rulebook §18), `sealed record CampaignMap(BattleEngine Engine, ReactionToggles Toggles)`
+The running campaign, kept across the battle scene's reloads (in memory only; no save to disk).
+- `const string StartPath` (`res://content/campaign/forest_road.tres`); `IReadOnlyList<string> Parts` (the three maps in
+  order; the menu's Part 1–3); `bool Active`, `string StartedAt` (the part the campaign began at; Restart begins there
+  again), `string EncounterPath` (the map to load), `string? Entry` (the entry to arrive on; null = the map's own hero spawns), `IReadOnlyList<Unit>? Party` (the
+  heroes travelling, as they were), `bool Completed` (the boss's lair cleared; told once).
+- `Begin(startPath)` — a new campaign (forgets every map); `End()` — back to the menu; `CampaignMap? Visited(path)`,
+  `Remember(path, map)` — each visited map's engine as it was left (the fallen stay down; drops, ground, stock stay);
+  `Travel(party, target, entry)`.
 
 ### `BattleLaunch.cs` — `static class BattleLaunch`
 Hands the main menu's encounter choice to the battle scene (kept across Restart's reload).
@@ -124,7 +144,10 @@ Routes player intents outside combat; the action bar stays hidden.
   Take all queue `CollectDropCommand`s for the picked hero (sent one per request, before any tick) and the window
   reopens while drops remain. Vendors (Rulebook §8.7): a click on one walks the leader to the cell in front of it (its
   facing; else the cheapest free cell beside it) and opens `Hud.Shop` on arrival (at once when already beside it; a
-  click elsewhere or a stop drops the talk); Buy queues a `BuyItemCommand`. T toggles `Hud.Trade` (Rulebook §8.1):
+  click elsewhere or a stop drops the talk); Buy queues a `BuyItemCommand`. Signs (Rulebook §18, `Signs`: cell → title
+  and text): hover says "click to read"; a click walks the leader beside it and shows the text in `Hud.Notice` on
+  arrival. Hover on an open exit's cell (`ExitLabel`) adds its label above the walk; hover on an ambusher lying hidden
+  shows nothing. T toggles `Hud.Trade` (Rulebook §8.1):
   Give / Give gold queue `GiveItemCommand` / `GiveGoldCommand`. The shop and trade windows stay open and redraw once
   the command is presented. Esc closes the inventory, else the loot, shop or trade window, else stops.
 - `WorldTickCommand CombatTick()` — the combat-time clock's tick: the selected outside hero walks toward its destination
@@ -145,6 +168,6 @@ Routes player intents outside combat; the action bar stays hidden.
   `ExplorationController.OwnsBoard`; `BoardReleased` calls `PlayerTurnController.Redraw`.
 - `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
   loaded at runtime), `Input`, `Hud` and `Controller`.
-- Settings live in `content/settings/battle_settings.tres`; switch encounters there (`first_encounter`, `ash_kin_ambush`).
+- Settings live in `content/settings/battle_settings.tres` (default encounter `sandbox`).
 - `PlayersAreAi = true` in the settings turns the battle into AI vs AI (demo / soak runs).
 - Commands reaching `Execute` are always pre-validated; a rejection there throws (it is a bug, not a player error).

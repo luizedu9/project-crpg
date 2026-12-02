@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="EncounterResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/maps/chapel_crypt.tscn" id="1_map"]
+[ext_resource type="Script" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Script" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
+[ext_resource type="Script" path="res://game/Data/MapExitResource.cs" id="4_exit"]
+[ext_resource type="Script" path="res://game/Data/MapEntryResource.cs" id="5_entry"]
+[ext_resource type="Script" path="res://game/Data/SignResource.cs" id="6_sign"]
+[ext_resource type="Resource" path="res://content/units/arcwright.tres" id="u_arcwright"]
+[ext_resource type="Resource" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
+[ext_resource type="Resource" path="res://content/units/stone_colossus.tres" id="u_stone_colossus"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/vanguard.tres" id="u_vanguard"]
+
+[sub_resource type="Resource" id="Spawn_0"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_vanguard")
+Cell = Vector2i(3, 5)
+
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_emberwarden")
+Cell = Vector2i(2, 4)
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_arcwright")
+Cell = Vector2i(2, 6)
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(2, 5)
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stone_colossus")
+Faction = 1
+Cell = Vector2i(19, 5)
+Facing = 6
+PatrolRadius = 0
+
+[sub_resource type="Resource" id="Exit_0"]
+script = ExtResource("4_exit")
+Cells = Array[Vector2i]([Vector2i(1, 4), Vector2i(1, 5), Vector2i(1, 6)])
+Target = "res://content/campaign/ruined_village.tres"
+Entry = "crypt"
+Label = "Up to the chapel"
+OpensWhenCleared = true
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("5_entry")
+Id = "chapel"
+Cells = Array[Vector2i]([Vector2i(3, 5), Vector2i(2, 4), Vector2i(2, 6), Vector2i(2, 5)])
+Facing = 2
+
+[resource]
+script = ExtResource("3_encounter")
+Name = "Chapel Crypt"
+Map = ExtResource("1_map")
+Exploration = true
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4")])
+Exits = Array[ExtResource("4_exit")]([SubResource("Exit_0")])
+Entries = Array[ExtResource("5_entry")]([SubResource("Entry_0")])
+CompletesCampaign = true

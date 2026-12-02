@@ -18,7 +18,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
-- `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade` (created in code, added under `Root`; closed by `ShowResult`).
+- `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade`, `NoticePanel Notice` (created in code, added under `Root`;
+  closed by `ShowResult`).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
   AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (Rulebook §6.1),
   each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
@@ -85,13 +86,18 @@ The after-victory loot window (Rulebook §8.6, §18): one row per drop (icon, it
 ### `ShopPanel.cs` — `partial class ShopPanel : PanelContainer` (code-only)
 Talking to a vendor (Rulebook §8.7): the vendor's name and greeting (`UnitDefinition.Greeting`, else a default line) with
 "Show me your wares" / "Goodbye"; then the wares — a "Buyer (pays and receives)" picker of the living heroes with their
-gold (the leader first) and one row per offer (icon, item, stock or "sold out", price, Buy — disabled with the reason
+gold (the leader first) and one row per offer (icon, item — `×N` for a bundle —, stock or "sold out", price, Buy — disabled with the reason
 when sold out or too poor) in a fixed-height list that scrolls. The window keeps one size. Close (Esc).
 - `static ShopPanel Create()` (hidden), `bool IsOpen`, `UnitId? Vendor`, `void ShowGreeting(IReadOnlyBattleState state,
   UnitId vendor, UnitId leader, Func<string, Texture2D?> spriteFor)`, `void Refresh()` (after a purchase; keeps the
   buyer), `void Close()`.
 - Event `BuyRequested(UnitId buyer, UnitId vendor, string itemId)` — it only asks; `ExplorationController` sends the
   `BuyItemCommand`.
+
+### `NoticePanel.cs` — `partial class NoticePanel : PanelContainer` (code-only)
+A short message in a centered window with OK: what a sign says, or "Campaign complete" (Rulebook §18). `static NoticePanel
+Create()` (hidden), `bool IsOpen`, `void ShowText(string title, string text)`, `void Close()` (OK; Esc through
+`ExplorationController`). It never pauses the world clock.
 
 ### `TradePanel.cs` — `partial class TradePanel : PanelContainer` (code-only)
 Trading between heroes outside combat (Rulebook §8.1), opened with T: From / To pickers (the leader gives, the next

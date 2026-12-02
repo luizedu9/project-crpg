@@ -63,6 +63,7 @@ public static class EventPlayerFactory
         player.Register<CombatStarted>(alarm);
         player.Register<CombatJoined>(alarm);
         player.Ignore<ExplorationStarted>();
+        player.Ignore<PartyArrived>(); // the board is built with the party already on its entry (Rulebook §18)
         player.Ignore<DefenseRaised>(); // the combat log tells it; the roll's Defense shows it
         player.Ignore<ReactionLost>();
         player.Ignore<MovementAnchored>(); // the combat log tells it; the unit doesn't move

@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/UnitResource.cs" id="1_unit"]
+[ext_resource type="Script" path="res://game/Data/ShopOfferResource.cs" id="2_offer"]
+[ext_resource type="PackedScene" path="res://content/visuals/travelling_trader_visual.tscn" id="3_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/market_trader.png" id="4_portrait"]
+[ext_resource type="Resource" path="res://content/ammunition/arrow.tres" id="i_arrow"]
+[ext_resource type="Resource" path="res://content/ammunition/thermite_arrow.tres" id="i_thermite_arrow"]
+[ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="i_scraps"]
+[ext_resource type="Resource" path="res://content/ammunition/lead_slug.tres" id="i_lead_slug"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="i_vitality_salve_minor"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="i_vitality_salve_standard"]
+[ext_resource type="Resource" path="res://content/consumables/mana_shard_minor.tres" id="i_mana_shard_minor"]
+[ext_resource type="Resource" path="res://content/consumables/mana_shard_standard.tres" id="i_mana_shard_standard"]
+
+[sub_resource type="Resource" id="Offer_arrow"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_arrow")
+Price = 5
+Stock = 3
+Quantity = 10
+
+[sub_resource type="Resource" id="Offer_thermite_arrow"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_thermite_arrow")
+Price = 15
+Stock = 2
+Quantity = 5
+
+[sub_resource type="Resource" id="Offer_scraps"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_scraps")
+Price = 3
+Stock = 3
+Quantity = 10
+
+[sub_resource type="Resource" id="Offer_lead_slug"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_lead_slug")
+Price = 8
+Stock = 2
+Quantity = 5
+
+[sub_resource type="Resource" id="Offer_vitality_salve_minor"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_vitality_salve_minor")
+Price = 10
+Stock = 3
+Quantity = 1
+
+[sub_resource type="Resource" id="Offer_vitality_salve_standard"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_vitality_salve_standard")
+Price = 25
+Stock = 2
+Quantity = 1
+
+[sub_resource type="Resource" id="Offer_mana_shard_minor"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_mana_shard_minor")
+Price = 10
+Stock = 3
+Quantity = 1
+
+[sub_resource type="Resource" id="Offer_mana_shard_standard"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_mana_shard_standard")
+Price = 25
+Stock = 2
+Quantity = 1
+
+[resource]
+script = ExtResource("1_unit")
+Id = "travelling_trader"
+Name = "Wren the Traveller"
+MaxHp = 8
+Defense = 10
+Stride = 4
+Might = 2
+Finesse = 2
+Intellect = 2
+Resilience = 2
+Shop = Array[ExtResource("2_offer")]([SubResource("Offer_arrow"), SubResource("Offer_thermite_arrow"), SubResource("Offer_scraps"), SubResource("Offer_lead_slug"), SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard")])
+Greeting = "Easy now — I'm no bandit. Sit by the fire a moment. Arrows and shot by the bundle, salves and shards for the road. The village ahead is no place to arrive empty-handed."
+VisualScene = ExtResource("3_visual")
+Portrait = ExtResource("4_portrait")

@@ -59,6 +59,37 @@ public sealed class BattleEngine
         return _executor.Start();
     }
 
+    /// <summary>
+    /// The party comes in from another map of the campaign (Rulebook §18): <paramref name="party"/> — the heroes as they
+    /// are now, the same units this map placed (same ids), living or not — take their places; the living stand on
+    /// <paramref name="entry"/> in order (a taken cell gives the nearest free walkable one) facing
+    /// <paramref name="facing"/>. Then, as after any step, an enemy that sees one of them starts a combat. Only while
+    /// exploring (no combat, nothing pending); throws otherwise, or when the party doesn't match this map's heroes.
+    /// </summary>
+    public IReadOnlyList<IBattleEvent> Arrive(IReadOnlyList<Unit> party, IReadOnlyList<GridPos> entry, Facing facing)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(entry);
+        if (_state.Mode != BattleMode.Exploration || _state.Phase != BattlePhase.Exploring || _state.Pending is not null)
+        {
+            throw new InvalidOperationException("The party can only arrive while exploring.");
+        }
+
+        var heroes = _state.Units.Where(u => u.Faction == Faction.Player && !u.IsObject).Select(u => u.Id).ToHashSet();
+        if (!heroes.SetEquals(party.Select(u => u.Id)) || party.Count != heroes.Count
+            || party.Any(u => u.Faction != Faction.Player))
+        {
+            throw new ArgumentException("The arriving party must be exactly this map's heroes.", nameof(party));
+        }
+
+        if (entry.Count == 0 || entry.Any(c => !_state.Map.Contains(c)))
+        {
+            throw new ArgumentException("The entry needs at least one cell on the map.", nameof(entry));
+        }
+
+        return _executor.Arrive(party, entry, facing);
+    }
+
     /// <summary>Cells <paramref name="unit"/> can walk to with its remaining movement, with costs and paths.</summary>
     public ReachableArea GetReachable(UnitId unit) => _validator.Reachable(_state.GetUnit(unit));
 

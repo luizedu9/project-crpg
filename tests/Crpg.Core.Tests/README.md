@@ -72,7 +72,10 @@ Luminous Aura's Dazzle, light and unveiling, Mirage, Bend Light and Veiled, Shro
 `ChemistryTests.cs` (the Chemistry school: Reagent costs from the bag, Acid Flask on units and objects, Dissolve, Venom
 Coating and Poisoned, Quicklime on Wet targets and wet cells, Oil Slick on fire, Smoke Pot, Tincture, Purge, Refine's
 picks and random Reagents, Neutralize — Rulebook §17, §8.5; `&` oil, `*` fire, `%` rubble),
-`ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
+`CampaignTests.cs` (Rulebook §18, §8.7: an ambusher hidden until it spots the party; only exploration enemies hide; a
+campaign map's last enemy ending only the combat; only exploration encounters are campaign maps; the party arriving
+as it is — same units, gold and bag — on the entry, on the nearest free cells when taken, into an enemy's sight; arriving
+only while exploring and only as the map's heroes; a bundle offer), `ExplorationTests.cs` (world ticks: vision cones, the combat range's union, the party walk and swaps, followers on the exact cells ahead and rejoining the trail, detection stopping a walk,
 the combat range spreading at a fight's start, free equipping, combats ending into exploration or victory, a fighter
 walking within range pulling an enemy in at its initiative place, patrols staying within their radius, a patrol turning to spot the idle party,
 bystanders patrolling during a combat, heroes left out of a fight walking, joining at their initiative place this

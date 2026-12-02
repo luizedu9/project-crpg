@@ -83,6 +83,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
 - `Facing Facing` — where it looks (Rulebook §18): from its placement, then the direction of its last walking step.
 - `GridPos Home` (its placement cell), `int PatrolRadius` (Rulebook §18; 0 = stands still) — a patrol never leaves the radius of home.
+- `bool IsHidden` — an ambusher lying hidden (Rulebook §18): set from `UnitPlacement.Hidden`, cleared when it joins a
+  combat; it sees and spots like any enemy, the game doesn't show it or its cone.
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
 - `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,

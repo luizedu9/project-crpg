@@ -413,12 +413,16 @@ A defeated unit drops everything it carries (equipped items and bag) on its cell
 * Outside combat, clicking a vendor walks the party leader to it; the vendor greets the party, then shows its wares.
 * To buy, pick a hero: that hero pays the price from its own gold and the item goes to its bag, wherever the hero stands.
   A hero can't buy with less gold than the price; a sold-out item can't be bought. Vendors don't buy items.
+* Ammunition is sold in **bundles**: the price buys the whole bundle (stock counts bundles).
 
-| Item | Price | Stock (Odo the Trader) |
+| Item | Price | Stock (Wren the Traveller, the forest camp) |
 | ----- | ----- | ----- |
+| Arrows ×10 | 5 | 3 |
+| Thermite Arrows ×5 | 15 | 2 |
+| Scraps ×10 | 3 | 3 |
+| Lead Slugs ×5 | 8 | 2 |
 | Minor Vitality Salve / Mana Shard | 10 | 3 each |
 | Standard Vitality Salve / Mana Shard | 25 | 2 each |
-| Major Vitality Salve / Mana Shard | 50 | 1 each |
 
 ## 9. Magic
 
@@ -665,6 +669,18 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 * **Neutral characters** (vendors and townsfolk) belong to no side: they never start or join a combat, take no turns,
   can't be targeted, and don't count for victory. They appear only in exploration encounters. Townsfolk with a patrol
   radius wander like patrols, with no vision cone.
+* **Ambush:** some enemies lie **hidden** at their posts (they don't patrol). The party can't see them or their vision
+  cones, but they see and spot like any enemy. A hidden enemy shows itself when it joins a combat. There is still no
+  surprise round.
+* **Signs:** clicking a sign walks the leader beside it and shows what it says.
+* **Campaign:** a chain of exploration maps (the Forest Road, the Ruined Village, the Chapel Crypt). Highlighted **exits**
+  link the maps both ways. Outside combat, a living hero stepping onto an exit takes the whole party to the linked map,
+  onto that map's matching entry. Heroes travel as they are (HP, Mana, items, gold; the fallen stay fallen). Every map
+  stays as the party left it: the defeated stay defeated, drops stay on the ground, ground states stay, and vendors keep
+  their stock. Clearing a campaign map doesn't end the game: the last fight ends like any other (Field Rest,
+  Attunement) and the party explores on. Some exits open only once the map's enemies are all defeated (the crypt's
+  stairs after the Stone Colossus). Defeating the Stone Colossus completes the campaign. The party's defeat ends it;
+  restarting begins again at the forest road.
 * **After a victory:** **Field Rest** — each surviving hero, including those who stayed out of the fight, recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3), which reaches the same heroes. Neither applies after fleeing or a loss.
 
 ## 19. Bestiary and heroes
@@ -685,15 +701,16 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 | **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench |
 | **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell |
 | **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts |
-| **Odo the Trader** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
-| **Farmer**, **Weaver** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Townsfolk; wander |
+| **Wren the Traveller** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
 **Starting supplies:** every hero carries 50 gold and one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
 
-**Encounters:** First Encounter, Ash-Kin Ambush, Storm Ambush, Flooded Ford (water and both new casters), Boss (the four heroes against the Stone Colossus in a small walled arena), Training Ground (constructs), Sandbox (every hero and enemy on water, oil, and rubble, to try every spell), the Ruined Village exploration map (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite), and the
-Market exploration map (no enemies: Odo the Trader at his stall and three wandering townsfolk).
+**Encounters:** the campaign (§18) — Part 1, the Forest Road (four hidden Ash-Kin; Wren the Traveller's camp), Part 2,
+the Ruined Village (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite; the broken chapel), and
+Part 3, the Chapel Crypt (the Stone Colossus). Any part can be chosen to start the campaign there. Outside the campaign:
+Training Ground (constructs) and Sandbox (every hero and enemy on water, oil, and rubble, to try every spell).
 
 ### Elites
 
@@ -717,7 +734,8 @@ These have no rules yet and must not be inferred from the combat rules:
 
 * **Advancement:** creation beyond the fixed arrays, XP, levels, spell progression, unlocking Rubble Immunity.
 * **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
-* **Stealth:** hiding, detection beyond vision cones, attacking unaware enemies, surprise.
+* **Stealth:** heroes hiding, detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
+  enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
 * **Creature defenses:** actual Resistance and Weakness values for units and objects.
 * **Equipment:** armor, shields, rings, dual wielding, retrieving thrown or spent items, loot tables, selling to vendors.

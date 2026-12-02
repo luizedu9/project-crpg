@@ -37,6 +37,7 @@ public sealed class ExplorationController
     private bool _reopenLoot;
     private bool _refreshTrading;
     private UnitId? _talkTo;
+    private GridPos? _readSign;
     private UnitId? _leader;
     private UnitId? _outside;
     private GridPos? _destination;
@@ -82,6 +83,13 @@ public sealed class ExplorationController
             QueueTrading(new GiveItemCommand(from, to, item, quantity));
         hud.Trade.GiveGoldRequested += (from, to, amount) => QueueTrading(new GiveGoldCommand(from, to, amount));
     }
+
+    /// <summary>The map's signs by cell (Rulebook §18): title and text; clicking one walks the leader over to read it.</summary>
+    public IReadOnlyDictionary<GridPos, (string Title, string Text)> Signs { get; set; } =
+        new Dictionary<GridPos, (string Title, string Text)>();
+
+    /// <summary>The label of the open exit on a cell (a campaign map, Rulebook §18), else null; hover shows it.</summary>
+    public Func<GridPos, string?> ExitLabel { get; set; } = _ => null;
 
     /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
     public event Action? BoardReleased;
@@ -230,12 +238,14 @@ public sealed class ExplorationController
         _reopenLoot = false;
         _refreshTrading = false;
         _talkTo = null;
+        _readSign = null;
         _highlights.Clear();
         _hud.Tooltip.HideText();
         _hud.Inventory.Close();
         _hud.Loot.Close();
         _hud.Shop.Close();
         _hud.Trade.Close();
+        _hud.Notice.Close();
         _hud.TurnOrderBar.ShowOutside(Party, null);
     }
 
@@ -391,6 +401,10 @@ public sealed class ExplorationController
         {
             _hud.Trade.Close();
         }
+        else if (_hud.Notice.IsOpen)
+        {
+            _hud.Notice.Close();
+        }
         else if (OwnsBoard && _destination is not null)
         {
             _destination = null;
@@ -403,13 +417,32 @@ public sealed class ExplorationController
 
     /// <summary>
     /// A click sets where the leader walks (from the next tick on); a cell it can't reach is ignored. Exploring, a click
-    /// on a vendor walks the leader to the cell in front of it and opens the talk on arrival (Rulebook §8.7).
+    /// on a vendor walks the leader to the cell in front of it and opens the talk on arrival (Rulebook §8.7); a click on
+    /// a sign walks it beside the sign and shows the text on arrival (Rulebook §18).
     /// </summary>
     private void OnCellClicked(GridPos cell)
     {
         if (_exploring && _engine.State.UnitAt(cell) is { IsVendor: true, IsAlive: true } vendor)
         {
-            WalkToVendor(vendor);
+            _readSign = null;
+            _talkTo = vendor.Id;
+            if (!WalkBeside(vendor.Position, vendor.Position.Offset(vendor.Facing.Step().Dx, vendor.Facing.Step().Dy)))
+            {
+                _talkTo = null; // no way to reach it
+            }
+
+            return;
+        }
+
+        if (_exploring && Signs.ContainsKey(cell))
+        {
+            _talkTo = null;
+            _readSign = cell;
+            if (!WalkBeside(cell, null))
+            {
+                _readSign = null;
+            }
+
             return;
         }
 
@@ -418,60 +451,85 @@ public sealed class ExplorationController
         {
             _destination = cell;
             _talkTo = null;
+            _readSign = null;
             Follow(Leader);
         }
     }
 
     /// <summary>
-    /// Sends the leader to the cell in front of <paramref name="vendor"/> (its facing), else to the nearest free cell beside
-    /// it; already beside it, the talk opens at once.
+    /// Sends the leader to <paramref name="front"/> of <paramref name="target"/> when given and free, else to the cheapest
+    /// free cell beside it; already beside it, what waits there happens at once. False when it can't be reached.
     /// </summary>
-    private void WalkToVendor(Unit vendor)
+    private bool WalkBeside(GridPos target, GridPos? front)
     {
         var leader = _engine.State.GetUnit(Leader);
-        _talkTo = vendor.Id;
-        if (Beside(leader.Position, vendor.Position))
+        if (Beside(leader.Position, target))
         {
             _destination = null;
             TalkIfArrived();
-            return;
+            return true;
         }
 
-        var front = vendor.Position.Offset(vendor.Facing.Step().Dx, vendor.Facing.Step().Dy);
         var around = Enum.GetValues<Facing>()
-            .Select(f => vendor.Position.Offset(f.Step().Dx, f.Step().Dy))
+            .Select(f => target.Offset(f.Step().Dx, f.Step().Dy))
             .Where(c => _reachable?.CanReach(c) == true && _engine.State.UnitAt(c) is null)
             .OrderBy(c => c != front)
             .ThenBy(c => _reachable!.CostTo(c))
             .Cast<GridPos?>()
             .FirstOrDefault();
-        if (around is { } goal && _engine.Validate(new WorldTickCommand(Leader, goal)).IsValid)
+        if (around is not { } goal || !_engine.Validate(new WorldTickCommand(Leader, goal)).IsValid)
         {
-            _destination = goal;
-            Follow(Leader);
+            return false;
         }
-        else
-        {
-            _talkTo = null; // no way to reach it
-        }
+
+        _destination = goal;
+        Follow(Leader);
+        return true;
     }
 
-    /// <summary>Opens the vendor talk once the leader stands beside the vendor it walked to; drops it if the walk ended elsewhere.</summary>
+    /// <summary>
+    /// Once the leader stands beside the vendor or sign it walked to, opens the talk or shows the sign; drops it if the
+    /// walk ended elsewhere.
+    /// </summary>
     private void TalkIfArrived()
     {
-        if (_talkTo is not { } vendorId || !_exploring)
+        if (!_exploring)
+        {
+            return;
+        }
+
+        var at = _engine.State.GetUnit(Leader).Position;
+        if (_readSign is { } sign)
+        {
+            if (Beside(at, sign))
+            {
+                _readSign = null;
+                _destination = null;
+                var (title, text) = Signs[sign];
+                _hud.Notice.ShowText(title, text);
+            }
+            else if (_destination is null)
+            {
+                _readSign = null; // the walk stopped short
+            }
+
+            return;
+        }
+
+        if (_talkTo is not { } vendorId)
         {
             return;
         }
 
         var vendor = _engine.State.GetUnit(vendorId);
-        if (Beside(_engine.State.GetUnit(Leader).Position, vendor.Position))
+        if (Beside(at, vendor.Position))
         {
             _talkTo = null;
             _destination = null;
             _hud.Inventory.Close();
             _hud.Loot.Close();
             _hud.Trade.Close();
+            _hud.Notice.Close();
             _hud.Shop.ShowGreeting(_engine.State, vendorId, Leader, _itemSprites.For);
         }
         else if (_destination is null)
@@ -502,14 +560,23 @@ public sealed class ExplorationController
             return;
         }
 
-        if (_engine.State.UnitAt(hovered) is { } unitThere)
+        if (_engine.State.UnitAt(hovered) is { IsHidden: true })
+        {
+            _hud.Tooltip.HideText(); // an ambusher lying hidden (Rulebook §18) gives nothing away
+        }
+        else if (_engine.State.UnitAt(hovered) is { } unitThere)
         {
             _hud.Tooltip.ShowText(TooltipText.ForUnit(unitThere));
+        }
+        else if (Signs.TryGetValue(hovered, out var sign))
+        {
+            _hud.Tooltip.ShowText(_exploring ? $"{sign.Title} — click to read" : sign.Title);
         }
         else if (_reachable?.TryGetPath(hovered) is { } path)
         {
             _highlights.ShowPath(path.Cells);
-            _hud.Tooltip.ShowText($"Walk {path.Cost} {(path.Cost == 1 ? "cell" : "cells")}");
+            var walk = $"Walk {path.Cost} {(path.Cost == 1 ? "cell" : "cells")}";
+            _hud.Tooltip.ShowText(ExitLabel(hovered) is { } exit ? $"{exit}\n{walk}" : walk);
         }
         else
         {

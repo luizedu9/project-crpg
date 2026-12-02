@@ -6,12 +6,14 @@ namespace Crpg.Game.Battle;
 /// <summary>
 /// Overrides of <see cref="BattleSettings"/> for one run, read from the command line after <c>--</c> (headless test runs
 /// use them so they never edit <c>battle_settings.tres</c>):
-/// <c>--encounter=res://content/encounters/x.tres</c>, <c>--players-ai</c>, <c>--seed=N</c>.
+/// <c>--encounter=res://content/encounters/x.tres</c>, <c>--players-ai</c>, <c>--seed=N</c>, <c>--campaign</c> (start the
+/// campaign, at <c>--encounter</c>'s map when given).
 /// </summary>
 /// <param name="EncounterPath">Encounter resource to load instead of the settings' one; null = keep.</param>
 /// <param name="PlayersAreAi">True forces AI-controlled heroes; null = keep the setting.</param>
 /// <param name="Seed">Dice seed to use instead of the setting; null = keep.</param>
-public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed)
+/// <param name="Campaign">True starts the campaign (Rulebook §18) instead of a single encounter.</param>
+public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int? Seed, bool Campaign = false)
 {
     /// <summary>Parses user arguments (unknown ones are ignored).</summary>
     public static RunOverrides Parse(IEnumerable<string> args)
@@ -19,6 +21,7 @@ public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int
         string? encounter = null;
         bool? ai = null;
         int? seed = null;
+        var campaign = false;
         foreach (var arg in args)
         {
             if (arg.StartsWith("--encounter=", StringComparison.Ordinal))
@@ -29,13 +32,17 @@ public sealed record RunOverrides(string? EncounterPath, bool? PlayersAreAi, int
             {
                 ai = true;
             }
+            else if (arg == "--campaign")
+            {
+                campaign = true;
+            }
             else if (arg.StartsWith("--seed=", StringComparison.Ordinal) && int.TryParse(arg["--seed=".Length..], out var n))
             {
                 seed = n;
             }
         }
 
-        return new RunOverrides(encounter, ai, seed);
+        return new RunOverrides(encounter, ai, seed, campaign);
     }
 
     /// <summary>The overrides passed to this run (<c>OS.GetCmdlineUserArgs</c>).</summary>

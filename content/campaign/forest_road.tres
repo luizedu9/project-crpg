@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="EncounterResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/maps/forest_road.tscn" id="1_map"]
+[ext_resource type="Script" path="res://game/Data/UnitSpawnResource.cs" id="2_spawn"]
+[ext_resource type="Script" path="res://game/Data/EncounterResource.cs" id="3_encounter"]
+[ext_resource type="Script" path="res://game/Data/MapExitResource.cs" id="4_exit"]
+[ext_resource type="Script" path="res://game/Data/MapEntryResource.cs" id="5_entry"]
+[ext_resource type="Script" path="res://game/Data/SignResource.cs" id="6_sign"]
+[ext_resource type="Resource" path="res://content/units/arcwright.tres" id="u_arcwright"]
+[ext_resource type="Resource" path="res://content/units/ash_kin_marauder.tres" id="u_ash_kin_marauder"]
+[ext_resource type="Resource" path="res://content/units/ash_kin_pyromancer.tres" id="u_ash_kin_pyromancer"]
+[ext_resource type="Resource" path="res://content/units/ash_kin_skirmisher.tres" id="u_ash_kin_skirmisher"]
+[ext_resource type="Resource" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
+[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/travelling_trader.tres" id="u_travelling_trader"]
+[ext_resource type="Resource" path="res://content/units/vanguard.tres" id="u_vanguard"]
+
+[sub_resource type="Resource" id="Spawn_0"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_vanguard")
+Cell = Vector2i(3, 8)
+
+[sub_resource type="Resource" id="Spawn_1"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_emberwarden")
+Cell = Vector2i(2, 7)
+
+[sub_resource type="Resource" id="Spawn_2"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_arcwright")
+Cell = Vector2i(2, 8)
+
+[sub_resource type="Resource" id="Spawn_3"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_stonewright")
+Cell = Vector2i(3, 7)
+
+[sub_resource type="Resource" id="Spawn_4"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_marauder")
+Faction = 1
+Cell = Vector2i(48, 10)
+Facing = 0
+PatrolRadius = 0
+Hidden = true
+
+[sub_resource type="Resource" id="Spawn_5"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_marauder")
+Faction = 1
+Cell = Vector2i(51, 4)
+Facing = 4
+PatrolRadius = 0
+Hidden = true
+
+[sub_resource type="Resource" id="Spawn_6"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_skirmisher")
+Faction = 1
+Cell = Vector2i(53, 10)
+Facing = 0
+PatrolRadius = 0
+Hidden = true
+
+[sub_resource type="Resource" id="Spawn_7"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_ash_kin_pyromancer")
+Faction = 1
+Cell = Vector2i(55, 4)
+Facing = 4
+PatrolRadius = 0
+Hidden = true
+
+[sub_resource type="Resource" id="Spawn_8"]
+script = ExtResource("2_spawn")
+Unit = ExtResource("u_travelling_trader")
+Faction = 2
+Cell = Vector2i(64, 12)
+Facing = 0
+PatrolRadius = 0
+
+[sub_resource type="Resource" id="Exit_0"]
+script = ExtResource("4_exit")
+Cells = Array[Vector2i]([Vector2i(71, 7), Vector2i(71, 8)])
+Target = "res://content/campaign/ruined_village.tres"
+Entry = "forest"
+Label = "To the Ruined Village"
+
+[sub_resource type="Resource" id="Entry_0"]
+script = ExtResource("5_entry")
+Id = "village"
+Cells = Array[Vector2i]([Vector2i(69, 7), Vector2i(69, 8), Vector2i(68, 7), Vector2i(68, 8)])
+Facing = 6
+
+[sub_resource type="Resource" id="Sign_0"]
+script = ExtResource("6_sign")
+Cell = Vector2i(66, 6)
+Title = "Signpost"
+Text = "Village ahead."
+
+[resource]
+script = ExtResource("3_encounter")
+Name = "Forest Road"
+Map = ExtResource("1_map")
+Exploration = true
+Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8")])
+Exits = Array[ExtResource("4_exit")]([SubResource("Exit_0")])
+Entries = Array[ExtResource("5_entry")]([SubResource("Entry_0")])
+Signs = Array[ExtResource("6_sign")]([SubResource("Sign_0")])

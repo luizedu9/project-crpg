@@ -34,4 +34,10 @@ public partial class UnitSpawnResource : Resource
     /// Salve — <c>Crpg.Core.Units.EliteTemplate</c>); for non-hero creatures only.
     /// </summary>
     [Export] public bool Elite { get; set; }
+
+    /// <summary>
+    /// Lies hidden in ambush (Rulebook §18): not shown, its vision cone not drawn, until it joins a combat. Enemies of
+    /// exploration encounters only; give it <see cref="PatrolRadius"/> 0.
+    /// </summary>
+    [Export] public bool Hidden { get; set; }
 }

@@ -25,10 +25,12 @@
 - `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
-  initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it), `DropLayer Drops` (above that) — after `Initialize`.
+  initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it), `DropLayer Drops` (above that), `ExitLayer Exits` (above the drops) — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
-  — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing.
-- `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat)` — the
+  — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing;
+  the fallen (a campaign map returned to) and ambushers lying hidden start hidden; living objects left from an earlier
+  fight (Stone Pillars) come through `SpawnObject` with their object visual.
+- `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat, int? maxHp = null)` — the
   view of an object raised mid-battle (Cryo Barrier) at its first cell, covering `cells`.
 
 ### `GroundLayer.cs` — `partial class GroundLayer : Node2D`
@@ -89,10 +91,18 @@ circle in `SackColor` / `OutlineColor` if it is missing) in the lower-right corn
 (`BobHeight`) over a soft shadow with a glint every `GlintPeriod` seconds (sacks on different cells out of step). `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those
 (`BattleController` passes `State.Drops`' cells after each presentation).
 
+### `ExitLayer.cs` — `partial class ExitLayer : Node2D`
+A campaign map's open exits (Rulebook §18): a pulsing golden glow (`GlowColor`, `PulseSeconds`) with a rim (`RimColor`) on
+each exit cell. `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those.
+
 ## Notes
 The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start
 at cell (0, 0). Each encounter has its own map scene; the tileset `content/maps/terrain_tileset.tres` has source 0 (`terrain_atlas.png`, plain floor / wall / pit), source 1
 (`village_atlas.png`, Ruined Village) and source 2 (`map_atlas.png`: one row per map theme — columns 0–2 floor
-variants, 3–4 walls, 5 pit; the same walkable / blocks_sight data on every row; row 7 is the Market: cobblestones,
-a stall, crates, a well). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
+variants, 3–4 walls, 5 pit; the same walkable / blocks_sight data on every row; row 7: cobblestones, a stall, crates,
+a well; rows 8–9: forest road, camp and chapel; rows 10–15: the Ruined Village's props — cottage floors and walls,
+cemetery, chapel furniture, the fountain (3×3, rows 13–14, its centre blocks sight), garden, fences, props on
+floorboards and cobbles; rows 16–17: burning debris (an obstacle) and a burning wall (blocks sight), animated tiles
+whose 4 frames sit in columns 0–3 (`animation_mode` random start times), and walkable wall breaches on floorboards and
+on charred boards; each tile's walkable / blocks_sight is set in the tileset). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
 them.

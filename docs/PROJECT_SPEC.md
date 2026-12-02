@@ -121,7 +121,7 @@ previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewA
 
 | Area | Responsibility | Key nodes / types |
 |---|---|---|
-| `Menu/` | Main scene: start screen (Start / Exit game) and the map choice, listed from `content/encounters/` | `MainMenu` |
+| `Menu/` | Main scene: start screen (Campaign / Select map / Exit game) and the map choice: the campaign parts, then `content/encounters/` | `MainMenu` |
 | `Battle/` | Owns the `BattleEngine`; runs the turn flow; routes player intents and AI commands; feeds events to the presenter | `BattleController`, `TurnFlow`, `PlayerTurnController`, `ExplorationController`, `BattleSettings`, `RunOverrides`, `BattleLaunch` |
 | `Presentation/Board/` | Terrain view, ground and area-effect overlays, cell↔pixel mapping, highlights, camera | `BoardView`, `GroundLayer`, `GridLayout`, `HighlightLayer`, `BoardCamera` |
 | `Presentation/Units/` | One view per unit; visuals behind an interface; condition chips | `UnitView`, `IUnitVisual`, `ShapeUnitVisual`, `SpriteUnitVisual` |
@@ -286,7 +286,18 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   follows the leader until the player pans. During a fight an **Exploring** strip lists the outside heroes; clicking
   one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the nearest enemy so headless
   runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
-- **Map content:** placeholder village tiles (source 1 of `terrain_tileset.tres`). `ruined_village` is a 60×40 map.
+- **Map content:** placeholder tiles. `ruined_village` is a 78×36 map ringed by forest (the broken chapel, its cemetery
+  and churchyard behind a wall on its east side). `map_atlas.png` (source 2) rows 8–9 hold the forest road and chapel
+  tiles, rows 10–17 the village props (cottages, cemetery, chapel furniture, the 3×3 fountain, props drawn on
+  floorboards and cobbles, wall breaches, and two animated fire tiles — 4 frames each in columns 0–3, random start
+  times — that the TileMapLayer plays by itself).
+- **Campaign:** `game/Battle/Campaign` (static, in memory) keeps each visited map's `BattleEngine` by encounter path and
+  the travelling party. Travelling reloads the battle scene: a kept engine is resumed (no `Start()`), a new one is built
+  with `BattleSetup.Campaign` and started, then `BattleEngine.Arrive(party, entry, facing)` swaps the map's hero units for
+  the travelling ones (one `Unit` object per hero across maps) and places them. Views are spawned from that state (the
+  fallen hidden, surviving objects with their visuals). Exits, entries and signs are game data
+  (`EncounterResource.Exits` / `Entries` / `Signs`); Core knows only `Arrive`, `BattleSetup.Campaign` and
+  `UnitPlacement.Hidden` (`Unit.IsHidden`, cleared on joining a combat). Campaign maps live in `content/campaign/`.
 
 ### 4.8 AI
 - The AI produces the **same commands** a player would (§3.3); it never edits state.
@@ -537,7 +548,7 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 |---|---|
 | Build (zero warnings) | `dotnet build` |
 | Tests | `dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj` |
-| Headless battle | `<Godot console exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/ash_kin_ambush.tres --players-ai` |
+| Headless battle | `<Godot console exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai` |
 | Sprite frames | Godot editor: **Project → Tools → CRPG: Build unit sprite frames** (also a CLI entry, `addons/crpg_tools/README.md`) |
 
 - **Run overrides** (`game/Battle/RunOverrides.cs`): `--encounter=res://…`, `--players-ai`, `--seed=N` after `--`

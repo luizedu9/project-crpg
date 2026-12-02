@@ -28,4 +28,16 @@ public partial class EncounterResource : Resource
 
     /// <summary>Units in placement order.</summary>
     [Export] public Godot.Collections.Array<UnitSpawnResource> Spawns { get; set; } = [];
+
+    /// <summary>Campaign maps (Rulebook §18): the ways to other maps; ignored outside a campaign.</summary>
+    [Export] public Godot.Collections.Array<MapExitResource> Exits { get; set; } = [];
+
+    /// <summary>Campaign maps: where the party arrives from other maps (by <see cref="MapEntryResource.Id"/>).</summary>
+    [Export] public Godot.Collections.Array<MapEntryResource> Entries { get; set; } = [];
+
+    /// <summary>Signs to read (Rulebook §18).</summary>
+    [Export] public Godot.Collections.Array<SignResource> Signs { get; set; } = [];
+
+    /// <summary>Campaign maps: clearing this map completes the campaign (the boss's lair).</summary>
+    [Export] public bool CompletesCampaign { get; set; }
 }

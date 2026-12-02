@@ -47,7 +47,8 @@ Action tokens a consumable's use takes in combat; `static Free`. Content: every 
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
 ### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
 
-### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock)`
+### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock, int Quantity = 1)`
+`Quantity`: items one purchase gives (a bundle: Wren the Traveller's ammunition by the 10 or 5, Rulebook §8.7).
 One item a vendor sells (Rulebook §8.7): price in gold for one, stock at the start (≥ 1; checked at setup); `string Id`.
 The runtime stock lives on the vendor's `Unit` (`StockOf`).
 

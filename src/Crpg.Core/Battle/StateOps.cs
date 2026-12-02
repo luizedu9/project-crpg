@@ -225,6 +225,7 @@ internal static class StateOps
 
     /// <summary>
     /// Ends the battle when only one faction has living units (objects and neutral characters don't count, Rulebook §18).
+    /// On a campaign map the party's victory ends only the combat (the executor's combat end); its defeat ends all.
     /// </summary>
     internal static void CheckVictory(BattleState state, List<IBattleEvent> events)
     {
@@ -235,7 +236,7 @@ internal static class StateOps
 
         var standing = state.Units.Where(u => u.IsAlive && !u.IsObject && !u.IsNeutralCharacter)
             .Select(u => u.Faction).Distinct().ToList();
-        if (standing.Count != 1)
+        if (standing.Count != 1 || (state.Campaign && standing[0] == Faction.Player))
         {
             return;
         }

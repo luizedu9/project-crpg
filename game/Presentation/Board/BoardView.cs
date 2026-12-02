@@ -59,6 +59,9 @@ public partial class BoardView : Node2D
     /// <summary>Markers on the cells holding drops (Rulebook §8.6), above the ground tints.</summary>
     public DropLayer Drops { get; private set; } = null!;
 
+    /// <summary>The open exits of a campaign map (Rulebook §18), above the drops; available after <see cref="Initialize"/>.</summary>
+    public ExitLayer Exits { get; private set; } = null!;
+
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
@@ -97,19 +100,36 @@ public partial class BoardView : Node2D
         AddChild(Drops);
         MoveChild(Drops, CombatRange.GetIndex() + 1);
         Drops.Initialize(Layout);
+        Exits = new ExitLayer { Name = "Exits" };
+        AddChild(Exits);
+        MoveChild(Exits, Drops.GetIndex() + 1);
+        Exits.Initialize(Layout);
         Highlights.Initialize(Layout);
         Camera.Position = Layout.WorldBounds(map).GetCenter();
     }
 
     /// <summary>
     /// Creates one view per unit at its current cell, using <paramref name="visuals"/> (null = the view's default), with
-    /// its equipped weapon's sprite in hand.
+    /// its equipped weapon's sprite in hand. A map returned to (the campaign, Rulebook §18) may hold the fallen — their
+    /// views are made but hidden — and objects raised in an earlier fight (Stone Pillars), shown with their object
+    /// visual. Ambushers lying hidden (Rulebook §18) start hidden.
     /// </summary>
     public void SpawnUnits(
         IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)
     {
+        ArgumentNullException.ThrowIfNull(state);
         foreach (var unit in state.Units)
         {
+            if (unit.IsObject)
+            {
+                if (unit.IsAlive)
+                {
+                    SpawnObject(unit.Id, unit.Definition.Id, unit.Definition.Name, unit.Cells, unit.Hp, 0f, unit.MaxHp);
+                }
+
+                continue;
+            }
+
             var view = UnitViewScene.Instantiate<UnitView>();
             UnitsRoot.AddChild(view);
             var position = Layout.CellCenter(unit.Position);
@@ -118,22 +138,25 @@ public partial class BoardView : Node2D
             view.Visual.SetWeapon(itemSprites.For(unit.EquippedWeapon?.Id));
             var (dx, dy) = unit.Facing.Step();
             view.Visual.SetFacing(new Vector2(dx, dy));
+            view.Visible = unit.IsAlive && !unit.IsHidden;
             Units.Add(view);
         }
     }
 
     /// <summary>
     /// Creates the view of an object raised during the battle (a Cryo Barrier, Rulebook §12.4) at its first cell,
-    /// covering <paramref name="cells"/>; <paramref name="heat"/> is its starting tint (−1 coldest … +1 hottest).
+    /// covering <paramref name="cells"/>; <paramref name="heat"/> is its starting tint (−1 coldest … +1 hottest);
+    /// <paramref name="maxHp"/> defaults to <paramref name="hp"/> (a new object).
     /// </summary>
     public UnitView SpawnObject(
-        UnitId id, string contentId, string name, IReadOnlyList<Core.Grid.GridPos> cells, int hp, float heat)
+        UnitId id, string contentId, string name, IReadOnlyList<Core.Grid.GridPos> cells, int hp, float heat,
+        int? maxHp = null)
     {
         ArgumentNullException.ThrowIfNull(cells);
         var view = UnitViewScene.Instantiate<UnitView>();
         UnitsRoot.AddChild(view);
         var origin = Layout.CellCenter(cells[0]);
-        view.Setup(id, Faction.Neutral, name, hp, hp, origin, ObjectVisuals.GetValueOrDefault(contentId));
+        view.Setup(id, Faction.Neutral, name, hp, maxHp ?? hp, origin, ObjectVisuals.GetValueOrDefault(contentId));
         if (view.Visual is CryoBarrierVisual wall)
         {
             wall.SetCells(cells.Select(c => Layout.CellCenter(c) - origin), Layout.CellSize);

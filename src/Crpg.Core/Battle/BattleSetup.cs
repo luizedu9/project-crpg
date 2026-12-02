@@ -12,6 +12,10 @@ namespace Crpg.Core.Battle;
 /// <param name="Ground">Other ground states the map starts with (rubble, oil…; Rulebook §4.9); each cell walkable. Null means none.</param>
 /// <param name="AreaEffects">Steam, smoke or darkness the battle starts with (Rulebook §4.9). Null means none.</param>
 /// <param name="Mode">A plain battle, or exploration with combats (PROJECT_SPEC §4.7).</param>
+/// <param name="Campaign">
+/// A campaign map (Rulebook §18): the last enemy falling ends that combat like any other and the party explores on; only
+/// the party's defeat ends it. Exploration encounters only.
+/// </param>
 public sealed record BattleSetup(
     GridMap Map,
     IReadOnlyList<UnitPlacement> Units,
@@ -19,4 +23,5 @@ public sealed record BattleSetup(
     IReadOnlyList<GridPos>? Water = null,
     BattleMode Mode = BattleMode.Battle,
     IReadOnlyList<(GridPos Cell, GroundState State)>? Ground = null,
-    IReadOnlyList<(GridPos Cell, AreaEffect Effect)>? AreaEffects = null);
+    IReadOnlyList<(GridPos Cell, AreaEffect Effect)>? AreaEffects = null,
+    bool Campaign = false);

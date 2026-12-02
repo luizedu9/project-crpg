@@ -86,7 +86,8 @@ public static class ContentMapper
             }
 
             placements.Add(new UnitPlacement(
-                id, definition, spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius));
+                id, definition, spawn.Faction, new GridPos(spawn.Cell.X, spawn.Cell.Y), spawn.Facing, spawn.PatrolRadius,
+                spawn.Hidden));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
             foreach (var offer in unit.Shop)
@@ -168,7 +169,7 @@ public static class ContentMapper
             RubbleImmunity = unit.RubbleImmunity,
             NeverActs = unit.NeverActs,
             Gold = unit.Gold,
-            Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock)).ToList(),
+            Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock, o.Quantity)).ToList(),
             Greeting = unit.Greeting,
         };
     }

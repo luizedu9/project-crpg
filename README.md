@@ -108,8 +108,8 @@ size doesn't change that.
 1. Clone the repository.
 2. Open Godot, choose **Import**, and select `project.godot`.
 3. Click **Build** (hammer icon, top right), then **Run Project** (F5).
-4. On the start screen, pick **Start game** and choose a map. *Ruined Village* is the exploration map; *Boss* is the
-   boss fight.
+4. On the start screen, pick **Campaign**, or **Select map** to start at a campaign part (Part 1 - Forest Road, Part 2 -
+   Ruined Village, Part 3 - Chapel Crypt) or to open the Sandbox or the Training Ground.
 
 **Controls:** left click to move, attack or cast · right click / Esc to cancel · Space ends the turn · I opens the
 inventory · L opens the loot · Tab switches hero while exploring · hovering shows odds, damage and costs before you
@@ -121,7 +121,7 @@ dotnet build                                                   # must report zer
 dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj       # 705 tests
 
 # Headless AI-vs-AI battle (no window), e.g. to replay a seed:
-<godot-console-exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/boss.tres --players-ai --seed=42
+<godot-console-exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai --seed=42
 ```
 
 ---
@@ -174,7 +174,7 @@ an animated dice tray, an inventory window, terrain tooltips, and a start screen
 
 | Heroes | Enemies | Encounters |
 |---|---|---|
-| Vanguard (Kinetic + Gravity) · Emberwarden (Thermal + Flow) · Arcwright (Electric + Light) · Stonewright (Matter + Chemistry) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Matter) | First Encounter · Ash-Kin Ambush · Storm Ambush · Flooded Ford · Ruined Village (exploration) · Boss · Training Ground · Sandbox |
+| Vanguard (Kinetic + Gravity) · Emberwarden (Thermal + Flow) · Arcwright (Electric + Light) · Stonewright (Matter + Chemistry) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Matter) | Campaign: Forest Road · Ruined Village · Chapel Crypt (boss) — then Sandbox · Training Ground |
 
 Art is placeholder pixel art. The architecture keeps visuals swappable, so final art changes no rules.
 

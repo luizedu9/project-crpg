@@ -15,6 +15,11 @@
   `ReactionGroup? PendingReactions` — that group (every reaction offered at that moment). While set, only a
   `ReactCommand` from one of its reactors is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
+- `IReadOnlyList<IBattleEvent> Arrive(IReadOnlyList<Unit> party, IReadOnlyList<GridPos> entry, Facing facing)` — the
+  campaign's party comes in from another map (Rulebook §18): the incoming units (exactly this map's heroes by id, living or
+  not) replace them in the state (`BattleState.ReplaceUnit`, so one `Unit` object travels from map to map); the living
+  stand on `entry` in order (a taken cell → the nearest free walkable one, breadth first), facing `facing`, with a new
+  trail; `PartyArrived`, then the detection check (maybe a combat). Only while exploring; throws otherwise.
 - `ReachableArea GetReachable(UnitId unit)` — with the Stride points and tokens left and the diagonal parity; other living units block.
 - `ReachableArea GetExploreReachable(UnitId unit)` — exploring (PROJECT_SPEC §4.7): no movement limit; only units
   outside the party block. `IReadOnlyList<GridPos> GetVisionCells(UnitId unit)` — the cells it sees now (Rulebook §18).
@@ -58,7 +63,8 @@
 - `IReadOnlyList<UnitId> TurnOrder` — living units, initiative order.
 - `int Round`, `BattlePhase Phase`, `UnitId? ActiveUnit` (null unless in progress), `Faction? Winner`
 - `Unit GetUnit(UnitId id)` (throws), `Unit? FindUnit(UnitId id)`, `Unit? UnitAt(GridPos cell)` (living only; any cell an object covers).
-- `BattleMode Mode`; `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
+- `BattleMode Mode`; `bool Campaign` (a campaign map: clearing it ends only the combat, Rulebook §18);
+  `bool IsCombatant(UnitId)` — always true in a battle; in exploration only the units of the running
   combat (Rulebook §18).
 - `IReadOnlyList<Drop> Drops` — what defeated units dropped and nobody collected yet, in drop order (Rulebook §8.6).
 - `TerrainLayer<GroundState> Ground`, `TerrainLayer<AreaEffect> AreaEffects` (Rulebook §4.9); shortcuts
@@ -73,7 +79,9 @@ the initiative), `NextObjectId(contentId)` (`cryo_barrier_1`, …), `AddWater(ce
 `TerrainRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `ThermalOverflow`. The derived maps are
 rebuilt when the living object cells or a layer's `Version` change.
 
-### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle, Ground = null, AreaEffects = null)`
+### `BattleSetup.cs` — `sealed record BattleSetup(GridMap Map, IReadOnlyList<UnitPlacement> Units, RulesConfig? Rules = null, IReadOnlyList<GridPos>? Water = null, BattleMode Mode = Battle, Ground = null, AreaEffects = null, bool Campaign = false)`
+`Campaign`: a campaign map (exploration only, Rulebook §18): `StateOps.CheckVictory` never ends it for the party, so the
+last enemy falling is a combat end like any other (Field Rest, Attunement, exploring on); the party's defeat still ends it.
 Null rules ⇒ `RulesConfig.Default`. `Water`: cells that start wet (Rulebook §4.9); `Ground` / `AreaEffects`: other
 ground states and area effects the map starts with (timed ones get their full round ends); null = none. `Mode`: a plain
 battle or an exploration encounter (PROJECT_SPEC §4.7).
@@ -85,10 +93,13 @@ holds the ones not collected yet; `CollectDropCommand` takes one.
 ### `BattleMode.cs` — `enum BattleMode`
 `Battle` (everyone fights from `Start()`), `Exploration` (combats come and go until one side is gone).
 
-### `UnitPlacement.cs` — `sealed record UnitPlacement(UnitId Id, UnitDefinition Definition, Faction Faction, GridPos Position, Facing Facing = East)`
+### `UnitPlacement.cs` — `sealed record UnitPlacement(UnitId Id, UnitDefinition Definition, Faction Faction, GridPos Position, Facing Facing = East, int PatrolRadius = 0, bool Hidden = false)`
+`Hidden`: an ambusher (Rulebook §18; `Unit.IsHidden` until it joins a combat).
 
 ### `SetupValidator.cs` — internal static class `SetupValidator`
-- `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions,
+- `Validate(BattleSetup)` — throws on duplicate ids, non-walkable or shared start cells, fewer than two factions, a
+  hidden unit that isn't an enemy of an exploration encounter, a campaign map that isn't exploration, a shop offer with a
+  bundle under 1,
   neutral characters outside an exploration encounter, a shop on anything but a neutral character, a shop offer with a
   negative price, no stock or a repeated item, negative gold,
   water on a non-walkable cell, non-positive HP, negative Stride, negative max mana, a non-spell in `Spells`, duplicate weapon ids, a
@@ -270,8 +281,10 @@ false when nobody moved).
   (each living hero, `RulesConfig.Exploration.FieldRestPercent` of max HP rounded up) → `ResourceChanged(Mana,
   Attunement)` (+`AttunementMana`; Rulebook §18, §9.3) → `ExplorationStarted`. The last enemy falling is the usual
   `BattleEnded` (no rest). While exploring, `CollectDropCommand` → `DropCollected`; `UseItemCommand` is free;
-  `BuyItemCommand` → `ItemBought`, `GiveItemCommand` → `ItemGiven`, `GiveGoldCommand` → `GoldGiven` (Rulebook §8.1, §8.7).
-  `CheckVictory` ignores objects and neutral characters.
+  `BuyItemCommand` → `ItemBought` (the offer's whole bundle), `GiveItemCommand` → `ItemGiven`, `GiveGoldCommand` → `GoldGiven` (Rulebook §8.1, §8.7).
+  `CheckVictory` ignores objects and neutral characters. Ambushers (`Unit.IsHidden`) show themselves on joining a combat
+  (`StartCombat`, `JoinUnits` clear the flag). The campaign (Rulebook §18): `Arrive` → `PartyArrived` → maybe
+  `CombatStarted`; on a campaign map the last enemy falling gives `CombatEnded` → … → `ExplorationStarted`, never `BattleEnded`.
 - Turn flow (Rulebook §5): `EndTurn` → `TurnEnded`, then `RoundStarted` if the order wrapped, then `TurnStarted` of the next
   living unit (resources and reaction refreshed, parity 0). Turns never end automatically, except when the active unit
   is defeated (opportunity attack): `UnitDefeated` → `TurnEnded` → `TurnStarted`.

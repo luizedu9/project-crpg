@@ -28,11 +28,13 @@ internal sealed class BattleState : IReadOnlyBattleState
         _meleeMap = setup.Map;
         Rules = setup.Rules ?? RulesConfig.Default;
         Mode = setup.Mode;
+        Campaign = setup.Campaign;
         _units = setup.Units
             .Select(p => new Unit(p.Id, p.Definition, p.Faction, p.Position, Rules)
             {
                 Facing = p.Facing,
                 PatrolRadius = p.PatrolRadius,
+                IsHidden = p.Hidden,
             })
             .ToList();
         _byId = _units.ToDictionary(u => u.Id);
@@ -59,6 +61,19 @@ internal sealed class BattleState : IReadOnlyBattleState
     public TerrainLayer<AreaEffect> AreaEffects { get; } = new();
 
     public BattleMode Mode { get; }
+
+    public bool Campaign { get; }
+
+    /// <summary>
+    /// Puts <paramref name="unit"/> in the place of the unit with its id (the party arriving from another map,
+    /// Rulebook §18): same list position, so placement order is kept.
+    /// </summary>
+    internal void ReplaceUnit(Unit unit)
+    {
+        var index = _units.FindIndex(u => u.Id == unit.Id);
+        _units[index] = unit;
+        _byId[unit.Id] = unit;
+    }
 
     public IReadOnlyList<Drop> Drops => _drops;
 

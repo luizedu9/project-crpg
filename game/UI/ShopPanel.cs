@@ -205,7 +205,7 @@ public partial class ShopPanel : PanelContainer
         });
         row.AddChild(new Label
         {
-            Text = offer.Item.Name,
+            Text = offer.Quantity > 1 ? $"{offer.Item.Name} ×{offer.Quantity}" : offer.Item.Name, // a bundle
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             TooltipText = offer.Item.Description,
             MouseFilter = MouseFilterEnum.Pass,

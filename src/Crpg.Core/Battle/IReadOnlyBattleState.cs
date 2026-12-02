@@ -75,6 +75,11 @@ public interface IReadOnlyBattleState
     BattleMode Mode { get; }
 
     /// <summary>
+    /// A campaign map (Rulebook §18): clearing it doesn't end it; only the party's defeat does.
+    /// </summary>
+    bool Campaign { get; }
+
+    /// <summary>
     /// Whether the unit fights now: always in a battle; in exploration only the units of the running combat
     /// (Rulebook §18).
     /// </summary>

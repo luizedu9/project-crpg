@@ -4,6 +4,7 @@ using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Exploration;
+using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Crpg.Game.Data;
 using Crpg.Game.Input;
@@ -38,8 +39,14 @@ public partial class BattleController : Node
     /// <summary>Current flow state.</summary>
     public TurnFlowState FlowState => _flow.State;
 
+    private bool _left;
+    private EncounterResource? _encounter;
+
     /// <inheritdoc />
     public override void _Ready() => _ = RunGuardedAsync();
+
+    /// <inheritdoc />
+    public override void _ExitTree() => _left = true; // the world clock stops touching an engine kept by the campaign
 
     private async Task RunGuardedAsync()
     {
@@ -56,20 +63,39 @@ public partial class BattleController : Node
     private async Task RunAsync()
     {
         var overrides = RunOverrides.FromCommandLine();
-        var encounter = overrides.Encounter(Settings);
+        var campaign = Campaign.Active;
+        var encounter = campaign
+            ? GD.Load<EncounterResource>(Campaign.EncounterPath)
+                ?? throw new InvalidOperationException($"Missing campaign map '{Campaign.EncounterPath}'.")
+            : overrides.Encounter(Settings);
+        _encounter = encounter;
         var playersAreAi = overrides.PlayersAreAi ?? Settings.PlayersAreAi;
         Board.LoadMap(encounter.Map);
         var map = ContentMapper.ToGridMap(Board.Terrain);
         var content = ContentMapper.ToEncounter(encounter);
-        var chosenSeed = overrides.Seed ?? Settings.Seed;
-        var seed = chosenSeed != 0 ? chosenSeed : (int)(GD.Randi() & int.MaxValue);
-        GD.Print($"Encounter: {encounter.Name}, seed: {seed}");
-        BattleEngine engine = null!;
-        var toggles = new ReactionToggles();
-        engine = new BattleEngine(
-            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode, Ground: content.Ground),
-            new SeededDiceRoller(seed),
-            toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
+        var visit = campaign ? Campaign.Visited(Campaign.EncounterPath) : null; // a map left earlier, as it was
+        var toggles = visit?.Toggles ?? new ReactionToggles();
+        var engine = visit?.Engine ?? NewEngine(map, content, toggles, overrides, playersAreAi, encounter.Name, campaign);
+        var opening = new List<IBattleEvent>();
+        if (visit is null)
+        {
+            opening.AddRange(engine.Start());
+        }
+
+        if (campaign)
+        {
+            Campaign.Remember(Campaign.EncounterPath, new CampaignMap(engine, toggles));
+            if (Campaign.Party is { } party && Campaign.Entry is { } entryId)
+            {
+                var entry = encounter.Entries.FirstOrDefault(e => e?.Id == entryId)
+                    ?? throw new InvalidOperationException($"'{encounter.Name}' has no entry '{entryId}'.");
+                opening.AddRange(engine.Arrive(
+                    party, entry.Cells.Select(c => new GridPos(c.X, c.Y)).ToList(), entry.Facing));
+            }
+
+            GD.Print($"Campaign map: {encounter.Name}{(visit is null ? "" : " (as it was left)")}");
+        }
+
         var itemSprites = new ItemSprites(content.ItemSprites);
         Board.Initialize(map);
         Board.Ground.SetAll(engine.State);
@@ -88,8 +114,13 @@ public partial class BattleController : Node
         playerTurn.BoardTaken = () => exploration.OwnsBoard; // a hero outside the fight is being walked
         exploration.BoardReleased += playerTurn.Redraw;
         var context = new AiContext(engine);
+        exploration.Signs = encounter.Signs.Where(s => s is not null)
+            .ToDictionary(s => new GridPos(s.Cell.X, s.Cell.Y), s => (s.Title, s.Text));
+        if (campaign)
+        {
+            exploration.ExitLabel = cell => OpenExitAt(engine, encounter, cell)?.Label;
+        }
 
-        IReadOnlyList<IBattleEvent> events = engine.Start();
         if (engine.State.Mode == BattleMode.Exploration)
         {
             var world = EventPlayerFactory.CreateDefault(this, Board, engine.State, itemSprites, Hud.DiceTray);
@@ -99,12 +130,23 @@ public partial class BattleController : Node
                 : exploration.CombatTick());
         }
 
+        IReadOnlyList<IBattleEvent> events = opening;
         while (true)
         {
             _flow.BeginPresenting();
             await player.PlayAsync(events);
             Hud.RefreshUnitInfo();
             ShowVision(engine);
+            if (campaign && TravelIfOnExit(engine, encounter))
+            {
+                return; // the scene reloads on the next map
+            }
+
+            if (campaign)
+            {
+                NoticeIfCompleted(engine, encounter);
+            }
+
             if (engine.PendingReactions is { } group)
             {
                 // player units may react (Rulebook §6.1): every reaction of this moment at once; the command waits
@@ -127,6 +169,11 @@ public partial class BattleController : Node
                     break;
                 case TurnFlowState.Exploring:
                     command = await exploration.RequestCommandAsync(); // the world clock while exploring
+                    if (_left)
+                    {
+                        return;
+                    }
+
                     break;
                 case TurnFlowState.AwaitingPlayerInput:
                     exploration.Deactivate();
@@ -145,9 +192,99 @@ public partial class BattleController : Node
         }
     }
 
-    private void Restart() => GetTree().ReloadCurrentScene();
+    /// <summary>A new engine for <paramref name="content"/> (seeded; AI units react, the player is asked).</summary>
+    private BattleEngine NewEngine(
+        Core.Grid.GridMap map,
+        EncounterContent content,
+        ReactionToggles toggles,
+        RunOverrides overrides,
+        bool playersAreAi,
+        string name,
+        bool campaign)
+    {
+        var chosenSeed = overrides.Seed ?? Settings.Seed;
+        var seed = chosenSeed != 0 ? chosenSeed : (int)(GD.Randi() & int.MaxValue);
+        GD.Print($"Encounter: {name}, seed: {seed}");
+        BattleEngine engine = null!;
+        engine = new BattleEngine(
+            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode, Ground: content.Ground,
+                Campaign: campaign),
+            new SeededDiceRoller(seed),
+            toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
+        return engine;
+    }
 
-    private void ReturnToMenu() => GetTree().ChangeSceneToFile(BattleLaunch.MenuScenePath);
+    /// <summary>Restart: a campaign starts over from its first map; a single encounter reloads.</summary>
+    private void Restart()
+    {
+        if (Campaign.Active)
+        {
+            Campaign.Begin(Campaign.StartedAt);
+        }
+
+        GetTree().ReloadCurrentScene();
+    }
+
+    private void ReturnToMenu()
+    {
+        Campaign.End();
+        GetTree().ChangeSceneToFile(BattleLaunch.MenuScenePath);
+    }
+
+    /// <summary>The open exit with a cell on <paramref name="cell"/>; null = none (Rulebook §18).</summary>
+    private static MapExitResource? OpenExitAt(BattleEngine engine, EncounterResource encounter, GridPos cell) =>
+        OpenExits(engine, encounter).FirstOrDefault(e => e.Cells.Contains(new Vector2I(cell.X, cell.Y)));
+
+    /// <summary>The map's exits open now: all, but those waiting for the map to be cleared while an enemy lives.</summary>
+    private static IEnumerable<MapExitResource> OpenExits(BattleEngine engine, EncounterResource encounter)
+    {
+        var cleared = !engine.State.Units.Any(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy);
+        return encounter.Exits.Where(e => e is not null && (!e.OpensWhenCleared || cleared));
+    }
+
+    /// <summary>
+    /// Exploring (no combat, nothing pending), a living hero on an open exit takes the whole party to the exit's map
+    /// (Rulebook §18): the campaign keeps this map as it is and the scene reloads there. True when it left.
+    /// </summary>
+    private bool TravelIfOnExit(BattleEngine engine, EncounterResource encounter)
+    {
+        var state = engine.State;
+        if (state.Phase != BattlePhase.Exploring || engine.PendingReactions is not null)
+        {
+            return false;
+        }
+
+        var heroes = state.Units.Where(u => u.Faction == Faction.Player && !u.IsObject).ToList();
+        var exit = heroes.Where(h => h.IsAlive)
+            .Select(h => OpenExitAt(engine, encounter, h.Position))
+            .FirstOrDefault(e => e is not null);
+        if (exit is null)
+        {
+            return false;
+        }
+
+        GD.Print($"The party travels: {exit.Label} ({exit.Target}, entry '{exit.Entry}').");
+        Campaign.Travel(heroes, exit.Target, exit.Entry);
+        GetTree().ReloadCurrentScene();
+        return true;
+    }
+
+    /// <summary>The boss's lair cleared while exploring: the campaign is complete (told once).</summary>
+    private void NoticeIfCompleted(BattleEngine engine, EncounterResource encounter)
+    {
+        if (!encounter.CompletesCampaign || Campaign.Completed || engine.State.Phase != BattlePhase.Exploring
+            || engine.State.Units.Any(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy))
+        {
+            return;
+        }
+
+        Campaign.Completed = true;
+        GD.Print("Campaign complete.");
+        Hud.Notice.ShowText(
+            "Campaign complete",
+            "The Stone Colossus lies in pieces and the crypt falls silent. The stairs up to the chapel are open: "
+            + "walk back to the village, or leave through the Menu button.");
+    }
 
     /// <summary>
     /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the
@@ -165,8 +302,12 @@ public partial class BattleController : Node
                     state.Units.Where(u => u.IsAlive && !u.IsObject && state.IsCombatant(u.Id)).Select(u => u.Position),
                     state.Rules.Exploration.JoinRadius));
         Board.Vision.SetCones(state.Mode != BattleMode.Exploration ? [] : state.Units
-            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && !state.IsCombatant(u.Id))
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && !state.IsCombatant(u.Id)
+                && !u.IsHidden) // an ambusher's cone stays unseen (Rulebook §18)
             .SelectMany(u => engine.GetVisionCells(u.Id)));
+        Board.Exits.SetCells(_encounter is null || !Campaign.Active ? [] : OpenExits(engine, _encounter)
+            .SelectMany(e => e.Cells)
+            .Select(c => new GridPos(c.X, c.Y)));
     }
 
     /// <summary>
@@ -178,12 +319,12 @@ public partial class BattleController : Node
     /// </summary>
     private async Task RunWorldClockAsync(BattleEngine engine, EventPlayer world, Func<WorldTickCommand?> nextTick)
     {
-        while (IsInsideTree() && engine.State.Phase != BattlePhase.Ended)
+        while (!_left && engine.State.Phase != BattlePhase.Ended)
         {
             try
             {
                 await world.PauseAsync(Settings.WorldTickSeconds);
-                if (engine.State.Phase != BattlePhase.InProgress || engine.PendingReactions is not null
+                if (_left || engine.State.Phase != BattlePhase.InProgress || engine.PendingReactions is not null
                     || nextTick() is not { } tick || !engine.Validate(tick).IsValid)
                 {
                     continue;

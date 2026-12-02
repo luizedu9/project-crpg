@@ -76,8 +76,9 @@ waiting; trailing waits dropped).
 A patrol faces its new direction at once (the controller redraws the cones after).
 
 ### `CombatStartedPresenter.cs` — `CombatStartedPresenter(UnitViewRegistry, FeedbackLayer, Func<double, Task> pause) : IEventPresenter<CombatStarted>, IEventPresenter<CombatJoined>`
-Floats "!" over the spotter (or each joiner), then pauses `AlarmSeconds` (0.6).
+Shows the fighters' views (ambushers lying hidden reveal themselves, Rulebook §18), floats "!" over the spotter (or
+each joiner), then pauses `AlarmSeconds` (0.6).
 
 ## Notes
-- `ExplorationStarted` and `CombatEnded` have nothing to animate (ignored; the HUD logs them).
+- `ExplorationStarted`, `CombatEnded` and `PartyArrived` have nothing to animate (ignored; the HUD logs them).
 New event types fail loudly in `PlayAsync` until they are registered or ignored in the factory.

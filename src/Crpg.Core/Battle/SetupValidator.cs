@@ -20,6 +20,9 @@ internal static class SetupValidator
             Require(setup.Map.IsWalkable(placement.Position), $"Unit '{placement.Id}' starts on a non-walkable cell {placement.Position}.");
             Require(cells.Add(placement.Position), $"Two units start on {placement.Position}.");
             Require(placement.PatrolRadius >= 0, $"Unit '{placement.Id}' has a negative patrol radius.");
+            Require(
+                !placement.Hidden || (placement.Faction == Units.Faction.Enemy && setup.Mode == BattleMode.Exploration),
+                $"Unit '{placement.Id}' is hidden but isn't an enemy of an exploration encounter (Rulebook §18).");
             ValidateDefinition(placement, setup.Rules ?? Abilities.RulesConfig.Default);
         }
 
@@ -34,11 +37,13 @@ internal static class SetupValidator
                 shop.Count == 0 || (placement.Faction == Units.Faction.Neutral && !placement.Definition.IsObject),
                 $"Unit '{placement.Id}' sells items but isn't a neutral character (Rulebook §8.7).");
             Require(
-                shop.All(o => o.Price >= 0 && o.Stock >= 1) && shop.Select(o => o.Id).Distinct().Count() == shop.Count,
-                $"Unit '{placement.Id}' has a shop offer with a negative price, no stock or a repeated item.");
+                shop.All(o => o.Price >= 0 && o.Stock >= 1 && o.Quantity >= 1)
+                    && shop.Select(o => o.Id).Distinct().Count() == shop.Count,
+                $"Unit '{placement.Id}' has a shop offer with a negative price, no stock, an empty bundle or a repeated item.");
             Require(placement.Definition.Gold >= 0, $"Unit '{placement.Id}' starts with negative gold.");
         }
 
+        Require(!setup.Campaign || setup.Mode == BattleMode.Exploration, "Only exploration encounters are campaign maps.");
         var factions = setup.Units.Select(u => u.Faction).Distinct().Count();
         Require(factions >= 2, "A battle needs units from at least two factions.");
         foreach (var cell in setup.Water ?? [])

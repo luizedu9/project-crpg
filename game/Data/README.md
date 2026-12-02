@@ -33,7 +33,8 @@ No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to 
 Vitality Salve, same sizes) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
 
 ### `ShopOfferResource.cs` — `[GlobalClass] partial class ShopOfferResource : Resource`
-`ItemResource? Item`, `int Price` (gold), `int Stock` (≥ 1) — one item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
+`ItemResource? Item`, `int Price` (gold), `int Stock` (≥ 1), `int Quantity` (1; a bundle: what one purchase gives) — one
+item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
 
 ### `ItemStackResource.cs` — `[GlobalClass] partial class ItemStackResource : Resource`
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
@@ -42,7 +43,7 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Gold` (heroes 50; Rulebook §8.7),
-`Array<ShopOfferResource> Shop` (a vendor's wares; `market_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
+`Array<ShopOfferResource> Shop` (a vendor's wares; `travelling_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
 (default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `bool NeverActs` (Training Construct: no Strike, no Opportunity
 Attacks), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
@@ -107,21 +108,39 @@ Each throws on malformed values (non-positive numbers, unparsable dice, empty id
 
 ### `UnitSpawnResource.cs` — `[GlobalClass] partial class UnitSpawnResource : Resource`
 `UnitResource Unit`, `Faction Faction`, `Vector2I Cell`, `Facing Facing` (East; the vision cone in exploration), `int PatrolRadius` (2; how far an enemy wanders from its cell
-outside combat, 0 = stands still), `string Id`
+outside combat, 0 = stands still), `bool Hidden` (an ambusher, Rulebook §18: unseen until it joins a combat), `string Id`
 (empty → generated `<unit id>-<n>`), `bool Elite` (the Elite version, Rulebook §19: `EliteTemplate` with the Standard
 Vitality Salve at `ContentMapper.EliteSalvePath`; enemies only — the Ruined Village's last Marauder).
 
 ### `EncounterResource.cs` — `[GlobalClass] partial class EncounterResource : Resource` (`content/encounters/*.tres`)
 `Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `bool Exploration` (the party
-starts out of combat, Rulebook §18; `ruined_village.tres`), `Array<Vector2I> Water` (cells
+starts out of combat, Rulebook §18; the campaign maps), `Array<Vector2I> Water` (cells
 that start wet, Rulebook §4.9; each must be walkable), `Array<Vector2I> Oil`, `Array<Vector2I> Rubble` (cells that start
 oiled / as rubble), `Array<UnitSpawnResource> Spawns` (placement order = final
-initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Crag Hound swapped for the Tide-Shaper
+initiative tie-break). `content/encounters/` holds only `sandbox.tres` and `training_ground.tres`; the Tide-Shaper
 (`content/units/tide_shaper.tres`: Water Lash, Gust, Draw Water, Quench; the Volt-Caller's numbers, its own sea-robed
-visual and portrait) and a stream down column 9 plus four pools. `market.tres` is an exploration map with no enemies:
-the heroes, Odo the Trader (`market_trader.tres`, faction Neutral, facing south at his stall) and three wandering
-townsfolk (`townsfolk_farmer.tres`, `townsfolk_weaver.tres`; Neutral, patrol radius 1–2); its map `market.tscn` uses the
-market row of `map_atlas.png`.
+visual and portrait), the Crag Hound and the Volt-Caller appear in the sandbox.
+
+Campaign maps (Rulebook §18) also fill `Array<MapExitResource> Exits`, `Array<MapEntryResource> Entries`,
+`Array<SignResource> Signs` (any encounter may have signs) and `bool CompletesCampaign`. They live in `content/campaign/`
+(listed by `Campaign.Parts`): `forest_road.tres` (the 72×16 `forest_road.tscn`: four hidden Ash-Kin in fern hollows by
+the road near its end, Wren the Traveller — `travelling_trader.tres`, ammunition bundles, salves and shards — at a camp
+south of the road, a signpost "Village ahead.", the exit east), `ruined_village.tres` (78×36, ringed by forest: ruined
+cottages on a street grid, a cobbled plaza with the fountain, four Ash-Kin groups — at the west gate, the plaza, the
+north lane and before the churchyard gate, the last group's Marauder an Elite — then the walled churchyard with the
+cemetery and the broken chapel east; exits west to the forest and down the chapel stairs) and
+`chapel_crypt.tres` (24×11 `chapel_crypt.tscn`; the Stone Colossus standing guard; its stairs open once it falls;
+`CompletesCampaign`).
+
+### `MapExitResource.cs` — `[GlobalClass] partial class MapExitResource : Resource`
+`Array<Vector2I> Cells`, `string Target` (an encounter path, so maps can point at each other), `string Entry` (the target's
+entry id), `string Label` (hover), `bool OpensWhenCleared` (opens once no enemy lives on the map).
+
+### `MapEntryResource.cs` — `[GlobalClass] partial class MapEntryResource : Resource`
+`string Id`, `Array<Vector2I> Cells` (taken in party order), `Facing Facing`.
+
+### `SignResource.cs` — `[GlobalClass] partial class SignResource : Resource`
+`Vector2I Cell` (the signpost tile), `string Title` ("Signpost"), `string Text`.
 
 ### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode, IReadOnlyList<(GridPos Cell, GroundState State)> Ground)`
 `Ground`: the encounter's oil and rubble (`BattleSetup.Ground`).
@@ -162,10 +181,10 @@ unit's `Spells`. Current spells: `push.tres`, `fling.tres`, `surge.tres`, `momen
 `tremor.tres`, `pin.tres`, `stoneskin.tres`, `ground_slide.tres`, `stone_pillar.tres`, `stone_wall.tres`, `fracture.tres`,
 `bulwark.tres` — the Stonewright (`content/units/stonewright.tres`, Rulebook §19: Longsword, every Matter spell; in every
 party encounter) knows all ten (Vanguard: every Kinetic spell — Push, Fling, Surge, Momentum Strike, Arrest, Accelerate Shot, Deflect,
-Absorb Impact, and every Gravity spell; Emberwarden: every Thermal and Flow spell; Ash-Kin Pyromancer: every Thermal spell; Stone Colossus (boss, `stone_colossus.tres`): Longsword, the Kinetic spells but Fling and Accelerate Shot, and every Matter spell; Arcwright: every Electric and Light spell — Sling (equipped), Dagger, Scraps ×20; every unit's numbers and supplies follow Rulebook §19). `content/encounters/sandbox.tres` (the four heroes, two Training Constructs and one of each enemy on the first_encounter layout (`content/maps/sandbox.tscn`) with water, oil and rubble) is where every spell can be tried; `content/encounters/boss.tres` puts the four heroes against the Stone Colossus on the small `content/maps/boss.tscn` arena. Thermal spells set
+Absorb Impact, and every Gravity spell; Emberwarden: every Thermal and Flow spell; Ash-Kin Pyromancer: every Thermal spell; Stone Colossus (boss, `stone_colossus.tres`): Longsword, the Kinetic spells but Fling and Accelerate Shot, and every Matter spell; Arcwright: every Electric and Light spell — Sling (equipped), Dagger, Scraps ×20; every unit's numbers and supplies follow Rulebook §19). `content/encounters/sandbox.tres` (the four heroes, two Training Constructs and one of each enemy on `content/maps/sandbox.tscn` with water, oil and rubble) is where every spell can be tried; the Stone Colossus waits in the campaign's `chapel_crypt.tres`. Thermal spells set
 `CasterThermal` to the inverse of what they give (conservation). Every spell sets `CostMana`; Kinetic spells also `CostKinetic` (except Absorb Impact,
 which produces kinetic).
 
 ## Notes
-Example: the Crag Hound (`content/units/crag_hound.tres`, innate Bite, Stride 8) and `content/encounters/ash_kin_ambush.tres` were
+Example: the Crag Hound (`content/units/crag_hound.tres`, innate Bite, Stride 8) and its place in `content/encounters/sandbox.tres` were
 added as data only.
