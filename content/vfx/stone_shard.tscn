@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BoltEffect.cs" id="1_effect"]
+
+[node name="StoneShardEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.604, 0.541, 0.455, 1)
+AccentColor = Color(0.878, 0.831, 0.737, 1)
+Shape = 1
+Size = 7.0
+Speed = 900.0

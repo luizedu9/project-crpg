@@ -35,7 +35,7 @@ public sealed class SpellTests
 
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = push, Target = (1, 0), VisualId = push }",
+                "AbilityUsed { User = A, Ability = push, Target = (1, 0), VisualId = push, Source = Spell }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 9, Cause = Cost, Delta = -1 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
@@ -179,7 +179,7 @@ public sealed class SpellTests
 
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = thermal_bolt, Target = (4, 0), VisualId = thermal_bolt }",
+                "AbilityUsed { User = A, Ability = thermal_bolt, Target = (4, 0), VisualId = thermal_bolt, Source = Spell }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Ranged, Hit = True, Critical = False, Graze = False }",

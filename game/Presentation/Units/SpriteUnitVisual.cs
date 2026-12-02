@@ -12,7 +12,7 @@ namespace Crpg.Game.Presentation.Units;
 public partial class SpriteUnitVisual : Node2D, IUnitVisual
 {
     private static readonly string[] Required = ["idle", "walk", "attack", "hit", "death"];
-    private const string Idle = "idle", Walk = "walk", Attack = "attack", Hit = "hit", Death = "death";
+    private const string Idle = "idle", Walk = "walk", Attack = "attack", Hit = "hit", Death = "death", Cast = "cast";
 
     private Node2D _body = null!;
     private UnitVisualState _state;
@@ -25,7 +25,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <summary>The animated sprite.</summary>
     [Export] public AnimatedSprite2D Sprite { get; set; } = null!;
 
-    /// <summary>Shows the equipped weapon's own sprite (weapon art is not baked into the character sheet).</summary>
+    /// <summary>The equipped weapon's own sprite, shown only during a weapon attack (weapon art is not baked into the sheet).</summary>
     [Export] public Sprite2D Weapon { get; set; } = null!;
 
     /// <summary>Weapon position when facing east and the SpriteFrames has no <c>hands</c> entry (mirrored for west).</summary>
@@ -135,16 +135,23 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
-    public async Task PlayAbilityAsync(string visualId, Vector2 targetWorld)
+    public async Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)
     {
         SetFacing(targetWorld - _body.GlobalPosition);
-        Play(Attack);
+        Play(MotionAnimation(motion));
         var animation = Sprite.Animation;
-        var sign = FacingDirection.FacesWest(_facing) ? -1f : 1f;
-        var swing = CreateTween();
-        swing.TweenProperty(Weapon, "rotation", -WeaponSwing * sign, 0.08);
-        swing.TweenProperty(Weapon, "rotation", WeaponSwing * sign, 0.12);
-        swing.TweenProperty(Weapon, "rotation", 0f, 0.15);
+        if (withWeapon && Weapon.Texture is not null)
+        {
+            var sign = FacingDirection.FacesWest(_facing) ? -1f : 1f;
+            Weapon.Rotation = 0f;
+            Weapon.Visible = true;
+            var swing = CreateTween();
+            swing.TweenProperty(Weapon, "rotation", -WeaponSwing * sign, 0.08);
+            swing.TweenProperty(Weapon, "rotation", WeaponSwing * sign, 0.12);
+            swing.TweenProperty(Weapon, "rotation", 0f, 0.15);
+            swing.TweenCallback(Callable.From(() => Weapon.Visible = false));
+        }
+
         while (Sprite.Animation == animation && Sprite.IsPlaying() && Sprite.Frame < ImpactFrame)
         {
             await ToSignal(Sprite, AnimatedSprite2D.SignalName.FrameChanged);
@@ -206,7 +213,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     public void SetWeapon(Texture2D? weaponSprite)
     {
         Weapon.Texture = weaponSprite;
-        Weapon.Visible = weaponSprite is not null;
+        Weapon.Visible = false;
         PlaceWeapon(Resolve(_base));
     }
 
@@ -280,6 +287,19 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         Weapon.Position = resolved.Flip ? new Vector2(-hand.X, hand.Y) : hand;
         Weapon.FlipH = FacingDirection.FacesWest(_facing);
         MoveChild(Weapon, _weaponBehind.Contains(_facing) ? 0 : GetChildCount() - 1);
+    }
+
+    /// <summary>The animation for <paramref name="motion"/>: its own if the sheet has it, else <c>cast</c>, else <c>attack</c>.</summary>
+    private string MotionAnimation(AbilityMotion motion)
+    {
+        var name = motion switch
+        {
+            AbilityMotion.Cast => Cast,
+            AbilityMotion.Raise => "raise",
+            AbilityMotion.Sweep => "sweep",
+            _ => Attack,
+        };
+        return HasAnimation(name) ? name : motion != AbilityMotion.Strike && HasAnimation(Cast) ? Cast : Attack;
     }
 
     private bool HasAnimation(string baseName) =>

@@ -301,7 +301,7 @@ Reaction spells (`↺`) are listed in their school's table.
 
 ### 6.2 Opportunity Attack
 
-* When an enemy **walks** from a cell in your melee reach to a cell outside it, you may make one melee weapon, unarmed, or natural attack against it. Bows, slings, and thrown weapons can't be used; a unit holding one uses its unarmed Strike, so every unit can make Opportunity Attacks.
+* When an enemy **walks** from a cell in your melee reach to a cell outside it, you may make one melee weapon, unarmed, or natural attack against it. Bows, slings, and thrown weapons can't be used, and a unit holding one has no unarmed Strike (§8.1), so it makes no Opportunity Attacks.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
@@ -346,7 +346,7 @@ Reaction spells (`↺`) are listed in their school's table.
 * Every unit has its own slots and its own bag; **there is no shared party inventory**, and no carrying limit. A unit can equip, load, or use only what it carries.
 * Slots: **Right Hand, Left Hand, Ammunition**, and body slots (Head, Neck, Chest, Hands, Feet, Ring ×2), which are reserved; no body items exist yet.
 * One item per slot; equipping into an occupied slot returns the old item to the bag. Two-handed weapons use both hands. **Only the right-hand weapon grants its abilities.**
-* Every character can make an unarmed **Strike** without a free hand.
+* A character with no weapon in its right hand can make an unarmed **Strike**; with a weapon equipped it can't.
 * Equipping, unequipping, swapping, reloading, and using consumables cost `◆` in combat and nothing in exploration.
 * In combat, units cannot hand items to others or pick items up. Outside combat, heroes trade and collect freely.
 

@@ -11,6 +11,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     private string _label = "";
     private UnitVisualState _state;
     private Texture2D? _weapon;
+    private bool _showWeapon;
     private Color _tint = Colors.White;
 
     /// <summary>Circle radius in pixels.</summary>
@@ -91,13 +92,17 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
-    public async Task PlayAbilityAsync(string visualId, Vector2 targetWorld)
+    public async Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)
     {
+        _showWeapon = withWeapon;
+        QueueRedraw();
         var offset = (targetWorld - _body.GlobalPosition).Normalized() * LungeDistance;
         var tween = CreateTween();
         tween.TweenProperty(this, "position", offset, LungeSeconds).SetTrans(Tween.TransitionType.Quad);
         tween.TweenProperty(this, "position", Vector2.Zero, LungeSeconds).SetTrans(Tween.TransitionType.Quad);
         await ToSignal(tween, Tween.SignalName.Finished);
+        _showWeapon = false;
+        QueueRedraw();
     }
 
     /// <inheritdoc />
@@ -152,7 +157,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (_weapon is not null)
+        if (_weapon is not null && _showWeapon)
         {
             DrawTextureRect(_weapon, new Rect2(new Vector2(Radius * 0.4f, -Radius * 1.1f), new Vector2(Radius, Radius) * 1.2f), false);
         }

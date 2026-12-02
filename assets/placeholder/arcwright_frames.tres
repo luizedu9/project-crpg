@@ -62,6 +62,42 @@ region = Rect2(96, 56, 48, 56)
 atlas = ExtResource("1_a88wc")
 region = Rect2(144, 56, 48, 56)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_cast0"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(0, 280, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cast1"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(48, 280, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cast2"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(96, 280, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raise0"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(0, 336, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raise1"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(48, 336, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_raise2"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(96, 336, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sweep0"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(0, 392, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sweep1"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(48, 392, 48, 56)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sweep2"]
+atlas = ExtResource("1_a88wc")
+region = Rect2(96, 392, 48, 56)
+
 [resource]
 animations = [{
 "frames": [{
@@ -133,4 +169,49 @@ animations = [{
 "loop": 1,
 "name": &"walk",
 "speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cast0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cast1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cast2")
+}],
+"loop": false,
+"name": &"cast",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raise0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raise1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_raise2")
+}],
+"loop": false,
+"name": &"raise",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sweep0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sweep1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sweep2")
+}],
+"loop": false,
+"name": &"sweep",
+"speed": 8.0
 }]
+metadata/hands = {
+"east": Vector2(7, 11)
+}

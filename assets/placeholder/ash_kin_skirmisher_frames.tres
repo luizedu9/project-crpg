@@ -134,3 +134,6 @@ animations = [{
 "name": &"walk",
 "speed": 8.0
 }]
+metadata/hands = {
+"east": Vector2(7, 11)
+}

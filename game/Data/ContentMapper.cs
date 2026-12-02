@@ -158,6 +158,7 @@ public static class ContentMapper
             unit.Spells.Select(ToSpell).ToList())
         {
             RubbleImmunity = unit.RubbleImmunity,
+            NeverActs = unit.NeverActs,
         };
     }
 

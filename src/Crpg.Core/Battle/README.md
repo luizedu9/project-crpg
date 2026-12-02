@@ -212,7 +212,8 @@ An opportunity attack a walk provokes: the reactor, its attack, the cell being l
 
 ### `OpportunityAttacks.cs` — internal static class `OpportunityAttacks`
 Rulebook §6.1. `ReactionAttack(Unit)` — the first melee weapon / innate attack against enemies (no thrown weapon, no
-ammunition), null = can't react (also Momentum Strike's weapon); `Along(state, mover, path)` — the threats of a walk in
+ammunition), else the unarmed Strike of an empty-handed unit; null = can't react (objects, a unit holding only a bow,
+sling or thrown weapon; also Momentum Strike's weapon); `Along(state, mover, path)` — the threats of a walk in
 path order: hostile, living, able to react (`CanReact`) and to make melee attacks (not Levitated), reach (range + LOS)
 holds the cell left but not the next; each reactor once. A Levitated mover provokes none.
 

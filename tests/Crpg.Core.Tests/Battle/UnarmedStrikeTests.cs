@@ -1,12 +1,14 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Grid;
 using Crpg.Core.Dice;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>The unarmed Strike every character has (Rulebook §8.1, §8.2) and Stride from Finesse (Rulebook §3.2).</summary>
+/// <summary>The unarmed Strike of an empty-handed unit (Rulebook §8.1, §8.2) and Stride from Finesse (Rulebook §3.2).</summary>
 public sealed class UnarmedStrikeTests
 {
     private const Faction P = Faction.Player;
@@ -31,7 +33,7 @@ public sealed class UnarmedStrikeTests
     }
 
     [Fact]
-    public void AUnitHoldingAWeapon_KeepsItsStrike_AfterTheWeaponsAbilities()
+    public void AUnitHoldingAWeapon_HasNoStrike_OnlyTheWeaponsAbilities()
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Kineticist(), P), ('c', TestContent.Dummy(), E));
@@ -39,7 +41,29 @@ public sealed class UnarmedStrikeTests
         var abilities = battle.UnitOf('A').Abilities;
 
         Assert.Equal(TestContent.Longsword.Abilities[0], abilities[0]);
-        Assert.Contains(battle.State.Rules.UnarmedStrike, abilities);
+        Assert.DoesNotContain(battle.State.Rules.UnarmedStrike, abilities);
+        Assert.Equal(ValidationReason.UnknownAbility, battle.Use('A', battle.State.Rules.UnarmedStrike, 'c').Reason);
+    }
+
+    [Fact]
+    public void AUnitHoldingABow_HasNoStrike_SoItMakesNoOpportunityAttack()
+    {
+        var battle = Started(["c...", "A..."], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Bow), P), ('c', TestContent.AshKinSkirmisher, E));
+
+        Assert.DoesNotContain(battle.State.Rules.UnarmedStrike, battle.UnitOf('c').Abilities);
+        Assert.Empty(battle.Engine.PreviewMove(Id('A'), new GridPos(3, 1)));
+    }
+
+    [Fact]
+    public void AUnitThatNeverActs_HasNoStrike_SoItMakesNoOpportunityAttack()
+    {
+        var construct = TestContent.Dummy(abilities: TestContent.Bow) with { InnateAbilities = [], NeverActs = true };
+        var battle = Started(["c...", "A..."], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Dummy(abilities: TestContent.Bow), P), ('c', construct, E));
+
+        Assert.Empty(battle.UnitOf('c').Abilities);
+        Assert.Empty(battle.Engine.PreviewMove(Id('A'), new GridPos(3, 1)));
     }
 
     [Fact]

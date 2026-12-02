@@ -40,7 +40,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   top-level popup just above it with the reactions stacked vertically, one icon toggle each (pressed = on: asked; red
   and dim = off: declined without asking; dim = on but not usable now); the popup stays open across rebuilds until the
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
-  stacked rows: action ball · bonus triangle · reaction diamond · feet `0/6`, and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
+  stacked rows: action ball · bonus triangle · feet `0/6` (no reaction diamond: a reaction is never spent on one's own turn; it
+  shows on the turn-order portraits and the reactions button), and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
   (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry): Weapon's buttons sit in the bar; each school (a group
   with an `Icon`: kinetic spark, purple orb (Gravity), plain thermometer, boulder, sun, flask…; a group without one shows its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
   per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
@@ -115,12 +116,13 @@ Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the act
   `BattleStarted` and `CombatJoined` (the acting frame kept); cleared on `ExplorationStarted`.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
-  (`HpAfter`), reaction dot off on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+  (`HpAfter`), reaction diamond dark on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
 
 ### `TurnPortrait.cs` — `partial class TurnPortrait : PanelContainer` (code-only)
 - `static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)` — picture in a
   faction-colored frame, `hp/max` below; no picture → the name's initials on a dark faction-tinted square.
-- `UnitId Id`, `void SetHealth(int hp)`, `void SetReaction(bool ready)` (dot beside the HP: violet ready, dark spent), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
+- `UnitId Id`, `void SetHealth(int hp)`, `void SetReaction(bool ready)` (the reaction diamond, `reaction_ready.png` / `reaction_spent.png`, over the picture's
+  top-right corner), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.

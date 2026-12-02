@@ -193,7 +193,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | `Spell` | Spell data for `Source = Spell` (§4.5). |
 | `Ammunition` | Ammo type each use spends from the Ammunition slot. |
 
-- Usable abilities = the right-hand weapon's abilities + innate abilities + the unarmed Strike
+- Usable abilities = the right-hand weapon's abilities + innate abilities + the unarmed Strike (only with no weapon)
   (`RulesConfig.UnarmedStrike`) + known spells.
 - Abilities belong to weapons and are generic: every holder of a bow uses the same ability.
 - Setup rejects content that breaks a rule the code can check (e.g. a ranged weapon ability below
@@ -410,7 +410,8 @@ never the battle controller's logic (§7).
 - **Style:** top-down pixel art, 64 px cells; sprites may be taller than a cell. Textures use the Nearest filter.
 - **Resolution:** 1920×1080 base, `canvas_items` stretch, UI built with containers / anchors.
 - **Sprites:** up to **8 facings**; units face the way they step and attack; a missing direction uses its mirror,
-  flipped. Character sheets are drawn empty-handed; the weapon in hand is the weapon's own sprite.
+  flipped. Character sheets are drawn empty-handed; the weapon is the weapon's own sprite, shown only while a weapon ability
+  swings (`AbilityUsed.Source == Weapon`).
 - **Art pipeline:** exported frames (facing right) go in `assets/art/<unit>/` with a `sprite.json`;
   **Project → Tools → CRPG: Build unit sprite frames** (`addons/crpg_tools`) builds `<unit>_frames.tres`, including the
   attack's impact frame and weapon hand positions per facing. The HP bar follows each sprite's height.
@@ -431,7 +432,8 @@ never the battle controller's logic (§7).
 4. `ShapeUnitVisual` (circle + tweens) is the fallback; `SpriteUnitVisual` plays sprite animations. Swapping = change
    the visual scene a `UnitResource` points to. No other code changes.
 5. Abilities carry a `VisualId` (`"slash"`, `"arrow"`…). `VfxLibrary` maps it to an effect scene; unknown ids fall
-   back to a default effect.
+   back to a default effect. Each spell has its own scene in `content/vfx/` (a configured `SpellEffect`), which also
+   names the caster's body motion (`AbilityMotion`: cast, raise, sweep); weapon and innate abilities use the swing.
 6. A unit view is `UnitView` → visual (implements `IUnitVisual`) + `HealthBar` + condition chips. They update from
    events, not from Core objects.
 7. **Never** put timing (timers, tweens) in `Battle/` or Core. Never decide game outcomes in a presenter.

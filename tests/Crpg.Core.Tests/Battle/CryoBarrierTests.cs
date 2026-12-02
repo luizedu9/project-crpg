@@ -49,7 +49,7 @@ public sealed class CryoBarrierTests
 
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = cryo_barrier, Target = (3, 1), VisualId = cryo_barrier }",
+                "AbilityUsed { User = A, Ability = cryo_barrier, Target = (3, 1), VisualId = cryo_barrier, Source = Spell }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 6, Cause = Cost, Delta = -4 }",
                 "ObjectCreated cryo_barrier_1 Cryo Barrier [(3, 1) (3, 2) (3, 0)] hp 20 thermal -4",
             ],

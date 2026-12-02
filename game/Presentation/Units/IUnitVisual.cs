@@ -23,8 +23,11 @@ public interface IUnitVisual
     /// <summary>Thermal tint: <paramref name="heat"/> in −1 (coldest, blue) … 0 (none) … +1 (hottest, red).</summary>
     void SetTemperature(float heat);
 
-    /// <summary>Plays the ability's animation toward <paramref name="targetWorld"/>.</summary>
-    Task PlayAbilityAsync(string visualId, Vector2 targetWorld);
+    /// <summary>
+    /// Plays the <paramref name="motion"/> animation toward <paramref name="targetWorld"/>; <paramref name="withWeapon"/> shows
+    /// the weapon in hand for the swing (it is hidden otherwise).
+    /// </summary>
+    Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon);
 
     /// <summary>Reacts to being hit.</summary>
     Task PlayHitAsync(bool critical);

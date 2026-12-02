@@ -5,21 +5,23 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// One entry of the <see cref="TurnOrderBar"/>: the unit's portrait (initials on a tinted square when it has none) in a
-/// faction-colored frame, with its HP below and a dot for its reaction (violet = ready, dark = spent). The acting unit's
-/// frame is gold and larger.
+/// faction-colored frame, with its HP below and the reaction diamond in the picture's top-right corner (violet = ready,
+/// dark = spent). The acting unit's frame is gold and larger.
 /// </summary>
 public partial class TurnPortrait : PanelContainer
 {
     private const int BorderWidth = 2;
     private const int ActiveBorderWidth = 3;
-    private const int ReactionDotSize = 7;
-    private static readonly Color ReactionReady = new(0.7f, 0.35f, 0.95f);
-    private static readonly Color ReactionSpent = new(0.2f, 0.2f, 0.22f);
+    private const int ReactionIconSize = 14;
+    private const string ReactionReadyPath = "res://assets/placeholder/ui/reaction_ready.png";
+    private const string ReactionSpentPath = "res://assets/placeholder/ui/reaction_spent.png";
+    private static Texture2D? _reactionReady;
+    private static Texture2D? _reactionSpent;
     private StyleBoxFlat _frame = null!;
     private Control _art = null!;
     private Label? _initials;
     private Label _hp = null!;
-    private ColorRect _reaction = null!;
+    private TextureRect _reaction = null!;
     private Color _factionColor;
     private int _maxHp;
 
@@ -35,8 +37,13 @@ public partial class TurnPortrait : PanelContainer
         return portrait;
     }
 
-    /// <summary>Shows whether the unit's reaction is available (violet dot) or spent (dark dot).</summary>
-    public void SetReaction(bool ready) => _reaction.Color = ready ? ReactionReady : ReactionSpent;
+    /// <summary>Shows whether the unit's reaction is available (violet diamond) or spent (dark diamond).</summary>
+    public void SetReaction(bool ready)
+    {
+        _reactionReady ??= GD.Load<Texture2D>(ReactionReadyPath);
+        _reactionSpent ??= GD.Load<Texture2D>(ReactionSpentPath);
+        _reaction.Texture = ready ? _reactionReady : _reactionSpent;
+    }
 
     /// <summary>Shows <paramref name="hp"/> against the max HP.</summary>
     public void SetHealth(int hp) => _hp.Text = $"{hp}/{_maxHp}";
@@ -82,13 +89,17 @@ public partial class TurnPortrait : PanelContainer
         _hp = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
         _hp.AddThemeFontSizeOverride("font_size", 13);
         footer.AddChild(_hp);
-        _reaction = new ColorRect
+        _reaction = new TextureRect
         {
-            CustomMinimumSize = new Vector2(ReactionDotSize, ReactionDotSize),
-            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        footer.AddChild(_reaction);
+        _reaction.SetAnchorsPreset(LayoutPreset.TopRight);
+        _reaction.OffsetLeft = -ReactionIconSize;
+        _reaction.OffsetBottom = ReactionIconSize;
+        _art.AddChild(_reaction); // drawn over the picture's corner
         SetReaction(true);
     }
 

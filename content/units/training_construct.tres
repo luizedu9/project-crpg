@@ -16,5 +16,6 @@ Finesse = 2
 Intellect = 4
 Resilience = 0
 MaxMana = 0
+NeverActs = true
 VisualScene = ExtResource("2_visual")
 Portrait = ExtResource("20_portrait")

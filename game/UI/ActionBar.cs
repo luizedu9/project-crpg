@@ -410,8 +410,9 @@ public partial class ActionBar : PanelContainer
     }
 
     /// <summary>
-    /// Weapon icon (a fist when unarmed), then two stacked rows: action tokens · reaction · Stride points, and mana ·
-    /// kinetic · thermal.
+    /// Weapon icon (a fist when unarmed), then two stacked rows: action tokens · Stride points, and mana · kinetic ·
+    /// thermal. The reaction is not here (it is never spent on one's own turn): it shows on the turn-order portraits and
+    /// on the reactions button.
     /// </summary>
     private void ShowStatus(TurnStatus status)
     {
@@ -429,12 +430,6 @@ public partial class ActionBar : PanelContainer
         var tokens = Enumerable.Range(0, status.TokensPerTurn)
             .Select(i => Stat(i < status.Tokens ? ActionReadyIcon : ActionSpentIcon, "", tokenTip));
         rows.AddChild(StatRow([.. tokens,
-            Stat(
-                status.HasReaction ? ReactionReadyIcon : ReactionSpentIcon,
-                "",
-                status.HasReaction
-                    ? "Reaction available: an opportunity attack or a reaction spell (see REACTIONS)"
-                    : "Reaction spent (back at the start of your next turn)"),
             Stat(
                 MoveIcon,
                 $"{status.MovePoints}/{status.Stride}",

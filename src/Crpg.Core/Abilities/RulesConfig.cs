@@ -67,8 +67,8 @@ public sealed record RulesConfig
     public EliteRules Elite { get; init; } = EliteRules.Default;
 
     /// <summary>
-    /// The unarmed Strike every character can make without a free hand (Rulebook §8.1, §8.2): melee, `1d4` Physical,
-    /// Finesse. Every non-object unit has it after its weapon's and innate abilities (<c>Unit.Abilities</c>).
+    /// The unarmed Strike a character can make with no weapon equipped (Rulebook §8.1, §8.2): melee, `1d4` Physical,
+    /// Finesse. A non-object unit with an empty right hand has it after its innate abilities (<c>Unit.Abilities</c>).
     /// </summary>
     public AbilityDefinition UnarmedStrike { get; init; } = new(
         new AbilityId("unarmed"), "Strike", "Unarmed strike: melee, 1d4 + Might Physical.", AbilitySource.Innate,

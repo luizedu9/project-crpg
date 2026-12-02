@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
-[ext_resource type="PackedScene" path="res://content/visuals/volt_caller_visual.tscn" id="5_visual"]
-[ext_resource type="Texture2D" uid="uid://brafaslpqstlc" path="res://assets/placeholder/portraits/volt_caller.png" id="20_portrait"]
+[ext_resource type="PackedScene" path="res://content/visuals/tide_shaper_visual.tscn" id="5_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/tide_shaper.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="91_crystal"]
 [ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]

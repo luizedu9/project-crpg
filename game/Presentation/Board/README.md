@@ -84,8 +84,9 @@ Debug view of a fight's combat range (Rulebook §18): one area, a faint red fill
 - `void Initialize(GridLayout layout)`; `void SetArea(IEnumerable<GridPos> cells)` — shows exactly those cells.
 
 ### `DropLayer.cs` — `partial class DropLayer : Node2D`
-Placeholder drop markers (Rulebook §8.6): a small sack (`SackColor`, `OutlineColor`) in the lower-right corner of each
-cell holding a drop. `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those
+Drop markers (Rulebook §8.6): the pixel-art loot sack `assets/placeholder/ui/loot_sack.png` (`SackTexture`; a plain
+circle in `SackColor` / `OutlineColor` if it is missing) in the lower-right corner of each cell holding a drop, bobbing
+(`BobHeight`) over a soft shadow with a glint every `GlintPeriod` seconds (sacks on different cells out of step). `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those
 (`BattleController` passes `State.Drops`' cells after each presentation).
 
 ## Notes

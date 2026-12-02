@@ -92,12 +92,26 @@ public partial class FeedbackLayer : Node2D
     }
 
     /// <summary>Plays the effect for <paramref name="visualId"/> between two world points and waits for impact.</summary>
-    public async Task PlayEffectAsync(string visualId, Vector2 fromWorld, Vector2 toWorld)
+    public Task PlayEffectAsync(string visualId, Vector2 fromWorld, Vector2 toWorld) =>
+        PlayEffectAsync(CreateEffect(visualId), fromWorld, toWorld);
+
+    /// <summary>Instantiates the effect for <paramref name="visualId"/> without playing it (read its motion first).</summary>
+    public IAbilityEffect CreateEffect(string visualId)
     {
         var node = Vfx.Resolve(visualId).Instantiate();
-        var effect = node as IAbilityEffect
-            ?? throw new InvalidOperationException($"Effect for '{visualId}' does not implement IAbilityEffect.");
-        AddChild(node);
+        if (node is IAbilityEffect effect)
+        {
+            return effect;
+        }
+
+        node.Free();
+        throw new InvalidOperationException($"Effect for '{visualId}' does not implement IAbilityEffect.");
+    }
+
+    /// <summary>Adds <paramref name="effect"/> (from <see cref="CreateEffect"/>) to the layer and plays it; completes on impact.</summary>
+    public async Task PlayEffectAsync(IAbilityEffect effect, Vector2 fromWorld, Vector2 toWorld)
+    {
+        AddChild((Node)effect);
         await effect.PlayAsync(ToLocal(fromWorld), ToLocal(toWorld));
     }
 

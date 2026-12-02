@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/StreamEffect.cs" id="1_effect"]
+
+[node name="AccelerateShotEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.624, 0.784, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Count = 10
+TravelSeconds = 0.25
+Wobble = 4.0

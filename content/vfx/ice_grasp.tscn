@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/RiseEffect.cs" id="1_effect"]
+
+[node name="IceGraspEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.498, 0.816, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Shape = 3
+Height = 26.0
+Width = 30.0

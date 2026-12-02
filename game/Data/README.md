@@ -39,7 +39,8 @@ Vitality Salve, same sizes) — empty = none, at least one set; use cost `int Co
 `Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, base `int MaxMana`
-(default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
+(default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `bool NeverActs` (Training Construct: no Strike, no Opportunity
+Attacks), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).
 
 ### `SpellResource.cs` — `[GlobalClass] partial class SpellResource : Resource` (`content/spells/*.tres`, PROJECT_SPEC §4.5)
 `Id`, `Name`, `Description`, `SpellSchool School`, `MinRange`, `MaxRange`, `RequiresLineOfSight`, `Delivery`, `TargetRule`,
@@ -112,8 +113,8 @@ starts out of combat, Rulebook §18; `ruined_village.tres`), `Array<Vector2I> Wa
 that start wet, Rulebook §4.9; each must be walkable), `Array<Vector2I> Oil`, `Array<Vector2I> Rubble` (cells that start
 oiled / as rubble), `Array<UnitSpawnResource> Spawns` (placement order = final
 initiative tie-break). `flooded_ford.tres` is the Storm Ambush roster with the Crag Hound swapped for the Tide-Shaper
-(`content/units/tide_shaper.tres`: Water Lash, Gust, Draw Water, Quench; the Volt-Caller's numbers, visual and
-portrait as placeholders) and a stream down column 9 plus four pools.
+(`content/units/tide_shaper.tres`: Water Lash, Gust, Draw Water, Quench; the Volt-Caller's numbers, its own sea-robed
+visual and portrait) and a stream down column 9 plus four pools.
 
 ### `EncounterContent.cs` — `sealed record EncounterContent(IReadOnlyList<UnitPlacement> Placements, IReadOnlyDictionary<UnitId, PackedScene?> Visuals, IReadOnlyDictionary<string, Texture2D?> ItemSprites, IReadOnlyDictionary<string, Texture2D?> AbilityIcons, IReadOnlyDictionary<UnitId, Texture2D?> Portraits, IReadOnlyList<GridPos> Water, BattleMode Mode, IReadOnlyList<(GridPos Cell, GroundState State)> Ground)`
 `Ground`: the encounter's oil and rubble (`BattleSetup.Ground`).

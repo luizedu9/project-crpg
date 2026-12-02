@@ -1,3 +1,4 @@
+using Crpg.Game.Presentation.Units;
 using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
@@ -12,6 +13,9 @@ public partial class LightningEffect : Node2D, IAbilityEffect
     private Vector2[] _points = [];
     private Vector2 _from;
     private Vector2 _to;
+
+    /// <inheritdoc />
+    [Export] public AbilityMotion Motion { get; set; } = AbilityMotion.Cast;
 
     /// <summary>Bolt color.</summary>
     [Export] public Color Color { get; set; } = new("aee6ff");

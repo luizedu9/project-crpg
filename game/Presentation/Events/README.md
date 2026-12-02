@@ -26,12 +26,13 @@
 - `TurnStartedPresenter.cs` — `TurnStartedPresenter(UnitViewRegistry units)`: active unit `ActiveTurn`, others `Idle`.
 - `UnitMovedPresenter.cs` — `UnitMovedPresenter(UnitViewRegistry units, GridLayout layout)`: walks the path.
 - `AbilityUsedPresenter.cs` — `AbilityUsedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
-  user animates toward target, then the `VisualId` effect plays (projectile / impact).
+  creates the `VisualId` effect, the user plays its motion toward the target (the swing for weapon and innate
+  abilities), then the effect plays (projectile, area, cone, beam…).
 - `AttackRolledPresenter.cs` — `AttackRolledPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: hit reaction (+ "Critical!")
   or miss reaction (+ "Miss").
 - `DamageDealtPresenter.cs` — `DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floating damage, health bar.
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
-- `ItemEquippedPresenter.cs` — `ItemEquippedPresenter(UnitViewRegistry units, ItemSprites sprites)`: a right-hand weapon's sprite in hand.
+- `ItemEquippedPresenter.cs` — `ItemEquippedPresenter(UnitViewRegistry units, ItemSprites sprites)`: a right-hand weapon's sprite (shown on weapon attacks).
 - `ItemUnequippedPresenter.cs` — `ItemUnequippedPresenter(UnitViewRegistry units)`: empty hand when the right hand is emptied.
 - `UnitHealedPresenter.cs` — `UnitHealedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "+N" (green) and updates the health bar.
 - `HpSpentPresenter.cs` — `HpSpentPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: casting with HP — floats the HP paid like damage and updates the health bar.

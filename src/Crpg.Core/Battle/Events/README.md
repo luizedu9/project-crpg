@@ -14,7 +14,7 @@
 ### `RoundStarted.cs` — `RoundStarted(int Round)` — first round is 1.
 ### `TurnStarted.cs` — `TurnStarted(UnitId Unit)`
 ### `UnitMoved.cs` — `UnitMoved(UnitId Unit, IReadOnlyList<GridPos> Path, int CostSpent)` — `Path` starts with the origin cell.
-### `AbilityUsed.cs` — `AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId)`
+### `AbilityUsed.cs` — `AbilityUsed(UnitId User, AbilityId Ability, GridPos Target, string VisualId, AbilitySource Source)`
 ### `AttackRolled.cs` — `AttackRolled(UnitId Attacker, UnitId Target, int NaturalRoll, int Total, int TargetDefense, RollOutcome Outcome, Delivery Delivery)`
 `Total` = d20 + the ability's attack attribute; `TargetDefense` = the target's current Defense; `bool Hit` / `Critical` / `Graze`.
 ### `DiceRolled.cs` — `DiceRolled(UnitId Roller, UnitId? Target, RollPurpose Purpose, IReadOnlyList<DieResult> Dice, int Modifier, int Total, RollCheck? Check = null, DamageType? DamageType = null)`

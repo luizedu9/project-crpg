@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="MagneticAuraEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(0.353, 0.612, 1, 1)
+AccentColor = Color(0.878, 0.965, 1, 1)
+AtTarget = false
+Radius = 2
+Particles = 0
+ArcSparks = true
+Rate = 70.0
+Seconds = 1.4
+FillAlpha = 0.2

@@ -101,7 +101,7 @@ public sealed class ActionEconomyTests
         Assert.Equal(new[] { new GridPos(1, 1), new GridPos(2, 1), new GridPos(3, 1) }, moves[1].Path);
         Assert.Equal(new[] { 1, 2 }, moves.Select(m => m.CostSpent));
         Assert.Equal(new OpportunityAttackMade(Id('c'), Id('A'), TestContent.Strike.Id), events.OfType<OpportunityAttackMade>().Single());
-        Assert.Equal(new AbilityUsed(Id('c'), TestContent.Strike.Id, new GridPos(1, 1), "strike"), events.OfType<AbilityUsed>().Single());
+        Assert.Equal(new AbilityUsed(Id('c'), TestContent.Strike.Id, new GridPos(1, 1), "strike", AbilitySource.Innate), events.OfType<AbilityUsed>().Single());
         Assert.Equal(new GridPos(3, 1), battle.UnitOf('A').Position);
         Assert.Equal(6 - 3, battle.UnitOf('A').Resources.MovePoints);
         Assert.Equal(4, battle.UnitOf('A').Hp);

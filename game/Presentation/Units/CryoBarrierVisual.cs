@@ -70,7 +70,7 @@ public partial class CryoBarrierVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
-    public Task PlayAbilityAsync(string visualId, Vector2 targetWorld) => Task.CompletedTask;
+    public Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon) => Task.CompletedTask;
 
     /// <inheritdoc />
     public async Task PlayHitAsync(bool critical)

@@ -13,10 +13,16 @@
 - `Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)` — path starts at the current cell.
 - `Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)` — forced move (push), ~0.08 s per cell, no walk cycle.
 - `void SetTemperature(float heat)` — thermal tint, −1 (blue) … 0 … +1 (red) (PROJECT_SPEC §5).
-- `Task PlayAbilityAsync(string visualId, Vector2 targetWorld)`
+- `Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)` — plays the motion's animation;
+  `withWeapon` (a `Weapon`-sourced ability) shows the weapon for the swing
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
-- `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite in hand; null = empty hand (Rulebook §8).
+- `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite; null = empty hand (Rulebook §8). It stays hidden
+  except during a weapon attack.
+
+### `AbilityMotion.cs` — `enum AbilityMotion`
+`Strike` (attack swing), `Cast` (hand thrust), `Raise` (both arms up), `Sweep` (wind-up and sweep) — chosen by the
+spell's effect scene; weapon and innate abilities always `Strike`.
 
 ### `ItemSprites.cs` — class `ItemSprites`
 - `ItemSprites(IReadOnlyDictionary<string, Texture2D?> sprites)` — from `EncounterContent.ItemSprites`.
@@ -50,7 +56,11 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
   `ActiveRingColor`, `RingRadius`.
 - Instances are content: `content/visuals/<unit>_visual.tscn` for vanguard, emberwarden, arcwright, ash_kin_marauder, ash_kin_skirmisher, crag_hound and the other units,
   all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
-  flipped for west; the Stone Colossus has its own stone-golem sheet with 96×72 frames). Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
+  flipped for west; the Stone Colossus has its own stone-golem sheet with 96×72 frames). Units that hold a weapon
+  (Vanguard, Emberwarden, Arcwright, Stonewright, Marauder, Skirmisher) set the `hands` metadata in their
+  `_frames.tres` to the drawn hand, so the weapon sprite sits in it. Casters (heroes, Pyromancer, Volt-Caller,
+  Tide-Shaper) also have `cast`, `raise` and `sweep` (3 frames, impact on frame 1); a sheet without them plays `cast`,
+  then `attack`. Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
 
 - The temperature tint multiplies the sprite's `SelfModulate` (together with the dimmed look).
 

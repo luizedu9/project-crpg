@@ -1,3 +1,4 @@
+using Crpg.Game.Presentation.Units;
 using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
@@ -5,6 +6,9 @@ namespace Crpg.Game.Presentation.Feedback;
 /// <summary>v1 projectile (arrow, javelin): a short line flying from user to target at constant speed.</summary>
 public partial class ProjectileView : Node2D, IAbilityEffect
 {
+    /// <inheritdoc />
+    [Export] public AbilityMotion Motion { get; set; } = AbilityMotion.Strike;
+
     /// <summary>Flight speed in pixels per second.</summary>
     [Export] public float Speed { get; set; } = 1400f;
 

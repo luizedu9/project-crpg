@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="DissolveEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 0
+Color = Color(0.478, 0.816, 0.29, 1)
+AccentColor = Color(0.878, 1, 0.69, 1)
+Radius = -1
+Particles = 1
+Rate = 60.0
+Seconds = 0.7
+ImpactSeconds = 0.1

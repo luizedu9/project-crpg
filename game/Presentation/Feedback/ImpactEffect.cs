@@ -1,3 +1,4 @@
+using Crpg.Game.Presentation.Units;
 using Godot;
 
 namespace Crpg.Game.Presentation.Feedback;
@@ -5,6 +6,9 @@ namespace Crpg.Game.Presentation.Feedback;
 /// <summary>Default effect: an expanding, fading ring at the target (used for melee and unknown visual ids).</summary>
 public partial class ImpactEffect : Node2D, IAbilityEffect
 {
+    /// <inheritdoc />
+    [Export] public AbilityMotion Motion { get; set; } = AbilityMotion.Strike;
+
     private float _radius;
 
     /// <summary>Final ring radius.</summary>

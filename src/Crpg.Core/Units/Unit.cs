@@ -218,16 +218,21 @@ public sealed class Unit
     }
 
     /// <summary>
-    /// Abilities usable now: the equipped weapon's, then innate ones, then the unarmed Strike every character has
+    /// Abilities usable now: the equipped weapon's, then innate ones, then the unarmed Strike while the right hand is empty
     /// (Rulebook §8.1; not objects), then known spells.
     /// </summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>
         (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Unarmed).Concat(Definition.KnownSpells)
             .ToList();
 
-    /// <summary>The unarmed Strike (<c>RulesConfig.UnarmedStrike</c>); none for objects or a unit with an ability of its id.</summary>
+    /// <summary>
+    /// The unarmed Strike (<c>RulesConfig.UnarmedStrike</c>) when no weapon is equipped (Rulebook §8.1); none for objects,
+    /// units that never act (Training Constructs) or a unit with an ability of its id.
+    /// </summary>
     private IEnumerable<AbilityDefinition> Unarmed =>
-        IsObject || Definition.AllAbilities.Any(a => a.Id == _rules.UnarmedStrike.Id) ? [] : [_rules.UnarmedStrike];
+        IsObject || Definition.NeverActs || EquippedWeapon is not null || Definition.AllAbilities.Any(a => a.Id == _rules.UnarmedStrike.Id)
+            ? []
+            : [_rules.UnarmedStrike];
 
     /// <summary>The usable ability with <paramref name="id"/>, or null.</summary>
     public AbilityDefinition? FindAbility(AbilityId id) => Abilities.FirstOrDefault(a => a.Id == id);

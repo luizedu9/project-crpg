@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BoltEffect.cs" id="1_effect"]
+
+[node name="OilSlickEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.29, 0.204, 0.0941, 1)
+AccentColor = Color(0.878, 0.627, 0.251, 1)
+Shape = 2
+Size = 5.0
+Speed = 500.0
+ArcHeight = 30.0
+HeavyBurst = true
+BurstParticles = 16

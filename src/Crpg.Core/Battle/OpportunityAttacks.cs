@@ -12,8 +12,8 @@ internal static class OpportunityAttacks
 {
     /// <summary>
     /// The attack <paramref name="reactor"/> reacts with: its first melee weapon or innate attack against enemies (never a
-    /// spell, a thrown weapon or one needing ammunition), else the unarmed Strike every character has (Rulebook §6.2,
-    /// §8.1). Null only for objects.
+    /// spell, a thrown weapon or one needing ammunition), else the unarmed Strike of an empty-handed unit (Rulebook §6.2,
+    /// §8.1). Null = no opportunity attack (objects; a unit holding only a bow, sling or thrown weapon).
     /// </summary>
     internal static AbilityDefinition? ReactionAttack(Unit reactor) =>
         reactor.Abilities.FirstOrDefault(a => a.IsAttack

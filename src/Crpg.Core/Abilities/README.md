@@ -55,8 +55,8 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
   `BasicAttackTokens` (1), `ExtraAttackTokens` (2), `EquipTokenCost` (1), `RangedMinRange` (2), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
 - Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
 - `Attributes` (`AttributeRules.Default`, `Units/`). `Elite` (`EliteRules.Default`, `Units/`; Rulebook §19).
-- `AbilityDefinition UnarmedStrike` — the Strike every character has (Rulebook §8.1, §8.2): id `unarmed`, "Strike",
-  innate, melee 1, `1d4` Physical, Finesse, tokens; `Unit.Abilities` adds it (not for objects).
+- `AbilityDefinition UnarmedStrike` — the Strike of an empty-handed character (Rulebook §8.1, §8.2): id `unarmed`, "Strike",
+  innate, melee 1, `1d4` Physical, Finesse, tokens; `Unit.Abilities` adds it (no weapon equipped; not for objects).
 
 ### `AttackRoll.cs` — `sealed record AttackRoll(int NaturalRoll, int Total, RollOutcome Outcome)`
 The d20 part of an attack; shared by weapon attacks and the spell attack roll. `bool Hit` (Hit or Critical), `bool Critical`,

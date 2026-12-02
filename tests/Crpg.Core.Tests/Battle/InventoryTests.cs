@@ -78,7 +78,7 @@ public sealed class InventoryTests
             result.Events);
         Assert.Equal("javelin", battle.UnitOf('F').EquippedWeapon?.Id);
         Assert.Equal(new[] { "longsword" }, InventoryOf(battle).Bag.Select(s => s.Id));
-        Assert.Equal(new[] { Thrust, Hurl, Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id));
+        Assert.Equal(new[] { Thrust, Hurl }, battle.UnitOf('F').Abilities.Select(a => a.Id));
         Assert.Equal(ValidationReason.UnknownAbility, Use(battle, Slash, new GridPos(4, 0)).Reason);
     }
 
@@ -101,7 +101,7 @@ public sealed class InventoryTests
 
         Assert.Equal(new ItemEquipped(Id('F'), "dagger", EquipmentSlot.LeftHand), Assert.Single(result.Events));
         Assert.Equal("longsword", InventoryOf(battle).Weapon?.Id);
-        Assert.Equal(new[] { Slash, Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // the left hand grants nothing yet
+        Assert.Equal(new[] { Slash }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // the left hand grants nothing yet
     }
 
     [Fact]

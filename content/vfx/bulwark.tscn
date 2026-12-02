@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BuffEffect.cs" id="1_effect"]
+
+[node name="BulwarkEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(0.604, 0.541, 0.455, 1)
+AccentColor = Color(0.878, 0.831, 0.737, 1)
+Flow = 0
+Shell = true

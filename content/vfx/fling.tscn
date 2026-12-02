@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BoltEffect.cs" id="1_effect"]
+
+[node name="FlingEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.541, 0.541, 0.588, 1)
+AccentColor = Color(0.816, 0.816, 0.863, 1)
+Shape = 3
+Size = 5.0
+Speed = 1100.0
+BurstParticles = 10

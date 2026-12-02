@@ -46,6 +46,9 @@ public partial class UnitResource : Resource
     /// <summary>Rubble Immunity (Rulebook §4.9): rubble costs this unit no extra movement. Nobody has it yet.</summary>
     [Export] public bool RubbleImmunity { get; set; }
 
+    /// <summary>Never acts (Training Construct, Rulebook §19): no unarmed Strike, so no Opportunity Attacks.</summary>
+    [Export] public bool NeverActs { get; set; }
+
     /// <summary>Base mana (max mana adds 2 per Intellect; starts full); 0 = none.</summary>
     [Export] public int MaxMana { get; set; }
 

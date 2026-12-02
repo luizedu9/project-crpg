@@ -65,6 +65,7 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
 - `int FlatDamageBonus` (init) — added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.
 - `bool RubbleImmunity` (init) — Rulebook §4.9's unlockable passive: rubble costs it no extra movement (no hero has it yet).
+- `bool NeverActs` (init) — the Training Construct (Rulebook §19): no unarmed Strike, so no Opportunity Attacks.
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
@@ -99,7 +100,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `Inventory Inventory` — bag and equipment (`Items/`).
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then the unarmed Strike
-  (`RulesConfig.UnarmedStrike`, Rulebook §8.1; not for objects or a unit with an ability of that id), then known spells.
+  (`RulesConfig.UnarmedStrike`, Rulebook §8.1; only with no weapon equipped; not for objects, `NeverActs` units or a
+  unit with an ability of that id), then known spells.
 - `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
 - `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="DetonateEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(1, 0.478, 0.118, 1)
+AccentColor = Color(1, 0.878, 0.541, 1)
+Radius = -1
+Particles = 4
+Rate = 80.0
+Seconds = 0.6
+ParticleSize = 3.5
+ImpactSeconds = 0.1

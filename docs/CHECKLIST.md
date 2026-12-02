@@ -38,16 +38,39 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] Clicking HUD buttons never also clicks the board underneath.
 
 ## 3. Units and animation
-- [ ] Every unit shows its sprite and portrait; the Stonewright is the Vanguard's figure in a brown tunic with a dark
-      belt and a sandstone helmet, readable next to the Vanguard. The Sling has no sprite yet (its name shows in the
-      inventory slot).
+- [ ] Every unit shows its sprite and portrait; the Sling has no sprite yet (its name shows in the inventory slot).
+- [ ] New unit art reads at battle zoom and shows each hero's schools: Vanguard — plate knight, violet crest and two
+      violet gravity motes orbiting, chest sigil, blue-white burst on the strike; Emberwarden — orange hood and cloak
+      lined frost-blue, flame in the off hand, frost flecks, teal sash; Arcwright — white-bearded scholar in a navy
+      robe, copper coil pack with a crackling arc, glowing gold pendant, goggles; Stonewright — stocky, red beard, stone
+      pauldron, apron and a bandolier of three coloured vials, orbiting pebbles. Enemies: ash-grey Ash-Kin with ember
+      eyes (Marauder: flame mohawk and cracks; Skirmisher: hood, red scarf, quiver; Pyromancer: horned crimson hood,
+      fire in hand), rock-backed Crag Hound, Volt-Caller in a slate robe with lightning trim and sparking rods, Tide-
+      Shaper (now its own sprite) in a teal hood with a water orb, and a barrel-and-sack Training Construct. Each
+      unit faces, walks, flinches red and falls over cleanly.
 - [ ] Idle breathing while waiting, a walk cycle cell by cell, facing the way it walks or attacks (8 facings, mirrored
       where missing).
 - [ ] Attacks: wind-up → strike or release → recover; projectiles fly to the target before the hit or miss plays; melee
       hits show a white impact ring.
 - [ ] Hit: red flinch (gold flash on a Critical); Miss: the target sidesteps; defeat: death animation, fade-out, and the
       cell is free.
-- [ ] The weapon in hand is the weapon's own sprite and changes when equipping another.
+- [ ] Casting: casters move their arms for spells — a hand thrust for bolts and touches (glow in the hand), both arms
+      raised for auras, walls and spells around them, a wind-up and sweep for whips, cones and thrown flasks. The
+      Stone Colossus slams instead; weapon spells (Momentum Strike, Dissolve) swing.
+- [ ] Spell effects match the spell (each school in its colour; no white ring left on any spell):
+      bolts and shards fly (Thermal Bolt, Stone Shard, Flare, Flashpoint, Shroud, Fling's tumbling rock), flasks are
+      lobbed and splash (Acid Flask, Oil Slick, Quicklime, Smoke Pot); auras light exactly the cells in range — Magnetic
+      Aura (blue, radius 2, orbiting field motes and crackling arcs), Luminous Aura (gold, radius 2), Eclipse (dark,
+      drawn in), Tremor and Repel (radius 1 burst), Gravity Well (radius 3, spiralling in), Freeze, Boil, Drop, Fracture
+      (radius 1 at the target); cones fill their 53° wedge 3 cells long (Gust streaks, Tidal Wave rolling waves,
+      Endothermic Cone frost); Water Lash is a wavy water whip with a splash; Gravitic Pull a violet tendril that
+      pulls back; Searing Beam a gold beam; Stone Pillar, Stone Wall and Cryo Barrier rise out of the ground (walls three
+      cells wide, square to the caster), Piezo Spike stabs up, Pin and Ice Grasp close claws; transfers stream motes
+      (Thermal Transfer, Draw Water arcing, Slipstream, Static Bolt, Refine gathering in); shields and buffs ring the
+      unit with motes and a shell (Cryo Shell, Stoneskin, Bulwark, Levitate up, Weigh Down down, Tincture green).
+      Damage numbers appear as the effect lands, and effects fade without leaving anything behind.
+- [ ] Weapons are hidden while idle, walking or casting; a weapon attack (or opportunity attack) shows the weapon's own
+      sprite at the hand for the swing, then hides it; after equipping another weapon, the next attack shows the new one.
 - [ ] The acting unit has a yellow ring at its feet; HP bars follow each sprite's height and update in step with hits
       and heals.
 - [ ] Pushed, pulled and slid units move cell by cell; a collision reads clearly.
@@ -58,16 +81,19 @@ has constructs that never act; `ruined_village` is the exploration map.
 **Turn order**
 - [ ] One square portrait per unit in initiative order with `hp/max` under it; ally frames blue, enemy frames red; the
       acting unit's frame gold, thicker and larger; units without a portrait show initials on a faction-tinted square.
+- [ ] Each portrait has the reaction diamond in its top-right corner: violet while ready, dark after an opportunity
+      attack or reaction spell, violet again at that unit's next turn start.
 - [ ] HP under a portrait changes in step with the board; a defeated unit's portrait disappears.
 - [ ] Hovering a portrait shows the unit's full info just below it (HP, Defense, Stride, attributes, weapon, pools,
       conditions).
 - [ ] No empty turn order bar shows while the initiative dice roll.
 
 **Action bar** (own turn only; hidden on enemy turns, while actions play and after the battle)
-- [ ] Status row: weapon icon (fist when unarmed), three token pips (spent ones dark), Stride points, Mana, Kinetic and
-      the thermometer (ice below 0, fire above, plain at 0) with `value/limit`; each has a tooltip.
+- [ ] Status row: weapon icon (fist when unarmed), three token pips (spent ones dark) with no reaction diamond beside
+      them, Stride points, Mana, Kinetic and the thermometer (ice below 0, fire above, plain at 0) with `value/limit`; each has a tooltip.
 - [ ] Buttons are grouped by weapon and by school popup (Kinetic, Gravity, Thermal, Flow, Electric, Light, Matter,
-      Chemistry); empty groups are hidden. Every hero has the unarmed Strike. The Stonewright's Matter button shows a
+      Chemistry); empty groups are hidden. The unarmed Strike shows only
+      when no weapon is equipped (unequip a hero's weapon: Strike appears; equip it again: Strike goes). The Stonewright's Matter button shows a
       boulder and its Chemistry button a green flask; the Arcwright's Light button a sun with a dark crescent;
       the Vanguard's Gravity button a purple orb (not the Kinetic spark).
 - [ ] Every button's tooltip: name, cost icons as token pips plus `Mana`, `Kinetic`, `heat` / `cold`, `water N`,
@@ -155,6 +181,9 @@ has constructs that never act; `ruined_village` is the exploration map.
 - [ ] Several heroes able to react get one column each; picking a spell in one column greys it out in the others;
       two different reactions confirmed together both apply.
 - [ ] A reaction switched off in the reactions panel is declined without a prompt.
+- [ ] A unit holding a bow or sling makes no opportunity attack when an enemy walks out of its reach (a javelin still
+      thrusts).
+- [ ] Training Constructs (`training_ground`) never make an opportunity attack: walking out of their reach is free.
 
 ## 8. Exploration (`ruined_village`)
 - [ ] The party stands on the west road; no fight starts; each Ash-Kin has a pale yellow vision cone cut by walls; no
@@ -170,7 +199,8 @@ has constructs that never act; `ruined_village` is the exploration map.
       way.
 - [ ] `ShowCombatRange` in battle settings draws one red area around all fighters.
 - [ ] The fountain: water to draw for Flow spells; fire on a wet unit there raises steam.
-- [ ] A fallen unit leaves a sack marker; after a won fight the Loot window opens by itself (one row per stack, "Give
+- [ ] A fallen unit leaves a loot sack (burlap, tied neck, a coin and a red gem peeking out) in the lower-right corner
+      of its cell, bobbing gently over a shadow with a glint now and then, readable on every map; after a won fight the Loot window opens by itself (one row per stack, "Give
       to" with the leader first); Take and Take all give the stacks; Close / L / Esc leave the rest; L reopens it while
       exploring and does nothing during a fight.
 - [ ] After a won fight: "Field Rest and Attunement" in the log; steam clears, barriers melt into water; water, oil,
