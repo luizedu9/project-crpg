@@ -187,12 +187,20 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Training Constructs (`training_ground`) never make an opportunity attack: walking out of their reach is free.
 
 ## 8. Exploration (Part 2 - Ruined Village)
-- [ ] The party stands on the west road; no fight starts; each Ash-Kin has a pale yellow vision cone cut by walls; no
-      action bar; the leader's portrait frame is gold.
+- [ ] The party stands on the west road; no fight starts; no vision cones show; no action bar; the leader's portrait
+      frame is gold.
+- [ ] C enters stealth (log: "Stealth on…"): each Ash-Kin now shows a pale yellow vision cone cut by walls; C again
+      hides them (log: "Stealth off."). Also works while a fight runs (cones of enemies outside it).
+- [ ] In stealth the heroes outside combat crouch (shorter, a little wider, faint, feet on the ground) and walk at half
+      speed with a slow walk cycle; C again stands them up and they walk at full speed. A hero joining a fight stands.
+- [ ] Patrols move noticeably slower than before (a step, turn or wait every 2.5–5 s).
 - [ ] Clicking walks the leader with no limit and the others follow in single file; clicking elsewhere mid-walk changes
       course; Esc stops; walking back through the line swaps places; after a fight the next walk gathers the line.
 - [ ] The camera follows the leader until you pan; Tab or a portrait click changes the leader.
 - [ ] Patrols keep stepping, turning and waiting near their posts, cones turning with them.
+- [ ] In stealth, when "!" floats over a spotter its cone (turned the way it now faces) reaches the spotted hero; then
+      stealth turns off (log: "Stealth off: combat started."), the cones disappear and every hero stands; C turns it
+      back on for heroes left outside the fight.
 - [ ] Walking into a cone stops the party, "!" floats over the spotter, the log says who spotted whom; the initiative
       dice of everyone in the fight land together.
 - [ ] A hero far from the fight is left out: the Exploring strip lists it; clicking it walks it in real time while the

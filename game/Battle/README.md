@@ -131,6 +131,10 @@ Routes player intents outside combat; the action bar stays hidden.
   Func<double, Task> pause, double tickSeconds)` — subscribes once; intents are ignored unless it owns the board.
 - `bool OwnsBoard` — exploring, or a hero outside a running combat is selected (Rulebook §18);
   `event Action BoardReleased` — the board went back to the combat.
+- `bool Stealthy`, `event Action StealthChanged` — the party's stealth (Rulebook §18): C toggles it while a hero is
+  outside combat (a log line says so); off on every new map. While stealthy a walking leader's every other world tick
+  is sent without a destination (half speed; the patrols still tick). `void EndStealth()` — a combat started: stealth
+  off (logged), without `StealthChanged`.
 - `UnitId Leader` — exploring: the chosen party member while it lives, else the first living one; in a combat: the
   selected outside hero (else the first outside hero, else any hero). `GridPos? Destination`.
 - `Task<ICommand> RequestCommandAsync()` — the world clock while exploring (Rulebook §18): an equip / unequip
@@ -159,8 +163,11 @@ Routes player intents outside combat; the action bar stays hidden.
 ## Notes
 - Exploration encounters (`EncounterResource.Exploration`, e.g. `ruined_village`): while exploring, `BattleController`
   asks `ExplorationController` for each world tick (players-AI runs: `ExplorationBrain.ChooseNext` every
-  `WorldTickSeconds`) and after every presentation draws the vision cones of the enemies outside combat
-  (`BoardView.Vision`); the camera stops following the leader once a combat turn is requested. During combats a second
+  `WorldTickSeconds`) and after every presentation (and on `StealthChanged`) draws the vision cones of the enemies
+  outside combat (`BoardView.Vision`) — only while `ExplorationController.Stealthy`, which also crouches the heroes
+  outside combat (`IUnitVisual.SetCrouched`; they stand when they join a fight); as a `CombatStarted` starts playing
+  the cones are redrawn from the spotting's state with the spotter's cone kept until the presentation ends, so the
+  "!" shows over a cone that reaches the hero, then `EndStealth` (the cones and crouches clear once it has played); the camera stops following the leader once a combat turn is requested. During combats a second
   loop, `RunWorldClockAsync`, sends `ExplorationController.CombatTick()` (players-AI: `ExplorationBrain.ChooseNext`)
   every `WorldTickSeconds` (skipped while a reaction waits; a failing tick is logged and the clock goes on) and plays it
   on a second default `EventPlayer` beside the

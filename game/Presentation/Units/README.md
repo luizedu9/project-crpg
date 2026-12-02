@@ -17,6 +17,8 @@
   `withWeapon` (a `Weapon`-sourced ability) shows the weapon for the swing
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
+- `void SetCrouched(bool crouched)` — sneaking (Rulebook §18 stealth): a lower, fainter figure whose steps take longer;
+  tweened in and out. Visual only (the walk's speed is the world clock's).
 - `void SetWeapon(Texture2D? weaponSprite)` — the equipped weapon's own sprite; null = empty hand (Rulebook §8). It stays hidden
   except during a weapon attack.
 
@@ -37,7 +39,8 @@ spell's effect scene; weapon and innate abilities always `Strike`.
 ### `ShapeUnitVisual.cs` — `partial class ShapeUnitVisual : Node2D, IUnitVisual` (scene `ShapeUnitVisual.tscn`)
 v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death fade. Exports: `Radius`, `PlayerColor`,
 `EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `SlideStepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`,
-`DeathSeconds`. The temperature tint multiplies the fill.
+`DeathSeconds`, `CrouchHeight`, `CrouchStepFactor`, `CrouchAlpha`, `CrouchSeconds` (crouched: squashed vertically,
+faint, slower steps). The temperature tint multiplies the fill.
 
 ### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
 Sprite-animated visual (v2 art) with up to **8 facings**. `AnimatedSprite2D` whose `SpriteFrames` has `idle`, `walk`,
@@ -63,6 +66,9 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
   then `attack`. Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
 
 - The temperature tint multiplies the sprite's `SelfModulate` (together with the dimmed look).
+- Crouching (no crouch art yet): the sprite squashes to `CrouchWidth` × `CrouchHeight` with its feet (the first idle
+  frame's lowest opaque pixel) kept in place, fades to `CrouchAlpha`, and walks with steps `CrouchStepFactor` longer and
+  the walk cycle at `CrouchWalkSpeed`; `CrouchSeconds` to crouch or stand.
 
 ### `CryoBarrierVisual.cs` — `partial class CryoBarrierVisual : Node2D, IUnitVisual` (scene `CryoBarrierVisual.tscn`)
 Placeholder Cryo Barrier (Rulebook §12.4): a pale-blue block on each covered cell, more transparent as it warms toward

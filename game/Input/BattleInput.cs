@@ -36,6 +36,9 @@ public partial class BattleInput : Node2D
     /// <summary>T pressed (exploration: open/close the trade window, Rulebook §8.1).</summary>
     [Signal] public delegate void TradeToggledEventHandler();
 
+    /// <summary>C pressed (outside combat: enter / leave stealth, Rulebook §18).</summary>
+    [Signal] public delegate void StealthToggledEventHandler();
+
     /// <summary>Cell currently under the mouse; null before <see cref="Initialize"/>.</summary>
     public GridPos? HoveredCell { get; private set; }
 
@@ -98,6 +101,9 @@ public partial class BattleInput : Node2D
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.T }:
                 EmitSignal(SignalName.TradeToggled);
+                return true;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.C }:
+                EmitSignal(SignalName.StealthToggled);
                 return true;
             default:
                 return false;

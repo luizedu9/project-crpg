@@ -44,6 +44,11 @@ public interface IUnitVisual
     /// <summary>Applies a persistent state look.</summary>
     void SetState(UnitVisualState state);
 
+    /// <summary>
+    /// Crouches (sneaking, Rulebook §18 stealth) or stands up: a lower, fainter figure that walks more slowly. Visual only.
+    /// </summary>
+    void SetCrouched(bool crouched);
+
     /// <summary>Shows <paramref name="weaponSprite"/> in hand; null shows an empty hand (Rulebook §8).</summary>
     void SetWeapon(Texture2D? weaponSprite);
 }

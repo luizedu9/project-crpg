@@ -21,6 +21,8 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     private Godot.Collections.Dictionary _hands = new();
     private string[] _weaponBehind = [];
     private Color _tint = Colors.White;
+    private bool _crouched;
+    private Vector2 _standingPosition;
 
     /// <summary>The animated sprite.</summary>
     [Export] public AnimatedSprite2D Sprite { get; set; } = null!;
@@ -45,6 +47,24 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
 
     /// <summary>Seconds per cell of a forced slide (push).</summary>
     [Export] public float SlideStepSeconds { get; set; } = 0.08f;
+
+    /// <summary>Crouched (stealth): the sprite's height, squashed toward its feet.</summary>
+    [Export] public float CrouchHeight { get; set; } = 0.75f;
+
+    /// <summary>Crouched: the sprite's width (a little wider, low and braced).</summary>
+    [Export] public float CrouchWidth { get; set; } = 1.08f;
+
+    /// <summary>Step time multiplier while crouched (each step is a slow creep).</summary>
+    [Export] public float CrouchStepFactor { get; set; } = 1.5f;
+
+    /// <summary>Walk-cycle speed while crouched.</summary>
+    [Export] public float CrouchWalkSpeed { get; set; } = 0.6f;
+
+    /// <summary>Opacity while crouched.</summary>
+    [Export] public float CrouchAlpha { get; set; } = 0.7f;
+
+    /// <summary>Seconds to crouch or stand up.</summary>
+    [Export] public float CrouchSeconds { get; set; } = 0.15f;
 
     /// <summary>Pixels of the dodge on a miss.</summary>
     [Export] public float MissDistance { get; set; } = 10f;
@@ -80,6 +100,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         _hands = frames.HasMeta("hands") ? frames.GetMeta("hands").AsGodotDictionary() : new();
         _weaponBehind = frames.HasMeta("weapon_behind") ? frames.GetMeta("weapon_behind").AsStringArray() : [];
         TopOffset = MeasureTop();
+        _standingPosition = Sprite.Position;
         Sprite.AnimationFinished += () =>
         {
             if (_base != Death)
@@ -122,15 +143,18 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     public async Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)
     {
         Play(Walk);
+        Sprite.SpeedScale = _crouched ? CrouchWalkSpeed : 1f;
+        var stepSeconds = _crouched ? StepSeconds * CrouchStepFactor : StepSeconds;
         var tween = CreateTween();
         for (var i = 1; i < worldPath.Count; i++)
         {
             var step = worldPath[i] - worldPath[i - 1];
             tween.TweenCallback(Callable.From(() => SetFacing(step)));
-            tween.TweenProperty(_body, "global_position", worldPath[i], StepSeconds);
+            tween.TweenProperty(_body, "global_position", worldPath[i], stepSeconds);
         }
 
         await ToSignal(tween, Tween.SignalName.Finished);
+        Sprite.SpeedScale = 1f;
         Play(Idle);
     }
 
@@ -215,6 +239,22 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         Weapon.Texture = weaponSprite;
         Weapon.Visible = false;
         PlaceWeapon(Resolve(_base));
+    }
+
+    /// <inheritdoc />
+    public void SetCrouched(bool crouched)
+    {
+        if (crouched == _crouched)
+        {
+            return;
+        }
+
+        _crouched = crouched;
+        var scale = crouched ? new Vector2(CrouchWidth, CrouchHeight) : Vector2.One;
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(Sprite, "scale", scale, CrouchSeconds);
+        tween.TweenProperty(Sprite, "position", _standingPosition + new Vector2(0f, (1f - scale.Y) * FeetY()), CrouchSeconds);
+        tween.TweenProperty(Sprite, "modulate:a", crouched ? CrouchAlpha : 1f, CrouchSeconds);
     }
 
     /// <inheritdoc />
@@ -306,6 +346,14 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         HasAnimationName(baseName) || FacingDirection.All.Any(d => HasAnimationName($"{baseName}_{d}"));
 
     private bool HasAnimationName(string name) => Sprite.SpriteFrames.HasAnimation(name);
+
+    /// <summary>The first idle frame's lowest opaque pixel, in the sprite's own (unscaled) space: crouching keeps it in place.</summary>
+    private float FeetY()
+    {
+        var frame = Sprite.SpriteFrames.GetFrameTexture(Resolve(Idle).Name, 0);
+        var used = frame.GetImage()?.GetUsedRect() ?? new Rect2I(Vector2I.Zero, (Vector2I)frame.GetSize());
+        return (Sprite.Centered ? -frame.GetHeight() / 2f : 0f) + Sprite.Offset.Y + used.End.Y;
+    }
 
     /// <summary>Distance from the origin to the highest opaque pixel of the first idle frame.</summary>
     private float MeasureTop()

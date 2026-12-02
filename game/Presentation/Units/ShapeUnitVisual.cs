@@ -13,6 +13,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     private Texture2D? _weapon;
     private bool _showWeapon;
     private Color _tint = Colors.White;
+    private bool _crouched;
 
     /// <summary>Circle radius in pixels.</summary>
     [Export] public float Radius { get; set; } = 24f;
@@ -34,6 +35,18 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
 
     /// <summary>Seconds per cell of a forced slide (push).</summary>
     [Export] public float SlideStepSeconds { get; set; } = 0.08f;
+
+    /// <summary>Crouched (stealth): height kept, step time multiplied, alpha.</summary>
+    [Export] public float CrouchHeight { get; set; } = 0.7f;
+
+    /// <summary>Step time multiplier while crouched.</summary>
+    [Export] public float CrouchStepFactor { get; set; } = 1.5f;
+
+    /// <summary>Opacity while crouched.</summary>
+    [Export] public float CrouchAlpha { get; set; } = 0.7f;
+
+    /// <summary>Seconds to crouch or stand up.</summary>
+    [Export] public float CrouchSeconds { get; set; } = 0.15f;
 
     /// <summary>Pixels of the attack lunge.</summary>
     [Export] public float LungeDistance { get; set; } = 18f;
@@ -65,10 +78,24 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
         var tween = CreateTween();
         foreach (var point in worldPath.Skip(1))
         {
-            tween.TweenProperty(_body, "global_position", point, StepSeconds);
+            tween.TweenProperty(_body, "global_position", point, _crouched ? StepSeconds * CrouchStepFactor : StepSeconds);
         }
 
         await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <inheritdoc />
+    public void SetCrouched(bool crouched)
+    {
+        if (crouched == _crouched)
+        {
+            return;
+        }
+
+        _crouched = crouched;
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(this, "scale", new Vector2(1f, crouched ? CrouchHeight : 1f), CrouchSeconds);
+        tween.TweenProperty(this, "modulate:a", crouched ? CrouchAlpha : 1f, CrouchSeconds);
     }
 
     /// <inheritdoc />

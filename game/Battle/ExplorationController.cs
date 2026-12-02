@@ -42,6 +42,7 @@ public sealed class ExplorationController
     private UnitId? _outside;
     private GridPos? _destination;
     private ulong _lastTick;
+    private bool _restStep;
 
     /// <summary>
     /// Subscribes to input, inventory and portrait intents (ignored when no hero outside combat is controlled).
@@ -78,6 +79,7 @@ public sealed class ExplorationController
         hud.Loot.CollectAllRequested += (drops, hero) =>
             QueueFromLoot(drops.Select(d => (ICommand)new CollectDropCommand(hero, d)).ToList());
         input.TradeToggled += ToggleTrade;
+        input.StealthToggled += ToggleStealth;
         hud.Shop.BuyRequested += (buyer, vendor, item) => QueueTrading(new BuyItemCommand(buyer, vendor, item));
         hud.Trade.GiveItemRequested += (from, to, item, quantity) =>
             QueueTrading(new GiveItemCommand(from, to, item, quantity));
@@ -90,6 +92,16 @@ public sealed class ExplorationController
 
     /// <summary>The label of the open exit on a cell (a campaign map, Rulebook §18), else null; hover shows it.</summary>
     public Func<GridPos, string?> ExitLabel { get; set; } = _ => null;
+
+    /// <summary>
+    /// True while the party is in stealth (Rulebook §18): only then are the enemies' vision cones shown, and the party
+    /// sneaks — the leader steps every other world tick, the heroes outside combat crouch. Party-wide; C toggles it.
+    /// Starts off on every map.
+    /// </summary>
+    public bool Stealthy { get; private set; }
+
+    /// <summary>Raised when <see cref="Stealthy"/> changes (the battle side redraws the vision cones).</summary>
+    public event Action? StealthChanged;
 
     /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
     public event Action? BoardReleased;
@@ -258,7 +270,8 @@ public sealed class ExplorationController
             _destination = null; // arrived, or the way is gone (a patrol stepped in)
         }
 
-        return new WorldTickCommand(leader, _destination);
+        _restStep = Stealthy && _destination is not null && !_restStep; // stealth: a step every other tick (Rulebook §18)
+        return new WorldTickCommand(leader, _restStep ? null : _destination);
     }
 
     private void Refresh(bool followLeader)
@@ -614,6 +627,34 @@ public sealed class ExplorationController
         _reopenLoot = true;
         _hud.Loot.Close();
         _wake?.TrySetResult();
+    }
+
+    /// <summary>C: the party enters or leaves stealth (Rulebook §18); ignored once no hero is outside combat.</summary>
+    private void ToggleStealth()
+    {
+        if (Party.Count == 0)
+        {
+            return;
+        }
+
+        Stealthy = !Stealthy;
+        _hud.CombatLog.Append(Stealthy ? "Stealth on: enemy vision cones are shown." : "Stealth off.");
+        StealthChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// A combat started (Rulebook §18): the party leaves stealth (a log line says so). Raises no
+    /// <see cref="StealthChanged"/>, so the spotting's cones stay drawn until its presentation ends.
+    /// </summary>
+    public void EndStealth()
+    {
+        if (!Stealthy)
+        {
+            return;
+        }
+
+        Stealthy = false;
+        _hud.CombatLog.Append("Stealth off: combat started.");
     }
 
     /// <summary>L while exploring: opens the loot window (when something lies on the ground) or closes it.</summary>

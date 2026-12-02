@@ -208,6 +208,11 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
         var elapsed = 0.0;
         while (elapsed < seconds && !(skippable && _skip))
         {
+            if (!IsInstanceValid(this) || !IsInsideTree())
+            {
+                return; // the scene was left or reloaded mid-roll (a map exit, the menu, a restart)
+            }
+
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             elapsed += GetProcessDeltaTime();
         }

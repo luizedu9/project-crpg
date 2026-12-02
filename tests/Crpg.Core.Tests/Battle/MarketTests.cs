@@ -164,11 +164,11 @@ public sealed class MarketTests
     [Fact]
     public void ATownspersonWithAPatrolRadius_Wanders()
     {
-        // every die 1: a countdown of PatrolMinTicks (5), then a d6 of 1 walks and a die of 1 picks the step
+        // every die 1: a countdown of PatrolMinTicks (10), then a d6 of 1 walks and a die of 1 picks the step
         var engine = Market(new FixedDiceRoller(Enumerable.Repeat(1, 40).ToArray()), patrol: 1);
         var before = engine.State.GetUnit(Id('t')).Position;
 
-        for (var i = 0; i < 10 && engine.State.GetUnit(Id('t')).Position == before; i++)
+        for (var i = 0; i < 20 && engine.State.GetUnit(Id('t')).Position == before; i++)
         {
             Assert.True(engine.Execute(new WorldTickCommand(Id('A'))).IsAccepted);
         }

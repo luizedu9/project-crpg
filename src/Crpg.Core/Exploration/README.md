@@ -9,7 +9,7 @@
 
 ### `ExplorationRules.cs` — `sealed record ExplorationRules` (`RulesConfig.Exploration`)
 `VisionRange` 8 (octagonal), `VisionAngle` 90 (degrees, centered on the facing), `JoinRadius` 10, `FollowerSearchCost`
-40 (budget of a follower's step search), `PatrolMinTicks` 5 / `PatrolMaxTicks` 10 (world ticks between two patrol
+40 (budget of a follower's step search), `PatrolMinTicks` 10 / `PatrolMaxTicks` 20 (world ticks between two patrol
 actions, Rulebook §18), `FieldRestPercent` 25 / `AttunementMana` 1 (after a victory, Rulebook §18, §9.3); `static Default`.
 
 ### `VisionCone.cs` — static class `VisionCone` (Rulebook §18)

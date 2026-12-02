@@ -106,6 +106,11 @@ public partial class CryoBarrierVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public void SetCrouched(bool crouched)
+    {
+    }
+
+    /// <inheritdoc />
     public void SetWeapon(Texture2D? weaponSprite)
     {
     }

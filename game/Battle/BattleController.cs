@@ -41,6 +41,8 @@ public partial class BattleController : Node
 
     private bool _left;
     private EncounterResource? _encounter;
+    private Func<bool> _stealthy = () => false;
+    private Action _endStealth = () => { };
 
     /// <inheritdoc />
     public override void _Ready() => _ = RunGuardedAsync();
@@ -107,12 +109,16 @@ public partial class BattleController : Node
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
+        player.EventStarting += e => ShowSpotting(engine, e);
         var playerTurn = new PlayerTurnController(
             engine, PlayerInput, Board.Highlights, Hud, itemSprites, content.AbilityIcons, toggles);
         var exploration = new ExplorationController(
             engine, PlayerInput, Board, Hud, itemSprites, player.PauseAsync, Settings.WorldTickSeconds);
         playerTurn.BoardTaken = () => exploration.OwnsBoard; // a hero outside the fight is being walked
         exploration.BoardReleased += playerTurn.Redraw;
+        _stealthy = () => exploration.Stealthy;
+        _endStealth = exploration.EndStealth;
+        exploration.StealthChanged += () => ShowVision(engine);
         var context = new AiContext(engine);
         exploration.Signs = encounter.Signs.Where(s => s is not null)
             .ToDictionary(s => new GridPos(s.Cell.X, s.Cell.Y), s => (s.Title, s.Text));
@@ -125,6 +131,7 @@ public partial class BattleController : Node
         {
             var world = EventPlayerFactory.CreateDefault(this, Board, engine.State, itemSprites, Hud.DiceTray);
             world.EventStarting += Hud.OnBattleEvent;
+            world.EventStarting += e => ShowSpotting(engine, e);
             _ = RunWorldClockAsync(engine, world, () => playersAreAi
                 ? ExplorationBrain.ChooseNext(engine)
                 : exploration.CombatTick());
@@ -287,10 +294,27 @@ public partial class BattleController : Node
     }
 
     /// <summary>
-    /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; none in a plain battle) and, with the
+    /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; only while the
+    /// party is in stealth, none in a plain battle), the sneaking heroes' crouch and, with the
     /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (Rulebook §18).
     /// </summary>
-    private void ShowVision(BattleEngine engine)
+    private void ShowVision(BattleEngine engine) => ShowVision(engine, null);
+
+    /// <summary>
+    /// As a spotting plays (Rulebook §18), redraws the cones from the state the spot was checked on — the patrols'
+    /// steps and turns of that tick have just played — keeping the spotter's cone, though it is now in the fight, until
+    /// the presentation ends. The party then leaves stealth.
+    /// </summary>
+    private void ShowSpotting(BattleEngine engine, IBattleEvent battleEvent)
+    {
+        if (battleEvent is CombatStarted started)
+        {
+            ShowVision(engine, started.Spotter);
+            _endStealth(); // a combat ends stealth (Rulebook §18); the heroes stand once the spotting has played
+        }
+    }
+
+    private void ShowVision(BattleEngine engine, UnitId? spotter)
     {
         var state = engine.State;
         Board.Drops.SetCells(state.Drops.Select(d => d.Cell));
@@ -301,8 +325,16 @@ public partial class BattleController : Node
                     state.Map,
                     state.Units.Where(u => u.IsAlive && !u.IsObject && state.IsCombatant(u.Id)).Select(u => u.Position),
                     state.Rules.Exploration.JoinRadius));
-        Board.Vision.SetCones(state.Mode != BattleMode.Exploration ? [] : state.Units
-            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy && !state.IsCombatant(u.Id)
+        foreach (var view in Board.Units.All)
+        {
+            var unit = state.GetUnit(view.Id);
+            view.Visual.SetCrouched(_stealthy() && unit.IsAlive && unit.Faction == Faction.Player
+                && state.Mode == BattleMode.Exploration && !state.IsCombatant(unit.Id)); // sneaking (Rulebook §18)
+        }
+
+        Board.Vision.SetCones(state.Mode != BattleMode.Exploration || !_stealthy() ? [] : state.Units
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy
+                && (!state.IsCombatant(u.Id) || u.Id == spotter)
                 && !u.IsHidden) // an ambusher's cone stays unseen (Rulebook §18)
             .SelectMany(u => engine.GetVisionCells(u.Id)));
         Board.Exits.SetCells(_encounter is null || !Campaign.Active ? [] : OpenExits(engine, _encounter)

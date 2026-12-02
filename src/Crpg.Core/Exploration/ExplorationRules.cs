@@ -19,10 +19,10 @@ public sealed record ExplorationRules
     public int FollowerSearchCost { get; init; } = 40;
 
     /// <summary>Fewest world ticks between two actions of a patrolling enemy (Rulebook §18).</summary>
-    public int PatrolMinTicks { get; init; } = 5;
+    public int PatrolMinTicks { get; init; } = 10;
 
     /// <summary>Most world ticks between two actions of a patrolling enemy.</summary>
-    public int PatrolMaxTicks { get; init; } = 10;
+    public int PatrolMaxTicks { get; init; } = 20;
 
     /// <summary>Field Rest after a victory (Rulebook §18): each surviving hero heals this % of its max HP, rounded up.</summary>
     public int FieldRestPercent { get; init; } = 25;

@@ -663,7 +663,11 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 * Outside combat the world runs in real time. The player picks a leader and clicks where to go; the party follows in single file.
 * No tokens, Reactions, Kinetic, or spellcasting. Inventories, equipping, consumables, collecting drops, and trading are free.
 * **Enemy vision:** an 8-cell, 90° cone in the facing direction, blocked by walls, objects, steam, and smoke. Darkness hides units inside it from viewers outside.
-* **Patrols** wander within a small radius of their post; each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
+* **Stealth:** outside combat the party can enter or leave stealth at any time (press C). In stealth the heroes outside
+  combat crouch and walk at half speed (one step every other world tick), and the enemies' vision cones are shown;
+  otherwise the cones are hidden. Stealth doesn't change how enemies see or spot. When a combat starts, the party leaves
+  stealth.
+* **Patrols** wander slowly within a small radius of their post (one action every 10–20 world ticks); each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
 * **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins, spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter or see, or are seen by, one. There is no surprise round.
 * **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated.
 * **Neutral characters** (vendors and townsfolk) belong to no side: they never start or join a combat, take no turns,
@@ -734,7 +738,7 @@ These have no rules yet and must not be inferred from the combat rules:
 
 * **Advancement:** creation beyond the fixed arrays, XP, levels, spell progression, unlocking Rubble Immunity.
 * **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
-* **Stealth:** heroes hiding, detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
+* **Stealth:** heroes hiding beyond seeing the vision cones (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
   enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
 * **Creature defenses:** actual Resistance and Weakness values for units and objects.
