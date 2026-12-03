@@ -15,6 +15,9 @@ public partial class BoardView : Node2D
     /// <summary>Name of the terrain <c>TileMapLayer</c> inside every map scene.</summary>
     public const string TerrainNodeName = "Terrain";
 
+    /// <summary>Name of the optional props <c>TileMapLayer</c> (objects drawn over the floor) inside a map scene.</summary>
+    public const string PropsNodeName = "Props";
+
     /// <summary>Parent node for spawned unit views.</summary>
     [Export]
     public Node2D UnitsRoot { get; set; } = null!;
@@ -45,6 +48,12 @@ public partial class BoardView : Node2D
     /// <summary>Terrain of the loaded map (tiles carry <c>walkable</c> / <c>blocks_sight</c>); available after <see cref="LoadMap"/>.</summary>
     public TileMapLayer Terrain { get; private set; } = null!;
 
+    /// <summary>
+    /// Props of the loaded map, drawn over the terrain (tiles carry <c>walkable</c> / <c>blocks_sight</c> too); null when
+    /// the map has none. Available after <see cref="LoadMap"/>.
+    /// </summary>
+    public TileMapLayer? Props { get; private set; }
+
     /// <summary>The cell ↔ pixel mapper; available after <see cref="Initialize"/>.</summary>
     public GridLayout Layout { get; private set; } = null!;
 
@@ -66,7 +75,7 @@ public partial class BoardView : Node2D
     /// <summary>Spawned unit views by id.</summary>
     public UnitViewRegistry Units { get; } = new();
 
-    /// <summary>Instances <paramref name="mapScene"/> as the bottom child (under highlights and units) and finds its terrain.</summary>
+    /// <summary>Instances <paramref name="mapScene"/> as the bottom child (under highlights and units) and finds its terrain and props.</summary>
     public void LoadMap(PackedScene mapScene)
     {
         ArgumentNullException.ThrowIfNull(mapScene);
@@ -76,6 +85,7 @@ public partial class BoardView : Node2D
         MoveChild(map, 0);
         Terrain = map.GetNodeOrNull<TileMapLayer>(TerrainNodeName)
             ?? throw new InvalidOperationException($"Map '{mapScene.ResourcePath}' has no TileMapLayer named '{TerrainNodeName}'.");
+        Props = map.GetNodeOrNull<TileMapLayer>(PropsNodeName);
     }
 
     /// <summary>

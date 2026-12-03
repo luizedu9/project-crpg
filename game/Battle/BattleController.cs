@@ -73,7 +73,7 @@ public partial class BattleController : Node
         _encounter = encounter;
         var playersAreAi = overrides.PlayersAreAi ?? Settings.PlayersAreAi;
         Board.LoadMap(encounter.Map);
-        var map = ContentMapper.ToGridMap(Board.Terrain);
+        var map = ContentMapper.ToGridMap(Board.Terrain, Board.Props);
         var content = ContentMapper.ToEncounter(encounter);
         var visit = campaign ? Campaign.Visited(Campaign.EncounterPath) : null; // a map left earlier, as it was
         var saved = campaign && visit is null ? Campaign.SavedState(Campaign.EncounterPath) : null; // a loaded game's

@@ -9,7 +9,10 @@ public partial class EncounterResource : Resource
     /// <summary>UI name.</summary>
     [Export] public string Name { get; set; } = "";
 
-    /// <summary>Map scene; must contain a <c>TileMapLayer</c> named <c>Terrain</c> authored from cell (0, 0).</summary>
+    /// <summary>
+    /// Map scene; must contain a <c>TileMapLayer</c> named <c>Terrain</c> (the floor) authored from cell (0, 0), and may
+    /// contain one named <c>Props</c> (objects drawn over the floor).
+    /// </summary>
     [Export] public PackedScene Map { get; set; } = null!;
 
     /// <summary>Cells that start wet (Flow, Rulebook §4.9); each must be walkable.</summary>

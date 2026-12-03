@@ -61,7 +61,7 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
   and reactions land on the blow), `StepSeconds`, `SlideStepSeconds`, `MissDistance`, `MissSeconds`, `DeathFadeSeconds`, `CriticalFlash`,
   `ActiveRingColor`, `RingRadius`.
 - Instances are content: `content/visuals/<unit>_visual.tscn` for vanguard, emberwarden, arcwright, ash_kin_marauder, ash_kin_skirmisher, crag_hound and the other units,
-  all using the placeholder sheets (`assets/placeholder/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
+  all using the placeholder sheets (`assets/placeholder/units/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
   flipped for west; the Stone Colossus has its own stone-golem sheet with 96×72 frames). Units that hold a weapon
   (Vanguard, Emberwarden, Arcwright, Stonewright, Marauder, Skirmisher) set the `hands` metadata in their
   `_frames.tres` to the drawn hand, so the weapon sprite sits in it. Casters (heroes, Pyromancer, Volt-Caller,

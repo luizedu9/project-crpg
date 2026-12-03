@@ -17,13 +17,13 @@
 - `Rect2 WorldBounds(GridMap map)`
 
 ### `BoardView.cs` — `partial class BoardView : Node2D`
-- `const string TerrainNodeName` (`"Terrain"`)
+- `const string TerrainNodeName` (`"Terrain"`), `const string PropsNodeName` (`"Props"`)
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
   `[Export] Dictionary<string, PackedScene> ObjectVisuals` (object content id → visual; `cryo_barrier` →
   `CryoBarrierVisual.tscn`, `stone_pillar` / `stone_wall` → `StoneObjectVisual.tscn`)
-- `TileMapLayer Terrain` — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
-- `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer.
+- `TileMapLayer Terrain`, `TileMapLayer? Props` (null if the map has none) — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
+- `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer; `Props` is optional.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
   initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it), `DropLayer Drops` (above that), `ExitLayer Exits` (above the drops) — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
@@ -98,13 +98,16 @@ A campaign map's open exits (Rulebook §18): a pulsing golden glow (`GlowColor`,
 each exit cell. `void Initialize(GridLayout layout)`; `void SetCells(IEnumerable<GridPos> cells)` — exactly those.
 
 ## Notes
-The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; its `Terrain` layer must start
-at cell (0, 0). Each encounter has its own map scene; the tileset `content/maps/terrain_tileset.tres` has source 0 (`terrain_atlas.png`, plain floor / wall / pit), source 1
-(`village_atlas.png`, Ruined Village) and source 2 (`map_atlas.png`: one row per map theme — columns 0–2 floor
-variants, 3–4 walls, 5 pit; the same walkable / blocks_sight data on every row; row 7: cobblestones, a stall, crates,
-a well; rows 8–9: forest road, camp and chapel; rows 10–15: the Ruined Village's props — cottage floors and walls,
-cemetery, chapel furniture, the fountain (3×3, rows 13–14, its centre blocks sight), garden, fences, props on
-floorboards and cobbles; rows 16–17: burning debris (an obstacle) and a burning wall (blocks sight), animated tiles
-whose 4 frames sit in columns 0–3 (`animation_mode` random start times), and walkable wall breaches on floorboards and
-on charred boards; each tile's walkable / blocks_sight is set in the tileset). Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
+The encounter's map scene (`content/maps/*.tscn`) is instanced at runtime as `Board/Map`; it has two `TileMapLayer`s
+sharing one tileset: `Terrain` (the floor, walls and pits; must start at cell (0, 0)) and an optional `Props` above it
+(objects standing on the floor, drawn on a transparent background). A cell with a prop is walkable only if both tiles
+are, and blocks sight if either does (`ContentMapper.ToGridMap`). Each encounter has its own map scene; the tileset
+`content/maps/terrain_tileset.tres` (art in `assets/placeholder/maps/`) has source 2 (`map_atlas.png`: one
+row per map theme — columns 0–2 floor variants, 3–4 walls (rows 5–6; rows 0–4 have their obstacles in props), 5 pit; rows 7–10: cobbles, forest road, chapel stone,
+floorboards; rows 13–14: the 3×3 fountain (its centre blocks sight) and the garden; rows 16–17: burning debris (an
+obstacle) and a burning wall (blocks sight), animated tiles whose 4 frames sit in columns 0–3 (`animation_mode` random
+start times), and walkable wall breaches; emptied cells are unused) and source 3 (`props_atlas.png`: every prop —
+bushes, rocks, fences, trees, the stall, crates, the well, campfire, tent, cart, hay, graves, chapel furniture, the
+carpet; walkable only for the carpet and grave mounds). Each tile's walkable / blocks_sight is set in the tileset.
+New floors go in `Terrain`, anything placed on top goes in `Props` — never draw a prop onto a floor tile. Child order is `Map`, `Water`, `Highlights`, `Units`, `Feedback`: tints under the units, effects above
 them.

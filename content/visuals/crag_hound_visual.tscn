@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bstqwmx6gokod"]
 
 [ext_resource type="Script" uid="uid://bh0slbwkmum04" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
-[ext_resource type="SpriteFrames" path="res://assets/placeholder/crag_hound_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/placeholder/units/crag_hound_frames.tres" id="2_frames"]
 
 [node name="CragHoundVisual" type="Node2D" unique_id=1240781976 node_paths=PackedStringArray("Sprite", "Weapon")]
 script = ExtResource("1_visual")

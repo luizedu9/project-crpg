@@ -302,11 +302,13 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   centers on a hero only on a portrait click, Tab or a new map — never on a walk click. During a fight the party panel marks the outside heroes **Exploring**; clicking
   one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the nearest enemy so headless
   runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
-- **Map content:** placeholder tiles. `ruined_village` is a 78×36 map ringed by forest (the broken chapel, its cemetery
-  and churchyard behind a wall on its east side). `map_atlas.png` (source 2) rows 8–9 hold the forest road and chapel
-  tiles, rows 10–17 the village props (cottages, cemetery, chapel furniture, the 3×3 fountain, props drawn on
-  floorboards and cobbles, wall breaches, and two animated fire tiles — 4 frames each in columns 0–3, random start
-  times — that the TileMapLayer plays by itself).
+- **Map content:** placeholder tiles in `assets/placeholder/maps/`. Each map scene has a `Terrain` layer (floors,
+  walls, pits) and an optional `Props` layer over it (objects on transparent tiles from `props_atlas.png`, source 3), so
+  one prop sits on any floor; a cell's walkable / blocks_sight combines both tiles (`ContentMapper.ToGridMap`).
+  `ruined_village` is a 78×36 map ringed by forest (the broken chapel, its cemetery and churchyard behind a wall on its
+  east side). `map_atlas.png` (source 2) rows 8–10 hold the forest road, chapel and cottage floors, rows 13–17 the 3×3
+  fountain, the garden, wall breaches and two animated fire tiles — 4 frames each in columns 0–3, random start times —
+  that the TileMapLayer plays by itself.
 - **Campaign:** `game/Battle/Campaign` (static, in memory; saved to disk by §4.11) keeps each visited map's `BattleEngine` by encounter path and
   the travelling party. Travelling reloads the battle scene: a kept engine is resumed (no `Start()`), a new one is built
   with `BattleSetup.Campaign` and started, then `BattleEngine.Arrive(party, entry, facing)` swaps the map's hero units for

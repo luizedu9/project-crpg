@@ -114,7 +114,7 @@ outside combat, 0 = stands still), `bool Hidden` (an ambusher, Rulebook §18: un
 Vitality Salve at `ContentMapper.EliteSalvePath`; enemies only — the Ruined Village's last Marauder).
 
 ### `EncounterResource.cs` — `[GlobalClass] partial class EncounterResource : Resource` (`content/encounters/*.tres`)
-`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0)), `bool Exploration` (the party
+`Name`, `PackedScene Map` (must contain a `TileMapLayer` named `Terrain` from cell (0, 0); may contain one named `Props` over it), `bool Exploration` (the party
 starts out of combat, Rulebook §18; the campaign maps), `Array<Vector2I> Water` (cells
 that start wet, Rulebook §4.9; each must be walkable), `Array<Vector2I> Oil`, `Array<Vector2I> Rubble` (cells that start
 oiled / as rubble), `Array<UnitSpawnResource> Spawns` (placement order = final
@@ -154,8 +154,9 @@ Every item in `content/weapons`, `ammunition`, `consumables` and `reagents` by i
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`), `const string
   EliteSalvePath` (the Elite's extra Standard Vitality Salve, Rulebook §19)
-- `GridMap ToGridMap(TileMapLayer terrain)` — cell (x, y) → `GridPos(x, y)`; empty cells unwalkable and see-through;
-  throws if empty or not starting at (0, 0).
+- `GridMap ToGridMap(TileMapLayer terrain, TileMapLayer? props = null)` — cell (x, y) → `GridPos(x, y)`; empty cells
+  unwalkable and see-through; a prop keeps its cell walkable only if both tiles are, and blocks sight if either does;
+  throws if the terrain is empty or not starting at (0, 0).
 - `EncounterContent ToEncounter(EncounterResource encounter)` — throws with no spawns / a spawn without a unit.
 - `UnitDefinition ToUnit(UnitResource)` (throws unless the attributes total 8; `Equipped` stacks go to the item's first
   slot, two in one slot throw), `ItemDefinition ToItem(ItemResource)`, `WeaponDefinition ToWeapon(WeaponResource)` (right

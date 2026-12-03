@@ -29,6 +29,9 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Each map has its own placeholder tiles, and walls and pits read as such: Forest Road (dirt road, pines, ferns),
       Ruined Village (grass, dirt streets, cobbles, stone cottages, pale chapel stone), Chapel Crypt (flagstones, carved walls, dark pits), Training
       Ground (sand, palisade), Sandbox (grey test checker). Floor variants don't form visible stripes or patterns.
+- [ ] Props (trees, bushes, rocks, fences, crates, stall, well, carts, hay, graves, chapel furniture, carpet) sit on the
+      floor around them with no square of a different floor behind them; their shadows are soft and dark, not
+      coloured; units can't walk through them (except the carpet and grave mounds) and the same ones still block sight.
 - [ ] Camera: WASD and middle-drag pan, the mouse wheel zooms.
 - [ ] Move mode: a blue border around the reachable area, no fill; the ground is readable inside it.
 - [ ] Targeting: one orange border around the whole range; inner corners are closed (no notches); every border has a

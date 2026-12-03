@@ -27,10 +27,12 @@ public static class ContentMapper
     public const string EliteSalvePath = "res://content/consumables/vitality_salve_standard.tres";
 
     /// <summary>
-    /// Builds a <see cref="GridMap"/> from a terrain layer authored from cell (0, 0). Cell (x, y) of the layer is
-    /// <see cref="GridPos"/>(x, y); empty cells are not walkable and do not block sight.
+    /// Builds a <see cref="GridMap"/> from a terrain layer authored from cell (0, 0) and an optional props layer over it.
+    /// Cell (x, y) of the layers is <see cref="GridPos"/>(x, y); empty terrain cells are not walkable and do not block
+    /// sight. A prop on a cell keeps it walkable only if both tiles are, and blocks sight if either does; props outside
+    /// the terrain are ignored.
     /// </summary>
-    public static GridMap ToGridMap(TileMapLayer terrain)
+    public static GridMap ToGridMap(TileMapLayer terrain, TileMapLayer? props = null)
     {
         ArgumentNullException.ThrowIfNull(terrain);
         var used = terrain.GetUsedRect();
@@ -45,7 +47,8 @@ public static class ContentMapper
         {
             for (var x = 0; x < used.End.X; x++)
             {
-                cells.Add(ReadFlags(terrain.GetCellTileData(new Vector2I(x, y))));
+                var cell = new Vector2I(x, y);
+                cells.Add(Combine(ReadFlags(terrain.GetCellTileData(cell)), props?.GetCellTileData(cell)));
             }
         }
 
@@ -408,6 +411,17 @@ public static class ContentMapper
         }
 
         return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);
+    }
+
+    private static CellFlags Combine(CellFlags floor, TileData? prop)
+    {
+        if (prop is null)
+        {
+            return floor;
+        }
+
+        var top = ReadFlags(prop);
+        return (floor & top & CellFlags.Walkable) | ((floor | top) & CellFlags.BlocksSight);
     }
 
     private static CellFlags ReadFlags(TileData? tile)

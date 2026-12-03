@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
-[ext_resource type="SpriteFrames" path="res://assets/placeholder/stonewright_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/placeholder/units/stonewright_frames.tres" id="2_frames"]
 
 [node name="StonewrightVisual" type="Node2D" node_paths=PackedStringArray("Sprite", "Weapon")]
 script = ExtResource("1_visual")
