@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/static_phial.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+Condition = "charged"
+Id = "static_phial"
+Name = "Static Phial"
+Description = "A sealed phial of crackling air. In combat: you become Charged."
+Sprite = ExtResource("2_icon")

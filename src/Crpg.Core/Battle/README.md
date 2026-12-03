@@ -304,10 +304,13 @@ unlinked hero's step: the shortest path around every unit, else the party's path
   (`DamageDealt` → ammunition on-hit effects such as `ResourceChanged` thermal +3 and overload, if the target still
   stands → `UnitDefeated` → `BattleEnded`) as applicable.
 - Equip (Rulebook §8): `EquipItemCommand` → `ItemUnequipped` for each displaced item → `ItemEquipped`;
-  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipTokenCost` (1) in combat.
+  `UnequipItemCommand` → `ItemUnequipped`. Both cost `RulesConfig.EquipTokenCost` (1) in combat. Worn gear (Rulebook
+  §8.8, §8.9) applies at once: Defense, Stride and the Thermal limit (`Unit.RefreshGear`); a long Stride's kinetic adds
+  the gear's `KineticPerStride`.
 - Use item (Rulebook §8): `UseItemCommand` → pays the item's `ItemUseCost` (in combat) → `ItemUsed` → its effects
   (dice rolled, capped at the max: `ResourceChanged(Mana, Item)` for a Mana Shard, `UnitHealed` for a Vitality Salve,
-  whose roll adds Might).
+  whose roll adds Might; a Kinetic Tonic's gain, a Tempering Draught's `ResourceChanged(Thermal, Item)`, a condition's
+  `ConditionApplied` on the user's own clock — these three in combat only).
 - Defeat (Rulebook §3.3, §8.6): `UnitDefeated` → `ItemsDropped` (a creature carrying anything: equipment, then bag).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (Rulebook §3.3).
 - Heroes at 0 HP go Downed instead (Rulebook §3.3; `StateOps.ResolveDefeats`): `UnitDowned`, then every condition

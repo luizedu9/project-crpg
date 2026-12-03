@@ -224,10 +224,52 @@ public static class TooltipText
                     : a.BonusDamage is null ? " · no extra effect" : ""),
             ConsumableDefinition c => string.Join(", ", c.Effects.Select(ConsumableEffectText)) + UseCostText(c.Cost),
             ReagentDefinition => "Spent by Chemistry spells",
+            GearDefinition g => ForGear(g.Bonuses),
             _ => "",
         };
         var description = item.Description.Length > 0 ? $"\n{item.Description}" : "";
         return $"{item.Name}{count} ({item.Category})\n{fits}\n{details}{description}";
+    }
+
+    /// <summary>
+    /// What worn gear does while equipped (Rulebook §8.8, §8.9), e.g. <c>+6 Defense · −1 Stride</c>; <c>No effect</c> when
+    /// it changes nothing.
+    /// </summary>
+    public static string ForGear(GearBonuses bonuses)
+    {
+        ArgumentNullException.ThrowIfNull(bonuses);
+        var parts = new List<string>();
+        if (bonuses.Defense != 0)
+        {
+            parts.Add($"{Signed(bonuses.Defense)} Defense");
+        }
+
+        if (bonuses.Stride != 0)
+        {
+            parts.Add($"{Signed(bonuses.Stride)} Stride");
+        }
+
+        if (bonuses.KineticPerStride != 0)
+        {
+            parts.Add($"{Signed(bonuses.KineticPerStride)} Kinetic from each Stride action that ends 2+ cells away");
+        }
+
+        if (bonuses.ThermalLimit != 0)
+        {
+            parts.Add($"{Signed(bonuses.ThermalLimit)} Thermal limit");
+        }
+
+        if (bonuses.JumpRange != 0)
+        {
+            parts.Add($"lightning jumps {Signed(bonuses.JumpRange)} cell farther");
+        }
+
+        if (bonuses.StoneDiscount != 0)
+        {
+            parts.Add($"stone costs −{bonuses.StoneDiscount} (at least 1)");
+        }
+
+        return parts.Count == 0 ? "No effect" : "While worn: " + string.Join(" · ", parts);
     }
 
     /// <summary>Slot name for the UI, e.g. <c>Right hand</c>, <c>Ring 1</c>.</summary>
@@ -664,6 +706,9 @@ public static class TooltipText
         RestoreManaEffect m => $"+{m.Mana} mana (up to your max)",
         HealEffect h => $"heals {h.Amount} HP (up to your max)",
         RouseEffect => "gets an Unconscious ally up with 1 HP (outside combat; click the ally)",
+        GainKineticEffect k => $"+{k.Amount} Kinetic (a gain: at the maximum you become Charged; in combat)",
+        TemperEffect t => $"Thermal moves up to {t.Amount} toward 0 (in combat)",
+        GainConditionEffect c => $"you gain {ConditionName(c.ConditionId)} (in combat)",
         _ => effect.GetType().Name,
     };
 

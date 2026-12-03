@@ -9,11 +9,21 @@ namespace Crpg.Core.Magic;
 /// Pay <paramref name="Stone"/> plain ground cells beside the caster and <paramref name="Mana"/> mana (Matter, Rulebook
 /// §16): the sources are the caster's own cell and the 8 around it that are plain ground (<see cref="IsPlainGround"/>;
 /// a cell under a unit counts, no line of sight needed). The caster picks them; whatever it doesn't pick is taken in the
-/// suggested order — its own cell first, then the others row by row. Each cell taken becomes rubble. Refusals:
+/// suggested order — its own cell first, then the others row by row. Each cell taken becomes rubble. The caster's gear
+/// can lower the stone (<see cref="StoneFor"/>, Mason's Gauntlets, Rulebook §8.9). Refusals:
 /// <c>NotEnoughStone</c>, then <c>NotEnoughResources</c> for mana.
 /// </summary>
 public sealed record StoneAndManaCost(int Stone, int Mana) : EnergyCost
 {
+    /// <summary>
+    /// The stone <paramref name="caster"/> pays: <see cref="Stone"/> minus its gear's discount (Rulebook §8.9), at least 1.
+    /// </summary>
+    public int StoneFor(Unit caster)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        return Math.Max(Math.Min(Stone, 1), Stone - caster.Inventory.Gear.StoneDiscount);
+    }
+
     /// <summary>The mana part only: stone needs the battle (<see cref="Plan(Unit, IReadOnlyBattleState)"/>).</summary>
     public override CostPlan Plan(Unit caster) => Energy.GiveMana(caster, Mana);
 
@@ -27,8 +37,9 @@ public sealed record StoneAndManaCost(int Stone, int Mana) : EnergyCost
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(chosen);
         var sources = Sources(state, caster.Position);
-        var taken = chosen.Where(sources.Contains).Distinct().Concat(sources).Distinct().Take(Stone).ToList();
-        if (taken.Count < Stone)
+        var stone = StoneFor(caster);
+        var taken = chosen.Where(sources.Contains).Distinct().Concat(sources).Distinct().Take(stone).ToList();
+        if (taken.Count < stone)
         {
             return CostPlan.Refuse(ValidationReason.NotEnoughStone);
         }

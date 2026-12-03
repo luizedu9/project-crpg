@@ -1,6 +1,6 @@
 # src/Crpg.Core/Items
 
-**Purpose:** Items (weapons, ammunition, consumables), equipment slots and a unit's runtime inventory (Rulebook §8).
+**Purpose:** Items (weapons, ammunition, consumables, worn gear), equipment slots and a unit's runtime inventory (Rulebook §8).
 **Depends on:** `Crpg.Core.Abilities` (weapon abilities), `Crpg.Core.Magic` (on-hit effects), `Crpg.Core.Dice`
 (ammunition bonus dice, consumable dice)
 **Used by:** `Crpg.Core.Units`, `Crpg.Core.Battle`, `Crpg.Core.AI`, `game/Data`, `game/UI`
@@ -10,10 +10,10 @@
 
 ### `EquipmentSlot.cs` — `enum EquipmentSlot`
 `RightHand` (abilities come from here), `LeftHand` (shields / dual wielding later; blocked by a two-handed weapon),
-`Ammunition`, body slots `Head`, `Neck`, `Chest`, `Hands`, `Feet`, `Ring1`, `Ring2` (no items yet).
+`Ammunition`, body slots `Head`, `Neck`, `Chest` (armor), `Hands`, `Feet`, `Ring1`, `Ring2` (worn gear, Rulebook §8.8, §8.9).
 
 ### `ItemCategory.cs` — `enum ItemCategory`
-`Weapon`, `Ammunition`, `Body`, `Consumable`, `Reagent`.
+`Weapon`, `Ammunition`, `Body` (worn gear: armor, shields, body pieces), `Consumable`, `Reagent`.
 
 ### `AmmoType.cs` — `enum AmmoType`
 `Arrow` (bows), `Shot` (the Sling and Fling: Scraps, Lead Slug).
@@ -36,6 +36,16 @@ No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUs
 free while exploring), then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality
 Salves: Minor / Standard / Major = `1d4` / `2d4` / `3d4` (Rulebook §8.4; a salve adds the user's Might).
 
+### `GearDefinition.cs` — `sealed record GearDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots) : ItemDefinition`
+Worn gear (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand, blocked by a two-handed weapon) or a body piece;
+category `Body`, doesn't stack. `GearBonuses Bonuses` (init) count only while it is equipped (`Inventory.Gear`). Setup
+rejects the Right Hand, the Ammunition slot and negative bonuses other than Stride.
+
+### `GearBonuses.cs` — `sealed record GearBonuses`
+What gear changes, all `0` by default (`static None`): `Defense` (armor +2…+6, shields +1/+2), `Stride` (heavy gear −1),
+`KineticPerStride` (Momentum Greaves +1), `ThermalLimit` (Salamander Torc +2), `JumpRange` (Conductor's Circlet +1),
+`StoneDiscount` (Mason's Gauntlets 1). `+` / `Add` sums two.
+
 ### `ReagentDefinition.cs` — `sealed record ReagentDefinition(string Id, string Name) : ItemDefinition`
 A Reagent (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts): no slots (bag only), stackable, category `Reagent`; spent by
 Chemistry costs (`Magic/ReagentAndManaCost`), gained by Refine; not usable on its own (`NotUsable`).
@@ -46,6 +56,9 @@ Action tokens a consumable's use takes in combat; `static Free`. Content: every 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
 ### `RouseEffect.cs` — `sealed record RouseEffect : ConsumableEffect` — Rousing Draught (Rulebook §3.3, §8.4): gets the command's Unconscious `Target` up with `RulesConfig.GetUpHp` (`UnitGotUp`); outside combat only; the item's only effect.
+### `GainKineticEffect.cs` — `GainKineticEffect(int Amount)` — Kinetic Tonic (Rulebook §8.4): a kinetic gain (`StateOps.GainKinetic`: reaching the max makes the user Charged); combat only; `NoEffect` at max kinetic.
+### `TemperEffect.cs` — `TemperEffect(int Amount)` — Tempering Draught: the user's Thermal moves up to `Amount` toward 0 (cause `Item`); combat only; `NoEffect` at 0.
+### `GainConditionEffect.cs` — `GainConditionEffect(string ConditionId)` — Static Phial (`charged`), Stoneskin Draught (`stoneskin`): the user gains it on its own clock, as if self-cast (Rulebook §7); combat only; `NoEffect` while it has it. Setup checks the id.
 ### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
 
 ### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock, int Quantity = 1)`
@@ -62,6 +75,7 @@ What left a slot for the bag when something else was equipped.
 ### `Inventory.cs` — class `Inventory` (runtime; read-only outside Core)
 - `int Gold` (Rulebook §8.7; never negative; set by the constructor's `gold`, from `UnitDefinition.Gold`).
 - `IReadOnlyList<ItemStack> Bag` (unequipped items; stackable items merge), `IReadOnlyDictionary<EquipmentSlot, ItemStack> Equipment`.
+- `GearBonuses Gear` — every equipped `GearDefinition`'s bonuses summed (`Unit` reads Defense, Stride, Thermal limit; the engine the rest).
 - `ItemStack? InSlot(EquipmentSlot)`, `WeaponDefinition? Weapon` (right hand), `ItemStack? Ammunition`,
   `IEnumerable<WeaponDefinition> Weapons` (every carried weapon, the one in hand first).
 - `bool IsLeftHandBlocked`, `bool IsBlocked(EquipmentSlot)`, `ItemStack? FindInBag(string)`, `EquipmentSlot? SlotOf(string)`,

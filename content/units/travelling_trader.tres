@@ -12,6 +12,16 @@
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="i_vitality_salve_standard"]
 [ext_resource type="Resource" path="res://content/consumables/mana_shard_minor.tres" id="i_mana_shard_minor"]
 [ext_resource type="Resource" path="res://content/consumables/mana_shard_standard.tres" id="i_mana_shard_standard"]
+[ext_resource type="Resource" path="res://content/consumables/kinetic_tonic.tres" id="i_kinetic_tonic"]
+[ext_resource type="Resource" path="res://content/consumables/tempering_draught.tres" id="i_tempering_draught"]
+[ext_resource type="Resource" path="res://content/consumables/static_phial.tres" id="i_static_phial"]
+[ext_resource type="Resource" path="res://content/consumables/stoneskin_draught.tres" id="i_stoneskin_draught"]
+[ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="i_spellweave_robe"]
+[ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="i_leather_jerkin"]
+[ext_resource type="Resource" path="res://content/gear/chain_shirt.tres" id="i_chain_shirt"]
+[ext_resource type="Resource" path="res://content/gear/scale_mail.tres" id="i_scale_mail"]
+[ext_resource type="Resource" path="res://content/gear/buckler.tres" id="i_buckler"]
+[ext_resource type="Resource" path="res://content/gear/tower_shield.tres" id="i_tower_shield"]
 
 [sub_resource type="Resource" id="Offer_arrow"]
 script = ExtResource("2_offer")
@@ -69,18 +79,77 @@ Price = 25
 Stock = 2
 Quantity = 1
 
+[sub_resource type="Resource" id="Offer_kinetic_tonic"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_kinetic_tonic")
+Price = 15
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_tempering_draught"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_tempering_draught")
+Price = 15
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_static_phial"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_static_phial")
+Price = 15
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_stoneskin_draught"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_stoneskin_draught")
+Price = 15
+Stock = 2
+
+[sub_resource type="Resource" id="Offer_spellweave_robe"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_spellweave_robe")
+Price = 15
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_leather_jerkin"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_leather_jerkin")
+Price = 25
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_chain_shirt"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_chain_shirt")
+Price = 50
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_scale_mail"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_scale_mail")
+Price = 70
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_buckler"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_buckler")
+Price = 15
+Stock = 1
+
+[sub_resource type="Resource" id="Offer_tower_shield"]
+script = ExtResource("2_offer")
+Item = ExtResource("i_tower_shield")
+Price = 35
+Stock = 1
+
 [resource]
 script = ExtResource("1_unit")
 Id = "travelling_trader"
 Name = "Wren the Traveller"
 MaxHp = 8
-Defense = 10
 Stride = 4
 Might = 2
 Finesse = 2
 Intellect = 2
 Resilience = 2
-Shop = Array[ExtResource("2_offer")]([SubResource("Offer_arrow"), SubResource("Offer_thermite_arrow"), SubResource("Offer_scraps"), SubResource("Offer_lead_slug"), SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard")])
+Shop = Array[ExtResource("2_offer")]([SubResource("Offer_arrow"), SubResource("Offer_thermite_arrow"), SubResource("Offer_scraps"), SubResource("Offer_lead_slug"), SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard"), SubResource("Offer_kinetic_tonic"), SubResource("Offer_tempering_draught"), SubResource("Offer_static_phial"), SubResource("Offer_stoneskin_draught"), SubResource("Offer_spellweave_robe"), SubResource("Offer_leather_jerkin"), SubResource("Offer_chain_shirt"), SubResource("Offer_scale_mail"), SubResource("Offer_buckler"), SubResource("Offer_tower_shield")])
 Greeting = "Easy now — I'm no bandit. Sit by the fire a moment. Arrows and shot by the bundle, salves and shards for the road. The village ahead is no place to arrive empty-handed."
 VisualScene = ExtResource("3_visual")
 Portrait = ExtResource("4_portrait")

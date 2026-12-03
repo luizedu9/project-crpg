@@ -28,7 +28,7 @@ public static class Lightning
     /// <summary>
     /// Arc Discharge's next jump from <paramref name="last"/>, the last unit hit (Rulebook §14): a living enemy of
     /// <paramref name="caster"/> (never an object or an ally) that the lightning conducts through (<see cref="Conducts"/>),
-    /// not in <paramref name="reached"/>, within <see cref="SpellDefinition.JumpRange"/> of <paramref name="last"/> — no
+    /// not in <paramref name="reached"/>, within <see cref="JumpRange"/> of <paramref name="last"/> — no
     /// line of sight needed; the nearest to <paramref name="last"/>, ties: nearest the caster, then placement order.
     /// Null when there is none or the spell doesn't jump.
     /// </summary>
@@ -45,16 +45,28 @@ public static class Lightning
             return null;
         }
 
+        var range = JumpRange(spell, caster);
         return state.Units
             .Select((unit, order) => (unit, order))
             .Where(c => c.unit.IsAlive && !c.unit.IsObject && c.unit.Faction != caster.Faction
                 && !reached.Contains(c.unit) && Conducts(spell, c.unit)
-                && Octagonal.Distance(last.Position, c.unit.Position) <= spell.JumpRange)
+                && Octagonal.Distance(last.Position, c.unit.Position) <= range)
             .OrderBy(c => Octagonal.Distance(last.Position, c.unit.Position))
             .ThenBy(c => Octagonal.Distance(caster.Position, c.unit.Position))
             .ThenBy(c => c.order)
             .Select(c => c.unit)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// How far <paramref name="caster"/>'s lightning jumps (Rulebook §14): the spell's <see cref="SpellDefinition.JumpRange"/>
+    /// plus the caster's gear (Conductor's Circlet +1, Rulebook §8.9); 0 for a spell that doesn't jump.
+    /// </summary>
+    public static int JumpRange(SpellDefinition spell, Unit caster)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        ArgumentNullException.ThrowIfNull(caster);
+        return spell.JumpRange <= 0 ? 0 : spell.JumpRange + caster.Inventory.Gear.JumpRange;
     }
 
     /// <summary>

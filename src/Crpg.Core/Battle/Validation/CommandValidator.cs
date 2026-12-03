@@ -520,6 +520,8 @@ internal sealed class CommandValidator
             ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
             : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
             : rouse && _state.Phase != BattlePhase.Exploring ? ValidationReason.InCombat // a draught: outside combat (§3.3)
+            : item.Effects.Any(IsCombatOnly) && _state.Phase == BattlePhase.Exploring
+                ? ValidationReason.NotInCombat // playstyle consumables (Rulebook §8.4)
             : rouse != use.Target.HasValue ? ValidationReason.InvalidTarget
             : rouse && !_state.Units.Any(u => u.Id == use.Target && u.IsUnconscious && u.Faction == unit.Faction)
                 ? ValidationReason.InvalidTarget
@@ -534,9 +536,16 @@ internal sealed class CommandValidator
     {
         RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
         HealEffect => unit.Hp < unit.MaxHp,
+        GainKineticEffect => unit.Kinetic.Value < unit.Kinetic.Max,
+        TemperEffect => unit.Thermal.Value != 0,
+        GainConditionEffect gain => !unit.HasCondition(gain.ConditionId),
         RouseEffect => false,
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
+
+    /// <summary>A playstyle consumable's effect (Rulebook §8.4): used only in combat.</summary>
+    private static bool IsCombatOnly(ConsumableEffect effect) =>
+        effect is GainKineticEffect or TemperEffect or GainConditionEffect;
 
     /// <summary>Whether the unit can pay <c>RulesConfig.EquipTokenCost</c> now (free while exploring).</summary>
     private ValidationReason EquipCostReason(Unit unit) =>

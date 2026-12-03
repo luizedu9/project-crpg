@@ -24,6 +24,7 @@ DiceTray = NodePath("Root/DiceTray")
 MenuButton = NodePath("Root/MenuButton")
 
 [node name="Root" type="Control" parent="."]
+texture_filter = 2
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,11 +73,8 @@ grow_vertical = 0
 
 [node name="Inventory" parent="Root" instance=ExtResource("8_inventory")]
 layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
 offset_left = 240.0
-grow_vertical = 2
+offset_top = 120.0
 
 [node name="DiceTray" type="Control" parent="Root"]
 layout_mode = 1
@@ -108,3 +106,4 @@ expand_icon = true
 layout_mode = 1
 
 [node name="Tooltip" parent="." instance=ExtResource("3_tip")]
+texture_filter = 2

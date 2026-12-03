@@ -54,7 +54,8 @@ JSON fail.
 
 ### `Battle/` — engine tests (Rulebook §4.3, §19, PROJECT_SPEC §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `ActionEconomyTests.cs` (action tokens, reaction, opportunity
-attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (Rulebook §8), `ConsumableTests.cs` (Mana Shards and Vitality Salves: dice up to max, use cost, rejections — Rulebook §8),
+attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (Rulebook §8), `ConsumableTests.cs` (Mana Shards and Vitality Salves: dice up to max, use cost, rejections — Rulebook §8), `GearTests.cs`
+(armor, shields, heavy gear, the four worn pieces and the playstyle consumables — Rulebook §8.4, §8.8, §8.9),
 `ResourceTests.cs` (magic pools, Kinetic gains from Strides and weapons, no decay, Charged from 5+ spent, costs, casting with HP and Corruption, the AI never casting with HP, caster consequence — Rulebook §9.2–§9.5), `SpellTests.cs` (Push, Thermal Bolt, Ice Grasp —
 Rulebook §20 9–20), `FlingTests.cs` (Fling: shot ammunition, Lead Slug bonus dice, preview, caster brain —
 Rulebook §10), `CryoBarrierTests.cs` (Cryo Barrier: placement, wall-like map, requirement, no-roll hits, round warming,

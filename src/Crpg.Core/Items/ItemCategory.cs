@@ -9,7 +9,7 @@ public enum ItemCategory
     /// <summary>Spent by abilities that need it; stacks.</summary>
     Ammunition,
 
-    /// <summary>Worn in a body slot (none yet).</summary>
+    /// <summary>Worn gear: armor, shields and body pieces (Rulebook §8.8, §8.9).</summary>
     Body,
 
     /// <summary>Used up from the bag for an effect on its user (Mana Shard); stacks.</summary>

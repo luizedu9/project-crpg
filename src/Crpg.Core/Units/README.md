@@ -57,7 +57,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 `ThermalPerResilience` 1, `KineticPerMight` 1, `StridePerFinesse` 1 (Stride = base + Finesse, Rulebook §3.2); `static Default`. Attributes never change condition durations (Rulebook §3.1).
 
 ### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
-- `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes.
+- `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes. `Defense` is the unarmored
+  Defense: 10 + natural armor (Rulebook §3.2, §8.8); the unit adds its equipped gear.
 - `BattleObject? BattleObject` (init) / `bool IsObject` — set for objects (created by spells, never placed).
 - `Items` — starting items with quantities (ids unique), equipped ones included; `Weapons` — the weapons among them.
 - `Equipment` — starting slot → item id; null = first weapon in the right hand, first ammunition in the Ammunition slot
@@ -99,8 +100,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
   `bool IsStabilized` (set by the engine); `bool IsPresent` — standing or Downed: takes turns, is hit by attacks and
   areas; `bool IsOnBoard` — present or Unconscious: occupies its cell; `int ForcedMovement(int cells)` — 0 while Downed, else `ConditionRules.ModifyForcedMovement`.
 - `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might + `FlatDamageBonus`; healing adds Might only)
-- `int Stride` — base + Finesse (Rulebook §3.2).
-- `int Defense` (base, shown in the UI); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
+- `int Stride` — base + Finesse + gear's Stride (heavy gear −1), never below 0 (Rulebook §3.2, §8.8).
+- `int Defense` (base, shown in the UI: the definition's + equipped armor and shield, Rulebook §8.8); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
   base + the highest bonus (a condition's for that delivery, or `reactionBonus`: Deflect) + every penalty (Rulebook §2.2)
 - `TurnResources Resources` — `None` outside its turn.
 - `int StridePerToken` — points one Stride action gives now: `Stride` after conditions (`ConditionRules.ModifyStride`) + Surge's bonus.
@@ -115,7 +116,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
   (`RulesConfig.UnarmedStrike`, Rulebook §8.1; only with no weapon equipped; not for objects, `NeverActs` units or a
   unit with an ability of that id), then known spells, then a hero's aid abilities (`RulesConfig.Stabilize`,
   `Administer`; not for `NeverActs` units).
-- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
+- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience + gear's `ThermalLimit`), starts 0; an object starts at its `StartThermal`); internal
+  `RefreshGear()` — re-applies the gear's Thermal limit after an equipment change (a lower limit clamps, no overload); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
 - `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity
   (`StrideSteps.For`, the validator's and the AI's path searches use it).

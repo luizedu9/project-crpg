@@ -2,7 +2,11 @@
 
 [ext_resource type="Script" path="res://game/UI/CombatLog.cs" id="1_log"]
 
+[sub_resource type="StyleBoxFlat" id="Log_translucent"]
+bg_color = Color(0.1, 0.1, 0.1, 0.6)
+
 [node name="CombatLog" type="PanelContainer" node_paths=PackedStringArray("Lines")]
+theme_override_styles/panel = SubResource("Log_translucent")
 script = ExtResource("1_log")
 Lines = NodePath("Margin/Lines")
 

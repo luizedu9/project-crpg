@@ -69,7 +69,8 @@ Matter (Rulebook §16): `Stone` plain ground cells within 1 of the caster and `M
 the picked cells first, then the suggested order — `static Sources(state, from)`: the caster's own cell, then the 8
 around it row by row, those that are `static IsPlainGround(state, cell)` (in the map, walkable now — not a wall or an
 object — with no ground state; a unit on it doesn't matter). Refusals `NotEnoughStone`, then `NotEnoughResources`.
-`Plan(caster)` alone is the mana part only. The cells taken become rubble (`Stone.Take`).
+`Plan(caster)` alone is the mana part only. The cells taken become rubble (`Stone.Take`). `int StoneFor(caster)` — the
+stone the caster pays: `Stone` minus its gear's `StoneDiscount`, at least 1 (Mason's Gauntlets, Rulebook §8.9).
 ### `ChargedAndManaCost.cs` — `ChargedAndManaCost(int Mana, string ConditionId = "charged", int Reach = 2)`
 Light (Rulebook §15): one `ConditionId` from the caster or any living unit (any side, no object) within `Reach`, no
 line of sight, and `Mana`. `Sources(state, caster)` — the suggested order: the caster, then allies, then the others, each
@@ -279,7 +280,8 @@ temperature by `MagicRules.ObjectElementShift` (Cryo Barrier, Rulebook §12.4). 
 `Conducts(spell, unit)` — the unit has the spell's conductor or a `ConductsLightning` condition (Wet);
 `MeetsTargetCondition(spell, unit)` — the `TargetCondition` (when it is the conductor, Wet counts too: Conduit Line; the validator uses it).
 `NextJump(state, spell, caster, last, reached)` — Arc Discharge's next jump: a living enemy of the caster (no object, no
-ally) it conducts through, not yet reached, within `JumpRange` of `last` (no sight needed) — nearest `last`, ties: nearest
+ally) it conducts through, not yet reached, within `JumpRange(spell, caster)` of `last` (the spell's range + the caster's
+gear, Conductor's Circlet; 0 for a spell that doesn't jump; no sight needed) — nearest `last`, ties: nearest
 the caster, then placement order; null when none. `ChainPath(state, spell, caster, first)` — the jumps if every one hit
 (previews, AI), at most `MaxJumps`. `ConduitLineCells(from, to)` — the supercover line between two cells, both included,
 row order; `ConduitLineUnits(state, from, to)` — the living units on it.

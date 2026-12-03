@@ -35,6 +35,10 @@
 [ext_resource type="Resource" path="res://content/spells/purge.tres" id="c_purge"]
 [ext_resource type="Resource" path="res://content/spells/refine.tres" id="c_refine"]
 [ext_resource type="Resource" path="res://content/spells/neutralize.tres" id="c_neutralize"]
+[ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
+[ext_resource type="Resource" path="res://content/gear/masons_gauntlets.tres" id="g_masons_gauntlets"]
+[ext_resource type="Resource" path="res://content/gear/tower_shield.tres" id="g_tower_shield"]
+[ext_resource type="Resource" path="res://content/consumables/stoneskin_draught.tres" id="g_stoneskin_draught"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -81,18 +85,36 @@ Quantity = 2
 script = ExtResource("90_stack")
 Item = ExtResource("99_tonic")
 
+[sub_resource type="Resource" id="ItemStack_leather_jerkin"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_leather_jerkin")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_masons_gauntlets"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_masons_gauntlets")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_tower_shield"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_tower_shield")
+
+[sub_resource type="Resource" id="ItemStack_stoneskin_draught"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_stoneskin_draught")
+Quantity = 2
+
 [resource]
 script = ExtResource("5_unit")
 Id = "stonewright"
 Name = "Stonewright"
 Stride = 4
 MaxHp = 20
-Defense = 14
 Might = 1
 Finesse = 2
 Intellect = 2
 Resilience = 3
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts"), SubResource("ItemStack_tonic")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_masons_gauntlets"), SubResource("ItemStack_tower_shield"), SubResource("ItemStack_stoneskin_draught")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark"), ExtResource("c_acid_flask"), ExtResource("c_dissolve"), ExtResource("c_venom_coating"), ExtResource("c_quicklime"), ExtResource("c_oil_slick"), ExtResource("c_smoke_pot"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_refine"), ExtResource("c_neutralize")])
 MaxMana = 8
 Gold = 50

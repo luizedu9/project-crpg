@@ -68,7 +68,7 @@ public partial class TurnPortrait : PanelContainer
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _frame = new StyleBoxFlat
         {
-            BgColor = new Color(0.08f, 0.09f, 0.12f, 0.95f),
+            BgColor = new Color(0.08f, 0.09f, 0.12f),
             BorderColor = _factionColor,
         };
         _frame.SetBorderWidthAll(BorderWidth);
@@ -85,6 +85,7 @@ public partial class TurnPortrait : PanelContainer
             Texture = picture,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest, // pixel art, scaled up: keep it sharp (the HUD draws linear)
             MouseFilter = MouseFilterEnum.Ignore,
         };
         column.AddChild(_art);

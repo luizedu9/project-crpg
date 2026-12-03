@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/leather_jerkin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 5
+Defense = 4
+Id = "leather_jerkin"
+Name = "Leather Jerkin"
+Description = "Boiled leather over padding. Armor: +4 Defense (Defense 14)."
+Sprite = ExtResource("2_icon")

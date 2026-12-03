@@ -142,6 +142,7 @@ public static class ContentMapper
         Require(unit.InnateAbilities.All(a => a is not null), unit, "has an empty innate ability slot");
         Require(unit.Spells.All(s => s is not null), unit, "has an empty spell slot");
         Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
+        Require(unit.NaturalArmor >= 0, unit, "has negative natural armor");
         Require(unit.Gold >= 0, unit, "starts with negative gold");
         Require(unit.Shop.All(o => o?.Item is not null), unit, "has an empty shop entry");
         Require(unit.Shop.All(o => o.Price >= 0 && o.Stock >= 1), unit, "has a shop offer with a negative price or no stock");
@@ -162,7 +163,7 @@ public static class ContentMapper
         }
 
         return new UnitDefinition(
-            unit.Id, unit.Name, unit.MaxHp, unit.Defense, unit.Stride, attributes,
+            unit.Id, unit.Name, unit.MaxHp, RulesConfig.Default.BaseDefense + unit.NaturalArmor, unit.Stride, attributes,
             items,
             unit.InnateAbilities.Select(a => ToAbility(a, AbilitySource.Innate)).ToList(),
             equipment,
@@ -177,7 +178,7 @@ public static class ContentMapper
         };
     }
 
-    /// <summary>Maps item content (weapon, ammunition or consumable).</summary>
+    /// <summary>Maps item content (weapon, ammunition, consumable, reagent or gear).</summary>
     public static ItemDefinition ToItem(ItemResource item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -187,7 +188,38 @@ public static class ContentMapper
             AmmunitionResource ammunition => ToAmmunition(ammunition),
             ConsumableResource consumable => ToConsumable(consumable),
             ReagentResource reagent => ToReagent(reagent),
+            GearResource gear => ToGear(gear),
             _ => throw new InvalidOperationException($"Content error: {item.ResourcePath} is an unknown item kind."),
+        };
+    }
+
+    /// <summary>
+    /// Maps worn gear (Rulebook §8.8, §8.9): its slot (a ring fits both ring slots); throws for the right hand or the
+    /// Ammunition slot, or a negative bonus other than Stride.
+    /// </summary>
+    public static GearDefinition ToGear(GearResource gear)
+    {
+        ArgumentNullException.ThrowIfNull(gear);
+        RequireIdentity(gear, gear.Id, gear.Name);
+        Require(gear.Slot is not (EquipmentSlot.RightHand or EquipmentSlot.Ammunition), gear,
+            "must be worn in a body slot or the left hand");
+        Require(gear.Defense >= 0 && gear.KineticPerStride >= 0 && gear.ThermalLimit >= 0 && gear.JumpRange >= 0
+            && gear.StoneDiscount >= 0, gear, "has a negative bonus (only Stride may be negative)");
+        IReadOnlyList<EquipmentSlot> slots = gear.Slot is EquipmentSlot.Ring1 or EquipmentSlot.Ring2
+            ? [EquipmentSlot.Ring1, EquipmentSlot.Ring2]
+            : [gear.Slot];
+        return new GearDefinition(gear.Id, gear.Name, slots)
+        {
+            Description = gear.Description,
+            Bonuses = new GearBonuses
+            {
+                Defense = gear.Defense,
+                Stride = gear.Stride,
+                KineticPerStride = gear.KineticPerStride,
+                ThermalLimit = gear.ThermalLimit,
+                JumpRange = gear.JumpRange,
+                StoneDiscount = gear.StoneDiscount,
+            },
         };
     }
 
@@ -261,13 +293,32 @@ public static class ContentMapper
             effects.Add(new HealEffect(ParseDice(consumable, consumable.Heal, "healing")));
         }
 
+        if (consumable.Kinetic != 0)
+        {
+            Require(consumable.Kinetic > 0, consumable, "has negative Kinetic");
+            effects.Add(new GainKineticEffect(consumable.Kinetic));
+        }
+
+        if (consumable.Temper != 0)
+        {
+            Require(consumable.Temper > 0, consumable, "has negative Temper");
+            effects.Add(new TemperEffect(consumable.Temper));
+        }
+
+        if (consumable.Condition.Length > 0)
+        {
+            Require(RulesConfig.Default.Conditions.All.Any(c => c.Id == consumable.Condition), consumable,
+                $"gives unknown condition '{consumable.Condition}'");
+            effects.Add(new GainConditionEffect(consumable.Condition));
+        }
+
         if (consumable.Rouse)
         {
-            Require(effects.Count == 0, consumable, "mixes Rouse with RestoreMana or Heal");
+            Require(effects.Count == 0, consumable, "mixes Rouse with other effects");
             effects.Add(new RouseEffect());
         }
 
-        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana, Heal or Rouse)");
+        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana, Heal, Kinetic, Temper, Condition or Rouse)");
         Require(consumable.CostTokens >= 0, consumable, "has a negative cost");
         return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {

@@ -10,6 +10,7 @@
 [ext_resource type="Resource" uid="uid://cto5axy6lja81" path="res://content/ammunition/arrow.tres" id="82_item"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
+[ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -30,6 +31,11 @@ Equipped = true
 script = ExtResource("90_stack")
 Item = ExtResource("95_potion")
 
+[sub_resource type="Resource" id="ItemStack_leather_jerkin"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_leather_jerkin")
+Equipped = true
+
 [resource]
 script = ExtResource("4_2rfo1")
 Id = "ash_kin_skirmisher"
@@ -38,10 +44,9 @@ MaxMana = 0
 Stride = 4
 Intellect = 0
 MaxHp = 2
-Defense = 14
 Might = 2
 Finesse = 4
 Resilience = 2
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_potion0")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_leather_jerkin")])
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")

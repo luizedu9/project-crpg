@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/buckler.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 1
+Defense = 1
+Id = "buckler"
+Name = "Buckler"
+Description = "A small round shield for the left hand: +1 Defense. A two-handed weapon can't be used with it."
+Sprite = ExtResource("2_icon")

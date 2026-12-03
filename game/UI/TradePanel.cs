@@ -203,6 +203,7 @@ public partial class TradePanel : PanelContainer
             CustomMinimumSize = new Vector2(IconSize, IconSize),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest,
         });
         row.AddChild(new Label
         {

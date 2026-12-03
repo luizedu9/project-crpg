@@ -124,6 +124,7 @@ internal sealed class CommandExecutor
             case UnequipItemCommand unequip:
                 PayEquipCost(unit);
                 var removed = unit.Inventory.Unequip(unequip.Slot);
+                unit.RefreshGear();
                 events.Add(new ItemUnequipped(unit.Id, removed.Id, unequip.Slot));
                 break;
             case UseItemCommand useItem:
@@ -599,7 +600,7 @@ internal sealed class CommandExecutor
     /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step
     /// from the current Stride action and starting new ones with tokens as needed (Rulebook §4.3,
     /// <see cref="StrideSteps"/>). Each Stride action ending at least <c>StrideKineticDistance</c> from where it began
-    /// gives <c>KineticPerStride</c> (Rulebook §9.4; Surge's points don't count).
+    /// gives <c>KineticPerStride</c> plus the walker's gear bonus (Rulebook §9.4, §8.9; Surge's points don't count).
     /// </summary>
     private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
     {
@@ -621,7 +622,8 @@ internal sealed class CommandExecutor
         unit.Facing = FacingSteps.Toward(cells[to - 1], cells[to]);
         unit.Resources = walk.After;
         events.Add(new UnitMoved(unit.Id, walked, walk.Cost));
-        StateOps.GainKinetic(_state, unit, walk.KineticStrides * magic.KineticPerStride, events);
+        var perStride = magic.KineticPerStride + unit.Inventory.Gear.KineticPerStride; // Momentum Greaves (Rulebook §8.9)
+        StateOps.GainKinetic(_state, unit, walk.KineticStrides * perStride, events);
         ChargeField.AfterWalk(_state, unit, walked, events);
         TerrainEffects.AfterWalk(_state, unit, walked, events); // wet cells soak the walker (Rulebook §4.9)
     }
@@ -718,12 +720,14 @@ internal sealed class CommandExecutor
             events.Add(new ItemUnequipped(unit.Id, displaced.Stack.Id, displaced.Slot));
         }
 
+        unit.RefreshGear();
         events.Add(new ItemEquipped(unit.Id, stack.Id, slot));
     }
 
     /// <summary>
     /// A consumable (Rulebook §8.4): pays its cost (free while exploring), spends one from the bag, then applies its
-    /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP). A Rousing Draught gets its
+    /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP; a playstyle consumable's kinetic,
+    /// thermal or condition). A Rousing Draught gets its
     /// Unconscious target up with <c>RulesConfig.GetUpHp</c> instead (Rulebook §3.3).
     /// </summary>
     private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
@@ -752,6 +756,17 @@ internal sealed class CommandExecutor
                     var hpAfter = Math.Min(unit.MaxHp, unit.Hp + healed);
                     events.Add(new UnitHealed(unit.Id, hpAfter - unit.Hp, hpAfter));
                     unit.Hp = hpAfter;
+                    break;
+                case GainKineticEffect kinetic:
+                    StateOps.GainKinetic(_state, unit, kinetic.Amount, events); // a gain: may make it Charged (§9.4)
+                    break;
+                case TemperEffect temper:
+                    var thermal = unit.Thermal.Value;
+                    var step = Math.Min(Math.Abs(thermal), temper.Amount) * -Math.Sign(thermal);
+                    StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Item, events);
+                    break;
+                case GainConditionEffect gain: // as if cast on itself: its own clock (Rulebook §7)
+                    StateOps.ApplyCondition(_state, unit, _state.Rules.Conditions.Get(gain.ConditionId), unit, events);
                     break;
                 case RouseEffect:
                     var fallen = _state.GetUnit(use.Target

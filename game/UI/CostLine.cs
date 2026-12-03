@@ -71,7 +71,7 @@ public sealed record CostLine(
             ResourceAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Amount },
             AllKineticAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Minimum, KineticAtLeast = true },
             WaterAndManaCost c => line with { Mana = c.Mana, Water = c.Water },
-            StoneAndManaCost c => line with { Mana = c.Mana, Stone = c.Stone },
+            StoneAndManaCost c => line with { Mana = c.Mana, Stone = c.StoneFor(caster) },
             ChargedAndManaCost c => line with { Mana = c.Mana, Charged = 1 },
             RubbleAndManaCost c => line with { Mana = c.Mana, Rubble = c.Rubble },
             ReagentAndManaCost c => line with { Mana = c.Mana, Reagents = c.Reagents },

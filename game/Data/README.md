@@ -30,8 +30,15 @@ No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to 
 
 ### `ConsumableResource.cs` — `[GlobalClass] partial class ConsumableResource : ItemResource` (`content/consumables/*.tres`)
 `string RestoreMana` (mana dice; Mana Shard Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
-Vitality Salve, same sizes), `bool Rouse` (Rousing Draught: gets an Unconscious ally up, Rulebook §3.3; the only effect
+Vitality Salve, same sizes), `int Kinetic` (Kinetic Tonic 3), `int Temper` (Tempering Draught 4), `string Condition`
+(Static Phial `charged`, Stoneskin Draught `stoneskin`; a known condition id) — the last three combat only, Rulebook §8.4; `bool Rouse` (Rousing Draught: gets an Unconscious ally up, Rulebook §3.3; the only effect
 when set) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
+
+### `GearResource.cs` — `[GlobalClass] partial class GearResource : ItemResource` (`content/gear/*.tres`)
+Worn gear (Rulebook §8.8, §8.9): `EquipmentSlot Slot` (a body slot or `LeftHand`; a ring fits both ring slots), `int Defense`,
+`int Stride`, `int KineticPerStride`, `int ThermalLimit`, `int JumpRange`, `int StoneDiscount` → `GearDefinition`. Content:
+`spellweave_robe` (+2), `leather_jerkin` (+4), `chain_shirt` (+5), `scale_mail` (+6, Stride −1), `buckler` (+1),
+`tower_shield` (+2, Stride −1), `momentum_greaves`, `salamander_torc`, `conductors_circlet`, `masons_gauntlets`.
 
 ### `ShopOfferResource.cs` — `[GlobalClass] partial class ShopOfferResource : Resource`
 `ItemResource? Item`, `int Price` (gold), `int Stock` (≥ 1), `int Quantity` (1; a bundle: what one purchase gives) — one
@@ -41,7 +48,7 @@ item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
-`Id`, `Name`, base `MaxHp`, base `Defense`, `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
+`Id`, `Name`, base `MaxHp`, `NaturalArmor` (0; Crag Hound 4, Stone Colossus 5, Training Construct 1 — Defense is `RulesConfig.BaseDefense` + it, then gear), `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Gold` (heroes 50; Rulebook §8.7),
 `Array<ShopOfferResource> Shop` (a vendor's wares; `travelling_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
@@ -148,7 +155,7 @@ entry id), `string Label` (hover), `bool OpensWhenCleared` (opens once no enemy 
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
 ### `ItemCatalog.cs` — static class `ItemCatalog` (PROJECT_SPEC §4.11)
-Every item in `content/weapons`, `ammunition`, `consumables` and `reagents` by id (mapped once, on first use):
+Every item in `content/weapons`, `ammunition`, `consumables`, `reagents` and `gear` by id (mapped once, on first use):
 `IReadOnlyList<string> Folders`, `ItemDefinition? Find(string id)` — for a saved game's items.
 
 ### `ContentMapper.cs` — static class `ContentMapper`
@@ -163,7 +170,8 @@ Every item in `content/weapons`, `ammunition`, `consumables` and `reagents` by i
   hand, plus left with `OffHand`), `AmmunitionDefinition ToAmmunition(AmmunitionResource)`, `ReagentDefinition ToReagent(ReagentResource)`, `ConsumableDefinition ToConsumable(ConsumableResource)` (mana effect,
   then heal; throws with no effect, unparsable dice or a negative cost),
   `AbilityDefinition ToAbility(AbilityResource, AbilitySource)` (`UsesAmmunition` → `Ammunition = AmmoType`)
-  — throw on empty `Id`/`Name`, empty array slots, or unparsable `Damage` / `BonusDamage`.
+  — throw on empty `Id`/`Name`, empty array slots, or unparsable `Damage` / `BonusDamage`. `GearDefinition ToGear(GearResource)`
+  (throws for the right hand / Ammunition slot or a negative bonus other than Stride).
 - `string WeaponAbilityKey(string weaponId, string abilityId)` — `longsword/slash` (ability ids repeat across weapons).
 - `AbilityDefinition ToSpell(SpellResource)` — a `Source = Spell` ability with the spell's `Delivery`; previewed `Damage` =
   the first damage effect's dice, else Push's / a slide's collision dice; `UsesAmmunition` → `Ammunition = AmmoType`; throws

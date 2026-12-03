@@ -42,6 +42,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Critical | Double all damage dice, flat bonuses once | 2.3 |
 | Downgrades | Overheated, Frostbite, Mirage, Deflect; max one per attack | 2.2 |
 | Defense bonuses | Only the highest applies; penalties apply in full | 2.2 |
+| Defense | `10 +` armor `+` natural armor `+` shield | 3.2, 8.8 |
 | Who rolls | Harmful effects roll against everyone, allies included; beneficial effects and spells aimed at self or an ally auto-succeed | 2.4 |
 | Damage | Dice + Might; then Resistance / Weakness per type | 2.3 |
 | Damage types | Physical, Fire, Ice, Electric, Chemical, Luminous | 2.3 |
@@ -72,6 +73,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Burning | 2 round ends; entering or starting a turn there: `1d4` Fire, +2 heat | 4.9 |
 | Oil | Walking in ends that Stride; any heating effect ignites it, spreading through connected oil | 4.9 |
 | Items | `◆` in combat (equip, reload, salve, shard), free in exploration; individual bags only | 8.1 |
+| Heavy gear | Scale Mail, Tower Shield: Stride `−1` each | 8.8 |
+| Worn gear | Passive while equipped; one per slot | 8.9 |
 | Loot | Defeated units drop everything they carry; collected after the fight | 8.6 |
 | Gold and vendors | Each hero has its own gold (starts 50); talk to a vendor to buy; the buyer pays and receives | 8.7 |
 | Neutral characters | Never fight, never start or join a combat, can't be targeted | 18 |
@@ -154,11 +157,11 @@ Each attribute is **0–4**, with exactly **8 points** in total. Heroes and crea
 | Statistic | Value | Notes |
 | ----- | ----- | ----- |
 | **HP** | `base + 3 × Resilience` | 0 HP = defeated. |
-| **Defense** | Base, then modifiers | Profiles show base Defense. |
-| **Stride** | `base + Finesse` | Movement points per Stride token. |
+| **Defense** | `10 +` armor `+` natural armor `+` shield, then modifiers | Every character starts at 10. Armor and shields (§8.8) are part of base Defense, not bonuses. A creature may have natural armor (its hide or stone). Profiles show base Defense with the starting gear. |
+| **Stride** | `base + Finesse` | Movement points per Stride token; heavy gear lowers it (§8.8). |
 | **Mana** | `0 … base + 2 × Intellect` | Starts each fight at its current value (§9.3). |
 | **Kinetic** | `0 … 8 + Might` | Starts at 0; resets to 0 after combat (§9.4). |
-| **Thermal** | `−L … +L`, `L = 6 + Resilience` | Starts at 0; resets to 0 after combat (§9.5). |
+| **Thermal** | `−L … +L`, `L = 6 + Resilience` (+ worn gear, §8.9) | Starts at 0; resets to 0 after combat (§9.5). |
 
 Every character has all three pools, even without spells: an enemy can be heated, chilled, or charged. Other schools take their second resource from the battlefield (Charged units, stone, rubble, water) or from the caster's bag (Reagents).
 
@@ -367,7 +370,7 @@ Reaction spells (`↺`) are listed in their school's table.
 ### 8.1 Inventory
 
 * Every unit has its own slots and its own bag; **there is no shared party inventory**, and no carrying limit. A unit can equip, load, or use only what it carries.
-* Slots: **Right Hand, Left Hand, Ammunition**, and body slots (Head, Neck, Chest, Hands, Feet, Ring ×2), which are reserved; no body items exist yet.
+* Slots: **Right Hand, Left Hand, Ammunition**, and body slots (**Head, Neck, Chest, Hands, Feet, Ring ×2**). Armor goes in the Chest (§8.8), a shield in the Left Hand, worn gear in the other body slots (§8.9).
 * One item per slot; equipping into an occupied slot returns the old item to the bag. Two-handed weapons use both hands. **Only the right-hand weapon grants its abilities.**
 * A character with no weapon in its right hand can make an unarmed **Strike**; with a weapon equipped it can't.
 * Equipping, unequipping, swapping, reloading, and using consumables cost `◆` in combat and nothing in exploration.
@@ -412,6 +415,15 @@ A consumable is used from your own bag and can't be used if it would have no eff
 | **Vitality Salve** (HP, adds Might) | `1d4 + Might` | `2d4 + Might` | `3d4 + Might` |
 | **Mana Shard** | `1d4` | `2d4` | `3d4` |
 
+**Playstyle consumables** cost `◆`, are used on yourself, and only in combat:
+
+| Item | Effect | Can't be used |
+| ----- | ----- | ----- |
+| **Kinetic Tonic** | Gain `3` Kinetic (a gain, §9.4: reaching the maximum makes you Charged). | At maximum Kinetic |
+| **Tempering Draught** | Your Thermal moves up to `4` toward 0. | At Thermal 0 |
+| **Static Phial** | You become Charged. | While Charged |
+| **Stoneskin Draught** | You gain Stoneskin (§7), as if you cast it on yourself. | While you have Stoneskin |
+
 A **Rousing Draught** gets an Unconscious hero of the party up with **1 HP** (§3.3). It is used outside combat only, by any standing hero on the Unconscious one, from anywhere on the map. Every hero starts with one; vendors don't sell it.
 
 ### 8.5 Reagents
@@ -446,6 +458,43 @@ A defeated unit drops everything it carries (equipped items and bag) on its cell
 | Lead Slugs ×5 | 8 | 2 |
 | Minor Vitality Salve / Mana Shard | 10 | 3 each |
 | Standard Vitality Salve / Mana Shard | 25 | 2 each |
+| Kinetic Tonic / Tempering Draught / Static Phial / Stoneskin Draught | 15 | 2 each |
+| Spellweave Robe | 15 | 1 |
+| Leather Jerkin | 25 | 1 |
+| Chain Shirt | 50 | 1 |
+| Scale Mail | 70 | 1 |
+| Buckler | 15 | 1 |
+| Tower Shield | 35 | 1 |
+
+### 8.8 Armor and shields
+
+Defense is `10 +` the armor in the Chest slot `+` the shield in the Left Hand (§3.2). A creature may also have **natural armor** (its hide or stone, §19), which adds to any armor it wears. Armor and shields are part of base Defense, so they add to the one Defense bonus that applies (§2.2).
+
+| Armor (Chest) | Defense | Drawback |
+| ----- | ----- | ----- |
+| **Spellweave Robe** | `+2` (12) | — |
+| **Leather Jerkin** | `+4` (14) | — |
+| **Chain Shirt** | `+5` (15) | — |
+| **Scale Mail** | `+6` (16) | Stride `−1` |
+
+| Shield (Left Hand) | Defense | Drawback |
+| ----- | ----- | ----- |
+| **Buckler** | `+1` | — |
+| **Tower Shield** | `+2` | Stride `−1` |
+
+* A two-handed weapon needs the Left Hand, so it can't be used with a shield; equipping one puts the shield back in the bag.
+* Stride drawbacks add up and never take Stride below 0.
+
+### 8.9 Worn gear
+
+Worn gear works while equipped, needs no action, and fits one body slot. Each hero starts with the piece for its playstyle (§19).
+
+| Item | Slot | Effect |
+| ----- | ----- | ----- |
+| **Momentum Greaves** | Feet | A Stride action ending at least 2 cells away gives `+3` Kinetic instead of `+2` (§9.4). |
+| **Salamander Torc** | Neck | Thermal limit `+2` (§9.5). Taking it off clamps Thermal to the new limit, with no overload. |
+| **Conductor's Circlet** | Head | Arc Discharge jumps up to 3 cells instead of 2 (§14). |
+| **Mason's Gauntlets** | Hands | Your stone costs are 1 lower, minimum 1 (§16). |
 
 ## 9. Magic
 
@@ -494,7 +543,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 ### 9.4 Kinetic
 
-* **Gains:** `+2` once per Stride action that ends at least 2 cells (§4.2) from where it began; weapon Hits and Grazes (§8.2); Absorb Impact. Gains stop at the maximum.
+* **Gains:** `+2` once per Stride action that ends at least 2 cells (§4.2) from where it began (`+3` with Momentum Greaves, §8.9); weapon Hits and Grazes (§8.2); Absorb Impact. Gains stop at the maximum.
 * **No gain** from forced movement, spell hits, misses, Surge's extra movement, Ground Slide, or Momentum Strike.
 * **Charged:** reaching maximum Kinetic through a gain, or spending 5+ Kinetic on one spell, makes the character Charged.
 
@@ -719,22 +768,22 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 ## 19. Bestiary and heroes
 
-HP, Stride, and Mana are shown as `total (base)`; Defense is base.
+HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with the starting gear (`10 +` armor `+` natural armor `+` shield, §8.8).
 
 | Character | Side | MIG | FIN | INT | RES | HP | Def | Stride | Mana | Gear / spells |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| **Vanguard** (Kinetic) | Hero | 2 | 3 | 2 | 1 | 21 (18) | 16 | 7 (4) | 14 (10) | Longsword; Javelin; Scraps ×10; Lead Slug ×3 |
-| **Emberwarden** (Thermal) | Hero | 2 | 3 | 2 | 1 | 16 (13) | 14 | 7 (4) | 12 (8) | Recurve Bow; Arrow ×20; Thermite Arrow ×10; Dagger |
-| **Arcwright** (Electric) | Hero | 2 | 1 | 4 | 1 | 12 (9) | 12 | 5 (4) | 14 (6) | Sling (equipped); Dagger; Scraps ×20 |
-| **Stonewright** (Matter) | Hero | 1 | 2 | 2 | 3 | 29 (20) | 14 | 6 (4) | 12 (8) | Longsword; 2 of each Reagent |
-| **Ash-Kin Marauder** | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 14 | 8 (4) | 0 | Scimitar; Javelin |
-| **Ash-Kin Skirmisher** | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 14 | 8 (4) | 0 | Recurve Bow; Arrow ×20; Dagger |
-| **Crag Hound** | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 14 | 9 (6) | 0 | Bite |
-| **Ash-Kin Pyromancer** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 8 (2) | Every Thermal spell |
-| **Volt-Caller** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Spark, Arc Discharge, Static Bolt |
-| **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench |
-| **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell |
-| **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts |
+| **Vanguard** (Kinetic) | Hero | 2 | 3 | 2 | 1 | 21 (18) | 16 | 7 (4) | 14 (10) | Longsword; Javelin; Scraps ×10; Lead Slug ×3; Chain Shirt, Buckler, Momentum Greaves; Kinetic Tonic ×2 |
+| **Emberwarden** (Thermal) | Hero | 2 | 3 | 2 | 1 | 16 (13) | 14 | 7 (4) | 12 (8) | Recurve Bow; Arrow ×20; Thermite Arrow ×10; Dagger; Leather Jerkin, Salamander Torc; Tempering Draught ×2 |
+| **Arcwright** (Electric) | Hero | 2 | 1 | 4 | 1 | 12 (9) | 12 | 5 (4) | 14 (6) | Sling (equipped); Dagger; Scraps ×20; Spellweave Robe, Conductor's Circlet; Static Phial ×2 |
+| **Stonewright** (Matter) | Hero | 1 | 2 | 2 | 3 | 29 (20) | 14 | 6 (4) | 12 (8) | Longsword; 2 of each Reagent; Leather Jerkin, Mason's Gauntlets; Tower Shield (in the bag); Stoneskin Draught ×2 |
+| **Ash-Kin Marauder** | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 14 | 8 (4) | 0 | Scimitar; Javelin; Leather Jerkin |
+| **Ash-Kin Skirmisher** | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 14 | 8 (4) | 0 | Recurve Bow; Arrow ×20; Dagger; Leather Jerkin |
+| **Crag Hound** | Enemy | 2 | 3 | 0 | 3 | 11 (2) | 14 | 9 (6) | 0 | Bite; natural armor `+4` (hide) |
+| **Ash-Kin Pyromancer** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 8 (2) | Every Thermal spell; Spellweave Robe |
+| **Volt-Caller** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Spark, Arc Discharge, Static Bolt; Spellweave Robe |
+| **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench; Spellweave Robe |
+| **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell; natural armor `+5` (stone) |
+| **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts; natural armor `+1` |
 | **Wren the Traveller** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
@@ -750,7 +799,7 @@ Training Ground (constructs) and Sandbox (every hero and enemy on water, oil, an
 
 An Elite is a stronger version of any non-hero creature:
 
-* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1`; `+1` flat to every damage roll that adds Might (not healing, Poisoned, or Quicklime's extra Fire); carries an extra Standard Vitality Salve.
+* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1` (on top of its armor or natural armor); `+1` flat to every damage roll that adds Might (not healing, Poisoned, or Quicklime's extra Fire); carries an extra Standard Vitality Salve.
 
 | Elite | HP | Def |
 | ----- | ----- | ----- |
@@ -772,7 +821,7 @@ These have no rules yet and must not be inferred from the combat rules:
   enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
 * **Creature defenses:** actual Resistance and Weakness values for units and objects.
-* **Equipment:** armor, shields, rings, dual wielding, retrieving thrown or spent items, loot tables, selling to vendors.
+* **Equipment:** rings and more worn gear, dual wielding, retrieving thrown or spent items, loot tables, selling to vendors.
 * **Terrain:** elevation, more hazards, destructible map walls, repairing rubble by other means.
 * **Magic:** more spells, Reagents, and enemies for the advanced schools; Undertow (a Flow restraint effect).
 

@@ -29,6 +29,9 @@
 [ext_resource type="Resource" path="res://content/weapons/sling.tres" id="80_sling"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_dagger"]
 [ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_scraps"]
+[ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="g_spellweave_robe"]
+[ext_resource type="Resource" path="res://content/gear/conductors_circlet.tres" id="g_conductors_circlet"]
+[ext_resource type="Resource" path="res://content/consumables/static_phial.tres" id="g_static_phial"]
 
 [sub_resource type="Resource" id="ItemStack_sling"]
 script = ExtResource("90_stack")
@@ -73,18 +76,32 @@ Item = ExtResource("97_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("99_tonic")
 
+[sub_resource type="Resource" id="ItemStack_spellweave_robe"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_spellweave_robe")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_conductors_circlet"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_conductors_circlet")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_static_phial"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_static_phial")
+Quantity = 2
+
 [resource]
 script = ExtResource("1_unit")
 Id = "arcwright"
 Name = "Arcwright"
 MaxHp = 9
-Defense = 12
 Stride = 4
 Might = 2
 Finesse = 1
 Intellect = 4
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_spellweave_robe"), SubResource("ItemStack_conductors_circlet"), SubResource("ItemStack_static_phial")])
 Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_arc_discharge"), ExtResource("e_conduit_line"), ExtResource("e_repel"), ExtResource("l_flare"), ExtResource("l_searing_beam"), ExtResource("l_overglow"), ExtResource("l_luminous_aura"), ExtResource("l_mirage"), ExtResource("l_bend_light"), ExtResource("l_shroud"), ExtResource("l_eclipse")])
 MaxMana = 6
 Gold = 50

@@ -14,6 +14,8 @@ public sealed class Unit
     private readonly RulesConfig _rules;
     private readonly IReadOnlyList<GridPos>? _objectCells;
     private readonly Dictionary<string, int> _stock = [];
+    private readonly int _thermalMin;
+    private readonly int _thermalMax;
 
     /// <summary>
     /// Creates a unit at <paramref name="position"/>. An object may span <paramref name="cells"/> (its
@@ -39,6 +41,8 @@ public sealed class Unit
         Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
         Thermal = ResourcePool.Create(
             Math.Min(magic.ThermalMin - thermal, start), Math.Max(magic.ThermalMax + thermal, start), start);
+        _thermalMin = magic.ThermalMin - thermal;
+        _thermalMax = magic.ThermalMax + thermal;
         _objectCells = definition.IsObject ? cells ?? [position] : null;
         Id = id;
         Definition = definition;
@@ -47,6 +51,7 @@ public sealed class Unit
         Home = position;
         Hp = MaxHp;
         Inventory = new Inventory(definition.Items, definition.StartingEquipment, definition.Gold);
+        RefreshGear();
         foreach (var offer in definition.Shop)
         {
             _stock[offer.Id] = offer.Stock;
@@ -151,6 +156,21 @@ public sealed class Unit
     /// <summary>Thermal pool (Rulebook §9.5); negative = cold, positive = hot; starts at 0.</summary>
     public ResourcePool Thermal { get; internal set; }
 
+    /// <summary>
+    /// Applies the equipped gear's pool changes (Rulebook §8.9): the Thermal limit is 6 + Resilience + worn gear; a lower
+    /// limit clamps Thermal, with no overload. Called after every equipment change; objects keep their own range.
+    /// </summary>
+    internal void RefreshGear()
+    {
+        if (IsObject)
+        {
+            return;
+        }
+
+        var bonus = Inventory.Gear.ThermalLimit;
+        Thermal = ResourcePool.Create(_thermalMin - bonus, _thermalMax + bonus, Thermal.Value);
+    }
+
     /// <summary>Conditions on the unit now (e.g. Overheated), in the order they were first applied.</summary>
     public IReadOnlyList<ActiveCondition> Conditions => _conditions;
 
@@ -220,8 +240,11 @@ public sealed class Unit
     /// </summary>
     public int ForcedMovement(int cells) => IsDowned ? 0 : ConditionRules.ModifyForcedMovement(_conditions, cells);
 
-    /// <summary>Base Defense (shown in the UI); see <see cref="DefenseAgainst"/> for an attack.</summary>
-    public int Defense => Definition.Defense;
+    /// <summary>
+    /// Base Defense (shown in the UI; Rulebook §3.2, §8.8): the definition's unarmored Defense (10 + natural armor) + the
+    /// equipped armor and shield. See <see cref="DefenseAgainst"/> for an attack.
+    /// </summary>
+    public int Defense => Definition.Defense + Inventory.Gear.Defense;
 
     /// <summary>Max HP: base + Resilience (Rulebook §3).</summary>
     public int MaxHp { get; }
@@ -247,8 +270,12 @@ public sealed class Unit
     /// </summary>
     public int DamageBonus => Attributes.Might + Definition.FlatDamageBonus;
 
-    /// <summary>Stride (Rulebook §3.2): base + Finesse; points per Stride action before conditions.</summary>
-    public int Stride => Definition.Stride + (Attributes.Finesse * _attributeRules.StridePerFinesse);
+    /// <summary>
+    /// Stride (Rulebook §3.2): base + Finesse + heavy gear's penalty (Rulebook §8.8), never below 0; points per Stride
+    /// action before conditions.
+    /// </summary>
+    public int Stride =>
+        Math.Max(0, Definition.Stride + (Attributes.Finesse * _attributeRules.StridePerFinesse) + Inventory.Gear.Stride);
 
     /// <summary>
     /// Current Defense against an attack of <paramref name="delivery"/> (Rulebook §2.2): base, + the highest bonus —

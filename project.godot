@@ -32,6 +32,10 @@ project/assembly_name="ProjectCRPG"
 
 enabled=PackedStringArray("res://addons/crpg_tools/plugin.cfg")
 
+[gui]
+
+theme/custom="res://content/themes/hud_theme.tres"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

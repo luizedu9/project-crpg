@@ -506,7 +506,7 @@ never the battle controller's logic (§7).
 ├── src/Crpg.Core/   pure C# rules library — folders listed in CODEMAP
 ├── tests/Crpg.Core.Tests/   xUnit; mirrors Core folders; includes the docs tests
 ├── game/            Godot-side code + scenes, by feature — folders listed in CODEMAP
-├── content/         data only: units/ weapons/ ammunition/ consumables/ reagents/ abilities/ spells/ encounters/ maps/
+├── content/         data only: units/ weapons/ ammunition/ consumables/ reagents/ gear/ abilities/ spells/ encounters/ maps/
 │                    visuals/ themes/ settings/
 ├── addons/crpg_tools/   editor tools (sprite frames builder)
 └── assets/          art (placeholder sheets, weapon and item sprites, tiles)

@@ -143,6 +143,7 @@ public partial class LootPanel : PanelContainer
             CustomMinimumSize = new Vector2(IconSize, IconSize),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest,
         });
         var quantity = drop.Stack.Quantity > 1 ? $" ×{drop.Stack.Quantity}" : "";
         var from = state.FindUnit(drop.From)?.Definition.Name ?? drop.From.Value;

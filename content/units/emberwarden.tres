@@ -36,6 +36,9 @@
 [ext_resource type="Resource" path="res://content/spells/boil.tres" id="f_boil"]
 [ext_resource type="Resource" path="res://content/spells/freeze.tres" id="f_freeze"]
 [ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
+[ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
+[ext_resource type="Resource" path="res://content/gear/salamander_torc.tres" id="g_salamander_torc"]
+[ext_resource type="Resource" path="res://content/consumables/tempering_draught.tres" id="g_tempering_draught"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -77,18 +80,32 @@ Item = ExtResource("97_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("99_tonic")
 
+[sub_resource type="Resource" id="ItemStack_leather_jerkin"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_leather_jerkin")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_salamander_torc"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_salamander_torc")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_tempering_draught"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_tempering_draught")
+Quantity = 2
+
 [resource]
 script = ExtResource("5_ysdmo")
 Id = "emberwarden"
 Name = "Emberwarden"
 Stride = 4
 MaxHp = 13
-Defense = 14
 Might = 2
 Finesse = 3
 Intellect = 2
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_salamander_torc"), SubResource("ItemStack_tempering_draught")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_boil"), ExtResource("f_freeze"), ExtResource("f_quench")])
 MaxMana = 8
 Gold = 50

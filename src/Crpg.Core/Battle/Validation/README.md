@@ -73,5 +73,6 @@ Check order (first failure wins):
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoTokensLeft` (the equip cost).
 - **UnequipItem:** `SlotEmpty`, then the equip cost.
-- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NoTokensLeft` (the item's cost; not while
-  exploring), `NoEffect` (no effect would change anything).
+- **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NotInCombat` (a playstyle consumable while
+  exploring, Rulebook §8.4), `NoTokensLeft` (the item's cost; not while exploring), `NoEffect` (no effect would change
+  anything: full HP / mana, max kinetic, Thermal 0, the condition already held).

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/tempering_draught.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+Temper = 4
+Id = "tempering_draught"
+Name = "Tempering Draught"
+Description = "A mineral draught that settles the body's heat. In combat: your Thermal moves up to 4 toward 0."
+Sprite = ExtResource("2_icon")

@@ -18,23 +18,28 @@
 [ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
 [ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
 [ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="t_cryo_barrier"]
+[ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="g_spellweave_robe"]
 
 [sub_resource type="Resource" id="ItemStack_crystal1"]
 script = ExtResource("90_stack")
 Item = ExtResource("92_crystal")
+
+[sub_resource type="Resource" id="ItemStack_spellweave_robe"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_spellweave_robe")
+Equipped = true
 
 [resource]
 script = ExtResource("1_unit")
 Id = "ash_kin_pyromancer"
 Name = "Ash-Kin Pyromancer"
 Stride = 4
-Defense = 12
 MaxHp = 4
 Might = 1
 Finesse = 3
 Intellect = 3
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal1")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal1"), SubResource("ItemStack_spellweave_robe")])
 Spells = Array[ExtResource("2_spell")]([ExtResource("3_fire"), ExtResource("4_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier")])
 MaxMana = 2
 VisualScene = ExtResource("5_visual")

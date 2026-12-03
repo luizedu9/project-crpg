@@ -16,6 +16,7 @@ public static class ItemCatalog
         "res://content/ammunition",
         "res://content/consumables",
         "res://content/reagents",
+        "res://content/gear",
     ];
 
     private static Dictionary<string, ItemDefinition>? _items;

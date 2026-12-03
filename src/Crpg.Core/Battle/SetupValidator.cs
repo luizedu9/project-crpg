@@ -68,7 +68,7 @@ internal static class SetupValidator
             definition.Weapons.SelectMany(w => w.Abilities).All(a => a.Source == Abilities.AbilitySource.Weapon)
                 && definition.InnateAbilities.All(a => a.Source == Abilities.AbilitySource.Innate),
             $"Unit '{placement.Id}' has a weapon ability not marked Weapon or an innate ability not marked Innate.");
-        ValidateItems(placement);
+        ValidateItems(placement, rules);
         var abilities = definition.AllAbilities;
         Require(
             abilities.Select(a => a.Id).Distinct().Count() == abilities.Count,
@@ -172,7 +172,7 @@ internal static class SetupValidator
     }
 
     /// <summary>Rulebook §8: unique ids, valid quantities, equipment that exists and fits, free left hand under two-handed weapons.</summary>
-    private static void ValidateItems(UnitPlacement placement)
+    private static void ValidateItems(UnitPlacement placement, Abilities.RulesConfig rules)
     {
         var definition = placement.Definition;
         var id = placement.Id;
@@ -193,13 +193,31 @@ internal static class SetupValidator
                     $"Ammunition '{ammo.Id}' of '{id}' has an unsupported on-hit effect (only thermal for now).");
             }
 
+            if (stack.Item is GearDefinition gear)
+            {
+                Require(
+                    gear.Slots.Count > 0 && gear.Slots.All(s => s is not (EquipmentSlot.RightHand or EquipmentSlot.Ammunition)),
+                    $"Gear '{gear.Id}' of '{id}' must fit a body slot or the left hand.");
+                Require(
+                    gear.Bonuses is { Defense: >= 0, KineticPerStride: >= 0, ThermalLimit: >= 0, JumpRange: >= 0, StoneDiscount: >= 0 },
+                    $"Gear '{gear.Id}' of '{id}' has a negative bonus (only Stride may be negative).");
+            }
+
             if (stack.Item is ConsumableDefinition consumable)
             {
                 Require(consumable.Effects.Count > 0, $"Consumable '{consumable.Id}' of '{id}' has no effect.");
                 Require(
                     consumable.Effects.All(e => e is RestoreManaEffect { Mana.Min: > 0 } or HealEffect { Amount.Min: > 0 }
-                        or RouseEffect),
-                    $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (mana or healing dice, at least 1).");
+                        or RouseEffect or GainKineticEffect { Amount: > 0 } or TemperEffect { Amount: > 0 }
+                        or GainConditionEffect),
+                    $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (mana or healing dice, at least 1; "
+                    + "kinetic or temper, at least 1).");
+                foreach (var gain in consumable.Effects.OfType<GainConditionEffect>())
+                {
+                    Require(
+                        rules.Conditions.All.Any(c => c.Id == gain.ConditionId),
+                        $"Consumable '{consumable.Id}' of '{id}' gives unknown condition '{gain.ConditionId}'.");
+                }
                 Require(
                     !consumable.Effects.Any(e => e is RouseEffect) || consumable.Effects.Count == 1,
                     $"Consumable '{consumable.Id}' of '{id}' mixes rousing with other effects.");

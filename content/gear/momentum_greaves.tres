@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/momentum_greaves.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 7
+KineticPerStride = 1
+Id = "momentum_greaves"
+Name = "Momentum Greaves"
+Description = "Weighted greaves that turn every long stride into force: a Stride action ending 2 or more cells away gives +3 Kinetic instead of +2."
+Sprite = ExtResource("2_icon")

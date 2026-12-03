@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/tower_shield.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 1
+Defense = 2
+Stride = -1
+Id = "tower_shield"
+Name = "Tower Shield"
+Description = "A tall shield for the left hand: +2 Defense, but −1 Stride. A two-handed weapon can't be used with it."
+Sprite = ExtResource("2_icon")

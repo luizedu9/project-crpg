@@ -61,7 +61,7 @@ public static class CellChoices
         ArgumentNullException.ThrowIfNull(spell);
         if (spell.Cost is StoneAndManaCost stone)
         {
-            return stone.Stone; // the caster picks the stone cells (Rulebook §16)
+            return stone.StoneFor(caster); // the caster picks the stone cells (Rulebook §16), after its gear's discount
         }
 
         if (spell.Cost is RubbleAndManaCost rubble)

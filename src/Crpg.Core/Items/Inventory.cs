@@ -48,6 +48,10 @@ public sealed class Inventory
     /// <summary>The ammunition stack in the Ammunition slot; null when empty.</summary>
     public ItemStack? Ammunition => InSlot(EquipmentSlot.Ammunition);
 
+    /// <summary>What the equipped gear changes, summed (Rulebook §8.8, §8.9); <see cref="GearBonuses.None"/> without gear.</summary>
+    public GearBonuses Gear => _equipment.Values.Select(s => s.Item).OfType<GearDefinition>()
+        .Aggregate(GearBonuses.None, (sum, gear) => sum + gear.Bonuses);
+
     /// <summary>True when a two-handed weapon keeps the left hand empty.</summary>
     public bool IsLeftHandBlocked => Weapon?.TwoHanded == true;
 

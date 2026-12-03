@@ -191,7 +191,7 @@ links apart), `Line` (four blocks in a row), `Box` (four blocks in a square).
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
 - `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), Stride, attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
+- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), Stride (with Finesse and gear), attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
   Kinetic and Thermal bars; null hides.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
@@ -251,13 +251,16 @@ Headless runs never wait for a key.
 - `void ShowResult(bool victory, int round)` — full-screen dimmed overlay; blocks board input.
 
 ### `InventoryPanel.cs` — `partial class InventoryPanel : PanelContainer` (scene `InventoryPanel.tscn`)
-The acting hero's inventory (Rulebook §8), opened with I during the player's own turn only.
+The acting hero's inventory (Rulebook §8), opened with I during the player's own turn only. Opaque panel (its own
+`StyleBoxFlat`); anchored top-left in `Hud.tscn` and shrunk to its contents each time it is shown (moving it never
+stretches it); first shown left of center, vertically centered; dragging the title bar moves it, kept inside the screen;
+it reopens where it was left.
 - Signals: `ItemSelected(string itemId)` (equip a bag item), `ItemUsed(string itemId)` (double-click on a consumable),
   `SlotSelected(int slot)` (put away; an `EquipmentSlot`),
   `CloseRequested()`
 - `[Export] Label TitleLabel`, `HBoxContainer Content`, `Button CloseButton`; `bool IsOpen`
 - `void ShowInventory(Unit unit, Func<string, Texture2D?> spriteFor)` — the title shows the hero's gold; left: body slots as a figure (Head, Neck,
-  Ring 1, Chest, Ring 2, Hands, Feet; empty for now), then Right hand, Left hand ("blocked" under a two-handed weapon)
+  Ring 1, Chest, Ring 2, Hands, Feet), then Right hand, Left hand ("blocked" under a two-handed weapon)
   and Ammunition; right: the bag with icons and quantities. Item tooltips; hovering a bag item tints the slots it fits.
   `void Close()`
 
@@ -272,7 +275,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
   `Gives Stoneskin`), `ForCell(AbilityDefinition, ValidationReason, CostPlan?, int cells)` (a cell spell without an area:
   `Stone Wall · 3 cells` + cost, or the reason), `ForTerrain(IReadOnlyBattleState, GridPos)` (one line per ground state
   or area effect on the cell, Rulebook §4.9: `Steam (2 round ends): blocks ranged lines through it; Blind inside`), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
-  `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`,
+  `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`, `ForGear(GearBonuses)` (`While worn: +6 Defense · −1 Stride`),
   `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Ash-Kin Marauder`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
@@ -287,6 +290,15 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
+- Opaque HUD: the project theme `content/themes/hud_theme.tres` (`gui/theme/custom`) gives `Panel`, `PanelContainer`,
+  `PopupMenu`, `PopupPanel` and the built-in hover tooltips (`TooltipPanel`) solid backgrounds; panels with their own
+  style (party panel, turn portraits, dice cards, inventory) are solid too. Only `CombatLog.tscn` overrides it with a
+  translucent panel, so the board shows through the log.
+- Text filtering: the project draws with nearest filtering (pixel art). `Hud.tscn`'s `Root` and `Tooltip` (and the main
+  menu) use linear instead, so text drawn at a non-whole scale (a window other than 1920×1080) doesn't lose rows of
+  pixels such as the tails of g, y, p. Pixel-art pictures set `TextureFilter = Nearest` themselves so they stay sharp:
+  portraits (`TurnPortrait`), action bar icons and icon buttons, party panel buttons, reaction options, and the item
+  icons of the loot, shop and trade lists. Buttons with text and an icon (inventory rows) stay linear for the text.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
 - Layout: party panel top-left (portraits and party buttons; the inventory opens right of it), combat turn order top-center (unit popup under the hovered portrait, or right of a party portrait), log right, action bar bottom-center, dice tray center, end screen on top.
 - `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Emberwarden: d20 14 + 3 = 17`) and each damage roll

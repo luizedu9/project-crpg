@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/spellweave_robe.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 5
+Defense = 2
+Id = "spellweave_robe"
+Name = "Spellweave Robe"
+Description = "Layered cloth stitched with warding thread. Armor: +2 Defense (Defense 12)."
+Sprite = ExtResource("2_icon")

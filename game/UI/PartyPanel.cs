@@ -49,7 +49,7 @@ public partial class PartyPanel : PanelContainer
         var panel = new PartyPanel { MouseFilter = MouseFilterEnum.Stop };
         panel.SetAnchorsPreset(LayoutPreset.TopLeft);
         panel.Position = new Vector2(16, 16);
-        var style = new StyleBoxFlat { BgColor = new Color(0.06f, 0.07f, 0.1f, 0.82f) };
+        var style = new StyleBoxFlat { BgColor = new Color(0.06f, 0.07f, 0.1f) };
         style.SetCornerRadiusAll(6);
         style.SetContentMarginAll(8);
         panel.AddThemeStyleboxOverride("panel", style);
@@ -188,6 +188,7 @@ public partial class PartyPanel : PanelContainer
             FocusMode = FocusModeEnum.None,
             CustomMinimumSize = new Vector2(36, 36),
             IconAlignment = HorizontalAlignment.Center,
+            TextureFilter = TextureFilterEnum.Nearest,
         };
         button.Pressed += pressed;
         return button;

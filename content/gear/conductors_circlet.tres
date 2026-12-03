@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/conductors_circlet.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 3
+JumpRange = 1
+Id = "conductors_circlet"
+Name = "Conductor's Circlet"
+Description = "A copper circlet that pulls lightning along: Arc Discharge jumps up to 3 cells instead of 2."
+Sprite = ExtResource("2_icon")

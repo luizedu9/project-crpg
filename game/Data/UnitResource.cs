@@ -15,8 +15,11 @@ public partial class UnitResource : Resource
     /// <summary>Base hit points (max HP adds 3 per Resilience).</summary>
     [Export] public int MaxHp { get; set; } = 10;
 
-    /// <summary>Base Defense (Might / Finesse add against melee / ranged when attacked).</summary>
-    [Export] public int Defense { get; set; } = 10;
+    /// <summary>
+    /// Natural armor (Rulebook §3.2, §8.8): added to the base Defense of 10 with any armor and shield worn (Crag Hound
+    /// +4, Stone Colossus +5); 0 for units that rely on armor.
+    /// </summary>
+    [Export] public int NaturalArmor { get; set; }
 
     /// <summary>Movement points per turn.</summary>
     [Export] public int Stride { get; set; } = 6;

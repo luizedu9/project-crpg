@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/salamander_torc.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 4
+ThermalLimit = 2
+Id = "salamander_torc"
+Name = "Salamander Torc"
+Description = "A torc of heat-blackened bronze: your Thermal limit is 2 higher, so you hold more heat or cold before overloading. Taking it off clamps your Thermal to the lower limit."
+Sprite = ExtResource("2_icon")

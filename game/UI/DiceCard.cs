@@ -139,7 +139,7 @@ public partial class DiceCard : PanelContainer
     {
         var style = new StyleBoxFlat
         {
-            BgColor = new Color(0.06f, 0.06f, 0.09f, 0.88f),
+            BgColor = new Color(0.06f, 0.06f, 0.09f),
             BorderColor = new Color(0.86f, 0.82f, 0.7f, 0.8f),
         };
         style.SetBorderWidthAll(2);

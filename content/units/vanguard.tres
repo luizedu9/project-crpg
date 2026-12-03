@@ -32,6 +32,10 @@
 [ext_resource type="Resource" path="res://content/spells/drop.tres" id="g_drop"]
 [ext_resource type="Resource" path="res://content/spells/gravity_well.tres" id="g_gravity_well"]
 [ext_resource type="Resource" path="res://content/spells/anchor.tres" id="g_anchor"]
+[ext_resource type="Resource" path="res://content/gear/chain_shirt.tres" id="g_chain_shirt"]
+[ext_resource type="Resource" path="res://content/gear/buckler.tres" id="g_buckler"]
+[ext_resource type="Resource" path="res://content/gear/momentum_greaves.tres" id="g_momentum_greaves"]
+[ext_resource type="Resource" path="res://content/consumables/kinetic_tonic.tres" id="g_kinetic_tonic"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -73,6 +77,26 @@ Item = ExtResource("97_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("99_tonic")
 
+[sub_resource type="Resource" id="ItemStack_chain_shirt"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_chain_shirt")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_buckler"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_buckler")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_momentum_greaves"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_momentum_greaves")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_kinetic_tonic"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_kinetic_tonic")
+Quantity = 2
+
 [resource]
 script = ExtResource("5_6hnic")
 Id = "vanguard"
@@ -80,11 +104,10 @@ Name = "Vanguard"
 Stride = 4
 Intellect = 2
 MaxHp = 18
-Defense = 16
 Might = 2
 Finesse = 3
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_chain_shirt"), SubResource("ItemStack_buckler"), SubResource("ItemStack_momentum_greaves"), SubResource("ItemStack_kinetic_tonic")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_shift_mass"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
 MaxMana = 10
 Gold = 50

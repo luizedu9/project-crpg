@@ -9,23 +9,28 @@
 [ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/arc_discharge.tres" id="e_arc_discharge"]
 [ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/static_bolt.tres" id="e_static_bolt"]
 [ext_resource type="Resource" uid="uid://cwqbcrkm23gmb" path="res://content/spells/spark.tres" id="e_spark"]
+[ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="g_spellweave_robe"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
 Item = ExtResource("91_crystal")
+
+[sub_resource type="Resource" id="ItemStack_spellweave_robe"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_spellweave_robe")
+Equipped = true
 
 [resource]
 script = ExtResource("1_unit")
 Id = "volt_caller"
 Name = "Volt-Caller"
 Stride = 4
-Defense = 12
 MaxHp = 4
 Might = 1
 Finesse = 3
 Intellect = 3
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_spellweave_robe")])
 Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_arc_discharge"), ExtResource("e_static_bolt")])
 MaxMana = 4
 VisualScene = ExtResource("5_visual")

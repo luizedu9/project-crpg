@@ -127,6 +127,18 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       centered, and dimmed when disabled.
 
 **Inventory (I)**
+- [ ] HUD text is whole at any window size (try a smaller, non-1920×1080 window): the tails of g, y, p, j and the
+      bottoms of ( ) show in the unit popup, hover tooltip and panels; portraits (turn order, party panel), ability
+      icons and loot / shop / trade item icons stay crisp pixel art, not blurry.
+- [ ] Every HUD panel, popup and hover tooltip has a solid background (party panel, turn order, unit popup, action
+      bar and its school popups, inventory, loot, trade, shop, menus, dice cards, end screen); only the combat log
+      stays see-through. A tooltip over another panel is easy to read.
+- [ ] With the mouse over any HUD element (inventory, action bar, log, party panel, turn order, menus) nothing shows on
+      the board behind it: no hover outline, path, area, sight line or "Can't walk there" / "Outside the map" text;
+      moving back onto the board brings the preview back at once.
+- [ ] The inventory panel is opaque (the board doesn't show through) with a thin border. Dragging its title bar (move
+      cursor) moves it without changing its size (also after switching heroes); it can't be dragged off screen; clicks on it don't reach the board; closing and reopening keeps
+      the new place.
 - [ ] Equipment slots on the left (body slots, hands, Ammunition), the bag on the right with icons and quantities;
       a two-handed weapon shows the left hand as blocked.
 - [ ] Hovering an item shows its tooltip (kind, slots, abilities or effect; Reagents "Spent by Chemistry spells") and
@@ -135,6 +147,16 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       it (nothing happens when it would have no effect); the window stays open after each change.
 - [ ] `I`, `Esc` or right click close it; it doesn't open on enemy turns or while actions play; opening it while
       targeting cancels the targeting.
+- [ ] Each hero starts wearing its armor (Chest) and playstyle piece: Vanguard Chain Shirt, Buckler (left hand),
+      Momentum Greaves (Feet); Emberwarden Leather Jerkin, Salamander Torc (Neck); Arcwright Spellweave Robe, Conductor's
+      Circlet (Head); Stonewright Leather Jerkin, Mason's Gauntlets (Hands), Tower Shield in the bag. Long names fit the
+      small body-slot buttons (or are readable on hover); every new item shows its icon (robe, jerkin, chain, scales,
+      buckler, tower shield, greaves, torc, circlet, gauntlets; tonic yellow, draught teal, phial violet, stoneskin grey).
+- [ ] Gear tooltips read `While worn: +5 Defense`, `+2 Defense · −1 Stride`, etc. Equipping or removing armor / a shield
+      changes the Defense shown on hover at once; the Tower Shield or Scale Mail lowers the Stride shown by 1.
+- [ ] The Vanguard swapping to the Javelin puts the Buckler back in the bag (Defense 16 → 15).
+- [ ] The playstyle consumables (Kinetic Tonic, Tempering Draught, Static Phial, Stoneskin Draught; 2 each) work by
+      double-click in combat (◆), show their effect as floating text, and say "Only in combat" while exploring.
 
 **Dice tray, log, floating text, end screen**
 - [ ] Initiative cards roll side by side at the start; attack cards show `Against Defense N`, the d20 lands, then the
@@ -284,6 +306,8 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       show "Arrow ×10", "Thermite Arrow ×5", "Scraps ×10", "Lead Slug ×5" and Minor / Standard salves and shards with
       the Rulebook §8.7 prices; buying a bundle adds the whole bundle to the bag.
 - [ ] Wren's wares have icons and "N left"; the Buyer picker shows each hero's gold.
+- [ ] Wren also sells the four playstyle consumables, the four armors and the two shields; a bought armor goes to
+      the buyer's bag and can be equipped from the inventory.
       Buy takes the gold from that hero and the item lands in its bag (I shows it; the inventory title shows the gold);
       the window stays open and keeps its size (the list scrolls when it is longer); a sold-out row says "sold out"; Buy is greyed with "Not enough gold" when the
       hero can't pay. The log says who bought what.

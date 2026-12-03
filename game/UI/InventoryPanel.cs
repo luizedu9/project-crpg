@@ -8,7 +8,9 @@ namespace Crpg.Game.UI;
 /// Inventory of the acting hero (Rulebook §8): equipment on the left (body slots, hands, ammunition), the bag
 /// on the right. Clicking a bag item asks to equip it; double-clicking a consumable asks to use it; clicking a filled
 /// slot asks to put it away. Hovering a bag item
-/// highlights the slots it fits. Opened with I, only during the player's own turn.
+/// highlights the slots it fits. Opened with I, only during the player's own turn. Opaque; anchored top-left and sized to
+/// its contents each time it is shown (so moving it never stretches it); first shown left of center, vertically
+/// centered; dragging the title bar moves it (kept inside the screen; it stays where it was left).
 /// </summary>
 public partial class InventoryPanel : PanelContainer
 {
@@ -30,6 +32,9 @@ public partial class InventoryPanel : PanelContainer
         [EquipmentSlot.RightHand, EquipmentSlot.LeftHand, EquipmentSlot.Ammunition];
 
     private readonly Dictionary<EquipmentSlot, Button> _slotButtons = [];
+    private const float FirstLeft = 240;
+    private bool _dragging;
+    private bool _placed;
 
     /// <summary>The player chose to equip the bag item <paramref name="itemId"/>.</summary>
     [Signal] public delegate void ItemSelectedEventHandler(string itemId);
@@ -59,6 +64,24 @@ public partial class InventoryPanel : PanelContainer
     public override void _Ready()
     {
         Visible = false;
+        AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.11f, 0.12f, 0.15f),
+            BorderColor = new Color(0.35f, 0.37f, 0.45f),
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+        });
+        var header = TitleLabel.GetParent<Control>();
+        header.MouseFilter = MouseFilterEnum.Stop;
+        header.MouseDefaultCursorShape = CursorShape.Move;
+        header.TooltipText = "Drag to move";
+        header.GuiInput += OnHeaderInput;
         CloseButton.FocusMode = FocusModeEnum.None;
         CloseButton.Pressed += () => EmitSignal(SignalName.CloseRequested);
     }
@@ -70,6 +93,7 @@ public partial class InventoryPanel : PanelContainer
         TitleLabel.Text = $"{unit.Definition.Name} — Inventory · {unit.Inventory.Gold} gold";
         foreach (var child in Content.GetChildren())
         {
+            Content.RemoveChild(child); // out now: a queued-only child would still count toward the size this frame
             child.QueueFree();
         }
 
@@ -78,10 +102,57 @@ public partial class InventoryPanel : PanelContainer
         Content.AddChild(new VSeparator());
         Content.AddChild(BuildBag(unit.Inventory, spriteFor));
         Visible = true;
+        Callable.From(Fit).CallDeferred(); // after the new contents are in
     }
 
     /// <summary>Hides the panel.</summary>
-    public void Close() => Visible = false;
+    public void Close()
+    {
+        _dragging = false;
+        Visible = false;
+    }
+
+    /// <summary>Dragging the title bar with the left button moves the panel.</summary>
+    private void OnHeaderInput(InputEvent input)
+    {
+        switch (input)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                _dragging = button.Pressed;
+                AcceptEvent();
+                break;
+            case InputEventMouseMotion motion when _dragging:
+                Position += motion.Relative;
+                KeepOnScreen();
+                AcceptEvent();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Shrinks the panel to its contents (another hero's bag may be smaller), places it the first time, and keeps it on
+    /// screen.
+    /// </summary>
+    private void Fit()
+    {
+        ResetSize();
+        if (!_placed)
+        {
+            Position = new Vector2(FirstLeft, (GetViewportRect().Size.Y - Size.Y) / 2);
+            _placed = true;
+        }
+
+        KeepOnScreen();
+    }
+
+    /// <summary>Clamps the panel inside the screen.</summary>
+    private void KeepOnScreen()
+    {
+        var screen = GetViewportRect().Size;
+        Position = new Vector2(
+            Mathf.Clamp(Position.X, 0, Mathf.Max(0, screen.X - Size.X)),
+            Mathf.Clamp(Position.Y, 0, Mathf.Max(0, screen.Y - Size.Y)));
+    }
 
     private Control BuildEquipment(Inventory inventory, Func<string, Texture2D?> spriteFor)
     {

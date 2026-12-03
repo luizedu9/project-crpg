@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/kinetic_tonic.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+Kinetic = 3
+Id = "kinetic_tonic"
+Name = "Kinetic Tonic"
+Description = "A fizzing tonic that sets your blood moving. In combat: gain 3 Kinetic (reaching your maximum makes you Charged)."
+Sprite = ExtResource("2_icon")

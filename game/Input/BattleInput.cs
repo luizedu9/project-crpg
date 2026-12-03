@@ -12,7 +12,10 @@ public partial class BattleInput : Node2D
 {
     private GridLayout? _layout;
 
-    /// <summary>The mouse moved to another cell (or the camera moved under it).</summary>
+    /// <summary>
+    /// The mouse moved to another cell (or the camera moved under it), or onto / off a HUD control; read
+    /// <see cref="HoveredCell"/> (the argument is <c>(-1, -1)</c> while over the HUD).
+    /// </summary>
     [Signal] public delegate void CellHoveredEventHandler(Vector2I cell);
 
     /// <summary>Left click on a cell.</summary>
@@ -39,7 +42,10 @@ public partial class BattleInput : Node2D
     /// <summary>C pressed (outside combat: enter / leave stealth, Rulebook §18).</summary>
     [Signal] public delegate void StealthToggledEventHandler();
 
-    /// <summary>Cell currently under the mouse; null before <see cref="Initialize"/>.</summary>
+    /// <summary>
+    /// Cell currently under the mouse; null before <see cref="Initialize"/> and while the mouse is over a HUD control
+    /// (a panel, button or popup that takes the mouse), so nothing behind the HUD is previewed.
+    /// </summary>
     public GridPos? HoveredCell { get; private set; }
 
     /// <summary>Converts a signal cell back to a <see cref="GridPos"/>.</summary>
@@ -56,11 +62,11 @@ public partial class BattleInput : Node2D
             return;
         }
 
-        var cell = _layout.WorldToCell(GetGlobalMousePosition());
+        GridPos? cell = IsOverHud() ? null : _layout.WorldToCell(GetGlobalMousePosition());
         if (cell != HoveredCell)
         {
             HoveredCell = cell;
-            EmitSignal(SignalName.CellHovered, new Vector2I(cell.X, cell.Y));
+            EmitSignal(SignalName.CellHovered, cell is { } c ? new Vector2I(c.X, c.Y) : new Vector2I(-1, -1));
         }
     }
 
@@ -74,6 +80,12 @@ public partial class BattleInput : Node2D
 
         GetViewport().SetInputAsHandled();
     }
+
+    /// <summary>
+    /// True while a HUD control that takes the mouse is under it. Full-screen layers (the HUD root, the dice tray, the
+    /// hover tooltip) ignore the mouse, so only real panels and buttons count.
+    /// </summary>
+    private bool IsOverHud() => GetViewport().GuiGetHoveredControl() is not null;
 
     private bool TryEmit(InputEvent @event)
     {

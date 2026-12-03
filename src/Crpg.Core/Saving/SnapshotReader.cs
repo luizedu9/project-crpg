@@ -55,6 +55,7 @@ internal static class SnapshotReader
                 saved.Bag.Select(s => Stack(s.Item, s.Quantity)),
                 saved.Equipment.Select(e => KeyValuePair.Create(e.Slot, Stack(e.Item, e.Quantity))),
                 saved.Gold);
+            unit.RefreshGear();
             unit.IsHidden = saved.IsHidden;
             unit.IsSneaking = saved.IsSneaking;
             unit.PatrolCountdown = saved.PatrolCountdown;

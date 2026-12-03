@@ -45,6 +45,9 @@ public sealed record RulesConfig
     /// <summary>Tokens each further weapon, unarmed or natural attack in the same turn costs (Rulebook §5.2).</summary>
     public int ExtraAttackTokens { get; init; } = 2;
 
+    /// <summary>Every character's Defense before armor, natural armor and shield (Rulebook §3.2, §8.8).</summary>
+    public int BaseDefense { get; init; } = 10;
+
     /// <summary>Tokens to equip, unequip or swap an item in combat (Rulebook §8.1; a swap is one equip).</summary>
     public int EquipTokenCost { get; init; } = 1;
 
