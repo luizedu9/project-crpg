@@ -57,11 +57,6 @@ public sealed record ConditionCatalog
         "frostbite", "Frostbite", "Its attacks that deal physical damage are downgraded one tier.", 2,
         [new AttackDowngrade(Physical: true)]);
 
-    /// <summary>+2 Defense against melee, 1 turn (Rulebook §12).</summary>
-    public ConditionDefinition CryoShell { get; init; } = new(
-        "cryo_shell", "Cryo Shell", "+2 Defense against melee attacks.", 1,
-        [new DefenseModifier(Delivery.Melee, 2)]);
-
     /// <summary>The next physical projectile this turn heats its target (Rulebook §12); this turn or until used.</summary>
     public ConditionDefinition ThermalTip { get; init; } = new(
         "thermal_tip", "Thermal Tip",
@@ -135,7 +130,7 @@ public sealed record ConditionCatalog
 
     /// <summary>+2 Defense, 1 turn (Rulebook §16).</summary>
     public ConditionDefinition Stoneskin { get; init; } = new(
-        "stoneskin", "Stoneskin", "+2 Defense.", 1, [new DefenseModifier(null, 2)]);
+        "stoneskin", "Stoneskin", "+2 Defense.", 1, [new DefenseModifier(2)]);
 
     /// <summary>The next weapon attack poisons (Rulebook §17); until used or the caster's next turn ends.</summary>
     public ConditionDefinition VenomCoating { get; init; } = new(
@@ -149,7 +144,7 @@ public sealed record ConditionCatalog
 
     /// <summary>−2 Defense, 2 turns (Rulebook §17).</summary>
     public ConditionDefinition Corroded { get; init; } = new(
-        "corroded", "Corroded", "-2 Defense.", 2, [new DefenseModifier(null, -2)]);
+        "corroded", "Corroded", "-2 Defense.", 2, [new DefenseModifier(-2)]);
 
     /// <summary>Stacks until the combat ends; sets the HP cost of casting with HP (Rulebook §9.3).</summary>
     public ConditionDefinition Corruption { get; init; } = new(
@@ -163,7 +158,7 @@ public sealed record ConditionCatalog
     /// <summary>Every condition in the catalog.</summary>
     public IReadOnlyList<ConditionDefinition> All =>
     [
-        Arrested, Heavy, Buoyant, Levitated, Overheated, Frostbite, CryoShell, ThermalTip, Wet, Blind, Blinded, Slipstream,
+        Arrested, Heavy, Buoyant, Levitated, Overheated, Frostbite, ThermalTip, Wet, Blind, Blinded, Slipstream,
         StaticBolt, Charged, MagneticAura, Dazzled, Veiled, LuminousAura, Pinned, Stoneskin, VenomCoating, Poisoned,
         Corroded, Corruption,
     ];

@@ -24,23 +24,20 @@ public static class ConditionRules
     }
 
     /// <summary>
-    /// The Defense bonus against attacks of <paramref name="delivery"/>: the highest positive <see cref="DefenseModifier"/>
-    /// (Cryo Shell, Stoneskin) — bonuses don't stack (Rulebook §2.2); 0 when none.
+    /// The Defense bonus: the highest positive <see cref="DefenseModifier"/> (Stoneskin) — bonuses don't stack
+    /// (Rulebook §2.2); 0 when none.
     /// </summary>
-    public static int DefenseBonus(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
-        Modifiers(conditions, delivery).Where(b => b > 0).DefaultIfEmpty(0).Max();
+    public static int DefenseBonus(IEnumerable<ActiveCondition> conditions) =>
+        Modifiers(conditions).Where(b => b > 0).DefaultIfEmpty(0).Max();
 
-    /// <summary>The Defense penalties against attacks of <paramref name="delivery"/> (Corroded), all summed (negative or 0).</summary>
-    public static int DefensePenalty(IEnumerable<ActiveCondition> conditions, Delivery delivery) =>
-        Modifiers(conditions, delivery).Where(b => b < 0).Sum();
+    /// <summary>The Defense penalties (Corroded), all summed (negative or 0).</summary>
+    public static int DefensePenalty(IEnumerable<ActiveCondition> conditions) =>
+        Modifiers(conditions).Where(b => b < 0).Sum();
 
-    private static IEnumerable<int> Modifiers(IEnumerable<ActiveCondition> conditions, Delivery delivery)
+    private static IEnumerable<int> Modifiers(IEnumerable<ActiveCondition> conditions)
     {
         ArgumentNullException.ThrowIfNull(conditions);
-        return conditions
-            .SelectMany(c => c.Definition.Effects.OfType<DefenseModifier>())
-            .Where(m => m.Delivery is null || m.Delivery == delivery)
-            .Select(m => m.Bonus);
+        return conditions.SelectMany(c => c.Definition.Effects.OfType<DefenseModifier>()).Select(m => m.Bonus);
     }
 
     /// <summary>

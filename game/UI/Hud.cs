@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Godot;
 
@@ -13,8 +14,7 @@ public partial class Hud : CanvasLayer
 {
     private const float PopupGap = 8f;
     private IReadOnlyBattleState _state = null!;
-    private UnitId? _hovered;
-    private Control? _hoveredPortrait;
+    private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
     private IReadOnlyDictionary<string, Texture2D?> _abilityIcons = new Dictionary<string, Texture2D?>();
     private ConfirmationDialog _leaveDialog = null!;
 
@@ -32,7 +32,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Initiative order across the top, as portraits.</summary>
     [Export] public TurnOrderBar TurnOrderBar { get; set; } = null!;
 
-    /// <summary>Full stats of the unit whose turn-order portrait is hovered (a popup under the portrait).</summary>
+    /// <summary>The unit sheet: a right-clicked unit's full information in the middle of the screen.</summary>
     [Export] public UnitPanel UnitPanel { get; set; } = null!;
 
     /// <summary>Battle log.</summary>
@@ -88,6 +88,7 @@ public partial class Hud : CanvasLayer
         IReadOnlyDictionary<string, Texture2D?> abilityIcons)
     {
         _state = state;
+        _portraits = portraits;
         _abilityIcons = abilityIcons;
         GetNode<Control>("Root").AddChild(ReactionPrompt);
         GetNode<Control>("Root").AddChild(Loot);
@@ -99,9 +100,9 @@ public partial class Hud : CanvasLayer
         GetNode<Control>("Root").AddChild(SaveLoad);
         GetNode<Control>("Root").MoveChild(Party, 0); // under the popups and windows
         Party.Initialize(state, portraits);
-        Party.PortraitHovered += OnPortraitHovered;
+        Party.PortraitInspected += InspectUnit;
         TurnOrderBar.Initialize(state, portraits);
-        TurnOrderBar.PortraitHovered += OnPortraitHovered;
+        TurnOrderBar.PortraitInspected += InspectUnit;
         DiceTray.Initialize(state);
         _leaveDialog = new ConfirmationDialog
         {
@@ -210,14 +211,49 @@ public partial class Hud : CanvasLayer
                 : _abilityIcons.GetValueOrDefault(offer.Ability.Value));
     }
 
-    /// <summary>Refreshes the hovered unit's popup after a presentation finishes.</summary>
+    /// <summary>Refreshes the party cards and the open unit sheet after a presentation finishes.</summary>
     public void RefreshUnitInfo()
     {
         Party.Refresh();
-        if (_hovered is { } id && _hoveredPortrait is not null)
+        if (UnitPanel.Shown is { } id)
         {
-            ShowPopup(id, _hoveredPortrait);
+            InspectUnit(id);
         }
+    }
+
+    /// <summary>Opens the unit sheet (<see cref="UnitPanel"/>) on <paramref name="id"/>; not after the battle ends.</summary>
+    public void InspectUnit(UnitId id)
+    {
+        if (!EndScreen.Visible)
+        {
+            UnitPanel.ShowUnit(_state.GetUnit(id), _state.ActiveUnit == id, _portraits.GetValueOrDefault(id));
+        }
+    }
+
+    /// <summary>
+    /// A right-click on the board at <paramref name="cell"/>: a unit there (not a hidden ambusher, not an object) opens
+    /// its sheet; empty ground closes an open sheet. Returns false when it did neither (the click then cancels).
+    /// </summary>
+    public bool InspectCell(GridPos cell)
+    {
+        if (EndScreen.Visible)
+        {
+            return false;
+        }
+
+        if (_state.UnitAt(cell) is { IsHidden: false, IsObject: false } unit)
+        {
+            InspectUnit(unit.Id);
+            return true;
+        }
+
+        if (UnitPanel.Visible)
+        {
+            UnitPanel.Close();
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Disables play controls and shows the end screen.</summary>
@@ -230,46 +266,11 @@ public partial class Hud : CanvasLayer
         Shop.Close();
         Trade.Close();
         Notice.Close();
-        _hovered = null;
-        _hoveredPortrait = null;
-        UnitPanel.ShowUnit(null);
+        UnitPanel.Close();
         MenuButton.Visible = false;
         SaveLoad.Close();
         _gearMenu.Hide();
 
         EndScreen.ShowResult(victory, round);
-    }
-
-    private void OnPortraitHovered(UnitId? id, Control? portrait)
-    {
-        _hovered = id;
-        _hoveredPortrait = portrait;
-        if (id is { } unit && portrait is not null && !EndScreen.Visible)
-        {
-            ShowPopup(unit, portrait);
-        }
-        else
-        {
-            UnitPanel.ShowUnit(null);
-        }
-    }
-
-    /// <summary>
-    /// Shows <paramref name="id"/>'s stats just below a turn-order <paramref name="portrait"/>, or to the right of the
-    /// party panel for a party card; kept inside the screen.
-    /// </summary>
-    private void ShowPopup(UnitId id, Control portrait)
-    {
-        UnitPanel.ShowUnit(_state.GetUnit(id), isActive: _state.ActiveUnit == id);
-        UnitPanel.ResetSize();
-        var rect = portrait.GetGlobalRect();
-        var screen = UnitPanel.GetViewportRect().Size;
-        var maxX = Mathf.Max(PopupGap, screen.X - UnitPanel.Size.X - PopupGap);
-        var maxY = Mathf.Max(PopupGap, screen.Y - UnitPanel.Size.Y - PopupGap);
-        UnitPanel.GlobalPosition = Party.IsAncestorOf(portrait)
-            ? new Vector2(
-                Mathf.Clamp(Party.GetGlobalRect().End.X + PopupGap, PopupGap, maxX),
-                Mathf.Clamp(rect.Position.Y, PopupGap, maxY))
-            : new Vector2(Mathf.Clamp(rect.Position.X, PopupGap, maxX), rect.End.Y + PopupGap);
     }
 }

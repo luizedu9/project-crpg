@@ -146,6 +146,14 @@ public static class ContentMapper
         Require(unit.Gold >= 0, unit, "starts with negative gold");
         Require(unit.Shop.All(o => o?.Item is not null), unit, "has an empty shop entry");
         Require(unit.Shop.All(o => o.Price >= 0 && o.Stock >= 1), unit, "has a shop offer with a negative price or no stock");
+        var resistances = new Dictionary<DamageType, int>();
+        foreach (var (name, value) in unit.Resistances)
+        {
+            Require(Enum.TryParse<DamageType>(name, out var type) && Enum.IsDefined(type), unit,
+                $"has a Resistance for unknown damage type '{name}'");
+            resistances[type] = value;
+        }
+
         var attributes = new Attributes(unit.Might, unit.Finesse, unit.Intellect, unit.Resilience);
         var points = AttributeRules.Default.Points;
         Require(attributes.Total == points, unit, $"spends {attributes.Total} attribute points; must be {points}");
@@ -175,6 +183,7 @@ public static class ContentMapper
             Gold = unit.Gold,
             Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock, o.Quantity)).ToList(),
             Greeting = unit.Greeting,
+            Resistances = resistances,
         };
     }
 

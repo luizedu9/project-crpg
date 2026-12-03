@@ -71,7 +71,7 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       pulls back; Searing Beam a gold beam; Stone Pillar, Stone Wall and Cryo Barrier rise out of the ground (walls three
       cells wide, square to the caster), Piezo Spike stabs up, Pin and Ice Grasp close claws; transfers stream motes
       (Thermal Transfer, Draw Water arcing, Slipstream, Static Bolt, Refine gathering in); shields and buffs ring the
-      unit with motes and a shell (Cryo Shell, Stoneskin, Bulwark, Levitate up, Weigh Down down, Tincture green).
+      unit with motes and a shell (Cryo Shell when it reacts, Stoneskin, Bulwark, Levitate up, Weigh Down down, Tincture green).
       Damage numbers appear as the effect lands, and effects fade without leaving anything behind.
 - [ ] Weapons are hidden while idle, walking or casting; a weapon attack (or opportunity attack) shows the weapon's own
       sprite at the hand for the swing, then hides it; after equipping another weapon, the next attack shows the new one.
@@ -88,18 +88,30 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Each portrait has the reaction diamond in its top-right corner: violet while ready, dark after an opportunity
       attack or reaction spell, violet again at that unit's next turn start.
 - [ ] HP under a portrait changes in step with the board; a defeated unit's portrait disappears.
-- [ ] Hovering a portrait shows the unit's full info just below it (HP, Defense, Stride, attributes, weapon, pools,
-      conditions).
+- [ ] Hovering a portrait shows nothing; right-clicking it opens the unit sheet (see Unit sheet below).
 - [ ] No empty turn order bar shows while the initiative dice roll; while exploring there is no turn order bar at all.
 
 **Party panel (left)**
 - [ ] Top-left: a narrow column of hero portraits with `hp/max`, no names, in every battle and while exploring; the
-      panel doesn't cover the inventory (which opens to its right) or the hover popup.
+      panel doesn't cover the inventory (which opens to its right).
 - [ ] Exploring: the leader's frame is gold; clicking a portrait makes that hero the leader. In combat the acting
       hero's frame is gold, the other fighters' red; heroes left out are blue, sneaking ones violet.
 - [ ] HP on the portraits changes in step with the board; a fallen hero's portrait dims; the reaction diamond shows
       only on heroes in a fight.
-- [ ] Hovering a portrait shows the unit's full info (with its name) to the right of the panel.
+- [ ] Right-clicking a party portrait opens that hero's unit sheet; hovering it shows nothing.
+
+**Unit sheet (right click)**
+- [ ] Hovering a unit on the board shows only its name (a Downed hero "Name · Downed, Bleeding N"; a vendor
+      "Vendor · click to talk"; a Stone Wall or Cryo Barrier its HP), plus the terrain line in combat.
+- [ ] Right-clicking a hero, enemy or townsperson — on the board, in the turn order or in the party panel — opens a
+      window in the middle of the screen: portrait, name, faction; one row of icons with HP (red heart, `hp/max`),
+      Defense (round buckler, one number) and Stride (running figure) — no thermal text, the Thermal bar shows it;
+      attribute icons; resistance / vulnerability icons when it has any; Mana / Kinetic / Thermal bars; tokens left (the acting unit),
+      reaction; equipment by slot; abilities; spells; conditions with their text. Long spell lists wrap.
+- [ ] It updates after each action while open; right-clicking another unit switches to it; ✕, Esc or a right click on
+      empty ground closes it (Esc then cancels nothing else); clicks on the window never move or act on the board.
+- [ ] Right-clicking empty ground with no sheet open still cancels (move or ability targeting); right-clicking a unit
+      while targeting opens its sheet instead (Esc still cancels). A hidden ambusher can't be right-clicked to reveal it.
 - [ ] Clicking any portrait — party panel or turn order, hero or enemy — glides the camera to center that unit; it then
       stays put (WASD pans freely). Exploring, clicking a hero also makes it the leader.
 - [ ] Hovering a unit on the bottom (or right) screen edge: the hover tooltip flips above (or left of) the cursor and
@@ -128,9 +140,9 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 
 **Inventory (I)**
 - [ ] HUD text is whole at any window size (try a smaller, non-1920×1080 window): the tails of g, y, p, j and the
-      bottoms of ( ) show in the unit popup, hover tooltip and panels; portraits (turn order, party panel), ability
+      bottoms of ( ) show in the unit sheet, hover tooltip and panels; portraits (turn order, party panel), ability
       icons and loot / shop / trade item icons stay crisp pixel art, not blurry.
-- [ ] Every HUD panel, popup and hover tooltip has a solid background (party panel, turn order, unit popup, action
+- [ ] Every HUD panel, popup and hover tooltip has a solid background (party panel, turn order, unit sheet, action
       bar and its school popups, inventory, loot, trade, shop, menus, dice cards, end screen); only the combat log
       stays see-through. A tooltip over another panel is easy to read.
 - [ ] With the mouse over any HUD element (inventory, action bar, log, party panel, turn order, menus) nothing shows on
@@ -153,7 +165,7 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       small body-slot buttons (or are readable on hover); every new item shows its icon (robe, jerkin, chain, scales,
       buckler, tower shield, greaves, torc, circlet, gauntlets; tonic yellow, draught teal, phial violet, stoneskin grey).
 - [ ] Gear tooltips read `While worn: +5 Defense`, `+2 Defense · −1 Stride`, etc. Equipping or removing armor / a shield
-      changes the Defense shown on hover at once; the Tower Shield or Scale Mail lowers the Stride shown by 1.
+      changes the Defense shown on the unit sheet at once; the Tower Shield or Scale Mail lowers the Stride shown by 1.
 - [ ] The Vanguard swapping to the Javelin puts the Buckler back in the bag (Defense 16 → 15).
 - [ ] The playstyle consumables (Kinetic Tonic, Tempering Draught, Static Phial, Stoneskin Draught; 2 each) work by
       double-click in combat (◆), show their effect as floating text, and say "Only in combat" while exploring.
@@ -206,7 +218,7 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 
 - [ ] Downed hero (Rulebook §3.3): its conditions end and its thermal/kinetic bars empty; "Downed · Bleeding 3" floats, the figure lies on its cell dimmed (last death frame)
       and stays down when hit ("Bleeding N" floats); its portrait stays in the turn order, dimmed in the party panel;
-      its hover tooltip reads "Downed, Bleeding N" (or "stabilized").
+      its hover reads "Downed, Bleeding N" (or "stabilized").
 - [ ] No Aid group on the action bar. Clicking a Downed ally opens a small menu at the mouse with Stabilize (◆) and
       Administer (◆◆); from afar both are greyed ("out of range"); Administer is greyed with "No Vitality Salve in
       your bag" when the hero has none; on a stabilized ally Stabilize says "Already stabilized". Administer (or
@@ -369,6 +381,28 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       standing on its cell; it walks, raises and slams its fist on attacks (the hit lands on the slam), flashes red when
       hit, crumbles into rubble on death; its portrait is the golem's head; the Longsword sits at its east fist. It shows 100 HP, fights with both Kinetic and Matter
       spells (stone around it turns to rubble), and the crypt's walls, pillars and pits block as drawn.
+- [ ] Stone Colossus Physical Resistance 3: a weapon or Stone Shard hit on it deals 3 less in the log and floating
+      number (never below 0); Fire, Electric and other types deal full damage. Its unit sheet (right click) shows the
+      Physical shield icon (a sword on a steel shield) with "3", then the Chemical vulnerability icon (a green drop on
+      a cracked red shield) with a red "3"; units without any show no resistance row.
+- [ ] Stone Colossus Chemical Vulnerability 3: an Acid Flask or Dissolve hit on it deals 3 more in the log and floating
+      number (a Graze too: half the roll, then +3); the log line reads "takes 10 chemical (7 rolled, +3 Chemical
+      Vulnerability)", and a Physical hit "(… rolled, −3 Physical Resistance)".
+- [ ] Cryo Shell is a reaction now: the Emberwarden's action bar shows it among the reactions (not castable on its
+      turn); with 2 cold and 1 Mana, an enemy's melee hit that +2 Defense would turn into a Graze or Miss asks "Cryo
+      Shell?"; taking it logs "… gets +2 Defense against …'s attack" and the roll is judged again; a ranged attack or a
+      natural 20 never asks.
+- [ ] Hovering any icon on the unit sheet shows a tooltip on a solid background saying what it is: Health (HP and
+      what 0 HP means), Defense (the hit / graze totals; the base too while Stoneskin or Corroded changes it), Stride,
+      each attribute with what it does (Might: damage, healing, Kinetic; Finesse: attacks, Stride, Initiative;
+      Intellect: spell attacks, Mana; Resilience: HP, thermal limit), and "Physical Resistance 3" / "Chemical
+      Vulnerability 3" with what it does.
+- [ ] While exploring (patrols moving), hovering an icon on an open unit sheet keeps its tooltip and never shows the
+      board's "Walk N cells" behind the sheet.
+- [ ] Attribute icons on the unit sheet: a row of four icons with values — steel warhammer (Might), green feather
+      (Finesse), blue open book (Intellect), iron anvil with a spark (Resilience); crisp (no blur), on one line.
+      Resistance icons (all 32×32 in
+      `assets/placeholder/ui/resist_*.png`) read as their type: sword, flame, snowflake, bolt, green drop, sun.
 - [ ] A `sandbox` fight reaches "Battle over … wins": no unit freezes on its turn (each AI turn ends within a few
       seconds) and none repeats a useless action every turn.
 - [ ] Units usually spend all three tokens; melee units swing at the enemy they're likely to hit.

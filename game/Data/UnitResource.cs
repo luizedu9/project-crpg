@@ -21,6 +21,12 @@ public partial class UnitResource : Resource
     /// </summary>
     [Export] public int NaturalArmor { get; set; }
 
+    /// <summary>
+    /// Resistance (positive) or Vulnerability (negative) per damage type (Rulebook §2.3), keyed by the
+    /// <see cref="Crpg.Core.Abilities.DamageType"/> name ("Physical", "Fire", …): Stone Colossus Physical 3.
+    /// </summary>
+    [Export] public Godot.Collections.Dictionary<string, int> Resistances { get; set; } = new();
+
     /// <summary>Movement points per turn.</summary>
     [Export] public int Stride { get; set; } = 6;
 

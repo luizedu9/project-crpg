@@ -84,7 +84,7 @@ public static class ReactionText
             ReactionTrigger.ProjectileAttack => $"{source.Definition.Name} is about to shoot {target.Definition.Name}.",
             ReactionTrigger.ProjectileHit =>
                 $"{source.Definition.Name}'s shot would land on {target.Definition.Name} " +
-                $"({reaction.Amount} vs Defense {target.DefenseAgainst(Delivery.Ranged)}).",
+                $"({reaction.Amount} vs Defense {target.CurrentDefense()}).",
             ReactionTrigger.MeleeDamage =>
                 $"{source.Definition.Name}'s blow is about to deal {reaction.Amount} to {target.Definition.Name}.",
             ReactionTrigger.MeleeHit =>
@@ -116,7 +116,7 @@ public static class ReactionText
         {
             var target = state.GetUnit(reaction.Target);
             var bonus = reactor.AttackBonusFor(ability);
-            var defense = target.DefenseAgainst(ability.Delivery);
+            var defense = target.CurrentDefense();
             var chance = AttackResolver.HitChance(bonus, defense, state.Rules);
             var graze = AttackResolver.GrazeChance(bonus, defense, state.Rules);
             return $"Opportunity attack ({ability.Name}, hit {chance:P0} · graze {graze:P0})";
@@ -131,6 +131,7 @@ public static class ReactionText
             RepelEffect r => $"the attack is lost; the attacker slides {r.Cells} away",
             QuenchEffect => "no heat; the unit becomes Wet",
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",
+            CryoShellEffect c => $"+{c.DefenseBonus} Defense against it, recalculated",
             AnchorEffect => "it doesn't move",
             MirageEffect => "the attack drops one tier",
             NeutralizeEffect => "no Corroded or Poisoned (the damage still applies)",

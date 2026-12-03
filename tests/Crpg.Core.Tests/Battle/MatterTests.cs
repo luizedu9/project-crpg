@@ -193,7 +193,7 @@ public sealed class MatterTests
 
         battle.Use('A', TestContent.Stoneskin, 'A');
 
-        Assert.Equal(14, battle.UnitOf('A').DefenseAgainst(Delivery.Melee));
+        Assert.Equal(14, battle.UnitOf('A').CurrentDefense());
     }
 
     [Fact]

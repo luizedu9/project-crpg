@@ -48,7 +48,7 @@ item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
 `ItemResource? Item`, `int Quantity` (1), `bool Equipped` (starts in the item's first slot).
 
 ### `UnitResource.cs` — `[GlobalClass] partial class UnitResource : Resource` (`content/units/*.tres`)
-`Id`, `Name`, base `MaxHp`, `NaturalArmor` (0; Crag Hound 4, Stone Colossus 5, Training Construct 1 — Defense is `RulesConfig.BaseDefense` + it, then gear), `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
+`Id`, `Name`, base `MaxHp`, `NaturalArmor` (0; Crag Hound 4, Stone Colossus 5, Training Construct 1 — Defense is `RulesConfig.BaseDefense` + it, then gear), `Dictionary<string, int> Resistances` (damage-type name → Resistance, negative = Vulnerability; Rulebook §2.3; Stone Colossus `Physical` 3, `Chemical` −3; an unknown name is a content error), `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Gold` (heroes 50; Rulebook §8.7),
 `Array<ShopOfferResource> Shop` (a vendor's wares; `travelling_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
@@ -89,6 +89,7 @@ area spells target a cell), `bool UsesAmmunition` + `AmmoType AmmoType` (each ca
 ### `DeflectEffectResource.cs` — `DeflectEffectResource : SpellEffectResource` — `int DefenseBonus` (4).
 ### `SpellAreaShape.cs` — `enum SpellAreaShape` — `None`, `Radius`, `Cone`, `Line`, `Square` (`ContentMapper` → `RadiusArea` / `ConeArea` / `LineArea` / `SquareArea`; throws on `AreaSize` < 1).
 ### `ThermalTransferEffectResource.cs` — `ThermalTransferEffectResource : SpellEffectResource` — `int MaxAmount` (3).
+### `CryoShellEffectResource.cs` — `CryoShellEffectResource : SpellEffectResource` — `int DefenseBonus` (2) (Rulebook §12.3; `cryo_shell.tres`, a reaction).
 ### `BulwarkEffectResource.cs` — `BulwarkEffectResource : SpellEffectResource` — `int DefenseBonus` (4) (Rulebook §16).
 ### `GroundSlideEffectResource.cs` — `GroundSlideEffectResource : SpellEffectResource` — `int Cells` (3) (Rulebook §16).
 ### `LoseReactionEffectResource.cs` — no fields (Tremor: the reaction lost on a Hit, Rulebook §16).

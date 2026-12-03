@@ -26,7 +26,7 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 `SelfOrAlly` (the user or its faction: reaction spells), `DownedAlly` (a Downed unit of its faction: aid abilities).
 
 ### `DamageType.cs` — `enum DamageType`
-`Physical`, `Fire`, `Ice`, `Electric`, `Chemical`, `Luminous` (Rulebook §2.3); Resistance and Weakness are per type.
+`Physical`, `Fire`, `Ice`, `Electric`, `Chemical`, `Luminous` (Rulebook §2.3); Resistance and Vulnerability are per type.
 
 ### `AttackAttribute.cs` — `enum AttackAttribute`
 `Finesse`, `Intellect`, `None` (no roll): what an ability adds to its d20 (Rulebook §2.2, the Attack column).

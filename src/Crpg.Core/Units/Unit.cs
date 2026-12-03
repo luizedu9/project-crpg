@@ -242,7 +242,7 @@ public sealed class Unit
 
     /// <summary>
     /// Base Defense (shown in the UI; Rulebook §3.2, §8.8): the definition's unarmored Defense (10 + natural armor) + the
-    /// equipped armor and shield. See <see cref="DefenseAgainst"/> for an attack.
+    /// equipped armor and shield. See <see cref="CurrentDefense"/> for an attack.
     /// </summary>
     public int Defense => Definition.Defense + Inventory.Gear.Defense;
 
@@ -278,14 +278,14 @@ public sealed class Unit
         Math.Max(0, Definition.Stride + (Attributes.Finesse * _attributeRules.StridePerFinesse) + Inventory.Gear.Stride);
 
     /// <summary>
-    /// Current Defense against an attack of <paramref name="delivery"/> (Rulebook §2.2): base, + the highest bonus —
-    /// a condition's for that delivery (Cryo Shell: +2 against melee) or <paramref name="reactionBonus"/> (Deflect) —
-    /// since bonuses don't stack, + every penalty.
+    /// Current Defense against an attack (Rulebook §2.2; one value, melee or ranged): base, + the highest bonus — a
+    /// condition's (Stoneskin) or <paramref name="reactionBonus"/> (Deflect, Bulwark, Cryo Shell) — since bonuses don't
+    /// stack, + every penalty (Corroded).
     /// </summary>
-    public int DefenseAgainst(Delivery delivery, int reactionBonus = 0) =>
+    public int CurrentDefense(int reactionBonus = 0) =>
         Defense
-        + Math.Max(ConditionRules.DefenseBonus(_conditions, delivery), reactionBonus)
-        + ConditionRules.DefensePenalty(_conditions, delivery);
+        + Math.Max(ConditionRules.DefenseBonus(_conditions), reactionBonus)
+        + ConditionRules.DefensePenalty(_conditions);
 
     /// <summary>
     /// Movement points one Stride action gives now (Rulebook §4.3): Stride after conditions (Arrested halves it), plus

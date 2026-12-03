@@ -9,8 +9,8 @@ namespace Crpg.Game.UI;
 /// The combat's initiative order across the top center (PROJECT_SPEC §3.4) as portraits with HP, driven by battle events;
 /// ally and enemy frames differ and the acting unit's frame is gold and larger. Shown only while a combat runs: hidden
 /// until <see cref="BattleStarted"/> gives the order, on <see cref="ExplorationStarted"/> and when no entries are left.
-/// The heroes themselves are always listed on the left by <see cref="PartyPanel"/>. Hovering a portrait raises
-/// <see cref="PortraitHovered"/>, a click <see cref="PortraitClicked"/>.
+/// The heroes themselves are always listed on the left by <see cref="PartyPanel"/>. A left click on a portrait raises
+/// <see cref="PortraitClicked"/>, a right click <see cref="PortraitInspected"/>.
 /// </summary>
 public partial class TurnOrderBar : PanelContainer
 {
@@ -18,10 +18,9 @@ public partial class TurnOrderBar : PanelContainer
     private IReadOnlyBattleState _state = null!;
     private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
     private UnitId? _active;
-    private UnitId? _hovered;
 
-    /// <summary>Raised with the hovered portrait (its unit and control), and with null when the mouse leaves it.</summary>
-    public event Action<UnitId?, Control?>? PortraitHovered;
+    /// <summary>Raised with the portrait's unit on a right click (the HUD opens its unit sheet).</summary>
+    public event Action<UnitId>? PortraitInspected;
 
     /// <summary>Raised with the portrait's unit on a left click (the camera centers on it).</summary>
     public event Action<UnitId>? PortraitClicked;
@@ -120,11 +119,6 @@ public partial class TurnOrderBar : PanelContainer
             return;
         }
 
-        if (_hovered == unit)
-        {
-            Unhover(unit);
-        }
-
         gone.QueueFree();
         Visible = _entries.Count > 0;
     }
@@ -134,11 +128,6 @@ public partial class TurnOrderBar : PanelContainer
         foreach (var portrait in _entries.Values)
         {
             portrait.QueueFree();
-        }
-
-        if (_hovered is { } hovered && !order.Contains(hovered))
-        {
-            Unhover(hovered);
         }
 
         _entries.Clear();
@@ -160,8 +149,6 @@ public partial class TurnOrderBar : PanelContainer
         var color = unit.Faction == Faction.Player ? PlayerColor : EnemyColor;
         var portrait = TurnPortrait.Create(
             id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
-        portrait.MouseEntered += () => Hover(id, portrait);
-        portrait.MouseExited += () => Unhover(id);
         portrait.MouseFilter = MouseFilterEnum.Stop;
         portrait.MouseDefaultCursorShape = CursorShape.PointingHand;
         portrait.GuiInput += input =>
@@ -169,6 +156,10 @@ public partial class TurnOrderBar : PanelContainer
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
                 PortraitClicked?.Invoke(id);
+            }
+            else if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+            {
+                PortraitInspected?.Invoke(id);
             }
         };
         return portrait;
@@ -178,22 +169,5 @@ public partial class TurnOrderBar : PanelContainer
     {
         var active = id == _active;
         portrait.SetActive(active, active ? PortraitSize * ActiveScale : PortraitSize, ActiveColor);
-    }
-
-    private void Hover(UnitId id, Control portrait)
-    {
-        _hovered = id;
-        PortraitHovered?.Invoke(id, portrait);
-    }
-
-    private void Unhover(UnitId id)
-    {
-        if (_hovered != id)
-        {
-            return;
-        }
-
-        _hovered = null;
-        PortraitHovered?.Invoke(null, null);
     }
 }

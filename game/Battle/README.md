@@ -167,7 +167,7 @@ Routes player intents outside combat; the action bar stays hidden.
   Formation)`; unlinked: `WorldTickCommand(Leader, Solo: …)` with each hero that was sent somewhere (destinations
   dropped when reached or no longer reachable). Unlinked, a click sends only the selected hero; the others keep
   walking where they were sent. The first call frames the leader gold in the party panel and (on arriving on the map only, not after a fight) centers the camera on the leader once. A click sets the destination at any time (the party walks one
-  step per tick); Esc closes the inventory, else stops; hover on a unit shows its summary, on a reachable cell the path
+  step per tick); Esc closes the inventory, else stops; hover on a unit shows its name (right click: its sheet), on a reachable cell the path
   (`GetExploreReachable`) and "Walk N cells", else why it can't be reached; Tab / a portrait click changes the leader
   (and stops); I opens the leader's inventory (equip / unequip and consumables free, reopened afterwards). Loot
   (Rulebook §8.6): entering exploration with drops on the field (after a fight) opens `Hud.Loot`; L toggles it; Take /

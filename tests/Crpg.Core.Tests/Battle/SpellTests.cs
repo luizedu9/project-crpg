@@ -184,7 +184,7 @@ public sealed class SpellTests
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Ranged, Hit = True, Critical = False, Graze = False }",
                 "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
-                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 7 }",
+                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 7, Adjusted = 0 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 3, Cause = Transfer, Delta = 3 }",
                 "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -3, Cause = Consequence, Delta = -3 }",
             ],

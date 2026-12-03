@@ -52,12 +52,12 @@ public sealed class ConditionTests
         Assert.Equal(
             [
                 "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
-                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 20 }",
+                "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 20, Adjusted = 0 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 3, After = 5, Cause = Transfer, Delta = 2 }",
                 "ResourceChanged { Unit = c, Pool = Thermal, Before = 5, After = 0, Cause = Overload, Delta = -5 }",
                 "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2, Clock = c, Stacks = 1 }",
                 "DiceRolled c OverloadDamage [d4 3] +0 = 3 Fire",
-                "DamageDealt { Target = c, Amount = 3, Type = Fire, HpAfter = 17 }",
+                "DamageDealt { Target = c, Amount = 3, Type = Fire, HpAfter = 17, Adjusted = 0 }",
             ],
             result.Events.Skip(4).Select(EventText.Describe));
     }
@@ -223,7 +223,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(24, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and Overglow's 1-turn one)
+        Assert.Equal(23, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and Overglow's 1-turn one)
         Assert.Contains("corruption", ids);
         Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
         Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);
@@ -244,11 +244,10 @@ public sealed class ConditionTests
     public void DefenseAndAttackConditions_BonusesDontStack_PenaltiesDo()
     {
         var c = ConditionCatalog.Default;
-        var held = Holding(c.Stoneskin, c.CryoShell, c.Corroded);
+        var held = Holding(c.Stoneskin, c.Stoneskin, c.Corroded, c.Corroded);
 
-        Assert.Equal(2, ConditionRules.DefenseBonus(held, Delivery.Melee)); // Stoneskin and Cryo Shell: +2, once
-        Assert.Equal(2, ConditionRules.DefenseBonus(held, Delivery.Ranged)); // Stoneskin covers every attack
-        Assert.Equal(-2, ConditionRules.DefensePenalty(held, Delivery.Ranged)); // Corroded
+        Assert.Equal(2, ConditionRules.DefenseBonus(held)); // two Stoneskins: +2, once
+        Assert.Equal(-4, ConditionRules.DefensePenalty(held)); // penalties add up
         Assert.Equal(-2, ConditionRules.AttackRollBonus(Holding(c.Dazzled)));
     }
 

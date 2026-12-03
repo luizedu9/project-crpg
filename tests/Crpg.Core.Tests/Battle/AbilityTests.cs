@@ -42,7 +42,7 @@ public sealed class AbilityTests
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
                 "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 4, Cause = Gain, Delta = 4 }",
                 "DiceRolled A → c Damage [d6 4] +2 = 6 Physical",
-                "DamageDealt { Target = c, Amount = 6, Type = Physical, HpAfter = 4 }",
+                "DamageDealt { Target = c, Amount = 6, Type = Physical, HpAfter = 4, Adjusted = 0 }",
             ],
             result.Events.Select(EventText.Describe));
         Assert.Equal(4, battle.UnitOf('c').Hp);

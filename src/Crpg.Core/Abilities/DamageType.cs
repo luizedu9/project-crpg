@@ -1,6 +1,6 @@
 namespace Crpg.Core.Abilities;
 
-/// <summary>Damage type (Rulebook §2.3); Resistance and Weakness are per type.</summary>
+/// <summary>Damage type (Rulebook §2.3); Resistance and Vulnerability are per type.</summary>
 public enum DamageType
 {
     /// <summary>Weapons, impacts, projectiles, collisions, stone, water, wind, gravity.</summary>

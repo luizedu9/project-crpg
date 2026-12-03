@@ -10,8 +10,10 @@
 
 ### `BattleInput.cs` — `partial class BattleInput : Node2D`
 - Signals: `CellHovered(Vector2I cell)`, `CellClicked(Vector2I cell)` (left click),
-  `CancelRequested()` (right click / Esc), `EndTurnRequested()` (Space), `InventoryToggled()` (I), `LootToggled()` (L; exploration, the loot window), `TradeToggled()` (T; exploration, the trade window), `StealthToggled()` (C; outside combat, the selected hero's stealth — the party's when linked), `LeaderCycleRequested()` (Tab; exploration).
+  `CancelRequested()` (Esc, or a right click `Inspect` did not take), `EndTurnRequested()` (Space), `InventoryToggled()` (I), `LootToggled()` (L; exploration, the loot window), `TradeToggled()` (T; exploration, the trade window), `StealthToggled()` (C; outside combat, the selected hero's stealth — the party's when linked), `LeaderCycleRequested()` (Tab; exploration).
 - No ability hotkeys (PROJECT_SPEC §5): abilities and spells are chosen by clicking the action bar.
+- `Func<GridPos, bool>? Inspect` — asked first on a right click with the cell under the mouse (`Hud.InspectCell`: a unit's
+  sheet); true takes the click, false or null makes it `CancelRequested`.
 - `GridPos? HoveredCell` — cell under the mouse (tracked every frame, so camera moves update it); null while the mouse
   is over a HUD control that takes the mouse (`Viewport.GuiGetHoveredControl`), so no path, area or "can't walk there"
   shows behind a panel. `CellHovered` then carries `(-1, -1)`.

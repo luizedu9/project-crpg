@@ -18,7 +18,7 @@ again refreshes it.
 
 ### `ConditionCatalog.cs` — `sealed record ConditionCatalog` (`RulesConfig.Conditions`)
 Every Rulebook §7 condition, independent of what causes it: `Arrested`, `Heavy`, `Buoyant`, `Levitated`, `Overheated`,
-`Frostbite`, `CryoShell`, `ThermalTip`, `Wet`, `Blind` (the steam's), `Blinded` (`blinded`, shown as Blind: Overglow's
+`Frostbite`, `ThermalTip`, `Wet`, `Blind` (the steam's), `Blinded` (`blinded`, shown as Blind: Overglow's
 1 turn, kept apart so leaving steam doesn't end it), `Slipstream`, `StaticBolt`, `Charged`, `MagneticAura` (a
 `ChargeAura` of radius 2), `Dazzled`, `Veiled` (`Veil(1)`), `LuminousAura` (`LightAura(2, "dazzled")`), `Pinned`,
 `Stoneskin`, `VenomCoating`, `Poisoned`, `Corroded`, `Corruption`; `All`, `Get(id)` (throws for an unknown id);
@@ -82,9 +82,8 @@ that shot is fired, whatever it rolls (Static Bolt, Rulebook §14) — `Battle/R
 ### `NoStride.cs` — `NoStride : ConditionEffect`
 The holder can't Stride (Levitated, Pinned): Stride actions give 0 points.
 
-### `DefenseModifier.cs` — `DefenseModifier(Delivery? Delivery, int Bonus) : ConditionEffect`
-Adds to the unit's Defense against attacks of that delivery, or every attack when null (Cryo Shell: melee +2;
-Stoneskin +2; Corroded −2).
+### `DefenseModifier.cs` — `DefenseModifier(int Bonus) : ConditionEffect`
+Adds to the unit's Defense against every attack (Stoneskin +2; Corroded −2).
 
 ### `HpCastingMultiplier.cs` — `HpCastingMultiplier : ConditionEffect`
 Corruption's marker: its stacks multiply the HP of casting with HP (Rulebook §9.3; `Magic/Energy.GiveMana`).
@@ -126,7 +125,7 @@ clock's turn, so that turn's end doesn't count.
 
 ### `ConditionRules.cs` — static class `ConditionRules`
 - `int ModifyStride(conditions, stride)` — 0 with `NoStride`; else every `StrideModifier`, then every `StrideAdjustment`.
-- `int DefenseBonus(conditions, delivery)` — the highest positive matching `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions, delivery)` — the negative ones, summed (`Unit.DefenseAgainst`).
+- `int DefenseBonus(conditions)` — the highest positive `DefenseModifier` (bonuses don't stack); `int DefensePenalty(conditions)` — the negative ones, summed (`Unit.CurrentDefense`).
 - `int AttackRollBonus(conditions)` — every `AttackRollModifier`; `int IncomingAttackBonus(conditions, delivery)` — every
   matching `IncomingAttackModifier` on the target; `bool AllowsMeleeAttacks(conditions)` — false with `NoMeleeAttacks`. `bool DowngradesAttack(conditions, bool physicalDamage)` — an `AttackDowngrade` for that damage kind.
 - `int Corruption(conditions)` — the stacks of `HpCastingMultiplier` conditions.

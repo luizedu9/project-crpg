@@ -120,22 +120,59 @@ public sealed class ThermalSpellTests
 
     // ---- Cryo Shell
 
-    [Fact]
-    public void CryoShell_NeedsThermalMinusTwo_AndGivesTwoAcAgainstMelee()
+    /// <summary>
+    /// The dummy 'c' (Finesse 0) attacks the cold Thermalist 'A' (Defense 12, thermal −3, knows Cryo Shell) with
+    /// <paramref name="ability"/>, its d20 showing <paramref name="d20"/>.
+    /// </summary>
+    private static (TestBattle Battle, CommandResult Result) StrikeAtShell(int d20, AbilityDefinition ability, string map = "cA")
     {
         var chill = TestContent.Chill(3);
-        var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
+        var battle = Started([map], new FixedDiceRoller(20, 1, d20, 5, 5), // a Critical rolls two d6
             ('A', TestContent.Thermalist(chill, TestContent.CryoShell), P), ('c', TestContent.Dummy(), E));
-
-        Assert.Equal(ValidationReason.TooWarm, battle.Use('A', TestContent.CryoShell, 'A').Reason);
         battle.Use('A', chill, 'A');
-        var result = battle.Use('A', TestContent.CryoShell, 'A');
+        battle.EndTurn('A');
+        return (battle, battle.Use('c', ability, 'A'));
+    }
 
+    [Fact]
+    public void CryoShell_IsAReaction_NotCastOnTheTurn()
+    {
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Thermalist(TestContent.CryoShell), P), ('c', TestContent.Dummy(), E));
+
+        Assert.Equal(ValidationReason.ReactionOnly, battle.Use('A', TestContent.CryoShell, 'A').Reason);
+    }
+
+    [Fact]
+    public void CryoShell_RaisesDefenseByTwo_AgainstALandingMeleeAttack()
+    {
+        var (battle, result) = StrikeAtShell(12, TestContent.Strike); // 12 hits Defense 12, grazes 14
+
+        var used = result.Events.OfType<ReactionUsed>().Single();
+        Assert.Equal((Id('A'), "cryo_shell", ReactionTrigger.AttackLanded), (used.Reactor, used.Ability.Value, used.Trigger));
+        Assert.Contains(new DefenseRaised(Id('A'), Id('c'), Id('A'), 2), result.Events);
+        Assert.Equal(RollOutcome.Graze, result.Events.OfType<AttackRolled>().Single().Outcome);
         var a = battle.UnitOf('A');
-        Assert.Contains(new ConditionApplied(Id('A'), "cryo_shell", "Cryo Shell", 1, Id('A')), result.Events);
-        Assert.Equal(-3 + 2, a.Thermal.Value);
-        Assert.Equal(12 + 2, a.DefenseAgainst(Delivery.Melee));
-        Assert.Equal(12, a.DefenseAgainst(Delivery.Ranged));
+        Assert.Equal((-3 + 1 + 2, 10 - 1), (a.Thermal.Value, a.Mana.Value)); // −3, 1 back at its turn end; 2 cold and 1 mana paid
+        Assert.Equal(12, a.CurrentDefense()); // only against that attack
+    }
+
+    [Theory]
+    [InlineData(16)] // 16 still hits Defense 14
+    [InlineData(20)] // a natural 20 stays a Critical
+    public void CryoShell_IsNotOffered_WhenItWouldNotChangeTheOutcome(int d20)
+    {
+        var (_, result) = StrikeAtShell(d20, TestContent.Strike);
+
+        Assert.DoesNotContain(result.Events, e => e is ReactionUsed);
+    }
+
+    [Fact]
+    public void CryoShell_IsNotOffered_AgainstARangedAttack()
+    {
+        var (_, result) = StrikeAtShell(12, TestContent.Bow, map: "c..A");
+
+        Assert.DoesNotContain(result.Events, e => e is ReactionUsed);
     }
 
     // ---- Thermal Tip

@@ -868,7 +868,7 @@ internal sealed class CommandExecutor
     private IEnumerable<PendingReaction> WeaponAttack(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
-        var armor = target.DefenseAgainst(ability.Delivery);
+        var armor = target.CurrentDefense();
         var attack = new AttackResult();
         var venom = Chemistry.CoatWeapon(user, ability, events); // Venom Coating is used up, whatever the roll (§17)
         foreach (var pending in _reactions.RollAttack(user, target, ability, armor, attack, events))

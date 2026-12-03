@@ -9,7 +9,7 @@ namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
 /// Attack resolution in battle (Rulebook §2.2–§2.4): Grazes, Defense bonuses that don't stack, Resistance and
-/// Weakness, and reactions before the effects. Dummies have Defense 12 and Finesse 0; Strike is <c>1d6+2</c>.
+/// Vulnerability, and reactions before the effects. Dummies have Defense 12 and Finesse 0; Strike is <c>1d6+2</c>.
 /// </summary>
 public sealed class ResolutionTests
 {
@@ -43,26 +43,11 @@ public sealed class ResolutionTests
         Assert.Equal(30 - 4 - 3, battle.UnitOf('c').Hp); // Spark: (3 + 2) / 2 → 3
     }
 
-    [Fact]
-    public void DefenseBonuses_DoNotStack_OnlyTheHighestApplies()
-    {
-        var shell = TestContent.Arcwright() with { Spells = [TestContent.Chill(2), TestContent.CryoShell] };
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
-            ('A', shell, P), ('c', TestContent.Dummy(), E));
-        battle.Use('A', TestContent.Chill(2), 'A');
-        battle.Use('A', TestContent.CryoShell, 'A');
-
-        var a = battle.UnitOf('A');
-
-        Assert.Equal(12 + 2, a.DefenseAgainst(Delivery.Melee)); // Cryo Shell
-        Assert.Equal(12 + 4, a.DefenseAgainst(Delivery.Melee, reactionBonus: 4)); // Deflect's +4 replaces it
-    }
-
     [Theory]
     [InlineData(2, 5)]   // resistance 2: 7 → 5
-    [InlineData(-2, 9)]  // weakness 2: 7 → 9
+    [InlineData(-2, 9)]  // vulnerability 2: 7 → 9
     [InlineData(10, 0)]  // never below 0
-    public void Resistance_TakesOffDamageOfItsType_WeaknessAdds(int resistance, int dealt)
+    public void Resistance_TakesOffDamageOfItsType_VulnerabilityAdds(int resistance, int dealt)
     {
         var target = TestContent.Dummy(hp: 30) with
         {

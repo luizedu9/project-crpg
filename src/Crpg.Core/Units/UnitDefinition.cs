@@ -41,7 +41,7 @@ public sealed record UnitDefinition(
     public BattleObject? BattleObject { get; init; }
 
     /// <summary>
-    /// Resistance (positive) or Weakness (negative) per damage type (Rulebook §2.3): taken off incoming damage of that
+    /// Resistance (positive) or Vulnerability (negative) per damage type (Rulebook §2.3): taken off incoming damage of that
     /// type after the outcome, never below 0. Empty = none.
     /// </summary>
     public IReadOnlyDictionary<DamageType, int> Resistances { get; init; } = new Dictionary<DamageType, int>();

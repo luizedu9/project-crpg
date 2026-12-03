@@ -12,18 +12,17 @@ namespace Crpg.Game.UI;
 /// <summary>Player-facing text for tooltips and the action bar; the UI's translation of Core values (PROJECT_SPEC §3.3).</summary>
 public static class TooltipText
 {
-    /// <summary>Unit summary: name, HP, Defense and thermal (PROJECT_SPEC §5).</summary>
+    /// <summary>
+    /// What hovering a unit shows (PROJECT_SPEC §5): its name only, with a Downed hero's state; a vendor adds "Vendor ·
+    /// click to talk", an object (a Stone Wall, a Cryo Barrier) its HP. The full information is the unit sheet
+    /// (<see cref="UnitPanel"/>, right-click).
+    /// </summary>
     public static string ForUnit(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        if (unit.IsNeutralCharacter)
-        {
-            return unit.IsVendor ? $"{unit.Definition.Name}\nVendor · click to talk" : unit.Definition.Name;
-        }
-
-        var conditions = unit.Conditions.Count > 0 ? $"\n{ForConditions(unit)}" : "";
-        return $"{unit.Definition.Name}{ForDowned(unit)}\nHP {unit.Hp}/{unit.MaxHp} · {ForDefense(unit)} · " +
-            $"{ForThermal(unit.Thermal.Value)}\n{ForAttributes(unit)}{conditions}";
+        return unit.IsObject ? $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp}"
+            : unit.IsVendor ? $"{unit.Definition.Name}\nVendor · click to talk"
+            : $"{unit.Definition.Name}{ForDowned(unit)}";
     }
 
     /// <summary>
@@ -39,21 +38,55 @@ public static class TooltipText
             : $" · Downed, Bleeding {unit.Bleeding}";
     }
 
-    /// <summary>Base Defense with the effective values, e.g. <c>Defense 12 (melee 13 · ranged 14)</c>.</summary>
-    public static string ForDefense(Unit unit)
+    /// <summary>The unit sheet's HP icon (Rulebook §3.2, §3.3).</summary>
+    public static string ForHealthIcon(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return $"Defense {unit.Defense} (melee {unit.DefenseAgainst(Delivery.Melee)} · " +
-            $"ranged {unit.DefenseAgainst(Delivery.Ranged)})";
+        return $"Health: {unit.Hp} of {unit.MaxHp} HP.\nMaximum HP is base + 3 × Resilience. At 0 HP a unit is " +
+            "defeated (a hero goes Downed).";
     }
 
-    /// <summary>The four attributes, e.g. <c>MIG 3 · FIN 3 · INT 0 · RES 2</c>.</summary>
-    public static string ForAttributes(Unit unit)
+    /// <summary>The unit sheet's Defense icon (Rulebook §2.2, §3.2).</summary>
+    public static string ForDefenseIcon(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        var a = unit.Attributes;
-        return $"MIG {a.Might} · FIN {a.Finesse} · INT {a.Intellect} · RES {a.Resilience}";
+        var current = unit.CurrentDefense();
+        var note = current == unit.Defense ? "" : $" (base {unit.Defense}; conditions change it now)";
+        return $"Defense: {current}{note}.\nAn attack hits on a total of {current} or more and grazes from " +
+            $"{current - 4} to {current - 1}. The same against melee and ranged attacks.\n" +
+            "10 + armor + shield + natural armor, then Stoneskin, Corroded and reactions.";
     }
+
+    /// <summary>The unit sheet's Stride icon (Rulebook §3.2, §4.3).</summary>
+    public static string ForStrideIcon(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return $"Stride: {unit.Stride}.\nMovement points each Stride action (◆) gives. Base + Finesse; heavy armor " +
+            "or a tower shield lowers it.";
+    }
+
+    /// <summary>
+    /// What an attribute does (Rulebook §3.1), with its value: <paramref name="attribute"/> is <c>Might</c>,
+    /// <c>Finesse</c>, <c>Intellect</c> or <c>Resilience</c>.
+    /// </summary>
+    public static string ForAttributeIcon(string attribute, int value) => attribute switch
+    {
+        "Might" => $"Might {value}.\nAdded to damage and healing. Maximum Kinetic is 8 + Might.",
+        "Finesse" => $"Finesse {value}.\nAttack bonus of weapons and most physical abilities. Adds to Stride and " +
+            "Initiative (d20 + Finesse).",
+        "Intellect" => $"Intellect {value}.\nAttack bonus of the spells that list it. Maximum Mana is base + 2 × " +
+            "Intellect.",
+        "Resilience" => $"Resilience {value}.\nMaximum HP is base + 3 × Resilience. Thermal limit is 6 + Resilience.",
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute), attribute, "Unknown attribute."),
+    };
+
+    /// <summary>
+    /// A Resistance (positive <paramref name="value"/>) or Vulnerability (negative) icon (Rulebook §2.3), e.g.
+    /// <c>Physical Resistance 3: takes 3 less from each Physical hit (never below 0).</c>
+    /// </summary>
+    public static string ForResistanceIcon(DamageType type, int value) => value >= 0
+        ? $"{type} Resistance {value}.\nTakes {value} less damage from each {type} hit (never below 0)."
+        : $"{type} Vulnerability {-value}.\nTakes {-value} more damage from each {type} hit.";
 
     /// <summary>
     /// Active conditions, e.g. <c>Frostbite (2 turns): Its attacks that deal physical damage…</c>, <c>Corruption ×2
@@ -372,6 +405,7 @@ public static class TooltipText
             FractureEffect f => $"the object takes {f.ObjectDamage} + Might; each unit within {f.Radius} of it is rolled "
                 + $"against for {f.BurstDamage} + Might",
             BulwarkEffect b => $"+{b.DefenseBonus} Defense against it (a natural 20 still crits)",
+            CryoShellEffect c => $"+{c.DefenseBonus} Defense against the blow, recalculated (a natural 20 still crits)",
             SurgeEffect h => $"+{h.MovePoints} movement points to each Stride this turn (no Kinetic from them)",
             MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} Kinetic spent "
                 + "(no Kinetic from the hit)",
@@ -573,6 +607,7 @@ public static class TooltipText
             DeflectEffect => "when a physical projectile would Hit, Graze or Crit you or an adjacent ally",
             AbsorbEffect => "when you are about to take melee or collision damage",
             CryoSnapEffect => "when an enemy would Hit, Graze or Crit you in melee",
+            CryoShellEffect => "when an enemy's melee attack would Hit, Graze or Crit you",
             RepelEffect => "while Charged, before an enemy attacks you in melee",
             QuenchEffect => "when a spell is about to heat you or an ally in range",
             BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",

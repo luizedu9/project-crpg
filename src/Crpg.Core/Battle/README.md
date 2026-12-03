@@ -173,8 +173,9 @@ the target, then its allies in range of it (Rulebook §16: its bonus raises the 
 don't stack, so Deflect afterwards counts only if higher; `DefenseRaised`) — then, right before the d20, an enemy
 `aimed` at a Luminous Aura's bearer within its radius becomes Dazzled (`DazzleAttacker`, Rulebook §15) — then after a
 Hit, Graze or Critical on a unit, as one group, Mirage (the target alone, any attack, not after Overheated / Frostbite:
-one tier down, `AttackMiraged`) and, for a physical projectile, Deflect (target, then its allies) when the raised Defense
-would lower the outcome; whichever applies first is the attack's one downgrade (`AttackDeflected`; the roll is
+one tier down, `AttackMiraged`), for a physical projectile, Deflect (target, then its allies) when the raised Defense
+would lower the outcome, and, for an enemy's melee attack, Cryo Shell (the target alone, Rulebook §12.3: the same, but a
+natural 20 stays a Critical; `DefenseRaised`); whichever applies first is the attack's one downgrade (`AttackDeflected`; the roll is
 judged again, a natural-20 Critical becomes a Hit); `TakeDamage(source, target, amount, type, absorbable, events, meleeHit, graze)` — before the damage, Cryo Snap after an enemy's melee attack (the attacker's thermal shifts, halved on a graze), then Absorb Impact for melee / collision
 damage (roll, `DamageAbsorbed`, reduced `DamageDealt`, then the prevented amount as kinetic); `ApplyOnHit(result, target, events, outcome?)` —
 the shot's heat after the damage (halved on a Graze) and its conditions (Static Bolt's Charged; never on a Graze or on an

@@ -24,7 +24,7 @@ public static class CombatLogText
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         ReactionUsed e => Reacted(state, e),
         AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the projectile (+{e.DefenseBonus} Defense, recalculated)",
-        DefenseRaised e => $"  {Name(state, e.Reactor)} raises a bulwark for {Name(state, e.Target)} (+{e.DefenseBonus} Defense)",
+        DefenseRaised e => $"  {Name(state, e.Target)} gets +{e.DefenseBonus} Defense against {Name(state, e.Attacker)}'s attack",
         AttackMiraged e => $"  {Name(state, e.Reactor)} blurs into a mirage: {Name(state, e.Attacker)}'s attack drops one tier",
         ReactionLost e => $"  {Name(state, e.Unit)} loses its Reaction until its next turn",
         MovementAnchored e => $"  {Name(state, e.Reactor)} anchors {Name(state, e.Target)}: it doesn't move",
@@ -34,7 +34,7 @@ public static class CombatLogText
         AttackRolled e => e.Total == e.NaturalRoll
             ? $"  d20 {e.NaturalRoll} vs {Defense(state, e)}: {Outcome(e)}"
             : $"  d20 {e.NaturalRoll} {Signed(e.Total - e.NaturalRoll)} = {e.Total} vs {Defense(state, e)}: {Outcome(e)}",
-        DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)} ({e.HpAfter} HP left)",
+        DamageDealt e => $"  {Name(state, e.Target)} takes {e.Amount}{DamageTypeText(e.Type)}{Adjusted(e)} ({e.HpAfter} HP left)",
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
         LightningJumped e => $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
@@ -223,6 +223,17 @@ public static class CombatLogText
     }
 
     private static string DamageTypeText(DamageType type) => $" {type.ToString().ToLowerInvariant()}";
+
+    /// <summary>
+    /// What a Resistance or Vulnerability did (Rulebook §2.3), e.g. <c> (7 rolled, +3 Chemical Vulnerability)</c> or
+    /// <c> (8 rolled, −3 Physical Resistance)</c>; empty when neither applied.
+    /// </summary>
+    private static string Adjusted(DamageDealt e) => e.Adjusted switch
+    {
+        > 0 => $" ({e.Amount - e.Adjusted} rolled, +{e.Adjusted} {e.Type} Vulnerability)",
+        < 0 => $" ({e.Amount - e.Adjusted} rolled, −{-e.Adjusted} {e.Type} Resistance)",
+        _ => "",
+    };
 
     private static string AbilityName(IReadOnlyBattleState state, AbilityUsed e) =>
         state.GetUnit(e.User).FindAbility(e.Ability)?.Name ?? e.Ability.Value;

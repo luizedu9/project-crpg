@@ -150,7 +150,9 @@ internal sealed class Reactions
     /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit. A ranged attack or spell
     /// <paramref name="aimed"/> at the target (not an area's unit or a lightning jump) by an enemy also offers, in that
     /// same group, Bulwark to the target and its allies in range of it (Rulebook §16): its bonus raises the Defense the
-    /// roll is judged against (only the highest reaction bonus counts; a natural 20 stays a Critical).
+    /// roll is judged against (only the highest reaction bonus counts; a natural 20 stays a Critical). An enemy's melee
+    /// attack that lands offers, in Deflect's window, the target's Cryo Shell (Rulebook §12.3) the same way, but a natural
+    /// 20 stays a Critical.
     /// </summary>
     internal IEnumerable<PendingReaction> RollAttack(
         Unit attacker,
@@ -217,7 +219,7 @@ internal sealed class Reactions
 
             if (raised > 0)
             {
-                armor = target.DefenseAgainst(ability.Delivery, raised);
+                armor = target.CurrentDefense(raised);
             }
         }
         else if (ability.Delivery == Delivery.Melee)
@@ -262,7 +264,7 @@ internal sealed class Reactions
             {
                 var deflectBonus = Math.Max(raised, deflect.DefenseBonus); // only the highest bonus applies
                 if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position)
-                    || Deflected(roll, target, ability, deflectBonus, downgraded).Outcome == roll.Outcome)
+                    || Deflected(roll, target, deflectBonus, downgraded).Outcome == roll.Outcome)
                 {
                     continue; // the raised Defense wouldn't change the outcome
                 }
@@ -278,8 +280,8 @@ internal sealed class Reactions
 
                     Spend(reactor, spell, offer, events);
                     events.Add(new AttackDeflected(reactor.Id, attacker.Id, target.Id, deflect.DefenseBonus));
-                    roll = Deflected(roll, target, ability, deflectBonus, downgraded);
-                    armor = target.DefenseAgainst(ability.Delivery, deflectBonus);
+                    roll = Deflected(roll, target, deflectBonus, downgraded);
+                    armor = target.CurrentDefense(deflectBonus);
                     deflected = true;
                 }));
             }
@@ -299,6 +301,33 @@ internal sealed class Reactions
                     Spend(reactor, spell, offer, events);
                     events.Add(new AttackMiraged(reactor.Id, attacker.Id, target.Id));
                     roll = roll.Downgraded();
+                    deflected = true;
+                }));
+            }
+
+            // Cryo Shell (Rulebook §12.3): the target alone, against an enemy's melee attack; a natural 20 still crits
+            var shelled = ability.Delivery == Delivery.Melee && attacker.Faction != target.Faction;
+            foreach (var (reactor, spell, shell) in shelled ? Offers<CryoShellEffect>(target, sideToo: false) : [])
+            {
+                var shellBonus = Math.Max(raised, shell.DefenseBonus); // only the highest bonus applies
+                if (Deflected(roll, target, shellBonus, downgraded, critBecomesHit: false).Outcome == roll.Outcome)
+                {
+                    continue; // the raised Defense wouldn't change the outcome
+                }
+
+                var offer = new PendingReaction(
+                    reactor.Id, spell.Id, ReactionTrigger.AttackLanded, attacker.Id, target.Id, roll.Total);
+                offers.Add((offer, () =>
+                {
+                    if (deflected)
+                    {
+                        return; // the attack was already lowered
+                    }
+
+                    Spend(reactor, spell, offer, events);
+                    events.Add(new DefenseRaised(reactor.Id, attacker.Id, target.Id, shell.DefenseBonus));
+                    roll = Deflected(roll, target, shellBonus, downgraded, critBecomesHit: false);
+                    armor = target.CurrentDefense(shellBonus);
                     deflected = true;
                 }));
             }
@@ -338,17 +367,17 @@ internal sealed class Reactions
     /// Critical is downgraded to a Hit, unless the attack was <paramref name="downgraded"/> already (one downgrade per
     /// attack); anything else is judged again, keeping an earlier downgrade (Rulebook §2.2, §6.1).
     /// </summary>
-    private AttackRoll Deflected(AttackRoll roll, Unit target, AbilityDefinition ability, int bonus, bool downgraded)
+    private AttackRoll Deflected(AttackRoll roll, Unit target, int bonus, bool downgraded, bool critBecomesHit = true)
     {
         if (roll.NaturalRoll == _state.Rules.AttackDieSides)
         {
-            return downgraded ? roll : roll.Downgraded();
+            // Deflect: a natural-20 Critical becomes a Hit; Cryo Shell leaves it a Critical
+            return downgraded || !critBecomesHit ? roll : roll.Downgraded();
         }
 
         var judged = roll with
         {
-            Outcome = AttackResolver.Judge(
-                roll.NaturalRoll, roll.Total, target.DefenseAgainst(ability.Delivery, bonus), _state.Rules),
+            Outcome = AttackResolver.Judge(roll.NaturalRoll, roll.Total, target.CurrentDefense(bonus), _state.Rules),
         };
         return downgraded ? judged.Downgraded() : judged;
     }

@@ -358,7 +358,7 @@ public sealed class BattleEngine
             + ConditionRules.IncomingAttackBonus(target.Conditions, definition.Delivery);
         var downgraded = definition.DealsDamage
             && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
-        var defense = target.DefenseAgainst(definition.Delivery);
+        var defense = target.CurrentDefense();
         return (AttackResolver.HitChance(bonusToHit, defense, rules, downgraded),
             AttackResolver.GrazeChance(bonusToHit, defense, rules, downgraded));
     }

@@ -175,10 +175,11 @@ internal static class StateOps
             return; // can't be hurt any more (Rulebook §3.3): a collision with its body only stops the mover
         }
 
-        // Resistance / Weakness (Rulebook §2.3): after the outcome and conditions, never below 0
+        // Resistance / Vulnerability (Rulebook §2.3): after the outcome and conditions, never below 0
+        var incoming = amount;
         amount = Math.Max(0, amount - unit.Definition.Resistances.GetValueOrDefault(type));
         unit.Hp = Math.Max(0, unit.Hp - amount);
-        events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp));
+        events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp, amount - incoming));
         if (unit.IsDowned && amount > 0 && unit.Bleeding > 0)
         {
             unit.Bleeding--;

@@ -328,7 +328,7 @@ internal static class SpellExecutor
         var rolled = Rolls(caster, target, cast.Ability, cast.IsArea);
         if (rolled)
         {
-            var armor = target.DefenseAgainst(cast.Ability.Delivery);
+            var armor = target.CurrentDefense();
             foreach (var pending in cast.Reactions.RollAttack(
                 caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump))
             {

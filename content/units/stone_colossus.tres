@@ -35,6 +35,10 @@ Name = "Stone Colossus"
 Stride = 4
 MaxHp = 94
 NaturalArmor = 5
+Resistances = Dictionary[String, int]({
+"Physical": 3,
+"Chemical": -3
+})
 Might = 3
 Finesse = 2
 Intellect = 1

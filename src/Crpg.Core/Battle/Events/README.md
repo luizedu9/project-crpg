@@ -23,7 +23,7 @@ value used (raised by the minimum damage on hit; before condition changes and th
 ### `RollPurpose.cs` — `enum RollPurpose` — `Initiative`, `Attack`, `Damage`, `CollisionDamage`, `OverloadDamage`, `Healing`, `ManaRestore`, `Absorb` (damage Absorb Impact prevents), `PoisonDamage` (Poisoned at a turn
 start), `ReagentRoll` (Refine's `1d4`).
 ### `RollCheck.cs` — `RollCheck(int TargetNumber, RollOutcome Outcome)` — the Defense a roll had to reach and its tier; `bool Success` (Hit or Critical), `Critical`, `Graze`.
-### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
+### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter, int Adjusted = 0)` — `HpAfter` floors at 0; `Adjusted`: how much the target's Resistance (negative) or Vulnerability (positive) changed it (Rulebook §2.3).
 ### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed). Heroes are never defeated: they go down (below).
 ### `UnitDowned.cs` — `UnitDowned(UnitId Unit, int Bleeding)` — a hero reached 0 HP and is Downed (Rulebook §3.3): it keeps its cell, items and turns.
 ### `BleedingChanged.cs` — `BleedingChanged(UnitId Unit, int Bleeding, bool FromDamage)` — a Downed hero's Bleeding dropped: at its turn start, or from a hit (`FromDamage`, right after its `DamageDealt`). At 0 a `UnitUnconscious` follows.
@@ -55,7 +55,7 @@ Quicklime dried water without steam, `Oiled` — Oil Slick) — a ground state a
 ### `OpportunityAttackMade.cs` — `OpportunityAttackMade(UnitId Attacker, UnitId Target, AbilityId Ability)` — the attacker spends its reaction on the target leaving its reach; `AbilityUsed` and the attack follow (Rulebook §6.2).
 ### `ReactionUsed.cs` — `ReactionUsed(UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target)` — a reaction spell is taken (its cost and effect follow; opportunity attacks use `OpportunityAttackMade`).
 ### `AttackDeflected.cs` — `AttackDeflected(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Deflect raised the target's Defense; the `AttackRolled` that follows is a miss.
-### `DefenseRaised.cs` — `DefenseRaised(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Bulwark (Rulebook §16) raised the target's Defense before the roll; the `AttackRolled` that follows shows the raised Defense.
+### `DefenseRaised.cs` — `DefenseRaised(UnitId Reactor, UnitId Attacker, UnitId Target, int DefenseBonus)` — Bulwark (Rulebook §16) raised the target's Defense before the roll, or Cryo Shell (Rulebook §12.3) its own after a melee roll that would land (the roll is judged again); the `AttackRolled` that follows shows the raised Defense.
 ### `AttackMiraged.cs` — `AttackMiraged(UnitId Reactor, UnitId Attacker, UnitId Target)` — Mirage (Rulebook §15): the target lowered the attack one tier; the `AttackRolled` that follows shows it.
 ### `MovementAnchored.cs` — `MovementAnchored(UnitId Reactor, UnitId Source, UnitId Target)` — Anchor (Rulebook §11): the target wasn't moved by the source's shove, pull or slide (no `UnitPushed`, no collision).
 ### `ReactionLost.cs` — `ReactionLost(UnitId Unit)` — Tremor (Rulebook §16): the unit lost its available reaction until its next turn.

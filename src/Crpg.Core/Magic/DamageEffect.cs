@@ -17,7 +17,7 @@ public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
     public DiceExpression? BoostedDamage { get; init; }
 
     /// <summary>
-    /// An object takes this many times the rolled damage, before its Resistance or Weakness (Acid Flask: 2, Rulebook §17);
+    /// An object takes this many times the rolled damage, before its Resistance or Vulnerability (Acid Flask: 2, Rulebook §17);
     /// 1 = normal.
     /// </summary>
     public int ObjectMultiplier { get; init; } = 1;

@@ -101,8 +101,9 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
   areas; `bool IsOnBoard` — present or Unconscious: occupies its cell; `int ForcedMovement(int cells)` — 0 while Downed, else `ConditionRules.ModifyForcedMovement`.
 - `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might + `FlatDamageBonus`; healing adds Might only)
 - `int Stride` — base + Finesse + gear's Stride (heavy gear −1), never below 0 (Rulebook §3.2, §8.8).
-- `int Defense` (base, shown in the UI: the definition's + equipped armor and shield, Rulebook §8.8); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
-  base + the highest bonus (a condition's for that delivery, or `reactionBonus`: Deflect) + every penalty (Rulebook §2.2)
+- `int Defense` (base, shown in the UI: the definition's + equipped armor and shield, Rulebook §8.8); `int CurrentDefense(int reactionBonus = 0)` — current Defense, one value
+  for melee and ranged: base + the highest bonus (a condition's — Stoneskin — or `reactionBonus`: Deflect, Bulwark, Cryo
+  Shell) + every penalty (Corroded) (Rulebook §2.2)
 - `TurnResources Resources` — `None` outside its turn.
 - `int StridePerToken` — points one Stride action gives now: `Stride` after conditions (`ConditionRules.ModifyStride`) + Surge's bonus.
 - `int TokenCost(AbilityDefinition ability)` — tokens it costs now (Rulebook §5.2): 0 for a reaction, a spell its `Tokens`,

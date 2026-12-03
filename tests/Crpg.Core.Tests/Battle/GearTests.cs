@@ -69,7 +69,7 @@ public sealed class GearTests
         var hero = battle.UnitOf('A');
         Assert.Equal(16, hero.Defense);
         Assert.Equal(6, hero.Stride);
-        Assert.Equal(16, hero.DefenseAgainst(Delivery.Melee));
+        Assert.Equal(16, hero.CurrentDefense());
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class GearTests
 
         Assert.True(UseItem(battle, "stoneskin_draught").IsAccepted);
 
-        Assert.Equal(17, battle.UnitOf('A').DefenseAgainst(Delivery.Ranged)); // 10 + 5 armor + 2 Stoneskin
+        Assert.Equal(17, battle.UnitOf('A').CurrentDefense()); // 10 + 5 armor + 2 Stoneskin
     }
 
     // ---- Worn gear (Rulebook §8.9)
@@ -256,7 +256,7 @@ public sealed class GearTests
         var stoneskin = Assert.Single(battle.UnitOf('A').Conditions);
         Assert.Equal("stoneskin", stoneskin.Definition.Id);
         Assert.Equal(Id('A'), stoneskin.Clock);
-        Assert.Equal(12, battle.UnitOf('A').DefenseAgainst(Delivery.Melee));
+        Assert.Equal(12, battle.UnitOf('A').CurrentDefense());
         Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "stoneskin_draught")).Reason);
     }
 

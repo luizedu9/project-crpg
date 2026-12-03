@@ -1,6 +1,6 @@
 # game/UI
 
-**Purpose:** Battle HUD: action bar, hover tooltip, combat turn order bar, party panel, unit info popup, combat log, end screen.
+**Purpose:** Battle HUD: action bar, hover tooltip, combat turn order bar, party panel, unit sheet, combat log, end screen.
 **Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, `Crpg.Core.Dice`, `game/Presentation/Events` (`IEventPresenter`), Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Layout with containers/anchors (no absolute positions). UI → controller via signals.
@@ -16,9 +16,12 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   Main menu button. The Menu button hides when the end screen shows.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits, IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — name/stat lookups; portraits go to the turn order bar; ability icons feed the reaction prompt.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, party panel, dice tray and log.
-- `PartyPanel Party` — the heroes on the left edge (created in code, under the popups); its hover feeds the same popup.
-- `void RefreshUnitInfo()` — refreshes the party panel and the unit popup of the hovered portrait (call after presenting).
-- Hovering a turn-order portrait shows `UnitPanel` just below it, a party card to the right of the party panel (clamped to the screen); leaving hides it.
+- `PartyPanel Party` — the heroes on the left edge (created in code, under the popups).
+- `void RefreshUnitInfo()` — refreshes the party panel and the open unit sheet (call after presenting).
+- `void InspectUnit(UnitId id)` — opens the unit sheet (`UnitPanel`) on it (not once the end screen shows); a right click
+  on a turn-order portrait or party card calls it.
+- `bool InspectCell(GridPos cell)` — `BattleInput.Inspect` (set by `BattleController`): a unit on the cell (not a hidden
+  ambusher, not an object) opens its sheet; empty ground closes an open sheet; false otherwise (the right click cancels).
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 - `AidMenu Aid` (created in code, added under `Root`).
 - `SaveLoadPanel SaveLoad` (created in code); `void EnableSaving(rows, save, load)` — adds Save game and Load game to the
@@ -148,11 +151,21 @@ Follows the mouse (below-right; flipped to the other side of the cursor and clam
 - `[Export] Label TextLabel`, `[Export] Vector2 MouseOffset`
 - `void ShowText(string text)` (empty hides), `void HideText()`
 
+### `StatIconRow.cs` — `partial class StatIconRow : HBoxContainer`
+Icon + number pairs (28 px icons, nearest filter). Used by `UnitPanel`. The row ignores the mouse; each pair takes it
+for its tooltip (`TooltipText.For…Icon`: what it is, an attribute also what it does). A refresh updates the pairs in
+place (unused ones hidden), never frees the one under the mouse — that would hand the hover to the board.
+- `void ShowVitals(Unit)` — `stat_hp` (`hp/max`), `stat_defense` (`CurrentDefense`), `move` (Stride)
+- `void ShowAttributes(Unit)` — `attr_might`, `attr_finesse`, `attr_intellect`, `attr_resilience` with the values
+- `void ShowResistances(Unit)` — per damage type a steel shield with its Resistance, or a cracked red shield with its
+  Vulnerability (the amount added, in red); resistances first, then by type; hidden when none (Rulebook §2.3)
+- `static string ResistanceIcon(DamageType, int value)` — `resist_physical`, `vuln_chemical`, … (files in `assets/placeholder/ui/`)
+
 ### `TurnOrderBar.cs` — `partial class TurnOrderBar : PanelContainer` (scene `TurnOrderBar.tscn`)
 The combat's initiative order, top center, as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's
 frame gold and `ActiveScale` larger. Combat only — the heroes are always on the left in `PartyPanel`.
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
-- `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated or falls).
+- `event Action<UnitId> PortraitInspected` — right click on a portrait (`Hud` opens its unit sheet).
 - A defeated unit's portrait leaves on `UnitDefeated`, an Unconscious hero's on `UnitUnconscious`; a Downed hero keeps its place (Rulebook §3.3).
 - `event Action<UnitId> PortraitClicked` — left click on a portrait (`BattleController` centers the camera on it).
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
@@ -164,7 +177,7 @@ frame gold and `ActiveScale` larger. Combat only — the heroes are always on th
 
 ### `PartyPanel.cs` — `partial class PartyPanel : PanelContainer` (code-only; Rulebook §18)
 The party on the left edge, always shown (exploring and in combat): a narrow column of `TurnPortrait`s, one per hero
-(placement order; 56 px, HP below, no names — the hover popup has them; reaction diamond only while it fights). The
+(placement order; 56 px, HP below, no names — the unit sheet has them; reaction diamond only while it fights). The
 frame tells the state (`TurnPortrait.SetFactionColor`): gold for the selected hero — the one passed to `SetSelected`,
 else the hero whose combat turn it is — red in a combat, violet sneaking, blue otherwise; a hero not standing (Downed or Unconscious, Rulebook §3.3) dimmed. Below
 the portraits the chain and formation buttons side by side (`PartyIcons`).
@@ -175,7 +188,7 @@ the portraits the chain and formation buttons side by side (`PartyIcons`).
   during a combat, the formation also while unlinked.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — HP from `DamageDealt` / `UnitHealed`; a refresh on `UnitDefeated`,
   `TurnStarted`, `BattleStarted`, `CombatStarted`, `CombatJoined`, `ExplorationStarted`, `SneakChanged`.
-- Events: `PortraitClicked(UnitId)` (left click on a portrait; `ExplorationController` acts), `PortraitHovered(UnitId?, Control?)`,
+- Events: `PortraitClicked(UnitId)` (left click on a portrait; `ExplorationController` acts), `PortraitInspected(UnitId)` (right click; `Hud` opens the unit sheet),
   `ChainToggled()`, `FormationToggled()`.
 
 ### `PartyIcons.cs` — static class `PartyIcons` (Rulebook §18)
@@ -189,10 +202,18 @@ links apart), `Line` (four blocks in a row), `Box` (four blocks in a square).
   top-right corner), `void SetReactionVisible(bool visible)`, `void SetFactionColor(Color color)` (the frame's base color, from the next `SetActive`), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
-The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
-- `[Export] Label Stats`, `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`)
-- `void ShowUnit(Unit? unit, bool isActive = false)` — name, faction, HP, Defense (melee / ranged), Stride (with Finesse and gear), attributes, tokens and Stride points left (acting unit only), reaction ready or spent, weapon, conditions; Mana (hidden when max 0),
-  Kinetic and Thermal bars; null hides.
+The unit sheet: a right-clicked unit's full information in a window in the middle of the screen (`Hud.InspectUnit`).
+Takes the mouse (clicks on it never reach the board); ✕ or Esc (`_Input`, consumed) closes it, as does a right click
+on empty ground (`Hud.InspectCell`).
+- `[Export] VBoxContainer Bars` (three `ResourceBar`s created in `_Ready`; also the header — portrait, title, ✕ — and
+  three `StatIconRow`s above the bars, a wrapped details label after them)
+- `UnitId? Shown` — the unit shown while open.
+- `void ShowUnit(Unit unit, bool isActive, Texture2D? portrait)` — portrait (hidden when null); name, faction and
+  `TooltipText.ForDowned`; one icon row with HP, current Defense (one value) and Stride (with Finesse and gear) — no
+  thermal text, the Thermal bar shows it; attribute icons; Resistance / Vulnerability icons (when any); Mana (hidden when max 0), Kinetic and Thermal bars; tokens and Stride points
+  left (acting unit only), reaction ready or spent; equipment by slot (`TooltipText.ForSlot`, `×N` for stacks); weapon and
+  innate abilities (no spells, no aid); known spells; conditions with descriptions. Centered on the screen.
+- `void Close()`.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
 - `void SetPool(string title, ResourcePool pool, Color fill)` — label, bar and number; a pool spanning zero (thermal) is
@@ -267,8 +288,12 @@ it reopens where it was left.
 ### `TooltipText.cs` — static class `TooltipText`
 - `ForAbility(AbilityDefinition, bool withName = true)` — `Hurl: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
   `withName: false` (under a cost line) `Ranged 2–6, …`. Aid abilities (Stabilize, Administer): their description.
-- `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions; `ForDowned(Unit)` after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
-  `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
+- The unit sheet's icon tooltips: `ForHealthIcon(Unit)`, `ForDefenseIcon(Unit)` (hit and graze totals; base when
+  conditions change it), `ForStrideIcon(Unit)`, `ForAttributeIcon(string attribute, int value)` (what Might, Finesse,
+  Intellect or Resilience does, Rulebook §3.1; throws on another name), `ForResistanceIcon(DamageType, int value)`
+  (`Physical Resistance 3` / `Chemical Vulnerability 3` and what it does).
+- `ForUnit(Unit)` (the hover text: the name only — with `ForDowned(Unit)`; a vendor adds "Vendor · click to talk", an object its HP; the rest is the unit sheet), `ForDowned(Unit)` (after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`),
+  `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "", AbilityDefinition? ability = null)` (Hit and Graze chances or
   "No roll", damage, the conditions a Hit gives, spell cost after its token pips, target thermal, ammunition on-hit line),
   `ForTokens(int)` (`◆◆`), `ForConditionsGiven(SpellDefinition, bool rolled)` (`On a Hit: Pinned (a Graze gives none)` /
@@ -300,7 +325,7 @@ it reopens where it was left.
   portraits (`TurnPortrait`), action bar icons and icon buttons, party panel buttons, reaction options, and the item
   icons of the loot, shop and trade lists. Buttons with text and an icon (inventory rows) stay linear for the text.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
-- Layout: party panel top-left (portraits and party buttons; the inventory opens right of it), combat turn order top-center (unit popup under the hovered portrait, or right of a party portrait), log right, action bar bottom-center, dice tray center, end screen on top.
+- Layout: party panel top-left (portraits and party buttons; the inventory opens right of it), combat turn order top-center, unit sheet centered (right click), log right, action bar bottom-center, dice tray center, end screen on top.
 - `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Emberwarden: d20 14 + 3 = 17`) and each damage roll
   (damage, collision, overload) under its outcome line's action (`  Damage (fire): 2d6 (3, 4) + 2 = 9`, `(minimum)` when the
   minimum damage on hit raised it), then `BattleStarted` as

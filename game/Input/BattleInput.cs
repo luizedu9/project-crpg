@@ -21,7 +21,7 @@ public partial class BattleInput : Node2D
     /// <summary>Left click on a cell.</summary>
     [Signal] public delegate void CellClickedEventHandler(Vector2I cell);
 
-    /// <summary>Right click or Esc.</summary>
+    /// <summary>Esc, or a right click that <see cref="Inspect"/> did not take.</summary>
     [Signal] public delegate void CancelRequestedEventHandler();
 
     /// <summary>Space pressed.</summary>
@@ -47,6 +47,12 @@ public partial class BattleInput : Node2D
     /// (a panel, button or popup that takes the mouse), so nothing behind the HUD is previewed.
     /// </summary>
     public GridPos? HoveredCell { get; private set; }
+
+    /// <summary>
+    /// Asked first on a right click with the cell under the mouse (the HUD opens a unit's sheet); returning true takes
+    /// the click, false (or null) makes it a cancel.
+    /// </summary>
+    public Func<GridPos, bool>? Inspect { get; set; }
 
     /// <summary>Converts a signal cell back to a <see cref="GridPos"/>.</summary>
     public static GridPos ToGridPos(Vector2I cell) => new(cell.X, cell.Y);
@@ -96,6 +102,12 @@ public partial class BattleInput : Node2D
                 EmitSignal(SignalName.CellClicked, new Vector2I(cell.X, cell.Y));
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
+                if (Inspect?.Invoke(_layout!.WorldToCell(GetGlobalMousePosition())) != true)
+                {
+                    EmitSignal(SignalName.CancelRequested);
+                }
+
+                return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }:
                 EmitSignal(SignalName.CancelRequested);
                 return true;

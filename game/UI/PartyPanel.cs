@@ -12,8 +12,8 @@ namespace Crpg.Game.UI;
 /// Rulebook §18).
 /// The frame tells the state: gold for the selected hero (the leader while exploring, the hero outside a fight that
 /// holds the board, else the hero whose turn it is), red in a combat, violet sneaking, blue otherwise; a fallen hero is
-/// dimmed. Clicking a portrait raises <see cref="PortraitClicked"/>; hovering raises <see cref="PortraitHovered"/>
-/// (the unit popup gives name and stats).
+/// dimmed. Left-clicking a portrait raises <see cref="PortraitClicked"/>; right-clicking raises
+/// <see cref="PortraitInspected"/> (the unit sheet gives name and stats).
 /// </summary>
 public partial class PartyPanel : PanelContainer
 {
@@ -26,7 +26,6 @@ public partial class PartyPanel : PanelContainer
     private readonly Dictionary<UnitId, TurnPortrait> _cards = new();
     private IReadOnlyBattleState _state = null!;
     private UnitId? _selected;
-    private UnitId? _hovered;
     private Button _chain = null!;
     private Button _formation = null!;
     private Control _buttons = null!;
@@ -34,8 +33,8 @@ public partial class PartyPanel : PanelContainer
     /// <summary>A hero's card was left-clicked.</summary>
     public event Action<UnitId>? PortraitClicked;
 
-    /// <summary>The hovered card's hero and portrait; (null, null) when the mouse leaves.</summary>
-    public event Action<UnitId?, Control?>? PortraitHovered;
+    /// <summary>A hero's card was right-clicked (the HUD opens its unit sheet).</summary>
+    public event Action<UnitId>? PortraitInspected;
 
     /// <summary>The chain button was pressed (link / unlink the party, Rulebook §18).</summary>
     public event Action? ChainToggled;
@@ -158,24 +157,15 @@ public partial class PartyPanel : PanelContainer
         portrait.MouseDefaultCursorShape = CursorShape.PointingHand;
         portrait.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var id = hero.Id;
-        portrait.MouseEntered += () =>
-        {
-            _hovered = id;
-            PortraitHovered?.Invoke(id, portrait);
-        };
-        portrait.MouseExited += () =>
-        {
-            if (_hovered == id)
-            {
-                _hovered = null;
-                PortraitHovered?.Invoke(null, null);
-            }
-        };
         portrait.GuiInput += input =>
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
                 PortraitClicked?.Invoke(id);
+            }
+            else if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+            {
+                PortraitInspected?.Invoke(id);
             }
         };
         return portrait;

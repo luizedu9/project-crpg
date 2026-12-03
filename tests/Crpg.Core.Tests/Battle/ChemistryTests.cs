@@ -118,6 +118,23 @@ public sealed class ChemistryTests
 
     // ---- Reagents (Rulebook §8.5)
 
+    [Theory]
+    [InlineData(15, 5 + 3)]       // Hit: 3 + 2 Might, + 3 Vulnerability
+    [InlineData(10, 3 + 3)]       // Graze: (3 + 2) / 2 → 3, then + 3
+    public void AcidFlask_OnAChemicalVulnerableFoe_DealsThreeMore(int d20, int dealt)
+    {
+        var golem = TestContent.Dummy(hp: 30) with
+        {
+            Resistances = new Dictionary<DamageType, int> { [DamageType.Physical] = 3, [DamageType.Chemical] = -3 },
+        };
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, d20, 3), Caster(AcidFlask), ('c', golem, E));
+
+        var result = battle.Use('A', AcidFlask, 'c');
+
+        Assert.Contains(result.Events, e => e is DamageDealt { Type: DamageType.Chemical, Adjusted: 3 } d && d.Amount == dealt);
+        Assert.Equal(30 - dealt, battle.UnitOf('c').Hp);
+    }
+
     [Fact]
     public void AcidFlask_SpendsAVitriolAndMana_Deals1d6PlusMightChemical_AndCorrodes()
     {
@@ -129,7 +146,7 @@ public sealed class ChemistryTests
         Assert.Equal(25, battle.UnitOf('c').Hp);
         Assert.Contains(result.Events, e => e is DamageDealt { Amount: 5, Type: DamageType.Chemical });
         Assert.True(battle.UnitOf('c').HasCondition("corroded"));
-        Assert.Equal(10, battle.UnitOf('c').DefenseAgainst(Delivery.Ranged)); // Corroded: −2 Defense
+        Assert.Equal(10, battle.UnitOf('c').CurrentDefense()); // Corroded: −2 Defense
         Assert.Equal(1, Count(battle, 'A', Vitriol));
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
         Assert.Contains(result.Events, e => e is ReagentSpent { ItemId: "vitriol", Count: 1, Remaining: 1 });

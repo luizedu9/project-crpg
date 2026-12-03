@@ -13,7 +13,7 @@ public partial class ConditionBadges : Node2D
     private static readonly Dictionary<string, string> Labels = new()
     {
         ["arrested"] = "Ar", ["heavy"] = "Hv", ["buoyant"] = "Bu", ["levitated"] = "Lv", ["overheated"] = "Oh",
-        ["frostbite"] = "Fb", ["cryo_shell"] = "CS", ["thermal_tip"] = "TT", ["wet"] = "We", ["blind"] = "Bl",
+        ["frostbite"] = "Fb", ["thermal_tip"] = "TT", ["wet"] = "We", ["blind"] = "Bl",
         ["blinded"] = "Bl", ["slipstream"] = "Ss", ["static_bolt"] = "SB", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
         ["dazzled"] = "Dz", ["veiled"] = "Ve", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
         ["venom_coating"] = "VC", ["poisoned"] = "Po", ["corroded"] = "Co", ["corruption"] = "Cr",
@@ -21,7 +21,7 @@ public partial class ConditionBadges : Node2D
 
     private static readonly HashSet<string> Helpful =
     [
-        "buoyant", "cryo_shell", "thermal_tip", "slipstream", "static_bolt", "magnetic_aura", "veiled", "luminous_aura",
+        "buoyant", "thermal_tip", "slipstream", "static_bolt", "magnetic_aura", "veiled", "luminous_aura",
         "stoneskin", "venom_coating",
     ];
 

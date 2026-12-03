@@ -60,12 +60,12 @@ attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs`
 Rulebook §20 9–20), `FlingTests.cs` (Fling: shot ammunition, Lead Slug bonus dice, preview, caster brain —
 Rulebook §10), `CryoBarrierTests.cs` (Cryo Barrier: placement, wall-like map, requirement, no-roll hits, round warming,
 chilling neighbours, melting, victory — Rulebook §12.4), `ConditionTests.cs` (thermal overload, Overheated / Frostbite downgrades, the condition catalog and effects, clocks — Rulebook §7, §9.5),
-`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `TerrainTests.cs` (rubble, oil, fire and its spread, ice, smoke, darkness, what a combat leaves, Square 2 — Rulebook §4.7, §4.9, §18), `ForcedMovementTests.cs` (Heavy, Buoyant, Pinned on shoves, Heavy collision dice — Rulebook §4.4), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Weakness, Cryo Snap before the damage — Rulebook §2.2–§2.4),
+`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `TerrainTests.cs` (rubble, oil, fire and its spread, ice, smoke, darkness, what a combat leaves, Square 2 — Rulebook §4.7, §4.9, §18), `ForcedMovementTests.cs` (Heavy, Buoyant, Pinned on shoves, Heavy collision dice — Rulebook §4.4), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Vulnerability, Cryo Snap before the damage — Rulebook §2.2–§2.4),
 `ReactionGroupTests.cs` (the reactions of one moment asked together: a shot's Accelerate Shot and a lab shot reaction from two
 casters, one per reactor and each spell once, declining all, two reaches left at once — Rulebook §6.1), `ReactionTests.cs` (reactions as a choice: a command stops with a pending reaction, `ReactCommand` takes or
 declines it, only the reactor may answer, policies answer at once, reaction spells can't be cast — Rulebook §6.1),
 `AreaSpellTests.cs` (radius and cone shapes, walls shielding cells, Flashpoint, Endothermic Cone, the caster brain's area
-choice that never catches an ally and boils the water under enemies — Rulebook §4.7, §12.3), `ThermalSpellTests.cs` (Thermal Transfer, Detonate, Shatter, Cauterize, Cryo Shell, Thermal Tip as a self spell, Cryo Snap,
+choice that never catches an ally and boils the water under enemies — Rulebook §4.7, §12.3), `ThermalSpellTests.cs` (Thermal Transfer, Detonate, Shatter, Cauterize, Cryo Shell as a melee reaction, Thermal Tip as a self spell, Cryo Snap,
 Flashpoint's oil and water, Endothermic Cone's Graze, Cryo Barrier's ±1 from Fire / Ice, the
 Emberwarden's cast-or-shoot choice — Rulebook §12), `KineticSpellTests.cs` (Surge, Momentum Strike's 1d4 per 3 kinetic, Arrest, Accelerate Shot, Deflect, Absorb Impact and their setup rules —
 Rulebook §10), `ElectricSpellTests.cs` (Rulebook §14), `FlowTests.cs` (the Flow school: water,

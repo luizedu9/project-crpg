@@ -44,7 +44,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Defense bonuses | Only the highest applies; penalties apply in full | 2.2 |
 | Defense | `10 +` armor `+` natural armor `+` shield | 3.2, 8.8 |
 | Who rolls | Harmful effects roll against everyone, allies included; beneficial effects and spells aimed at self or an ally auto-succeed | 2.4 |
-| Damage | Dice + Might; then Resistance / Weakness per type | 2.3 |
+| Damage | Dice + Might; then Resistance / Vulnerability per type | 2.3 |
 | Damage types | Physical, Fire, Ice, Electric, Chemical, Luminous | 2.3 |
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` · `base + FIN` · `base + 2×INT` | 3.2 |
@@ -112,15 +112,16 @@ Roll `d20 +` the attribute in the ability's **Attack** column (`Finesse`, `Intel
 * **Grazes never apply conditions to the target.** An ability whose only target effect is a condition does nothing on a Graze. Conditions the caster gains itself (such as Charged) are unaffected.
 * Only a natural 20 is a Critical, even against a very high Defense. A natural 1 always misses.
 * **Downgrades:** Overheated, Frostbite, Mirage, and Deflect's Critical rule lower the outcome one tier (`Critical → Hit → Graze → Miss`). **At most one downgrade applies per attack.**
+* **One Defense:** a unit has a single Defense against every attack, melee or ranged. Only Reactions raise it against one attack of a kind (Cryo Shell: melee; Deflect: a physical projectile; Bulwark: a ranged attack).
 * **Defense bonuses do not stack:** against one attack only the highest Defense bonus applies (Stoneskin, Cryo Shell, Deflect, Bulwark). Penalties such as Corroded always apply in full.
 
 ### 2.3 Damage
 
 * Weapon damage, spell damage, and healing add the user's **Might**, unless the ability says otherwise.
 * **Critical:** double every damage die (including bonus dice such as a Lead Slug and collision dice); add flat bonuses once. If two effects would double the same dice, apply one doubling; additive bonus dice still apply. A Critical on a Utility spell gives its full effect only — no extra condition or duration — but doubles its collision dice.
-* **Order:** outcome (Critical doubling or Graze halving) → condition-based modifiers → Resistance or Weakness → total. With several damage types, calculate, halve (rounding each up), and modify each component separately.
+* **Order:** outcome (Critical doubling or Graze halving) → condition-based modifiers → Resistance or Vulnerability → total. With several damage types, calculate, halve (rounding each up), and modify each component separately.
 * **Damage types:** Physical (weapons, impacts, projectiles, collisions, stone, water, wind, gravity), Fire, Ice, Electric, Chemical, Luminous. Each ability names its type.
-* **Resistance / Weakness:** a fixed reduction or increase to one type, never below 0. It affects damage only, not conditions, movement, or temperature.
+* **Resistance / Vulnerability:** a fixed reduction (Resistance) or increase (Vulnerability) to one type's damage, never below 0; *e.g.* Chemical Vulnerability 3 adds 3 to each Chemical hit. It affects damage only, not conditions, movement, or temperature.
 
 ### 2.4 Who rolls
 
@@ -220,7 +221,7 @@ A **collision** happens when forced movement stops early at a wall, map edge, bl
 
 * The moving ability sets the collision dice and bonus. Collision damage follows the originating attack: full on Hit, doubled dice on Critical, half on Graze, none on Miss.
 * Against a wall or object, the moved unit takes full damage; the wall or object takes none.
-* Against a unit, roll once; each unit takes half (rounded up) before its own Resistance or Weakness. The second unit is not moved (no chain pushes).
+* Against a unit, roll once; each unit takes half (rounded up) before its own Resistance or Vulnerability. The second unit is not moved (no chain pushes).
 * If a Heavy unit takes part, the collision dice are doubled before splitting.
 
 ### 4.5 Line of sight
@@ -254,7 +255,7 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 
 ### 4.8 Objects
 
-Cryo Barrier, Stone Pillar, and Stone Wall are objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Weakness. At 0 HP it is destroyed and leaves its stated terrain (stone → rubble, Cryo Barrier → water). A unit pushed into an object takes full collision damage; the object takes none. Objects gain no conditions. Only Cryo Barriers have a temperature (§12.4): stone objects never melt and chill no one.
+Cryo Barrier, Stone Pillar, and Stone Wall are objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Vulnerability. At 0 HP it is destroyed and leaves its stated terrain (stone → rubble, Cryo Barrier → water). A unit pushed into an object takes full collision damage; the object takes none. Objects gain no conditions. Only Cryo Barriers have a temperature (§12.4): stone objects never melt and chill no one.
 
 ### 4.9 Terrain and area effects
 
@@ -320,7 +321,7 @@ An effect created during a round ages at the very next round end.
 * A unit that uses its Reaction to protect an adjacent ally cannot react again to the same area spell.
 * **Timing windows:**
   1. **Before the roll:** Accelerate Shot, Bulwark, Repel.
-  2. **Before effects** (outcome known, before damage, conditions, or movement apply): Deflect, Mirage, Absorb Impact, Cryo Snap, Quench, Neutralize, Anchor.
+  2. **Before effects** (outcome known, before damage, conditions, or movement apply): Deflect, Cryo Shell, Mirage, Absorb Impact, Cryo Snap, Quench, Neutralize, Anchor.
 * A **physical projectile** is an arrow, a sling shot, a Fling shot, or a thrown Javelin. Spell missiles are not.
 
 Reaction spells (`↺`) are listed in their school's table.
@@ -347,7 +348,6 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Levitated** | Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get `+2`; ignores ground states. Floats down gently (no damage) when it ends, unless brought down by Drop. Removes no other conditions. | Until the end of its next turn (always its own turn, whoever cast it) |
 | **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. | 2 turns |
 | **Frostbite** | Its attacks that deal physical damage are downgraded one tier. | 2 turns |
-| **Cryo Shell** | `+2` Defense against melee attacks. | 1 turn |
 | **Thermal Tip** | Its next physical projectile this turn adds `+2` heat on a Hit, `+1` on a Graze; then it ends. | This turn or until used |
 | **Wet** | Lightning travels through it. Ice damage cools it 1 extra point (the caster's opposite shift is not increased). Fire or any heating effect removes Wet, even off a wet cell. | 2 turns |
 | **Blind** | Cannot make ranged attacks or cast ranged spells. | While in steam; 1 turn from Overglow (leaving steam doesn't end it) |
@@ -539,7 +539,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
   3. The cast is illegal if this would bring it to 0 HP or less.
   4. All other costs are paid normally.
 
-  *Example:* with 1 Mana, a 2-Mana spell costs 2 HP (Corruption 1), the next 4 HP, then 6 HP. HP paid this way adds no Might and is not affected by Resistance, Weakness, or Reactions.
+  *Example:* with 1 Mana, a 2-Mana spell costs 2 HP (Corruption 1), the next 4 HP, then 6 HP. HP paid this way adds no Might and is not affected by Resistance, Vulnerability, or Reactions.
 
 ### 9.4 Kinetic
 
@@ -611,7 +611,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 | Spell | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | **Cauterize** | Utility | — | `◆ ◆` · 2 heat + 2 Mana | 0–1, self or ally | Heal `1d4 + Might`; target `+2` heat. |
-| **Cryo Shell** | Utility | — | `◆ ◆` · 2 cold + 1 Mana | Self | Cryo Shell. |
+| **Cryo Shell** | Utility | — | `↺` · 2 cold + 1 Mana | An enemy's melee attack would Hit, Graze, or Crit you | `+2` Defense against it; recalculate. Doesn't downgrade a natural-20 Critical. |
 | **Flashpoint** | Damage | INT | `◆ ◆ ◆` · 4 heat + 4 Mana | 3–8, radius 1 | `2d6 + Might` Fire and `+2` heat (Graze: half, `+1`). Whatever the rolls, ignites oil in the area and boils up to 2 wet cells of the caster's choice. |
 | **Endothermic Cone** | Damage | INT | `◆ ◆ ◆` · 4 cold + 4 Mana | Cone 3 | `2d6 + Might` Ice and `−2` (Graze: half, `−1`). |
 | **Cryo Barrier** | Utility | — | `◆ ◆ ◆` · 4 cold + 4 Mana | Adjacent orthogonal cell | Raise a Cryo Barrier (§12.4). |
@@ -698,7 +698,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 | Spell | Type | Atk | Cost | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| **Acid Flask** | Damage | INT | `◆ ◆` · 1 Vitriol + 1 Mana | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`, with Resistance or Weakness applied after doubling. |
+| **Acid Flask** | Damage | INT | `◆ ◆` · 1 Vitriol + 1 Mana | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`, with Resistance or Vulnerability applied after doubling. |
 | **Dissolve** | Damage | INT | `◆ ◆` · 1 Vitriol + 2 Mana | 1, Corroded enemy | `3d6 + Might` Chemical; on a Hit, ends Corroded. |
 | **Venom Coating** | Utility | — | `◆` · 1 Salts + 1 Mana | 0–1, self or ally | Venom Coating. |
 | **Quicklime** | Damage | INT | `◆ ◆` · 1 Lime + 1 Mana | 2–6, enemy, or a wet cell | `1d6 + Might` Chemical. Against a Wet target, also `1d6` Fire (no Might) and `+2` heat (Graze `+1`), and it removes Wet and dries the target's cell without steam; the heat (a heating effect: Quench can cancel it) ignites oil under it. Aimed at a wet cell with no enemy on it, it dries the cell without a roll, heat, or steam. |
@@ -782,7 +782,7 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with t
 | **Ash-Kin Pyromancer** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 8 (2) | Every Thermal spell; Spellweave Robe |
 | **Volt-Caller** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Spark, Arc Discharge, Static Bolt; Spellweave Robe |
 | **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Water Lash, Gust, Draw Water, Quench; Spellweave Robe |
-| **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell; natural armor `+5` (stone) |
+| **Stone Colossus** (boss; Kinetic and Matter) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Absorb Impact, every Matter spell; natural armor `+5` (stone); Physical Resistance 3; Chemical Vulnerability 3 |
 | **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts; natural armor `+1` |
 | **Wren the Traveller** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
 
@@ -820,7 +820,7 @@ These have no rules yet and must not be inferred from the combat rules:
 * **Stealth:** heroes hiding beyond seeing the vision cones and staying out of the combat range (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
   enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
-* **Creature defenses:** actual Resistance and Weakness values for units and objects.
+* **Creature defenses:** Resistance and Vulnerability values beyond the Stone Colossus (§19), and for objects.
 * **Equipment:** rings and more worn gear, dual wielding, retrieving thrown or spent items, loot tables, selling to vendors.
 * **Terrain:** elevation, more hazards, destructible map walls, repairing rubble by other means.
 * **Magic:** more spells, Reagents, and enemies for the advanced schools; Undertow (a Flow restraint effect).

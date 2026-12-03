@@ -416,7 +416,7 @@ All highlight and preview data comes from **Core queries** (§3.3), so visuals n
 
 | Mode | What is shown |
 |---|---|
-| **Idle (my turn)** | Active unit marked. Hovering a unit shows its tooltip (HP, Defense, thermal, conditions); hovering a cell shows its terrain. |
+| **Idle (my turn)** | Active unit marked. Hovering a unit shows its name; right-clicking it (or its portrait) opens the unit sheet; hovering a cell shows its terrain. |
 | **Move** | Border around the reachable area. Hovering a cell shows the **real path**, its cost and the Stride tokens it needs, and warns about opportunity attacks. |
 | **Targeting** | Border around the cells in range; **valid targets** outlined; for a ranged ability that needs LOS, a line to the hovered target (red and cut at the first blocking cell when blocked). Hovering a target: Hit and Graze chances, damage range, cost to pay, the conditions a Hit gives, or why it is not allowed. Area spells tint their cells and list each unit reached with its odds (`PreviewArea`); wall and cell spells tint the cells they would fill. |
 | **Extra picks** | After the target, spells that need choices (wet cells, stone cells, rubble, a slide destination, a second unit, the Charged that pays) outline the valid cells; clicking picks, clicking the target again casts, Escape goes back one step. |
@@ -424,7 +424,10 @@ All highlight and preview data comes from **Core queries** (§3.3), so visuals n
 
 **Controls**
 - Left click a cell → move. **Click** an action bar button → select an ability (no number-key shortcuts). Left click
-  a target → use it. Clicking the selected button again, right click or `Esc` cancels.
+  a target → use it. Clicking the selected button again, right click (not on a unit) or `Esc` cancels.
+- Right click a unit or a portrait → the **unit sheet** in the middle of the screen: portrait, HP, Defense, Stride,
+  thermal, attribute and resistance icons, pools, tokens and reaction, equipment, abilities, spells, conditions. ✕, `Esc`
+  or a right click on empty ground closes it.
 - `Space` / **End Turn** → end the turn. `I` → inventory (own turn or exploring; click a bag item to equip,
   double-click a consumable to use it, click a filled slot to unequip). `L` → loot window (exploring). `Tab` → next
   leader (exploring).
@@ -439,7 +442,7 @@ button** opens a panel of the unit's reactions as toggles (on: the prompt asks; 
 trigger and each option with its cost (one column per reactor); one click resumes. The action bar is hidden meanwhile.
 
 **HUD:** the party on the left (a portrait per hero, its frame showing its state; the chain and formation buttons), the combat's turn order
-with portraits (top center, combat only; hovering a portrait or card shows the unit's info), resource bars (thermal centred on zero),
+with portraits (top center, combat only; right-clicking a portrait or card opens the unit sheet), resource bars (thermal centred on zero),
 combat log (right), target tooltip (follows the mouse), dice tray (center), loot window, end screen with restart.
 
 **Feedback:** floating text for costs, resource changes, conditions gained and lost, reactions and pushes; a round-end

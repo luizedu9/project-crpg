@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" path="res://game/UI/UnitPanel.cs" id="1_panel"]
 
-[node name="UnitPanel" type="PanelContainer" node_paths=PackedStringArray("Stats", "Bars")]
+[node name="UnitPanel" type="PanelContainer" node_paths=PackedStringArray("Bars")]
 mouse_filter = 2
 script = ExtResource("1_panel")
-Stats = NodePath("Margin/Column/Stats")
 Bars = NodePath("Margin/Column/Bars")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -20,9 +19,6 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
-
-[node name="Stats" type="Label" parent="Margin/Column"]
-layout_mode = 2
 
 [node name="Bars" type="VBoxContainer" parent="Margin/Column"]
 layout_mode = 2

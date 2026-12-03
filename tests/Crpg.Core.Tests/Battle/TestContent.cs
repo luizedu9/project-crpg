@@ -170,10 +170,13 @@ public static class TestContent
         "cauterize", SpellSchool.Thermal, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
         new ThermalAndManaCost(2, 2), 0, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2)));
 
-    /// <summary>Cryo Shell (Rulebook §12.3): ◆◆, self, 2 cold and 1 mana; Cryo Shell condition.</summary>
-    public static readonly AbilityDefinition CryoShell = WithTokens(2, Spell(
+    /// <summary>
+    /// Cryo Shell (Rulebook §12.3): reaction when an enemy's melee attack would land on the caster, 2 cold and 1 mana;
+    /// +2 Defense against it, recalculated.
+    /// </summary>
+    public static readonly AbilityDefinition CryoShell = Spell(
         "cryo_shell", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ThermalAndManaCost(-2, 1), 0, new ApplyConditionEffect("cryo_shell")) with { Cost = AbilityCost.Tokens });
+        new ThermalAndManaCost(-2, 1), 0, new CryoShellEffect(2)) with { Cost = AbilityCost.Reaction };
 
     /// <summary>Shatter (Rulebook §12.2): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might, ends Frostbite.</summary>
     public static readonly AbilityDefinition Shatter = WithIntellect(RequireTargetCondition("frostbite", Spell(

@@ -35,8 +35,8 @@ public sealed class AttributeTests
         Assert.Equal(10, emberwarden.Kinetic.Max);
         Assert.Equal((-7, 7), (emberwarden.Thermal.Min, emberwarden.Thermal.Max));
         Assert.Equal(11, emberwarden.Defense);
-        Assert.Equal(11, emberwarden.DefenseAgainst(Delivery.Melee)); // no attribute adds to Defense (Rulebook §2.2)
-        Assert.Equal(11, emberwarden.DefenseAgainst(Delivery.Ranged));
+        Assert.Equal(11, emberwarden.CurrentDefense()); // no attribute adds to Defense (Rulebook §2.2)
+        Assert.Equal(11, emberwarden.CurrentDefense());
         Assert.Equal((4, 2), (emberwarden.AttackBonusFor(emberwarden.Abilities[0]), emberwarden.DamageBonus));
     }
 
