@@ -98,6 +98,7 @@ Technical terms only; game terms are defined in the Rulebook.
 | `Terrain` | Ground states and area effects on cells, their layers and numbers | `TerrainLayer`, `GroundState`, `TerrainRules` |
 | `Magic` | Pools, energy costs, spells and their execution, forced movement | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
 | `Exploration` | Out-of-combat helpers: vision cones, combat range | `VisionCone`, `CombatRange`, `ExplorationRules` |
+| `Saving` | An engine's state as plain data, restored over a fresh engine; JSON (§4.11) | `BattleSnapshot`, `SnapshotJson` |
 | `Battle` | Battle state, turn order, commands, validation, events (sub-folders `Commands`, `Events`, `Validation`) | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
 | `AI` | Commands for AI units | `IAiBrain`, `BrainSelector`, the brains (§4.8) |
 
@@ -135,7 +136,7 @@ previews and AI (`GetReachable`, `GetTargetingArea`, `PreviewAbility`, `PreviewA
 `WorldTickSeconds`, `ShowCombatRange` and `PlayersAreAi`. Command-line overrides after `--` (`--encounter=…`,
 `--players-ai`, `--seed=N`; `game/Battle/RunOverrides.cs`) change them for one run without editing the file (§12).
 The map picked on the main menu (`BattleLaunch`) replaces the settings' encounter; `--encounter=…` skips the menu the
-first time and is played until a map is picked there. The HUD's Menu button and the end screen return to the menu.
+first time and is played until a map is picked there. The HUD's gear menu (Save game and Load game in the campaign, §4.11; Main menu) and the end screen return to the menu.
 
 ### 3.5 Turn flow (controller state machine)
 
@@ -306,7 +307,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   tiles, rows 10–17 the village props (cottages, cemetery, chapel furniture, the 3×3 fountain, props drawn on
   floorboards and cobbles, wall breaches, and two animated fire tiles — 4 frames each in columns 0–3, random start
   times — that the TileMapLayer plays by itself).
-- **Campaign:** `game/Battle/Campaign` (static, in memory) keeps each visited map's `BattleEngine` by encounter path and
+- **Campaign:** `game/Battle/Campaign` (static, in memory; saved to disk by §4.11) keeps each visited map's `BattleEngine` by encounter path and
   the travelling party. Travelling reloads the battle scene: a kept engine is resumed (no `Start()`), a new one is built
   with `BattleSetup.Campaign` and started, then `BattleEngine.Arrive(party, entry, facing)` swaps the map's hero units for
   the travelling ones (one `Unit` object per hero across maps) and places them. Views are spawned from that state (the
@@ -382,6 +383,28 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
    `SpellEffect`, its executor case and a matching `SpellEffectResource`.
 5. **Visuals:** a unit's `VisualScene` and `Portrait`, an item's `Sprite` and an ability's `Icon` are content too; the
    visual libraries are in `content/visuals/` and `content/themes/`.
+
+### 4.11 Saving
+
+- **What:** only the campaign is saved (`game/Battle/Campaign`, §4.7), at any moment while exploring or on a hero's turn
+  in a combat, with no reaction waiting — never on an enemy's turn or after the end. No autosave.
+- **Slots** (`game/Battle/SaveSlots`): the quicksave (F5 saves, F9 loads) and three manual slots, as JSON in
+  `user://saves/<slot>.json` (a custom user dir: `%APPDATA%/ProjectCRPG/saves/` on Windows). In a battle the HUD's gear menu has Save game and Load game (campaign only), each opening
+  `game/UI/SaveLoadPanel`; the main menu's Load game shows the slots in its own load panel. Loading in a battle reloads
+  the scene.
+- **Format:** `CampaignSave` (format version, time, current map, the part begun at, the completion flag) holds one
+  `SavedMap` per visited map: its engine's `BattleSnapshot` (`Core/Saving`) and its switched-off reactions. A save of
+  another format version is refused, never migrated.
+- **Snapshot:** `BattleEngine.Capture()` writes what a map changes — units (cell, facing, HP, pools, turn resources,
+  reaction, conditions, items, gold, stock, stealth, Downed state…), raised objects, ground and area effects, drops,
+  initiative, active unit, combatants, the trail. Content is named by id; the map, homes and definitions come from the
+  setup. `BattleEngine.Restore(setup, snapshot, items, dice, reactions)` builds the engine from the same content and
+  applies the snapshot; it is never started again. Items are found by id: the map's own, else `game/Data/ItemCatalog`
+  (every item in `content/`). Missing content fails the load (`InvalidDataException`).
+- **Loading:** `Campaign.Load` keeps every map's saved state; a map is rebuilt from it the first time it is shown (the
+  current map at once; others when the party travels there, where `Arrive` puts in the travelling heroes). A combat
+  loaded mid-turn replays `BattleStarted`, `RoundStarted` and `TurnStarted` to the HUD only; units spawn with their
+  condition badges. Dice are seeded anew: a loaded game doesn't repeat the same rolls.
 
 ---
 

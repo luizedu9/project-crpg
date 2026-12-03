@@ -5,7 +5,8 @@ using Godot;
 namespace Crpg.Game.Menu;
 
 /// <summary>
-/// The start screen: Campaign (Rulebook §18: the forest road, the Ruined Village, the chapel crypt), Select map (the
+/// The start screen: Campaign (Rulebook §18: the forest road, the Ruined Village, the chapel crypt), Load game (the save
+/// slots in place of the main panel, PROJECT_SPEC §4.11; disabled with no save), Select map (the
 /// campaign's parts — each starts the campaign at that map — then the encounters in <see cref="EncountersFolder"/>) and
 /// Exit game. A run given <c>--encounter=…</c> or <c>--campaign</c> on the command line skips the menu the first time
 /// (headless test runs).
@@ -25,6 +26,21 @@ public partial class MainMenu : Control
 
     /// <summary>Campaign button.</summary>
     [Export] public Button CampaignButton { get; set; } = null!;
+
+    /// <summary>Load game button (shows the load panel, PROJECT_SPEC §4.11).</summary>
+    [Export] public Button LoadButton { get; set; } = null!;
+
+    /// <summary>The load panel: one button per save slot.</summary>
+    [Export] public Control LoadPanel { get; set; } = null!;
+
+    /// <summary>Container that receives one button per save slot.</summary>
+    [Export] public Container LoadList { get; set; } = null!;
+
+    /// <summary>Why the chosen save couldn't be loaded (hidden otherwise).</summary>
+    [Export] public Label LoadMessage { get; set; } = null!;
+
+    /// <summary>Back button on the load panel.</summary>
+    [Export] public Button LoadBackButton { get; set; } = null!;
 
     /// <summary>Select map button (opens the map list).</summary>
     [Export] public Button StartButton { get; set; } = null!;
@@ -59,6 +75,9 @@ public partial class MainMenu : Control
         }
 
         CampaignButton.Pressed += () => StartCampaign(Campaign.StartPath);
+        LoadButton.Disabled = !SaveSlots.All.Any(SaveSlots.Exists);
+        LoadButton.Pressed += ShowLoads;
+        LoadBackButton.Pressed += ShowMain;
         StartButton.Pressed += ShowMaps;
         ExitButton.Pressed += () => GetTree().Quit();
         BackButton.Pressed += ShowMain;
@@ -69,7 +88,7 @@ public partial class MainMenu : Control
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (MapPanel.Visible && @event.IsActionPressed("ui_cancel"))
+        if ((MapPanel.Visible || LoadPanel.Visible) && @event.IsActionPressed("ui_cancel"))
         {
             ShowMain();
             GetViewport().SetInputAsHandled();
@@ -79,6 +98,7 @@ public partial class MainMenu : Control
     private void ShowMain()
     {
         MapPanel.Visible = false;
+        LoadPanel.Visible = false;
         MainPanel.Visible = true;
         CampaignButton.GrabFocus();
     }
@@ -95,6 +115,35 @@ public partial class MainMenu : Control
         {
             BackButton.GrabFocus();
         }
+    }
+
+    /// <summary>The load panel: one button per slot ("Slot 1 - map - time"), empty ones disabled.</summary>
+    private void ShowLoads()
+    {
+        foreach (var child in LoadList.GetChildren())
+        {
+            LoadList.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (var row in SaveSlots.Rows(saving: false))
+        {
+            var button = new Button
+            {
+                Text = $"{row.Title} - {row.Description}",
+                Disabled = !row.Enabled,
+                CustomMinimumSize = new Vector2(560, 56),
+            };
+            button.AddThemeFontSizeOverride("font_size", 24);
+            button.Pressed += () => LoadGame(row.Slot);
+            LoadList.AddChild(button);
+        }
+
+        LoadMessage.Visible = false;
+        MainPanel.Visible = false;
+        LoadPanel.Visible = true;
+        var first = LoadList.GetChildren().OfType<Button>().FirstOrDefault(b => !b.Disabled);
+        (first ?? LoadBackButton).GrabFocus();
     }
 
     private void BuildMapList()
@@ -138,6 +187,19 @@ public partial class MainMenu : Control
     {
         Campaign.End();
         BattleLaunch.EncounterPath = encounterPath;
+        OpenBattle();
+    }
+
+    /// <summary>Loads the campaign saved in <paramref name="slot"/> and opens it; a failure shows on the panel.</summary>
+    private void LoadGame(string slot)
+    {
+        if (SaveSlots.LoadCampaign(slot) is { } error)
+        {
+            LoadMessage.Text = error;
+            LoadMessage.Visible = true;
+            return;
+        }
+
         OpenBattle();
     }
 

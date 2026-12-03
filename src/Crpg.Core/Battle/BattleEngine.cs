@@ -60,6 +60,30 @@ public sealed class BattleEngine
     }
 
     /// <summary>
+    /// The state as plain data for a saved game (PROJECT_SPEC §4.11); throws while a command waits on a reaction.
+    /// </summary>
+    public Saving.BattleSnapshot Capture() => Saving.SnapshotWriter.Capture(_state);
+
+    /// <summary>
+    /// An engine for <paramref name="setup"/> put back in the state <paramref name="snapshot"/> recorded (PROJECT_SPEC
+    /// §4.11); it is not started again. <paramref name="items"/> finds an item definition by id (null = unknown). Throws
+    /// <see cref="InvalidDataException"/> when the snapshot names content the setup or <paramref name="items"/> lacks.
+    /// </summary>
+    public static BattleEngine Restore(
+        BattleSetup setup,
+        Saving.BattleSnapshot snapshot,
+        Func<string, Items.ItemDefinition?> items,
+        IDiceRoller dice,
+        ReactionPolicy? reactions = null)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(items);
+        var engine = new BattleEngine(setup, dice, reactions);
+        Saving.SnapshotReader.Apply(engine._state, snapshot, items);
+        return engine;
+    }
+
+    /// <summary>
     /// The party comes in from another map of the campaign (Rulebook §18): <paramref name="party"/> — the heroes as they
     /// are now, the same units this map placed (same ids), living or not — take their places; the living stand on
     /// <paramref name="entry"/> in order (a taken cell gives the nearest free walkable one) facing

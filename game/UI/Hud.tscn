@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://game/UI/EndScreen.tscn" id="7_end"]
 [ext_resource type="PackedScene" path="res://game/UI/InventoryPanel.tscn" id="8_inventory"]
 [ext_resource type="Script" path="res://game/UI/DiceTray.cs" id="9_dice"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/gear.png" id="10_gear"]
 
 [node name="Hud" type="CanvasLayer" node_paths=PackedStringArray("ActionBar", "Tooltip", "TurnOrderBar", "UnitPanel", "CombatLog", "EndScreen", "Inventory", "DiceTray", "MenuButton")]
 script = ExtResource("1_hud")
@@ -92,13 +93,16 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -136.0
+offset_left = -68.0
 offset_top = 16.0
 offset_right = -16.0
-offset_bottom = 60.0
+offset_bottom = 68.0
 grow_horizontal = 0
+tooltip_text = "Menu"
 focus_mode = 0
-text = "Menu"
+icon = ExtResource("10_gear")
+icon_alignment = 1
+expand_icon = true
 
 [node name="EndScreen" parent="Root" instance=ExtResource("7_end")]
 layout_mode = 1

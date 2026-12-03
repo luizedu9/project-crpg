@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/Menu/MainMenu.cs" id="1_menu"]
 
-[node name="MainMenu" type="Control" node_paths=PackedStringArray("MainPanel", "MapPanel", "CampaignButton", "StartButton", "ExitButton", "BackButton", "MapList")]
+[node name="MainMenu" type="Control" node_paths=PackedStringArray("MainPanel", "MapPanel", "CampaignButton", "LoadButton", "StartButton", "ExitButton", "BackButton", "MapList", "LoadPanel", "LoadList", "LoadMessage", "LoadBackButton")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,10 +13,15 @@ script = ExtResource("1_menu")
 MainPanel = NodePath("Center/Main")
 MapPanel = NodePath("Center/Maps")
 CampaignButton = NodePath("Center/Main/Campaign")
+LoadButton = NodePath("Center/Main/Load")
 StartButton = NodePath("Center/Main/Start")
 ExitButton = NodePath("Center/Main/Exit")
 BackButton = NodePath("Center/Maps/Back")
 MapList = NodePath("Center/Maps/Scroll/List")
+LoadPanel = NodePath("Center/Loads")
+LoadList = NodePath("Center/Loads/List")
+LoadMessage = NodePath("Center/Loads/Message")
+LoadBackButton = NodePath("Center/Loads/Back")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -56,6 +61,13 @@ size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 28
 text = "Campaign"
 
+[node name="Load" type="Button" parent="Center/Main"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Load game"
+
 [node name="Start" type="Button" parent="Center/Main"]
 custom_minimum_size = Vector2(320, 56)
 layout_mode = 2
@@ -92,6 +104,36 @@ size_flags_horizontal = 6
 theme_override_constants/separation = 10
 
 [node name="Back" type="Button" parent="Center/Maps"]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+text = "Back"
+
+[node name="Loads" type="VBoxContainer" parent="Center"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Center/Loads"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Load game"
+horizontal_alignment = 1
+
+[node name="List" type="VBoxContainer" parent="Center/Loads"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+
+[node name="Message" type="Label" parent="Center/Loads"]
+visible = false
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="Center/Loads"]
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
 size_flags_horizontal = 4

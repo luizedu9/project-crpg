@@ -15,8 +15,8 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       Training Ground; a part starts the campaign on that map with the heroes at its start; Sandbox / Training Ground
       open that map; Back / Esc returns to the start screen; Restart on the end screen replays the same map (a
       campaign begun at a part restarts at that part).
-- [ ] In battle, the top-right Menu button asks "Leave this battle…?": Stay keeps playing, Leave opens the start screen;
-      the button is hidden on the end screen, whose Main menu button also opens the start screen.
+- [ ] In battle, the top-right gear menu's Main menu asks "Leave this battle…?": Stay keeps playing, Leave opens the start screen;
+      the gear is hidden on the end screen, whose Main menu button also opens the start screen.
 - [ ] The project opens in Godot with no import or C# errors in the Output panel; the FileSystem dock doesn't show
       `src/` or `tests/`.
 - [ ] A battle prints `Encounter: <name>, seed: N` at the start and `Battle over in round R: <Faction> wins.` at the end, with no
@@ -315,6 +315,27 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       to the chapel stairs; enemies killed in the village stay dead, the rest stand where they were.
 - [ ] A party wipe shows Defeat; Restart begins again at the Forest Road with fresh heroes; Main menu leaves the
       campaign.
+
+### Saving and loading (campaign)
+- [ ] The top-right corner shows a gear icon (tooltip "Menu"); clicking it opens a menu under it: Save game, Load game,
+      Main menu in the campaign; only Main menu in Sandbox / Training Ground. Main menu still asks before leaving.
+      The gear is hidden on the end screen.
+- [ ] Save game lists Slot 1–3; Load game lists Quicksave and Slot 1–3, empty ones disabled; each filled slot shows the
+      map and the time. Esc or Close shuts the window.
+- [ ] Save to a slot while exploring, walk on, change gold / items (buy, loot), then Load it: the party is back where
+      it was with the same HP, Mana, items and gold; the dead stay dead, drops and ground (water, oil, rubble, stone
+      walls) are as they were, the vendor's stock too; the combat log says "Game saved".
+- [ ] F5 quicksaves and F9 quickloads (also from the Defeat screen). F9 with no quicksave says so.
+- [ ] Save during a fight on a hero's turn, after moving and casting: Load puts the fight back on that hero's turn with
+      the turn order bar, the tokens and movement left, conditions (badges, Charged / Wet marks), walls and ground
+      effects as they were; the enemies then act normally.
+- [ ] F5 on an enemy's turn or while a reaction is asked says "Can't save now".
+- [ ] Save on the Ruined Village after coming from the Forest Road, load it, then walk back to the Forest Road: it is
+      as it was left (the dead, drops, Wren's stock), and the party arrives with its current HP and items.
+- [ ] Main menu → Load game (disabled when there is no save) swaps the main buttons for a "Load game" list (no pop-up
+      window): one button per slot with map and time, empty ones disabled, Back / Esc returns; a slot continues the
+      campaign there; Restart
+      after a loaded game begins again at the part the campaign was begun at.
 
 ## 9. AI behaviour (`--players-ai`, mainly `sandbox`)
 - [ ] Boss: the Stone Colossus is a stone golem (glowing chest core and eyes, moss on the shoulders) about a cell wide,

@@ -186,6 +186,23 @@ public sealed class Inventory
     }
 
     /// <summary>Adds <paramref name="delta"/> gold (negative = spent); returns the gold now. Never below 0.</summary>
+    /// <summary>
+    /// Replaces everything carried with a saved game's (PROJECT_SPEC §4.11): the bag in its order, the slots and the gold.
+    /// </summary>
+    internal void Restore(
+        IEnumerable<ItemStack> bag, IEnumerable<KeyValuePair<EquipmentSlot, ItemStack>> equipment, int gold)
+    {
+        _bag.Clear();
+        _bag.AddRange(bag);
+        _equipment.Clear();
+        foreach (var (slot, stack) in equipment)
+        {
+            _equipment[slot] = stack;
+        }
+
+        Gold = gold;
+    }
+
     internal int ChangeGold(int delta)
     {
         if (Gold + delta < 0)

@@ -322,4 +322,18 @@ public sealed class Unit
 
     /// <summary>Removes the condition <paramref name="conditionId"/> if present.</summary>
     internal void RemoveCondition(string conditionId) => _conditions.RemoveAll(c => c.Definition.Id == conditionId);
+
+    /// <summary>The vendor's stock left, by item id (Rulebook §8.7); empty for others.</summary>
+    internal IReadOnlyDictionary<string, int> Stock => _stock;
+
+    /// <summary>A saved game's conditions and stock (PROJECT_SPEC §4.11): replaces the conditions, sets each stock.</summary>
+    internal void Restore(IEnumerable<ActiveCondition> conditions, IReadOnlyDictionary<string, int> stock)
+    {
+        _conditions.Clear();
+        _conditions.AddRange(conditions);
+        foreach (var (item, left) in stock)
+        {
+            _stock[item] = left;
+        }
+    }
 }

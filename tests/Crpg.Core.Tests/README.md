@@ -47,6 +47,11 @@ Throwaway repo tree for tests.
 ### `Units/` — `UnitDefinitionTests.cs` (Rulebook §3)
 ### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (PROJECT_SPEC §4.8, Rulebook §8 scenarios), `ExplorationBrainTests.cs` (the AI party walks toward the nearest enemy until a combat starts), `FlowAiTests.cs` (the caster brain with Flow spells: lash, walk to water, Gust into a wall, Draw Water under an enemy — PROJECT_SPEC §4.8, Rulebook §4.9), `AiScoringTests.cs` (the shared scorer: Hit and Graze chances pick the target, area spells catch an ally only when the enemies outweigh it, heat aimed at an enemy on oil, walks around fire, a melee unit casting when it beats its swing, healing a hurt ally — PROJECT_SPEC §4.8)
 
+### `Saving/` — `SnapshotTests.cs` (PROJECT_SPEC §4.11)
+Capture → JSON → restore gives the same snapshot and plays on the same: mid-combat (turn, wall, ground, Wet), exploring
+a campaign map (the defeated, drops, gold), a vendor's stock; no save while a reaction waits; unknown items and damaged
+JSON fail.
+
 ### `Battle/` — engine tests (Rulebook §4.3, §19, PROJECT_SPEC §11.2)
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `ActionEconomyTests.cs` (action tokens, reaction, opportunity
 attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (Rulebook §8), `ConsumableTests.cs` (Mana Shards and Vitality Salves: dice up to max, use cost, rejections — Rulebook §8),

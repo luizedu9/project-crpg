@@ -33,6 +33,24 @@ public sealed class ReactionToggles
         }
     }
 
+    /// <summary>Every switched-off reaction as (unit id, key), sorted (a saved game, PROJECT_SPEC §4.11).</summary>
+    public IReadOnlyList<string[]> Off =>
+        _off.OrderBy(o => o.Unit.Value, StringComparer.Ordinal).ThenBy(o => o.Key, StringComparer.Ordinal)
+            .Select(o => new[] { o.Unit.Value, o.Key }).ToList();
+
+    /// <summary>Toggles with the given (unit id, key) pairs switched off.</summary>
+    public static ReactionToggles From(IEnumerable<string[]> off)
+    {
+        ArgumentNullException.ThrowIfNull(off);
+        var toggles = new ReactionToggles();
+        foreach (var pair in off.Where(p => p.Length == 2))
+        {
+            toggles._off.Add((new UnitId(pair[0]), pair[1]));
+        }
+
+        return toggles;
+    }
+
     /// <summary>
     /// Wraps <paramref name="inner"/> (the AI policy): what it leaves to the player is declined at once when switched
     /// off, and asked otherwise.

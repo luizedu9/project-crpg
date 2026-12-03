@@ -28,7 +28,8 @@
   initializes highlights, centers the camera. `GroundLayer Ground`, `VisionLayer Vision`, `CombatRangeLayer CombatRange` (above it), `DropLayer Drops` (above that), `ExitLayer Exits` (above the drops) — after `Initialize`.
 - `void SpawnUnits(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, PackedScene?> visuals, ItemSprites itemSprites)`
   — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing;
-  the dead (a campaign map returned to) and ambushers lying hidden start hidden; Downed and Unconscious heroes start lying; living objects left from an earlier
+  the dead (a campaign map returned to) and ambushers lying hidden start hidden; Downed and Unconscious heroes start lying; units carrying conditions (a combat loaded from a save, PROJECT_SPEC §4.11)
+  show their badges (Charged and Wet marks too); living objects left from an earlier
   fight (Stone Pillars) come through `SpawnObject` with their object visual.
 - `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat, int? maxHp = null)` — the
   view of an object raised mid-battle (Cryo Barrier) at its first cell, covering `cells`.

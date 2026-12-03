@@ -1,4 +1,5 @@
 using Crpg.Core.Battle;
+using Crpg.Core.Conditions;
 using Crpg.Core.Grid;
 using Crpg.Core.Units;
 using Crpg.Game.Presentation.Feedback;
@@ -142,6 +143,20 @@ public partial class BoardView : Node2D
             if (unit.IsDowned || unit.IsUnconscious)
             {
                 view.Visual.ShowLying();
+            }
+
+            foreach (var condition in unit.Conditions) // a combat loaded from a save (PROJECT_SPEC §4.11)
+            {
+                if (condition.Definition.Id == ConditionCatalog.Default.Charged.Id)
+                {
+                    view.SetCharged(true);
+                }
+                else if (condition.Definition.Id == ConditionCatalog.Default.Wet.Id)
+                {
+                    view.SetWet(true);
+                }
+
+                view.SetCondition(condition.Definition.Id, condition.Definition.Name, condition.Stacks);
             }
 
             Units.Add(view);

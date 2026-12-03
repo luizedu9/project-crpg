@@ -12,6 +12,8 @@ config_version=5
 
 config/name="ProjectCRPG"
 run/main_scene="res://game/Menu/MainMenu.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="ProjectCRPG"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 

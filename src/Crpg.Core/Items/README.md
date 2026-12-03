@@ -74,7 +74,8 @@ What left a slot for the bag when something else was equipped.
   collected drop; returns the count), `TakeAll()` (empties slots — in slot order — then the bag; a defeated unit's drop, Rulebook §8.6), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Remove(itemId, quantity)`
   (takes that many out of the bag — a hand-over, Rulebook §8.1; returns the stack taken), `ChangeGold(delta)` (throws
   below 0; returns the gold now), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
-  two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left).
+  two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left), `Restore(bag, equipment, gold)` (a
+  saved game's, PROJECT_SPEC §4.11).
 
 ## Notes
 - Equipped items are not in the bag. Abilities come only from the right-hand weapon (one weapon equipped for now).

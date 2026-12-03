@@ -75,6 +75,18 @@ public sealed class TerrainLayer<TKind>
         return gone;
     }
 
+    /// <summary>Every entry: cell, kind and round ends left (null = until removed), row by row, then kind.</summary>
+    internal IReadOnlyList<(GridPos Cell, TKind Kind, int? Rounds)> Entries =>
+        _cells.OrderBy(e => e.Key.Cell.Y).ThenBy(e => e.Key.Cell.X).ThenBy(e => e.Key.Kind)
+            .Select(e => (e.Key.Cell, e.Key.Kind, e.Value)).ToList();
+
+    /// <summary>Empties the layer (before a saved game's entries go in, PROJECT_SPEC §4.11).</summary>
+    internal void Reset()
+    {
+        _cells.Clear();
+        Version++;
+    }
+
     /// <summary>Removes every cell of <paramref name="kind"/>; returns them row by row.</summary>
     internal IReadOnlyList<GridPos> Clear(TKind kind)
     {

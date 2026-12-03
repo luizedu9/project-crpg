@@ -119,7 +119,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
 - `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity
   (`StrideSteps.For`, the validator's and the AI's path searches use it).
-- `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`.
+- `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`, `Stock` (vendor stock by item id) and
+  `Restore(conditions, stock)` (a saved game's, PROJECT_SPEC §4.11).
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.
 
 ## Notes

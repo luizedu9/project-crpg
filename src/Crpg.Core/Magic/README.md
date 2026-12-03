@@ -219,7 +219,8 @@ internal `FreeCells(state, caster, clicked, oneCell = false)` — those inside t
 
 ### `WallRaiser.cs` — internal static class `WallRaiser`
 `Raise(state, caster, clicked, wall, events)` — a `Neutral` object unit (`cryo_barrier_1`, …; Push
-bounces the caster off it, Rulebook §10) on the free cells, `ObjectCreated`. `EndOfRound(state, dice, events)` — at the end of the
+bounces the caster off it, Rulebook §10) on the free cells, `ObjectCreated`; its definition is
+`ObjectDefinition(id, name, maxHp, battleObject)` (also rebuilding one from a saved game, PROJECT_SPEC §4.11). `EndOfRound(state, dice, events)` — at the end of the
 round, every living object changes by its `ThermalPerRound` (`Ambient`) and passes that change, reversed, to every
 living creature touching it (`Neighbours`: 8 cells around any of its cells, each once) through `ThermalShock` (may
 overload); then melts if warm enough; defeats resolved. `MeltIfWarm(state, unit, events)` (its cells become wet) —

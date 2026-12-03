@@ -1,7 +1,7 @@
 # src/Crpg.Core/Battle
 
 **Purpose:** Battle state, initiative, the public `BattleEngine` API, and command execution.
-**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Magic`; subfolders `Commands/`, `Events/`, `Validation/`.
+**Depends on:** `Crpg.Core.Dice`, `Crpg.Core.Grid`, `Crpg.Core.Units`, `Crpg.Core.Abilities`, `Crpg.Core.Magic`, `Crpg.Core.Saving`; subfolders `Commands/`, `Events/`, `Validation/`.
 **Used by:** `Crpg.Core.AI`, `game/Battle`, `game/Presentation/Events`
 **Rules:** No Godot types. State changes only through `BattleEngine.Execute`; it is synchronous and instant. Invalid commands change nothing.
 
@@ -15,6 +15,9 @@
   `ReactionGroup? PendingReactions` — that group (every reaction offered at that moment). While set, only a
   `ReactCommand` from one of its reactors is accepted.
 - `IReadOnlyList<IBattleEvent> Start()` — rolls initiative, starts round 1 and the first turn; throws if called twice.
+- `Saving.BattleSnapshot Capture()` — the state as plain data for a saved game (PROJECT_SPEC §4.11; `Saving/`); throws
+  while a command waits on a reaction. `static BattleEngine Restore(setup, snapshot, items, dice, reactions = null)` — an
+  engine of `setup` put back in the snapshot's state (not started again); `items` finds item definitions by id.
 - `IReadOnlyList<IBattleEvent> Arrive(IReadOnlyList<Unit> party, IReadOnlyList<GridPos> entry, Facing facing)` — the
   campaign's party comes in from another map (Rulebook §18): the incoming units (exactly this map's heroes by id, living or
   not) replace them in the state (`BattleState.ReplaceUnit`, so one `Unit` object travels from map to map); the living
@@ -75,7 +78,7 @@
 
 ### `BattleState.cs` — internal class `BattleState : IReadOnlyBattleState`
 Mutable state; also `Initiative` (full order), `ActiveIndex`, `SetInitiative(order)`, `AddObject(unit)` (never joins
-the initiative), `NextObjectId(contentId)` (`cryo_barrier_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `AddSteam(cell)` (for
+the initiative), `NextObjectId(contentId)` (`cryo_barrier_1`, …), `AddWater(cell)` / `RemoveWater(cell)`, `Combatants`, `NextDropId` / `RestoreDrops(drops, nextId)` (saved games), `AddSteam(cell)` (for
 `TerrainRules.SteamRounds` round ends; refreshes) / `RemoveSteam(cell)` (false when nothing changed), `SetCombatants` / `AddCombatants`, `Trail` / `TrailLeader` (the leader's cells across world ticks), `Scores` (the running combat's initiative rolls, to place joiners), `BystanderHp` (HP of the enemies left out of the combat, to see who got hurt), `ThermalOverflow`. The derived maps are
 rebuilt when the living object cells or a layer's `Version` change.
 

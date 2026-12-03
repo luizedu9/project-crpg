@@ -24,20 +24,25 @@ internal static class WallRaiser
             throw new InvalidOperationException($"Validated wall at {clicked} has no free cell.");
         }
 
-        var definition = new UnitDefinition(wall.Id, wall.Name, wall.MaxHp, Defense: 0, Stride: 0, default, [], [])
-        {
-            BattleObject = new BattleObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound)
+        var definition = ObjectDefinition(wall.Id, wall.Name, wall.MaxHp,
+            new BattleObject(wall.StartThermal, wall.MeltThermal, wall.ThermalPerRound)
             {
                 Leaves = wall.Leaves,
                 LastsAfterCombat = wall.LastsAfterCombat,
-            },
-        };
+            });
         var id = state.NextObjectId(wall.Id);
         var unit = new Unit(id, definition, Faction.Neutral, cells[0], state.Rules, cells);
         state.AddObject(unit);
         events.Add(new ObjectCreated(id, wall.Name, cells, unit.Hp, unit.Thermal.Value));
         TerrainEffects.Place(state, cells, events); // the object replaces the ground of its cells (Rulebook §4.8)
     }
+
+    /// <summary>
+    /// The definition of a raised wall object (also rebuilt from a saved game, PROJECT_SPEC §4.11): no attributes, no
+    /// Defense, no items.
+    /// </summary>
+    internal static UnitDefinition ObjectDefinition(string id, string name, int maxHp, BattleObject battleObject) =>
+        new(id, name, maxHp, Defense: 0, Stride: 0, default, [], []) { BattleObject = battleObject };
 
     /// <summary>
     /// End of a round (Rulebook §5.3, §12.4): every living object changes by its

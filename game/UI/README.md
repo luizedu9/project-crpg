@@ -10,8 +10,9 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 
 ### `Hud.cs` — `partial class Hud : CanvasLayer` (scene `Hud.tscn`)
 - `[Export] ActionBar ActionBar`, `TargetTooltip Tooltip`, `TurnOrderBar TurnOrderBar`, `UnitPanel UnitPanel`, `CombatLog CombatLog`,
-  `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`, `Button MenuButton` (top right)
-- Signal: `MainMenuRequested()` — the Menu button after its "Leave this battle?" confirmation, or the end screen's
+  `EndScreen EndScreen`, `InventoryPanel Inventory`, `DiceTray DiceTray`, `Button MenuButton` (top right: the gear,
+  `assets/placeholder/ui/gear.png`; opens a `PopupMenu` under it — Save game, Load game (campaign), Main menu)
+- Signal: `MainMenuRequested()` — the gear menu's Main menu after its "Leave this battle?" confirmation, or the end screen's
   Main menu button. The Menu button hides when the end screen shows.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits, IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — name/stat lookups; portraits go to the turn order bar; ability icons feed the reaction prompt.
 - `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, party panel, dice tray and log.
@@ -20,6 +21,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - Hovering a turn-order portrait shows `UnitPanel` just below it, a party card to the right of the party panel (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 - `AidMenu Aid` (created in code, added under `Root`).
+- `SaveLoadPanel SaveLoad` (created in code); `void EnableSaving(rows, save, load)` — adds Save game and Load game to the
+  gear menu, each opening `SaveLoad` (PROJECT_SPEC §4.11); `ShowResult` hides the gear and closes both.
 - `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade`, `NoticePanel Notice` (created in code, added under `Root`;
   closed by `ShowResult`).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
@@ -106,6 +109,11 @@ The menu opened at the mouse by clicking a fallen ally (Rulebook §3.3): Stabili
 A short message in a centered window with OK: what a sign says, or "Campaign complete" (Rulebook §18). `static NoticePanel
 Create()` (hidden), `bool IsOpen`, `void ShowText(string title, string text)`, `void Close()` (OK; Esc through
 `ExplorationController`). It never pauses the world clock.
+
+### `SaveLoadPanel.cs` — `partial class SaveLoadPanel : PanelContainer` (code-only; PROJECT_SPEC §4.11), `sealed record SlotRow(string Slot, string Title, string Description, bool Enabled)`
+The save / load window: `static Create()` (hidden), `bool IsOpen`, `void Open(title, action, rows, Func<string, string?>
+choose)` — one row per slot (name, what it holds, a button labelled `action`, disabled unless `Enabled`); a button
+calls `choose(slot)`: null closes the window, otherwise its text shows in it. Esc or Close hides it.
 
 ### `TradePanel.cs` — `partial class TradePanel : PanelContainer` (code-only)
 Trading between heroes outside combat (Rulebook §8.1), opened with T: From / To pickers (the leader gives, the next

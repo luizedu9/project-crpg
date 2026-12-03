@@ -27,6 +27,11 @@
   `Campaign.Travel` (every hero, living or fallen) and the scene reloads on the target map; a cleared map with
   `CompletesCampaign` shows "Campaign complete" once (`Hud.Notice`). Restart starts the campaign over; Main menu ends
   it. `_ExitTree` stops both loops so a kept engine is never touched by a left scene.
+- Saving (PROJECT_SPEC §4.11, campaign only): a map with a loaded state (`Campaign.SavedState`) is built with
+  `BattleEngine.Restore` (items: the map's own, else `Data/ItemCatalog`) and not started; a combat loaded mid-turn
+  opens with `BattleStarted`, `RoundStarted` and `TurnStarted` for the HUD. `Hud.EnableSaving(SaveSlots.Rows, …)`
+  gives the Save / Load buttons; F5 quicksaves, F9 quickloads (`_UnhandledInput`). Saving needs exploring or a hero's
+  turn and no reaction waiting (else a notice says why); loading reloads the scene.
 - Signs (`EncounterResource.Signs`) and exit labels go to `ExplorationController.Signs` / `ExitLabel`. Ambushers
   (`Unit.IsHidden`) get no vision cone.
 
@@ -84,6 +89,7 @@ hover and Esc are left to another controller (a hero outside the fight is walked
 Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`
 (`opportunity_attack`) or the spell id.
 - `static string KeyFor(PendingReaction)`, `bool IsOff(UnitId, string key)`, `void Toggle(UnitId, string key)`
+- `IReadOnlyList<string[]> Off` (unit id, key; saved with the map), `static ReactionToggles From(off)`.
 - `ReactionPolicy Wrap(ReactionPolicy inner)` — what `inner` (the AI policy) leaves to the player is declined at once
   when switched off, asked otherwise. `BattleController` builds the engine with it.
 
@@ -113,7 +119,7 @@ Per-run overrides of `BattleSettings` from the command line after `--`: `--encou
   throws if missing), else the setting's.
 
 ### `Campaign.cs` — `static class Campaign` (Rulebook §18), `sealed record CampaignMap(BattleEngine Engine, ReactionToggles Toggles)`
-The running campaign, kept across the battle scene's reloads (in memory only; no save to disk).
+The running campaign, kept across the battle scene's reloads; saved and loaded through `CampaignSave` (PROJECT_SPEC §4.11).
 - `const string StartPath` (`res://content/campaign/forest_road.tres`); `IReadOnlyList<string> Parts` (the three maps in
   order; the menu's Part 1–3); `bool Active`, `string StartedAt` (the part the campaign began at; Restart begins there
   again), `string EncounterPath` (the map to load), `string? Entry` (the entry to arrive on; null = the map's own hero spawns), `IReadOnlyList<Unit>? Party` (the
@@ -121,6 +127,19 @@ The running campaign, kept across the battle scene's reloads (in memory only; no
 - `Begin(startPath)` — a new campaign (forgets every map); `End()` — back to the menu; `CampaignMap? Visited(path)`,
   `Remember(path, map)` — each visited map's engine as it was left (the fallen stay down; drops, ground, stock stay);
   `Travel(party, target, entry)`.
+- `CampaignSave Save(mapName)` — every map: the kept engines captured (throws while one waits on a reaction), the
+  loaded maps not shown yet as they were saved. `Load(save)` — replaces the campaign (its current map loads next,
+  without an arrival); `SavedMap? SavedState(path)` — a loaded map not rebuilt yet (`Remember` drops it).
+
+### `CampaignSave.cs` — `sealed record CampaignSave(int Version, string SavedAt, string MapName, string StartedAt, string EncounterPath, bool Completed, IReadOnlyList<SavedMap> Maps)`, `sealed record SavedMap(string Path, BattleSnapshot State, IReadOnlyList<string[]> ReactionsOff)`
+A saved campaign (PROJECT_SPEC §4.11); `const int CurrentVersion` (1). JSON through `Core/Saving/SnapshotJson`.
+
+### `SaveSlots.cs` — static class `SaveSlots` (PROJECT_SPEC §4.11)
+`const string Quick`, `IReadOnlyList<string> Manual` (`slot1`–`slot3`), `All`; files `user://saves/<slot>.json`.
+- `Title(slot)` (Quicksave, Slot 1…), `Exists(slot)`, `Write(slot, save)`, `CampaignSave? Read(slot)` (null = empty;
+  throws `InvalidDataException` for a damaged file or another version), `Describe(slot)` ("map — time", "Empty",
+  "Damaged save"), `IReadOnlyList<SlotRow> Rows(bool saving)` (the window's rows: saving the manual slots, loading the
+  quicksave too, empty ones disabled), `string? LoadCampaign(slot)` (`Campaign.Load`; returns why it failed, or null).
 
 ### `BattleLaunch.cs` — `static class BattleLaunch`
 Hands the main menu's encounter choice to the battle scene (kept across Restart's reload).

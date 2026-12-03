@@ -20,7 +20,8 @@ target inside at range).
 Which cells hold each kind, with the round ends left (null = until removed). Public reads: `Has(cell, kind)`,
 `CellsWith(kind)` (row by row), `At(cell)`, `RoundsLeft(cell, kind)`, `int Version` (changes with every change; the
 battle's derived map caches on it). Internal: `Add(cell, kind, rounds = null)` (refreshes; false if already there),
-`Remove`, `Age()` (a round end: timed entries lose one; returns those gone), `Clear(kind)`.
+`Remove`, `Age()` (a round end: timed entries lose one; returns those gone), `Clear(kind)`, `Entries` (every cell, kind
+and rounds left) and `Reset()` (empties it) for saved games (PROJECT_SPEC §4.11).
 
 ### `TerrainRules.cs` — `sealed record TerrainRules` (`RulesConfig.Terrain`)
 `SteamRounds`, `SmokeRounds`, `DarknessRounds`, `IceRounds`, `BurningRounds` (2 each), `BurningDamage` (`1d4` Fire),

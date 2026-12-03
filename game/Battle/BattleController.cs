@@ -41,6 +41,7 @@ public partial class BattleController : Node
 
     private bool _left;
     private EncounterResource? _encounter;
+    private BattleEngine? _engine;
     private bool _conesShown;
 
     /// <inheritdoc />
@@ -75,12 +76,22 @@ public partial class BattleController : Node
         var map = ContentMapper.ToGridMap(Board.Terrain);
         var content = ContentMapper.ToEncounter(encounter);
         var visit = campaign ? Campaign.Visited(Campaign.EncounterPath) : null; // a map left earlier, as it was
-        var toggles = visit?.Toggles ?? new ReactionToggles();
-        var engine = visit?.Engine ?? NewEngine(map, content, toggles, overrides, playersAreAi, encounter.Name, campaign);
+        var saved = campaign && visit is null ? Campaign.SavedState(Campaign.EncounterPath) : null; // a loaded game's
+        var toggles = visit?.Toggles ?? (saved is null ? new ReactionToggles() : ReactionToggles.From(saved.ReactionsOff));
+        var setup = new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode,
+            Ground: content.Ground, Campaign: campaign);
+        var engine = visit?.Engine ?? NewEngine(setup, saved, toggles, overrides, playersAreAi, encounter.Name);
+        _engine = engine;
         var opening = new List<IBattleEvent>();
-        if (visit is null)
+        if (visit is null && saved is null)
         {
             opening.AddRange(engine.Start());
+        }
+        else if (engine.State.Phase == BattlePhase.InProgress && engine.State.ActiveUnit is { } active)
+        {
+            // a combat resumed from a save: the turn order and the acting unit are shown again (PROJECT_SPEC §4.11)
+            opening.AddRange([new BattleStarted(engine.State.TurnOrder), new RoundStarted(engine.State.Round),
+                new TurnStarted(active)]);
         }
 
         if (campaign)
@@ -94,7 +105,8 @@ public partial class BattleController : Node
                     party, entry.Cells.Select(c => new GridPos(c.X, c.Y)).ToList(), entry.Facing));
             }
 
-            GD.Print($"Campaign map: {encounter.Name}{(visit is null ? "" : " (as it was left)")}");
+            GD.Print($"Campaign map: {encounter.Name}"
+                + (visit is not null ? " (as it was left)" : saved is not null ? " (loaded)" : ""));
         }
 
         var itemSprites = new ItemSprites(content.ItemSprites);
@@ -105,6 +117,10 @@ public partial class BattleController : Node
         Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);
         Hud.EndScreen.RestartRequested += Restart;
         Hud.MainMenuRequested += ReturnToMenu;
+        if (campaign)
+        {
+            Hud.EnableSaving(SaveSlots.Rows, SaveTo, LoadFrom);
+        }
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
         player.EventStarting += Hud.OnBattleEvent;
@@ -197,26 +213,108 @@ public partial class BattleController : Node
         }
     }
 
-    /// <summary>A new engine for <paramref name="content"/> (seeded; AI units react, the player is asked).</summary>
+    /// <summary>
+    /// A new engine for <paramref name="setup"/>, or one put back in a loaded game's <paramref name="saved"/> state
+    /// (seeded; AI units react, the player is asked).
+    /// </summary>
     private BattleEngine NewEngine(
-        Core.Grid.GridMap map,
-        EncounterContent content,
+        BattleSetup setup,
+        SavedMap? saved,
         ReactionToggles toggles,
         RunOverrides overrides,
         bool playersAreAi,
-        string name,
-        bool campaign)
+        string name)
     {
         var chosenSeed = overrides.Seed ?? Settings.Seed;
         var seed = chosenSeed != 0 ? chosenSeed : (int)(GD.Randi() & int.MaxValue);
         GD.Print($"Encounter: {name}, seed: {seed}");
         BattleEngine engine = null!;
-        engine = new BattleEngine(
-            new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode, Ground: content.Ground,
-                Campaign: campaign),
-            new SeededDiceRoller(seed),
-            toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi))); // AI answers; players are asked
+        var policy = toggles.Wrap(ReactionBrain.Policy(() => engine.State, playersAreAi)); // AI answers; players are asked
+        if (saved is null)
+        {
+            engine = new BattleEngine(setup, new SeededDiceRoller(seed), policy);
+            return engine;
+        }
+
+        var own = setup.Units.SelectMany(u => u.Definition.Items.Select(s => s.Item)
+                .Concat(u.Definition.Shop.Select(o => o.Item)))
+            .DistinctBy(i => i.Id)
+            .ToDictionary(i => i.Id);
+        engine = BattleEngine.Restore(setup, saved.State, id => own.GetValueOrDefault(id) ?? ItemCatalog.Find(id),
+            new SeededDiceRoller(seed), policy);
         return engine;
+    }
+
+    /// <summary>
+    /// Saves the campaign to <paramref name="slot"/> (PROJECT_SPEC §4.11): while exploring or on a hero's turn (the
+    /// state between commands; what is still being shown is already in it), with nothing waiting on a reaction. Returns
+    /// why not, or null when saved.
+    /// </summary>
+    private string? SaveTo(string slot)
+    {
+        if (_engine is null || _encounter is null || !Campaign.Active)
+        {
+            return "Only a campaign can be saved.";
+        }
+
+        var state = _engine.State;
+        var heroTurn = state.Phase == BattlePhase.InProgress && state.ActiveUnit is { } active
+            && state.GetUnit(active).Faction == Faction.Player;
+        if (_engine.PendingReactions is not null || !(state.Phase == BattlePhase.Exploring || heroTurn))
+        {
+            return "Save on a hero's turn or while exploring.";
+        }
+
+        try
+        {
+            SaveSlots.Write(slot, Campaign.Save(_encounter.Name));
+            GD.Print($"Saved to {SaveSlots.Title(slot)}.");
+            Hud.CombatLog.Append($"Game saved ({SaveSlots.Title(slot)}).");
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            GD.PushError($"Saving failed: {ex}");
+            return $"Saving failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>Loads the campaign in <paramref name="slot"/> and reloads the scene on its map; returns why not, or null.</summary>
+    private string? LoadFrom(string slot)
+    {
+        var error = SaveSlots.LoadCampaign(slot);
+        if (error is null)
+        {
+            GetTree().ReloadCurrentScene();
+        }
+
+        return error;
+    }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Campaign.Active || @event is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        var error = key.Keycode switch
+        {
+            Key.F5 => SaveTo(SaveSlots.Quick) ?? "",
+            Key.F9 => SaveSlots.Exists(SaveSlots.Quick) ? LoadFrom(SaveSlots.Quick) ?? "" : "There is no quicksave yet.",
+            _ => null,
+        };
+        if (error is null)
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        if (error.Length > 0)
+        {
+            Hud.Notice.ShowText(key.Keycode == Key.F5 ? "Can't save now" : "Can't load", error);
+        }
     }
 
     /// <summary>Restart: a campaign starts over from its first map; a single encounter reloads.</summary>

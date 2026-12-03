@@ -88,6 +88,20 @@ internal sealed class BattleState : IReadOnlyBattleState
     /// <summary>Takes the drop <paramref name="id"/> off the ground.</summary>
     internal void RemoveDrop(int id) => _drops.RemoveAll(d => d.Id == id);
 
+    /// <summary>The id the next drop gets.</summary>
+    internal int NextDropId => _nextDropId;
+
+    /// <summary>A saved game's drops (PROJECT_SPEC §4.11): replaces them; the next drop gets <paramref name="nextId"/>.</summary>
+    internal void RestoreDrops(IEnumerable<Drop> drops, int nextId)
+    {
+        _drops.Clear();
+        _drops.AddRange(drops);
+        _nextDropId = nextId;
+    }
+
+    /// <summary>The units of the running combat (exploration; empty while exploring).</summary>
+    internal IReadOnlyCollection<UnitId> Combatants => _combatants;
+
     /// <summary>
     /// A battle: every unit fights. Exploration (Rulebook §18): only the units of the running combat; nobody
     /// while exploring.

@@ -147,6 +147,10 @@ entry id), `string Label` (hover), `bool OpensWhenCleared` (opens once no enemy 
 `Ground`: the encounter's oil and rubble (`BattleSetup.Ground`).
 `AbilityIcons`: innate ability and spell icons by ability id, weapon ability icons by `WeaponAbilityKey`.
 
+### `ItemCatalog.cs` — static class `ItemCatalog` (PROJECT_SPEC §4.11)
+Every item in `content/weapons`, `ammunition`, `consumables` and `reagents` by id (mapped once, on first use):
+`IReadOnlyList<string> Folders`, `ItemDefinition? Find(string id)` — for a saved game's items.
+
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`), `const string
   EliteSalvePath` (the Elite's extra Standard Vitality Salve, Rulebook §19)

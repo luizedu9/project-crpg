@@ -47,7 +47,7 @@ public partial class Hud : CanvasLayer
     /// <summary>The dice HUD in the screen center (also the <see cref="DiceRolled"/> presenter).</summary>
     [Export] public DiceTray DiceTray { get; set; } = null!;
 
-    /// <summary>The top-right Menu button (asks before leaving the battle).</summary>
+    /// <summary>The top-right gear button: opens the menu of Save game, Load game (campaign) and Main menu.</summary>
     [Export] public Button MenuButton { get; set; } = null!;
 
     /// <summary>The reaction question (created in code; shown by <see cref="AskReactionAsync"/>).</summary>
@@ -71,6 +71,13 @@ public partial class Hud : CanvasLayer
     /// <summary>The menu opened by clicking a fallen ally: aid in combat, a Rousing Draught outside it (Rulebook §3.3).</summary>
     public AidMenu Aid { get; } = AidMenu.Create();
 
+    /// <summary>The save / load window (created in code; PROJECT_SPEC §4.11).</summary>
+    public SaveLoadPanel SaveLoad { get; } = SaveLoadPanel.Create();
+
+    private readonly PopupMenu _gearMenu = new();
+    private Action? _openSave;
+    private Action? _openLoad;
+
     /// <summary>
     /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
     /// icons by ability id (the reaction prompt shows them).
@@ -89,6 +96,7 @@ public partial class Hud : CanvasLayer
         GetNode<Control>("Root").AddChild(Notice);
         GetNode<Control>("Root").AddChild(Party);
         GetNode<Control>("Root").AddChild(Aid);
+        GetNode<Control>("Root").AddChild(SaveLoad);
         GetNode<Control>("Root").MoveChild(Party, 0); // under the popups and windows
         Party.Initialize(state, portraits);
         Party.PortraitHovered += OnPortraitHovered;
@@ -104,8 +112,69 @@ public partial class Hud : CanvasLayer
         };
         AddChild(_leaveDialog);
         _leaveDialog.Confirmed += () => EmitSignal(SignalName.MainMenuRequested);
-        MenuButton.Pressed += () => _leaveDialog.PopupCentered();
+        _gearMenu.AddThemeFontSizeOverride("font_size", 20);
+        AddChild(_gearMenu);
+        BuildGearMenu();
+        _gearMenu.IdPressed += OnGearItem;
+        MenuButton.Pressed += OpenGearMenu;
         EndScreen.MainMenuRequested += () => EmitSignal(SignalName.MainMenuRequested);
+    }
+
+    /// <summary>
+    /// Adds Save game and Load game to the gear menu (campaign only, PROJECT_SPEC §4.11): each opens
+    /// <see cref="SaveLoad"/> with <paramref name="rows"/> (true = saving); a slot's button calls <paramref name="save"/>
+    /// or <paramref name="load"/>, which return why they failed or null.
+    /// </summary>
+    public void EnableSaving(
+        Func<bool, IReadOnlyList<SlotRow>> rows, Func<string, string?> save, Func<string, string?> load)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        _openSave = () => SaveLoad.Open("Save game", "Save", rows(true), save);
+        _openLoad = () => SaveLoad.Open("Load game", "Load", rows(false), load);
+        BuildGearMenu();
+    }
+
+    private const int SaveItem = 0;
+    private const int LoadItem = 1;
+    private const int MainMenuItem = 2;
+
+    /// <summary>The gear menu's items: Save game and Load game (when saving is on), then Main menu.</summary>
+    private void BuildGearMenu()
+    {
+        _gearMenu.Clear();
+        if (_openSave is not null)
+        {
+            _gearMenu.AddItem("Save game", SaveItem);
+            _gearMenu.AddItem("Load game", LoadItem);
+            _gearMenu.AddSeparator();
+        }
+
+        _gearMenu.AddItem("Main menu", MainMenuItem);
+    }
+
+    /// <summary>Opens the gear menu under the gear button, right-aligned with it.</summary>
+    private void OpenGearMenu()
+    {
+        var rect = MenuButton.GetGlobalRect();
+        var size = _gearMenu.GetContentsMinimumSize();
+        _gearMenu.Popup(new Rect2I(
+            (int)(rect.End.X - size.X), (int)(rect.End.Y + PopupGap), (int)size.X, (int)size.Y));
+    }
+
+    private void OnGearItem(long id)
+    {
+        switch (id)
+        {
+            case SaveItem:
+                _openSave?.Invoke();
+                break;
+            case LoadItem:
+                _openLoad?.Invoke();
+                break;
+            case MainMenuItem:
+                _leaveDialog.PopupCentered();
+                break;
+        }
     }
 
     /// <summary>Feeds an event as it starts presenting (subscribe to <c>EventPlayer.EventStarting</c>).</summary>
@@ -165,6 +234,9 @@ public partial class Hud : CanvasLayer
         _hoveredPortrait = null;
         UnitPanel.ShowUnit(null);
         MenuButton.Visible = false;
+        SaveLoad.Close();
+        _gearMenu.Hide();
+
         EndScreen.ShowResult(victory, round);
     }
 
