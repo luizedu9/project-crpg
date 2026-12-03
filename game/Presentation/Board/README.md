@@ -73,7 +73,8 @@ WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
 - `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default),
   `FollowSharpness` (6).
 - `void Follow(Node2D? target)`, `Node2D? Following` — eases toward the target each frame (exploration: the leader);
-  panning by keys or middle-mouse drag stops following.
+  panning by keys or middle-mouse drag stops following. `void CenterOn(Node2D target)` — the same glide once: it stops
+  following once centered (a portrait click).
 
 ### `VisionLayer.cs` — `partial class VisionLayer : Node2D`
 Vision cones of the enemies outside combat (Rulebook §18): a translucent tile per seen cell (`ConeColor`),

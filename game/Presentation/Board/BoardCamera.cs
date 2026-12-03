@@ -27,7 +27,23 @@ public partial class BoardCamera : Camera2D
     public Node2D? Following { get; private set; }
 
     /// <summary>Follows <paramref name="target"/> smoothly until the player pans; null stops following.</summary>
-    public void Follow(Node2D? target) => Following = target;
+    public void Follow(Node2D? target)
+    {
+        Following = target;
+        _once = false;
+    }
+
+    /// <summary>
+    /// Glides smoothly to <paramref name="target"/> once and stays there (a portrait click): it doesn't keep following;
+    /// panning by hand stops it.
+    /// </summary>
+    public void CenterOn(Node2D target)
+    {
+        Following = target;
+        _once = true;
+    }
+
+    private bool _once;
 
     /// <inheritdoc />
     public override void _Process(double delta)
@@ -42,6 +58,11 @@ public partial class BoardCamera : Camera2D
         {
             var weight = 1f - Mathf.Exp(-FollowSharpness * (float)delta);
             Position = Position.Lerp(target.GlobalPosition, weight);
+            if (_once && Position.DistanceTo(target.GlobalPosition) < 2f)
+            {
+                Following = null; // centered: a one-time glide ends here
+                _once = false;
+            }
         }
     }
 

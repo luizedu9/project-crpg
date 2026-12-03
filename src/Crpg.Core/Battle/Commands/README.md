@@ -53,11 +53,19 @@ the offers taken (`ReactionGroup.IsValidChoice`, else `InvalidReactionChoice`), 
 taken)` builds it. Without `Taken`: `Use` takes `Unit`'s first offer, false declines; the group's other offers are
 declined. `Unit` is a reactor of the group (else `NotYourReaction`), not the active unit; the stopped command continues.
 
-### `WorldTickCommand.cs` — `WorldTickCommand(UnitId Unit, GridPos? Destination = null)`
+### `WorldTickCommand.cs` — `WorldTickCommand(UnitId Unit, GridPos? Destination = null, PartyFormation Formation = Line, IReadOnlyList<SoloWalk>? Solo = null)`
 One real-time tick of the world outside combat (PROJECT_SPEC §4.7, Rulebook §18), sent by the game on a clock, from a living
-party member. Exploring: the party led by `Unit` takes one step toward `Destination` (null = stands; followers close
-up), then the patrols act, then the detection check. During a combat: only the patrols outside it act (a destination
-fails with `InCombat`).
+party member. Linked (`Solo` null): the heroes outside combat led by `Unit` take one step toward `Destination` (null =
+stands; followers close up) in `Formation` (`Exploration/PartyFormation`). Unlinked (`Solo` given, no `Destination`):
+each listed hero takes one step toward its own destination, the others stand. Then the patrols act, then the
+detection check. A destination for a hero in the combat fails with `InCombat`.
+
+### `SoloWalk.cs` — `sealed record SoloWalk(UnitId Unit, GridPos Destination)`
+One hero walking on its own in an unlinked `WorldTickCommand` (Rulebook §18).
+
+### `SneakCommand.cs` — `sealed record SneakCommand(UnitId Unit, bool Sneaking) : ICommand`
+A hero outside combat enters or leaves stealth (Rulebook §18): exploration encounters only, a living hero not
+fighting; free. `SneakChanged` when it changes, nothing when it already is so.
 
 ## Notes
 Validation rules per command: `Battle/Validation/README.md`.

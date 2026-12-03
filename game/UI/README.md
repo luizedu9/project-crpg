@@ -1,6 +1,6 @@
 # game/UI
 
-**Purpose:** Battle HUD: action bar, hover tooltip, portrait turn order bar, unit info popup, combat log, end screen.
+**Purpose:** Battle HUD: action bar, hover tooltip, combat turn order bar, party panel, unit info popup, combat log, end screen.
 **Depends on:** `Crpg.Core.Battle`, `Crpg.Core.Units`, `Crpg.Core.Magic`, `Crpg.Core.Dice`, `game/Presentation/Events` (`IEventPresenter`), Godot
 **Used by:** `game/Battle`
 **Rules:** Godot 4 API only. Layout with containers/anchors (no absolute positions). UI → controller via signals.
@@ -14,9 +14,10 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - Signal: `MainMenuRequested()` — the Menu button after its "Leave this battle?" confirmation, or the end screen's
   Main menu button. The Menu button hides when the end screen shows.
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits, IReadOnlyDictionary<string, Texture2D?> abilityIcons)` — name/stat lookups; portraits go to the turn order bar; ability icons feed the reaction prompt.
-- `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, dice tray and log.
-- `void RefreshUnitInfo()` — refreshes the unit popup of the hovered portrait (call after presenting).
-- Hovering a turn-order portrait shows `UnitPanel` just below it (clamped to the screen); leaving hides it.
+- `void OnBattleEvent(IBattleEvent battleEvent)` — subscribe to `EventPlayer.EventStarting`; feeds turn order bar, party panel, dice tray and log.
+- `PartyPanel Party` — the heroes on the left edge (created in code, under the popups); its hover feeds the same popup.
+- `void RefreshUnitInfo()` — refreshes the party panel and the unit popup of the hovered portrait (call after presenting).
+- Hovering a turn-order portrait shows `UnitPanel` just below it, a party card to the right of the party panel (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
 - `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade`, `NoticePanel Notice` (created in code, added under `Root`;
   closed by `ShowResult`).
@@ -133,23 +134,43 @@ Follows the mouse (below-right; flipped to the other side of the cursor and clam
 - `void ShowText(string text)` (empty hides), `void HideText()`
 
 ### `TurnOrderBar.cs` — `partial class TurnOrderBar : PanelContainer` (scene `TurnOrderBar.tscn`)
-Initiative order as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's frame gold and `ActiveScale` larger.
+The combat's initiative order, top center, as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's
+frame gold and `ActiveScale` larger. Combat only — the heroes are always on the left in `PartyPanel`.
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
 - `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
-- `event Action<UnitId> PortraitClicked` — left click on a portrait (exploration: that member leads).
-- `void ShowOutside(IReadOnlyList<UnitId> heroes, UnitId? selected)` — during a combat, the heroes outside it after the
-  turn order behind an "Exploring:" label (the walked one gold); empty hides it; rebuilt only when it changes.
-- `void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)` — exploring: the party, the leader's frame gold. Rebuilt on
-  `BattleStarted` and `CombatJoined` (the acting frame kept); cleared on `ExplorationStarted`.
+- `event Action<UnitId> PortraitClicked` — left click on a portrait (`BattleController` centers the camera on it).
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
-- `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed`
-  (`HpAfter`), reaction diamond dark on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled) and once no entries are left.
+- `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted` and `CombatJoined` (the acting frame kept),
+  clears on `ExplorationStarted`, highlights on `TurnStarted`, HP from `DamageDealt` / `UnitHealed` (`HpAfter`),
+  reaction diamond dark on `OpportunityAttackMade` (attacker) and `ReactionUsed` (reactor) and on again at its
+  `TurnStarted`, removes on `UnitDefeated`. Hidden until `BattleStarted` (no empty bar while initiative is rolled),
+  while exploring and once no entries are left.
+
+### `PartyPanel.cs` — `partial class PartyPanel : PanelContainer` (code-only; Rulebook §18)
+The party on the left edge, always shown (exploring and in combat): a narrow column of `TurnPortrait`s, one per hero
+(placement order; 56 px, HP below, no names — the hover popup has them; reaction diamond only while it fights). The
+frame tells the state (`TurnPortrait.SetFactionColor`): gold for the selected hero — the one passed to `SetSelected`,
+else the hero whose combat turn it is — red in a combat, violet sneaking, blue otherwise; a fallen hero dimmed. Below
+the portraits the chain and formation buttons side by side (`PartyIcons`).
+- `static PartyPanel Create()` (top-left, 16 px in), `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`.
+- `void SetSelected(UnitId? hero)`, `void Refresh()` (HP, frame colors, dimming from the state; `Hud.RefreshUnitInfo` calls it).
+- `void SetPartyControls(bool enabled, bool linked, PartyFormation formation)` — shows the buttons (exploration
+  encounters; hidden until the first call): chain linked / broken, formation line / 2×2, each with a tooltip; disabled
+  during a combat, the formation also while unlinked.
+- `void OnBattleEvent(IBattleEvent battleEvent)` — HP from `DamageDealt` / `UnitHealed`; a refresh on `UnitDefeated`,
+  `TurnStarted`, `BattleStarted`, `CombatStarted`, `CombatJoined`, `ExplorationStarted`, `SneakChanged`.
+- Events: `PortraitClicked(UnitId)` (left click on a portrait; `ExplorationController` acts), `PortraitHovered(UnitId?, Control?)`,
+  `ChainToggled()`, `FormationToggled()`.
+
+### `PartyIcons.cs` — static class `PartyIcons` (Rulebook §18)
+The party buttons' 20×20 icons, drawn in code once and kept: `Texture2D Chain` (two linked links), `BrokenChain` (two
+links apart), `Line` (four blocks in a row), `Box` (four blocks in a square).
 
 ### `TurnPortrait.cs` — `partial class TurnPortrait : PanelContainer` (code-only)
 - `static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)` — picture in a
   faction-colored frame, `hp/max` below; no picture → the name's initials on a dark faction-tinted square.
 - `UnitId Id`, `void SetHealth(int hp)`, `void SetReaction(bool ready)` (the reaction diamond, `reaction_ready.png` / `reaction_spent.png`, over the picture's
-  top-right corner), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
+  top-right corner), `void SetReactionVisible(bool visible)`, `void SetFactionColor(Color color)` (the frame's base color, from the next `SetActive`), `void SetActive(bool active, float side, Color activeColor)` (picture size; gold, thicker frame when active).
 
 ### `UnitPanel.cs` — `partial class UnitPanel : PanelContainer` (scene `UnitPanel.tscn`)
 The full unit info, shown by `Hud` as a popup under a hovered turn-order portrait; ignores the mouse.
@@ -251,7 +272,7 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.
 - Inside a `Control`, `TooltipText` means the control's own property — write `Crpg.Game.UI.TooltipText` there.
-- Layout: turn order portraits top-center (unit popup under the hovered one), log right, action bar bottom-center, dice tray center, end screen on top.
+- Layout: party panel top-left (portraits and party buttons; the inventory opens right of it), combat turn order top-center (unit popup under the hovered portrait, or right of a party portrait), log right, action bar bottom-center, dice tray center, end screen on top.
 - `CombatLogText` logs each initiative `DiceRolled` (`Initiative · Emberwarden: d20 14 + 3 = 17`) and each damage roll
   (damage, collision, overload) under its outcome line's action (`  Damage (fire): 2d6 (3, 4) + 2 = 9`, `(minimum)` when the
   minimum damage on hit raised it), then `BattleStarted` as

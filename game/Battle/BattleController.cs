@@ -41,8 +41,7 @@ public partial class BattleController : Node
 
     private bool _left;
     private EncounterResource? _encounter;
-    private Func<bool> _stealthy = () => false;
-    private Action _endStealth = () => { };
+    private bool _conesShown;
 
     /// <inheritdoc />
     public override void _Ready() => _ = RunGuardedAsync();
@@ -115,10 +114,9 @@ public partial class BattleController : Node
         var exploration = new ExplorationController(
             engine, PlayerInput, Board, Hud, itemSprites, player.PauseAsync, Settings.WorldTickSeconds);
         playerTurn.BoardTaken = () => exploration.OwnsBoard; // a hero outside the fight is being walked
+        Hud.TurnOrderBar.PortraitClicked += CenterOn; // after the exploration controller's own portrait handling
+        Hud.Party.PortraitClicked += CenterOn;
         exploration.BoardReleased += playerTurn.Redraw;
-        _stealthy = () => exploration.Stealthy;
-        _endStealth = exploration.EndStealth;
-        exploration.StealthChanged += () => ShowVision(engine);
         var context = new AiContext(engine);
         exploration.Signs = encounter.Signs.Where(s => s is not null)
             .ToDictionary(s => new GridPos(s.Cell.X, s.Cell.Y), s => (s.Title, s.Text));
@@ -294,8 +292,8 @@ public partial class BattleController : Node
     }
 
     /// <summary>
-    /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; only while the
-    /// party is in stealth, none in a plain battle), the sneaking heroes' crouch and, with the
+    /// The drop markers (Rulebook §8.6), the vision cones of the enemies outside combat (Rulebook §18; only while a
+    /// hero outside combat is in stealth, none in a plain battle), the sneaking heroes' crouch and, with the
     /// <see cref="BattleSettings.ShowCombatRange"/> debug option, a running fight's combat range (Rulebook §18).
     /// </summary>
     private void ShowVision(BattleEngine engine) => ShowVision(engine, null);
@@ -303,14 +301,13 @@ public partial class BattleController : Node
     /// <summary>
     /// As a spotting plays (Rulebook §18), redraws the cones from the state the spot was checked on — the patrols'
     /// steps and turns of that tick have just played — keeping the spotter's cone, though it is now in the fight, until
-    /// the presentation ends. The party then leaves stealth.
+    /// the presentation ends; cones that were shown stay shown though the spotted hero has left stealth.
     /// </summary>
     private void ShowSpotting(BattleEngine engine, IBattleEvent battleEvent)
     {
         if (battleEvent is CombatStarted started)
         {
             ShowVision(engine, started.Spotter);
-            _endStealth(); // a combat ends stealth (Rulebook §18); the heroes stand once the spotting has played
         }
     }
 
@@ -328,11 +325,14 @@ public partial class BattleController : Node
         foreach (var view in Board.Units.All)
         {
             var unit = state.GetUnit(view.Id);
-            view.Visual.SetCrouched(_stealthy() && unit.IsAlive && unit.Faction == Faction.Player
-                && state.Mode == BattleMode.Exploration && !state.IsCombatant(unit.Id)); // sneaking (Rulebook §18)
+            view.Visual.SetCrouched(unit.IsSneaking && unit.IsAlive && !state.IsCombatant(unit.Id)); // Rulebook §18
         }
 
-        Board.Vision.SetCones(state.Mode != BattleMode.Exploration || !_stealthy() ? [] : state.Units
+        var sneaking = state.Mode == BattleMode.Exploration && state.Units.Any(u =>
+            u.IsAlive && u.IsSneaking && !state.IsCombatant(u.Id));
+        var conesShown = sneaking || (spotter is not null && _conesShown); // a spotting keeps the cones it had
+        _conesShown = conesShown;
+        Board.Vision.SetCones(!conesShown ? [] : state.Units
             .Where(u => u.IsAlive && !u.IsObject && u.Faction == Faction.Enemy
                 && (!state.IsCombatant(u.Id) || u.Id == spotter)
                 && !u.IsHidden) // an ambusher's cone stays unseen (Rulebook §18)
@@ -349,7 +349,7 @@ public partial class BattleController : Node
     /// initiative dice there). Exploring ticks come from the main loop instead. Ends with the battle; a failing tick is
     /// logged and the clock goes on.
     /// </summary>
-    private async Task RunWorldClockAsync(BattleEngine engine, EventPlayer world, Func<WorldTickCommand?> nextTick)
+    private async Task RunWorldClockAsync(BattleEngine engine, EventPlayer world, Func<ICommand?> nextTick)
     {
         while (!_left && engine.State.Phase != BattlePhase.Ended)
         {
@@ -377,6 +377,18 @@ public partial class BattleController : Node
     }
 
     private void StopFollowing() => (Board.Camera as BoardCamera)?.Follow(null);
+
+    /// <summary>
+    /// A portrait click (party panel or turn order): the camera glides to that unit — unless it already follows it (the
+    /// exploration controller made it the leader, or gave it the board).
+    /// </summary>
+    private void CenterOn(UnitId unit)
+    {
+        if (Board.Camera is BoardCamera camera && Board.Units.Find(unit) is { } view && camera.Following != view)
+        {
+            camera.CenterOn(view);
+        }
+    }
 
     private static IReadOnlyList<IBattleEvent> Execute(BattleEngine engine, ICommand command)
     {

@@ -70,6 +70,7 @@ All are `sealed record … : IBattleEvent`.
 ### `ItemsDropped.cs` — `ItemsDropped(UnitId Unit, GridPos Cell, IReadOnlyList<Drop> Drops)` — a defeated unit dropped everything it carried (Rulebook §8.6); follows its `UnitDefeated`.
 ### `DropCollected.cs` — `DropCollected(UnitId Unit, Drop Drop, int Total)` — a hero took a drop into its bag after the fight; `Total` = its count of that item now.
 ### `ItemBought.cs` — `ItemBought(UnitId Buyer, UnitId Vendor, ItemDefinition Item, int Price, int GoldLeft, int Total, int StockLeft, int Quantity = 1)` — a hero bought one offer — `Quantity` items, a bundle for ammunition (Rulebook §8.7); `Total` = its count of that item now.
+### `SneakChanged.cs` — `SneakChanged(UnitId Unit, bool Sneaking)` — a hero entered or left stealth by choice (`SneakCommand`, Rulebook §18); joining a combat ends stealth without it.
 ### `PartyArrived.cs` — `PartyArrived(IReadOnlyList<UnitId> Units)` — the campaign's party came in from another map and its living heroes stand on the entry (Rulebook §18, `BattleEngine.Arrive`); a detection check follows.
 ### `ItemGiven.cs` — `ItemGiven(UnitId From, UnitId To, ItemStack Stack, int Total)` — a hero handed a bag stack to another (Rulebook §8.1); `Total` = the recipient's count now.
 ### `GoldGiven.cs` — `GoldGiven(UnitId From, UnitId To, int Amount, int FromGold, int ToGold)` — a hero handed gold to another.

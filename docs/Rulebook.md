@@ -660,15 +660,22 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 
 ## 18. Exploration
 
-* Outside combat the world runs in real time. The player picks a leader and clicks where to go; the party follows in single file.
+* Outside combat the world runs in real time. The player picks a leader and clicks where to go.
+* **Linked or unlinked:** the party starts linked: the others follow the leader in single file, and when it stops
+  they stand in its **formation** — single file, or two abreast (the leader in front on the left, the next hero beside
+  it, the others in rows of two behind; where there isn't room, in line). Unlinked, each hero walks alone: the player picks a hero and sends it somewhere, and the
+  others stay where they are or keep walking where they were sent. Linking again gathers everyone in formation behind
+  the picked hero. Links and formation change only outside combat; during a combat the heroes outside it always walk
+  alone. Travelling to another map links the party.
 * No tokens, Reactions, Kinetic, or spellcasting. Inventories, equipping, consumables, collecting drops, and trading are free.
 * **Enemy vision:** an 8-cell, 90° cone in the facing direction, blocked by walls, objects, steam, and smoke. Darkness hides units inside it from viewers outside.
-* **Stealth:** outside combat the party can enter or leave stealth at any time (press C). In stealth the heroes outside
-  combat crouch and walk at half speed (one step every other world tick), and the enemies' vision cones are shown;
-  otherwise the cones are hidden. Stealth doesn't change how enemies see or spot. When a combat starts, the party leaves
-  stealth.
+* **Stealth:** each hero outside combat can enter or leave stealth at any time (press C: the picked hero; the whole
+  party while linked). A hero in stealth crouches and walks at half speed (one step every other world tick). While any
+  hero outside combat is in stealth, the enemies' vision cones are shown; otherwise they are hidden. Stealth doesn't
+  change how enemies see or spot, but the combat range doesn't pull in a hero in stealth: it joins a combat only when an
+  enemy sees it, or when it leaves stealth within the range. A hero leaves stealth when it joins a combat.
 * **Patrols** wander slowly within a small radius of their post (one action every 10–20 world ticks); each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
-* **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins, spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter or see, or are seen by, one. There is no surprise round.
+* **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins (not a hero in stealth), spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter (a hero in stealth: only once it leaves stealth) or see, or are seen by, one (a hero joins only by being seen, not by seeing). There is no surprise round.
 * **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated.
 * **Neutral characters** (vendors and townsfolk) belong to no side: they never start or join a combat, take no turns,
   can't be targeted, and don't count for victory. They appear only in exploration encounters. Townsfolk with a patrol
@@ -738,7 +745,7 @@ These have no rules yet and must not be inferred from the combat rules:
 
 * **Advancement:** creation beyond the fixed arrays, XP, levels, spell progression, unlocking Rubble Immunity.
 * **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
-* **Stealth:** heroes hiding beyond seeing the vision cones (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
+* **Stealth:** heroes hiding beyond seeing the vision cones and staying out of the combat range (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
   enemies, surprise.
 * **Recovery:** camp or town rests and renewable Mana beyond shards, drops, and Attunement.
 * **Creature defenses:** actual Resistance and Weakness values for units and objects.

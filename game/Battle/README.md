@@ -131,16 +131,21 @@ Routes player intents outside combat; the action bar stays hidden.
   Func<double, Task> pause, double tickSeconds)` — subscribes once; intents are ignored unless it owns the board.
 - `bool OwnsBoard` — exploring, or a hero outside a running combat is selected (Rulebook §18);
   `event Action BoardReleased` — the board went back to the combat.
-- `bool Stealthy`, `event Action StealthChanged` — the party's stealth (Rulebook §18): C toggles it while a hero is
-  outside combat (a log line says so); off on every new map. While stealthy a walking leader's every other world tick
-  is sent without a destination (half speed; the patrols still tick). `void EndStealth()` — a combat started: stealth
-  off (logged), without `StealthChanged`.
+- Stealth is per hero (Rulebook §18, `Unit.IsSneaking`): C queues `SneakCommand`s — exploring and linked, the whole
+  party takes the selected hero's new state; unlinked, or a hero outside a combat holding the board, only that hero
+  (in a combat the clock sends it). A walking linked party with anyone sneaking sends every other tick without a
+  destination (as `PartyFormation.Line`, so two abreast forms only once the walk ends); an unlinked sneaking hero skips every other tick of its walk (half speed; the patrols still tick).
+- `bool Linked` (starts true, every map) and `PartyFormation Formation` (starts `Line`) — the party panel's chain and
+  formation buttons (`PartyPanel.ChainToggled` / `FormationToggled`), exploring only; the formation only while
+  linked. Unlinking stops the walk; linking stops every walk and the others walk back into formation behind the
+  selected hero (logged both ways).
 - `UnitId Leader` — exploring: the chosen party member while it lives, else the first living one; in a combat: the
-  selected outside hero (else the first outside hero, else any hero). `GridPos? Destination`.
+  selected outside hero (else the first outside hero, else any hero).
 - `Task<ICommand> RequestCommandAsync()` — the world clock while exploring (Rulebook §18): an equip / unequip
-  picked in the inventory at once, otherwise — a tick after the last one — `WorldTickCommand(Leader, Destination)` (the
-  destination dropped when reached or no longer reachable). The first call shows the party in the turn-order bar
-  (leader gold) and makes the camera follow the leader. A click sets the destination at any time (the party walks one
+  picked in the inventory at once, otherwise — a tick after the last one — linked: `WorldTickCommand(Leader, destination,
+  Formation)`; unlinked: `WorldTickCommand(Leader, Solo: …)` with each hero that was sent somewhere (destinations
+  dropped when reached or no longer reachable). Unlinked, a click sends only the selected hero; the others keep
+  walking where they were sent. The first call frames the leader gold in the party panel and (on arriving on the map only, not after a fight) centers the camera on the leader once. A click sets the destination at any time (the party walks one
   step per tick); Esc closes the inventory, else stops; hover on a unit shows its summary, on a reachable cell the path
   (`GetExploreReachable`) and "Walk N cells", else why it can't be reached; Tab / a portrait click changes the leader
   (and stops); I opens the leader's inventory (equip / unequip and consumables free, reopened afterwards). Loot
@@ -154,25 +159,29 @@ Routes player intents outside combat; the action bar stays hidden.
   shows nothing. T toggles `Hud.Trade` (Rulebook §8.1):
   Give / Give gold queue `GiveItemCommand` / `GiveGoldCommand`. The shop and trade windows stay open and redraw once
   the command is presented. Esc closes the inventory, else the loot, shop or trade window, else stops.
-- `WorldTickCommand CombatTick()` — the combat-time clock's tick: the selected outside hero walks toward its destination
-  (the others follow), else a patrol-only tick; refreshes the turn-order bar's Exploring strip and drops a selection
-  that joined or fell. In a combat a portrait click on an outside hero selects it (the board is its: clicks walk it,
-  the camera follows), on a fighter deselects; Tab cycles the outside heroes; Esc stops it, then deselects.
-- `void Deactivate()` — a combat started: clears its highlights and hands hover back to `PlayerTurnController`.
+- `ICommand CombatTick()` — the combat-time clock's command: a queued `SneakCommand` first; else a solo tick — each
+  outside hero sent somewhere walks alone (a hero keeps walking after the board goes back to the combat), the others
+  stand; frames the selected outside hero gold in the party panel and drops a selection that joined or fell. In a combat a
+  party-panel click on an outside hero (status "Exploring") selects it (the board is its: clicks walk it; the camera centers on it once), on a fighter
+  deselects; Tab cycles the outside heroes; Esc stops it, then deselects.
+- `void Deactivate()` — a combat started: clears its highlights, disables the party buttons and hands hover back to
+  `PlayerTurnController`.
 
 ## Notes
 - Exploration encounters (`EncounterResource.Exploration`, e.g. `ruined_village`): while exploring, `BattleController`
   asks `ExplorationController` for each world tick (players-AI runs: `ExplorationBrain.ChooseNext` every
-  `WorldTickSeconds`) and after every presentation (and on `StealthChanged`) draws the vision cones of the enemies
-  outside combat (`BoardView.Vision`) — only while `ExplorationController.Stealthy`, which also crouches the heroes
-  outside combat (`IUnitVisual.SetCrouched`; they stand when they join a fight); as a `CombatStarted` starts playing
-  the cones are redrawn from the spotting's state with the spotter's cone kept until the presentation ends, so the
-  "!" shows over a cone that reaches the hero, then `EndStealth` (the cones and crouches clear once it has played); the camera stops following the leader once a combat turn is requested. During combats a second
+  `WorldTickSeconds`) and after every presentation draws the vision cones of the enemies outside combat
+  (`BoardView.Vision`) — only while a hero outside combat sneaks (`Unit.IsSneaking`); sneaking heroes outside combat
+  crouch (`IUnitVisual.SetCrouched`; they stand once a fight they joined has been presented); as a `CombatStarted`
+  starts playing, cones that were shown are redrawn from the spotting's state with the spotter's cone kept until the
+  presentation ends, so the "!" shows over a cone that reaches the hero; the camera stops following the leader once a combat turn is requested. During combats a second
   loop, `RunWorldClockAsync`, sends `ExplorationController.CombatTick()` (players-AI: `ExplorationBrain.ChooseNext`)
   every `WorldTickSeconds` (skipped while a reaction waits; a failing tick is logged and the clock goes on) and plays it
   on a second default `EventPlayer` beside the
   combat (a joining hero's initiative dice show there). `PlayerTurnController.BoardTaken` is
   `ExplorationController.OwnsBoard`; `BoardReleased` calls `PlayerTurnController.Redraw`.
+- A click on any portrait (party panel or turn order) glides the camera to that unit once (`BoardCamera.CenterOn`; the
+  exploration controller does it too for a new leader, Tab and a new map). Clicking to walk never moves the camera.
 - `Battle.tscn` is the main scene: `Board` (BoardView with `Highlights`, `Units`, `Feedback`, `Camera`; the map is
   loaded at runtime), `Input`, `Hud` and `Controller`.
 - Settings live in `content/settings/battle_settings.tres` (default encounter `sandbox`).

@@ -6,16 +6,15 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// Initiative order across the top (PROJECT_SPEC §3.4) as portraits with HP, driven by battle events; ally and enemy frames
-/// differ and the acting unit's frame is gold and larger. Hidden until <see cref="BattleStarted"/> gives the order
-/// (while initiative is rolled) and when no entries are left. Hovering a portrait raises <see cref="PortraitHovered"/>.
+/// The combat's initiative order across the top center (PROJECT_SPEC §3.4) as portraits with HP, driven by battle events;
+/// ally and enemy frames differ and the acting unit's frame is gold and larger. Shown only while a combat runs: hidden
+/// until <see cref="BattleStarted"/> gives the order, on <see cref="ExplorationStarted"/> and when no entries are left.
+/// The heroes themselves are always listed on the left by <see cref="PartyPanel"/>. Hovering a portrait raises
+/// <see cref="PortraitHovered"/>, a click <see cref="PortraitClicked"/>.
 /// </summary>
 public partial class TurnOrderBar : PanelContainer
 {
     private readonly Dictionary<UnitId, TurnPortrait> _entries = new();
-    private readonly List<Control> _outside = [];
-    private List<UnitId> _outsideIds = [];
-    private UnitId? _outsideSelected;
     private IReadOnlyBattleState _state = null!;
     private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
     private UnitId? _active;
@@ -24,7 +23,7 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>Raised with the hovered portrait (its unit and control), and with null when the mouse leaves it.</summary>
     public event Action<UnitId?, Control?>? PortraitHovered;
 
-    /// <summary>Raised with the portrait's unit on a left click (exploration: that party member leads).</summary>
+    /// <summary>Raised with the portrait's unit on a left click (the camera centers on it).</summary>
     public event Action<UnitId>? PortraitClicked;
 
     /// <summary>Container the portraits are created in.</summary>
@@ -39,13 +38,13 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>Frame color of the acting unit's portrait.</summary>
     [Export] public Color ActiveColor { get; set; } = new("ffcf40");
 
-    /// <summary>Side of a portrait picture, in pixels.</summary>
+    /// <summary>Side of a portrait's picture, in pixels.</summary>
     [Export] public float PortraitSize { get; set; } = 48f;
 
     /// <summary>How much larger the acting unit's portrait is.</summary>
     [Export] public float ActiveScale { get; set; } = 1.25f;
 
-    /// <summary>Uses <paramref name="state"/> for names, factions and HP; <paramref name="portraits"/> by unit (null = initials).</summary>
+    /// <summary>Read access for names and HP; <paramref name="portraits"/> by unit (null = initials).</summary>
     public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
     {
         _state = state;
@@ -56,8 +55,9 @@ public partial class TurnOrderBar : PanelContainer
     public override void _Ready() => Visible = false;
 
     /// <summary>
-    /// Rebuilds on <see cref="BattleStarted"/>, highlights on <see cref="TurnStarted"/>, updates HP on
-    /// <see cref="DamageDealt"/> / <see cref="UnitHealed"/>, removes on <see cref="UnitDefeated"/>.
+    /// Rebuilds on <see cref="BattleStarted"/> and <see cref="CombatJoined"/>, clears on <see cref="ExplorationStarted"/>,
+    /// highlights on <see cref="TurnStarted"/>, updates HP on <see cref="DamageDealt"/> / <see cref="UnitHealed"/>,
+    /// removes on <see cref="UnitDefeated"/>.
     /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
@@ -77,7 +77,7 @@ public partial class TurnOrderBar : PanelContainer
 
                 break;
             case ExplorationStarted:
-                Build([]); // the exploration controller shows the party (ShowParty)
+                Build([]); // no combat: the bar hides; the party stays on the left (PartyPanel)
                 break;
             case OpportunityAttackMade made when _entries.TryGetValue(made.Attacker, out var reacted):
                 reacted.SetReaction(false);
@@ -111,67 +111,9 @@ public partial class TurnOrderBar : PanelContainer
                 }
 
                 gone.QueueFree();
-                Visible = _entries.Count > 0 || _outside.Count > 0;
+                Visible = _entries.Count > 0;
                 break;
         }
-    }
-
-    /// <summary>
-    /// Exploring (PROJECT_SPEC §4.7): shows <paramref name="party"/> with <paramref name="leader"/>'s frame gold; a click
-    /// on a portrait raises <see cref="PortraitClicked"/>.
-    /// </summary>
-    public void ShowParty(IReadOnlyList<UnitId> party, UnitId leader)
-    {
-        ArgumentNullException.ThrowIfNull(party);
-        if (!_entries.Keys.SequenceEqual(party))
-        {
-            Build(party);
-        }
-
-        _active = leader;
-        foreach (var (id, portrait) in _entries)
-        {
-            Highlight(id, portrait);
-        }
-    }
-
-    /// <summary>
-    /// During a combat (Rulebook §18): the heroes outside it, after the turn order behind an "Exploring" label;
-    /// <paramref name="selected"/> (the one being walked) framed gold. Empty hides the strip. A click raises
-    /// <see cref="PortraitClicked"/>.
-    /// </summary>
-    public void ShowOutside(IReadOnlyList<UnitId> heroes, UnitId? selected)
-    {
-        ArgumentNullException.ThrowIfNull(heroes);
-        if (heroes.SequenceEqual(_outsideIds) && selected == _outsideSelected)
-        {
-            return;
-        }
-
-        foreach (var node in _outside)
-        {
-            node.QueueFree();
-        }
-
-        _outside.Clear();
-        _outsideIds = [.. heroes];
-        _outsideSelected = selected;
-        if (heroes.Count > 0)
-        {
-            var label = new Label { Text = "Exploring:", VerticalAlignment = VerticalAlignment.Center };
-            Row.AddChild(label);
-            _outside.Add(label);
-            foreach (var id in heroes)
-            {
-                var portrait = CreatePortrait(id);
-                var on = id == selected;
-                portrait.SetActive(on, on ? PortraitSize * ActiveScale : PortraitSize, ActiveColor);
-                Row.AddChild(portrait);
-                _outside.Add(portrait);
-            }
-        }
-
-        Visible = _entries.Count > 0 || _outside.Count > 0;
     }
 
     private void Build(IReadOnlyList<UnitId> order)
@@ -179,6 +121,11 @@ public partial class TurnOrderBar : PanelContainer
         foreach (var portrait in _entries.Values)
         {
             portrait.QueueFree();
+        }
+
+        if (_hovered is { } hovered && !order.Contains(hovered))
+        {
+            Unhover(hovered);
         }
 
         _entries.Clear();
@@ -191,12 +138,7 @@ public partial class TurnOrderBar : PanelContainer
             _entries[id] = portrait;
         }
 
-        foreach (var node in _outside)
-        {
-            Row.MoveChild(node, -1); // the Exploring strip stays after the turn order
-        }
-
-        Visible = _entries.Count > 0 || _outside.Count > 0;
+        Visible = _entries.Count > 0;
     }
 
     private TurnPortrait CreatePortrait(UnitId id)
@@ -207,6 +149,8 @@ public partial class TurnOrderBar : PanelContainer
             id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
         portrait.MouseEntered += () => Hover(id, portrait);
         portrait.MouseExited += () => Unhover(id);
+        portrait.MouseFilter = MouseFilterEnum.Stop;
+        portrait.MouseDefaultCursorShape = CursorShape.PointingHand;
         portrait.GuiInput += input =>
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

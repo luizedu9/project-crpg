@@ -136,7 +136,13 @@ internal sealed class CommandExecutor
                 AdvanceTurn(events);
                 break;
             case WorldTickCommand tick:
-                WorldTick(unit, tick.Destination, events);
+                WorldTick(unit, tick, events);
+                break;
+            case SneakCommand sneak when unit.IsSneaking != sneak.Sneaking:
+                unit.IsSneaking = sneak.Sneaking;
+                events.Add(new SneakChanged(unit.Id, sneak.Sneaking));
+                break;
+            case SneakCommand:
                 break;
             case CollectDropCommand collect:
                 var drop = _state.Drops.First(d => d.Id == collect.Drop);
@@ -212,6 +218,7 @@ internal sealed class CommandExecutor
         {
             unit.HasReaction = true;
             unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
+            unit.IsSneaking = false; // joining a combat ends stealth (Rulebook §18)
         }
 
         var scores = TurnOrder.RollScores(joiners, _dice, _state.Rules, events);
@@ -235,16 +242,25 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// One world tick (PROJECT_SPEC §4.7, Rulebook §18). Exploring: the party led by <paramref name="leader"/> takes one
-    /// lockstep step toward <paramref name="destination"/> (path found again each tick; null = it stands while the
-    /// followers close up) — no points, no gains. Then the patrols outside combat act. Every unit that moved faces its
-    /// step (<see cref="UnitsWalked"/>, then any <see cref="UnitTurned"/>); while exploring, an enemy that now sees a party
-    /// member starts a combat.
+    /// One world tick (PROJECT_SPEC §4.7, Rulebook §18). Linked: the party led by <paramref name="leader"/> takes one
+    /// lockstep step toward the tick's destination (path found again each tick; null = it stands while the followers
+    /// close up) in the tick's formation — no points, no gains. Unlinked (solo walks): each listed hero takes one step
+    /// of its own. Then the patrols outside combat act. Every unit that moved faces its step (<see cref="UnitsWalked"/>,
+    /// then any <see cref="UnitTurned"/>); while exploring, an enemy that now sees a party member starts a combat.
     /// </summary>
-    private void WorldTick(Unit leader, GridPos? destination, List<IBattleEvent> events)
+    private void WorldTick(Unit leader, WorldTickCommand tick, List<IBattleEvent> events)
     {
+        var destination = tick.Destination;
         var before = _state.Units.Where(u => u.IsAlive && !u.IsObject).ToDictionary(u => u.Id, u => u.Position);
-        if (_state.Mode == BattleMode.Exploration && !_state.IsCombatant(leader.Id))
+        if (tick.Solo is { } solo)
+        {
+            _state.TrailLeader = null; // the line is broken: linking again starts a new trail
+            foreach (var walk in solo)
+            {
+                ExplorationSteps.SoloStep(_state, _state.GetUnit(walk.Unit), walk.Destination);
+            }
+        }
+        else if (_state.Mode == BattleMode.Exploration && !_state.IsCombatant(leader.Id))
         {
             var trail = _state.Trail; // exploring, or heroes left out of a combat walking (Rulebook §18)
             if (_state.TrailLeader != leader.Id || trail.Count == 0 || trail[^1] != leader.Position)
@@ -258,7 +274,7 @@ internal sealed class CommandExecutor
                 && ExplorationSteps.Reachable(_state, leader).TryGetPath(goal) is { } path
                     ? path.Cells[1]
                     : (GridPos?)null;
-            ExplorationSteps.Tick(_state, ExplorationSteps.Party(_state, leader), next, trail);
+            ExplorationSteps.Tick(_state, ExplorationSteps.Party(_state, leader), next, trail, tick.Formation);
             if (trail.Count > 64)
             {
                 trail.RemoveRange(0, trail.Count - 32); // the line only needs its last cells
@@ -377,6 +393,7 @@ internal sealed class CommandExecutor
         {
             unit.HasReaction = true;
             unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
+            unit.IsSneaking = false; // joining a combat ends stealth (Rulebook §18)
         }
 
         _state.Scores.Clear();

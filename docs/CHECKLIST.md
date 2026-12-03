@@ -87,7 +87,18 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] HP under a portrait changes in step with the board; a defeated unit's portrait disappears.
 - [ ] Hovering a portrait shows the unit's full info just below it (HP, Defense, Stride, attributes, weapon, pools,
       conditions).
-- [ ] No empty turn order bar shows while the initiative dice roll.
+- [ ] No empty turn order bar shows while the initiative dice roll; while exploring there is no turn order bar at all.
+
+**Party panel (left)**
+- [ ] Top-left: a narrow column of hero portraits with `hp/max`, no names, in every battle and while exploring; the
+      panel doesn't cover the inventory (which opens to its right) or the hover popup.
+- [ ] Exploring: the leader's frame is gold; clicking a portrait makes that hero the leader. In combat the acting
+      hero's frame is gold, the other fighters' red; heroes left out are blue, sneaking ones violet.
+- [ ] HP on the portraits changes in step with the board; a fallen hero's portrait dims; the reaction diamond shows
+      only on heroes in a fight.
+- [ ] Hovering a portrait shows the unit's full info (with its name) to the right of the panel.
+- [ ] Clicking any portrait — party panel or turn order, hero or enemy — glides the camera to center that unit; it then
+      stays put (WASD pans freely). Exploring, clicking a hero also makes it the leader.
 - [ ] Hovering a unit on the bottom (or right) screen edge: the hover tooltip flips above (or left of) the cursor and
       stays fully on screen, windowed and full screen.
 
@@ -192,23 +203,41 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Training Constructs (`training_ground`) never make an opportunity attack: walking out of their reach is free.
 
 ## 8. Exploration (Part 2 - Ruined Village)
-- [ ] The party stands on the west road; no fight starts; no vision cones show; no action bar; the leader's portrait
+- [ ] The party stands on the west road; no fight starts; no vision cones show; no action bar; the leader's party portrait
       frame is gold.
-- [ ] C enters stealth (log: "Stealth on…"): each Ash-Kin now shows a pale yellow vision cone cut by walls; C again
-      hides them (log: "Stealth off."). Also works while a fight runs (cones of enemies outside it).
+- [ ] Linked, C puts the whole party in stealth (log: "<hero> sneaks" for each): each Ash-Kin now shows a pale yellow
+      vision cone cut by walls; C again hides them (log: "… stops sneaking"). Also works while a fight runs for the
+      selected outside hero (cones of enemies outside it).
 - [ ] In stealth the heroes outside combat crouch (shorter, a little wider, faint, feet on the ground) and walk at half
       speed with a slow walk cycle; C again stands them up and they walk at full speed. A hero joining a fight stands.
+- [ ] Under the party portraits, side by side: a chain button and a formation button (four blocks in a row), each with a tooltip.
+- [ ] The formation button switches to a 2×2 icon and the standing party re-forms two abreast (the leader front left);
+      walking, they go in single file, then form two abreast again when the leader stops (in line where there's no
+      room); clicking again returns to single file.
+- [ ] 2×2: after a single step (straight or diagonal) the others re-form around the leader.
+- [ ] 2×2 on the Forest Road: every hero moves one cell at a time (no jumps of two cells); nobody drops behind while
+      walking; sneaking, they stay in line until the walk ends.
+- [ ] The chain button turns into a broken chain (formation button disabled): a click walks only the selected hero;
+      picking another portrait and clicking walks that one while the first keeps going. C sneaks only the selected hero
+      (only it crouches; cones show while anyone sneaks); an unlinked sneaking hero walks at half speed alone.
+- [ ] Clicking the broken chain links the party again: the others walk back into formation behind the selected hero,
+      even from far across the map.
+- [ ] A hero placed alone in stealth near a fight that starts stays out of it (its portrait frame stays violet), keeps walking while
+      sneaking within 10 cells, and joins when a cone sees it or when C makes it leave stealth there. A hero not in
+      stealth walking within 10 cells joins at once.
+- [ ] During a fight both party buttons are disabled; outside heroes sent somewhere keep walking after you click a
+      fighter's portrait.
 - [ ] Patrols move noticeably slower than before (a step, turn or wait every 2.5–5 s).
-- [ ] Clicking walks the leader with no limit and the others follow in single file; clicking elsewhere mid-walk changes
+- [ ] Clicking walks the leader with no limit and the others follow in formation; clicking elsewhere mid-walk changes
       course; Esc stops; walking back through the line swaps places; after a fight the next walk gathers the line.
-- [ ] The camera follows the leader until you pan; Tab or a portrait click changes the leader.
+- [ ] Clicking to walk never moves the camera (the party can walk off screen); Tab or a portrait click changes the
+      leader and centers the camera on it once.
 - [ ] Patrols keep stepping, turning and waiting near their posts, cones turning with them.
 - [ ] In stealth, when "!" floats over a spotter its cone (turned the way it now faces) reaches the spotted hero; then
-      stealth turns off (log: "Stealth off: combat started."), the cones disappear and every hero stands; C turns it
-      back on for heroes left outside the fight.
+      the heroes in the fight stand; the cones stay only while a hero outside the fight still sneaks.
 - [ ] Walking into a cone stops the party, "!" floats over the spotter, the log says who spotted whom; the initiative
       dice of everyone in the fight land together.
-- [ ] A hero far from the fight is left out: the Exploring strip lists it; clicking it walks it in real time while the
+- [ ] A hero far from the fight is left out: its portrait frame stays blue (not red); clicking it walks it in real time while the
       fight goes on; coming within 10 cells of a fighter makes it join (its die rolls). Enemies outside join the same
       way.
 - [ ] `ShowCombatRange` in battle settings draws one red area around all fighters.

@@ -85,6 +85,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `GridPos Home` (its placement cell), `int PatrolRadius` (Rulebook §18; 0 = stands still) — a patrol never leaves the radius of home.
 - `bool IsHidden` — an ambusher lying hidden (Rulebook §18): set from `UnitPlacement.Hidden`, cleared when it joins a
   combat; it sees and spots like any enemy, the game doesn't show it or its cone.
+- `bool IsSneaking` — a hero in stealth outside combat (Rulebook §18): set by `SneakCommand`, cleared when it joins a
+  combat; the combat range doesn't pull it in, only an enemy seeing it (or leaving stealth within the range).
 - `UnitId Id`, `UnitDefinition Definition`, `Faction Faction`
 - `GridPos Position` — the single source of truth for the unit's cell (an object's first cell).
 - `IReadOnlyList<GridPos> Cells` (its position, or every cell an object covers), `bool Occupies(GridPos)`,

@@ -79,6 +79,12 @@ public sealed class Unit
     /// </summary>
     public bool IsHidden { get; internal set; }
 
+    /// <summary>
+    /// A hero in stealth outside combat (Rulebook §18): it joins a combat only when an enemy sees it (or once it leaves
+    /// stealth within the combat range). Set by <c>SneakCommand</c>; joining a combat clears it.
+    /// </summary>
+    public bool IsSneaking { get; internal set; }
+
     /// <summary>World ticks until its next patrol action; negative = not rolled yet.</summary>
     internal int PatrolCountdown { get; set; } = -1;
 

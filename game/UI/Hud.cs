@@ -62,6 +62,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Trading between heroes outside combat (created in code; Rulebook §8.1).</summary>
     public TradePanel Trade { get; } = TradePanel.Create();
 
+    /// <summary>The heroes on the left edge with the party buttons (created in code; Rulebook §18).</summary>
+    public PartyPanel Party { get; } = PartyPanel.Create();
+
     /// <summary>A sign's text or a campaign message (created in code; Rulebook §18).</summary>
     public NoticePanel Notice { get; } = NoticePanel.Create();
 
@@ -81,6 +84,10 @@ public partial class Hud : CanvasLayer
         GetNode<Control>("Root").AddChild(Shop);
         GetNode<Control>("Root").AddChild(Trade);
         GetNode<Control>("Root").AddChild(Notice);
+        GetNode<Control>("Root").AddChild(Party);
+        GetNode<Control>("Root").MoveChild(Party, 0); // under the popups and windows
+        Party.Initialize(state, portraits);
+        Party.PortraitHovered += OnPortraitHovered;
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitHovered += OnPortraitHovered;
         DiceTray.Initialize(state);
@@ -101,6 +108,7 @@ public partial class Hud : CanvasLayer
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
         TurnOrderBar.OnBattleEvent(battleEvent);
+        Party.OnBattleEvent(battleEvent);
         DiceTray.OnBattleEvent(battleEvent);
         if (CombatLogText.Describe(battleEvent, _state) is { } line)
         {
@@ -132,6 +140,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Refreshes the hovered unit's popup after a presentation finishes.</summary>
     public void RefreshUnitInfo()
     {
+        Party.Refresh();
         if (_hovered is { } id && _hoveredPortrait is not null)
         {
             ShowPopup(id, _hoveredPortrait);
@@ -169,14 +178,22 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>Shows <paramref name="id"/>'s stats just below <paramref name="portrait"/>, kept inside the screen.</summary>
+    /// <summary>
+    /// Shows <paramref name="id"/>'s stats just below a turn-order <paramref name="portrait"/>, or to the right of the
+    /// party panel for a party card; kept inside the screen.
+    /// </summary>
     private void ShowPopup(UnitId id, Control portrait)
     {
         UnitPanel.ShowUnit(_state.GetUnit(id), isActive: _state.ActiveUnit == id);
         UnitPanel.ResetSize();
-        var below = portrait.GetGlobalRect();
+        var rect = portrait.GetGlobalRect();
         var screen = UnitPanel.GetViewportRect().Size;
-        var x = Mathf.Clamp(below.Position.X, PopupGap, Mathf.Max(PopupGap, screen.X - UnitPanel.Size.X - PopupGap));
-        UnitPanel.GlobalPosition = new Vector2(x, below.End.Y + PopupGap);
+        var maxX = Mathf.Max(PopupGap, screen.X - UnitPanel.Size.X - PopupGap);
+        var maxY = Mathf.Max(PopupGap, screen.Y - UnitPanel.Size.Y - PopupGap);
+        UnitPanel.GlobalPosition = Party.IsAncestorOf(portrait)
+            ? new Vector2(
+                Mathf.Clamp(Party.GetGlobalRect().End.X + PopupGap, PopupGap, maxX),
+                Mathf.Clamp(rect.Position.Y, PopupGap, maxY))
+            : new Vector2(Mathf.Clamp(rect.Position.X, PopupGap, maxX), rect.End.Y + PopupGap);
     }
 }

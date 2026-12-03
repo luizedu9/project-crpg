@@ -260,21 +260,26 @@ thaws; water, oil and rubble stay), `RoundsFor(state, kind)`, `Neighbours(cell)`
 Rule steps on the state; the executor records the events. `Party(state, leader)` (the leader, then the other living
 player units outside combat in placement order), `OutsideHeroes(state)`, `Bystanders(state)` (living enemies outside the combat), `SeenBy(state, eye)`,
 `FindSpotter(state)` (the first bystander that sees a player unit, placement order), `Combatants(state, spotter, seen)` (the
-spotter, the seen hero, then every unit within the combat range `JoinRadius` of one already in, spreading),
-`Joiners(state)` (units outside the fight within the combat range of a fighter — spreading through the joiners — plus
-heroes an enemy sees and enemies seeing a hero, Rulebook §18), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
+spotter, the seen hero, then every unit within the combat range `JoinRadius` of one already in, spreading — never a
+hero in stealth), `Joiners(state)` (units outside the fight within the combat range of a fighter — spreading through
+the joiners, never a hero in stealth — plus heroes an enemy sees and enemies seeing a hero, Rulebook §18), `Reachable(state, leader)` (no limit; only units outside the walking party block — fighters too),
 `Patrol(state, dice, turns)` (Rulebook §18: bystanders and neutral characters with a patrol radius count down, then walk a step within
-their radius of home — or back toward it when outside it — turn, recording `UnitTurned`, or wait), `Tick(state, party, leaderNext, trail)` (one lockstep step, a snake: the leader steps — swapping with a party member
+their radius of home — or back toward it when outside it — turn, recording `UnitTurned`, or wait), `Tick(state, party, leaderNext, trail, formation)` (one lockstep step, a snake: the leader steps — swapping with a party member
 there — and its cell joins `trail`; each follower whose unit ahead moved steps into the cell it left (or toward it when
 out of line); one whose unit ahead stood still walks to its slot on the trail (i cells behind the leader) or closes up;
-false when nobody moved).
+in the `Box` formation the party walks in line too, and on a tick the leader stands follower k steps toward box
+place k — a place round a tree or wall moves beside it or beside the leader (never ahead), else is dropped and the
+follower stays in line; it walks round teammates when that is at most 2 points longer, else through them (waiting a beat), and along the trail while the place is over 3
+points away; one cell a tick; a follower blocked by another retries once that one has stepped; false when nobody moved), `SoloStep(state, hero, destination)` (an
+unlinked hero's step: the shortest path around every unit, else the party's path, only into a free cell).
 
 ## Notes
 - Exploration (Rulebook §18): `Start()` → `ExplorationStarted` (enemies' reactions off: they are unaware) → maybe a
   combat at once. Each `WorldTickCommand` → `UnitsWalked` (the party's step and the patrols' steps; no points, no
   kinetic) and `UnitTurned` (patrols) → when an enemy now sees a party member: `CombatStarted` → initiative `DiceRolled` → `BattleStarted` → `RoundStarted(1)` →
   `TurnStarted`. After every command and world tick, units outside the fight within its combat range (or seen /
-  seeing) join at their initiative place (`InitiativeRolling` → rolls → `CombatJoined`; Rulebook §18). After
+  seeing; a hero in stealth only when seen, or once it leaves stealth within range) join at their initiative place
+  (`InitiativeRolling` → rolls → `CombatJoined`; Rulebook §18); everyone joining a combat leaves stealth. After
   that, when no hero fighter stands while others live, or no enemy combatant stands but enemies remain: `TurnEnded` →
   `CombatEnded` → Cryo Barriers melt (`ObjectMelted`, `UnitDefeated`), steam clears, kinetic and thermal to 0
   (`ResourceChanged`, Decay), conditions end (`ConditionRemoved`) → after a victory only: `FieldRest` → `UnitHealed`

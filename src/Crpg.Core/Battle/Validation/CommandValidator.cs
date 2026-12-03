@@ -29,6 +29,7 @@ internal sealed class CommandValidator
         UseItemCommand use => ValidateUseItem(use),
         EndTurnCommand end => ValidateActor(end.Unit, out _),
         WorldTickCommand tick => ValidateWorldTick(tick),
+        SneakCommand sneak => ValidateSneak(sneak),
         CollectDropCommand collect => ValidateCollect(collect),
         BuyItemCommand buy => ValidateBuy(buy),
         GiveItemCommand give => ValidateGive(give),
@@ -167,13 +168,68 @@ internal sealed class CommandValidator
 
         reason = !unit.IsAlive ? ValidationReason.UnitDefeated
             : unit.Faction != Faction.Player || unit.IsObject ? ValidationReason.NotInParty
-            : tick.Destination is null ? ValidationReason.None
+            : tick.Solo is { } solo ? ValidateSolo(tick, solo)
+            : tick.Destination is not { } destination ? ValidationReason.None
+            : WalkReason(unit, destination);
+        return new ValidationResult(reason);
+    }
+
+    /// <summary>
+    /// An unlinked tick (Rulebook §18): no party destination, each hero once, each a living hero outside combat in an
+    /// exploration encounter with a destination it can walk to.
+    /// </summary>
+    private ValidationReason ValidateSolo(WorldTickCommand tick, IReadOnlyList<SoloWalk> solo)
+    {
+        if (tick.Destination is not null || solo.Select(w => w.Unit).Distinct().Count() != solo.Count)
+        {
+            return ValidationReason.InvalidWalkers;
+        }
+
+        foreach (var walk in solo)
+        {
+            var reason = _state.FindUnit(walk.Unit) is not { } walker ? ValidationReason.UnknownUnit
+                : !walker.IsAlive ? ValidationReason.UnitDefeated
+                : walker.Faction != Faction.Player || walker.IsObject ? ValidationReason.NotInParty
+                : WalkReason(walker, walk.Destination);
+            if (reason != ValidationReason.None)
+            {
+                return reason;
+            }
+        }
+
+        return ValidationReason.None;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="unit"/> may walk to <paramref name="destination"/> outside combat: in an exploration
+    /// encounter, not fighting; its own cell, or a free walkable cell it can reach (party members don't block it).
+    /// </summary>
+    private ValidationReason WalkReason(Unit unit, GridPos destination) =>
+        _state.Mode != BattleMode.Exploration || _state.IsCombatant(unit.Id) ? ValidationReason.InCombat
+        : destination == unit.Position ? ValidationReason.None
+        : !_state.Map.Contains(destination) ? ValidationReason.OutsideMap
+        : !_state.Map.IsWalkable(destination) ? ValidationReason.NotWalkable
+        : _state.UnitAt(destination) is not null ? ValidationReason.Occupied
+        : !ExplorationSteps.Reachable(_state, unit).CanReach(destination) ? ValidationReason.Unreachable
+        : ValidationReason.None;
+
+    /// <summary>
+    /// Stealth (Rulebook §18): in an exploration encounter, after <c>Start()</c> and before the end, from a living hero
+    /// outside combat.
+    /// </summary>
+    private ValidationResult ValidateSneak(SneakCommand sneak)
+    {
+        var reason = _state.Phase switch
+        {
+            BattlePhase.NotStarted => ValidationReason.BattleNotStarted,
+            BattlePhase.Ended => ValidationReason.BattleOver,
+            _ => ValidationReason.None,
+        };
+        reason = reason != ValidationReason.None ? reason
+            : _state.FindUnit(sneak.Unit) is not { } unit ? ValidationReason.UnknownUnit
+            : !unit.IsAlive ? ValidationReason.UnitDefeated
+            : unit.Faction != Faction.Player || unit.IsObject ? ValidationReason.NotInParty
             : _state.Mode != BattleMode.Exploration || _state.IsCombatant(unit.Id) ? ValidationReason.InCombat
-            : tick.Destination is not { } destination || destination == unit.Position ? ValidationReason.None
-            : !_state.Map.Contains(destination) ? ValidationReason.OutsideMap
-            : !_state.Map.IsWalkable(destination) ? ValidationReason.NotWalkable
-            : _state.UnitAt(destination) is not null ? ValidationReason.Occupied
-            : !ExplorationSteps.Reachable(_state, unit).CanReach(destination) ? ValidationReason.Unreachable
             : ValidationReason.None;
         return new ValidationResult(reason);
     }

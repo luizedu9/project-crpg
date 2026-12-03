@@ -190,4 +190,7 @@ public enum ValidationReason
 
     /// <summary>A hand-over of a quantity below 1, or more than the bag holds.</summary>
     InvalidAmount,
+
+    /// <summary>An unlinked world tick (solo walks) that also names a party destination, or walks one hero twice.</summary>
+    InvalidWalkers,
 }

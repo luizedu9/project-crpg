@@ -63,6 +63,7 @@ public static class EventPlayerFactory
         player.Register<CombatStarted>(alarm);
         player.Register<CombatJoined>(alarm);
         player.Ignore<ExplorationStarted>();
+        player.Ignore<SneakChanged>(); // the crouch is redrawn from the state after presenting (Rulebook §18)
         player.Ignore<PartyArrived>(); // the board is built with the party already on its entry (Rulebook §18)
         player.Ignore<DefenseRaised>(); // the combat log tells it; the roll's Defense shows it
         player.Ignore<ReactionLost>();

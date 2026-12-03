@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
+using Crpg.Core.Exploration;
 using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Units;
@@ -13,11 +14,13 @@ namespace Crpg.Game.Battle;
 
 /// <summary>
 /// Routes player intents for heroes outside combat while the world runs on a real-time clock (PROJECT_SPEC §4.7,
-/// Rulebook §18). Exploring: a click sets where the party leader walks (one step per world tick, changeable any time), Tab
-/// or a portrait click changes the leader, I opens the leader's inventory (equipping is free). During a combat, heroes
-/// left out of it are listed in the turn-order bar's Exploring strip: clicking one takes the board for it (clicks walk
-/// it in real time, Esc or a fighter's portrait gives the board back to the combat). The action bar stays hidden while
-/// exploring. Only commands Core validates are returned.
+/// Rulebook §18). Exploring, linked (the chain button): a click sets where the party leader walks (one step per world
+/// tick, changeable any time) and the others follow in the formation (the formation button); unlinked: a click walks
+/// only the selected hero, the others keep walking to where they were sent or stand. Tab or a portrait click selects
+/// the leader, I opens its inventory (equipping is free), C toggles stealth (the whole party when linked). During a
+/// combat, heroes left out of it are listed in the turn-order bar's Exploring strip: clicking one takes the board for it
+/// (clicks walk it alone in real time, Esc or a fighter's portrait gives the board back to the combat). The action bar
+/// stays hidden while exploring. Only commands Core validates are returned.
 /// </summary>
 public sealed class ExplorationController
 {
@@ -41,6 +44,9 @@ public sealed class ExplorationController
     private UnitId? _leader;
     private UnitId? _outside;
     private GridPos? _destination;
+    private readonly Dictionary<UnitId, GridPos> _solo = [];
+    private readonly HashSet<UnitId> _rested = [];
+    private bool _arrived;
     private ulong _lastTick;
     private bool _restStep;
 
@@ -70,7 +76,7 @@ public sealed class ExplorationController
         input.LeaderCycleRequested += CycleLeader;
         input.InventoryToggled += ToggleInventory;
         input.CancelRequested += OnCancel;
-        hud.TurnOrderBar.PortraitClicked += OnPortraitClicked;
+        hud.Party.PortraitClicked += OnPortraitClicked;
         hud.Inventory.ItemSelected += id => QueueFromInventory(new EquipItemCommand(Leader, id));
         hud.Inventory.SlotSelected += slot => QueueFromInventory(new UnequipItemCommand(Leader, (EquipmentSlot)slot));
         hud.Inventory.ItemUsed += id => QueueFromInventory(new UseItemCommand(Leader, id)); // free (Rulebook §8.1)
@@ -80,6 +86,8 @@ public sealed class ExplorationController
             QueueFromLoot(drops.Select(d => (ICommand)new CollectDropCommand(hero, d)).ToList());
         input.TradeToggled += ToggleTrade;
         input.StealthToggled += ToggleStealth;
+        hud.Party.ChainToggled += ToggleChain;
+        hud.Party.FormationToggled += ToggleFormation;
         hud.Shop.BuyRequested += (buyer, vendor, item) => QueueTrading(new BuyItemCommand(buyer, vendor, item));
         hud.Trade.GiveItemRequested += (from, to, item, quantity) =>
             QueueTrading(new GiveItemCommand(from, to, item, quantity));
@@ -94,14 +102,13 @@ public sealed class ExplorationController
     public Func<GridPos, string?> ExitLabel { get; set; } = _ => null;
 
     /// <summary>
-    /// True while the party is in stealth (Rulebook §18): only then are the enemies' vision cones shown, and the party
-    /// sneaks — the leader steps every other world tick, the heroes outside combat crouch. Party-wide; C toggles it.
-    /// Starts off on every map.
+    /// True while the party walks together (the chain button, Rulebook §18): one click walks the leader and the others
+    /// follow in <see cref="Formation"/>. False: each hero walks alone. Starts linked; travelling between maps links it.
     /// </summary>
-    public bool Stealthy { get; private set; }
+    public bool Linked { get; private set; } = true;
 
-    /// <summary>Raised when <see cref="Stealthy"/> changes (the battle side redraws the vision cones).</summary>
-    public event Action? StealthChanged;
+    /// <summary>How a linked party walks: single file or two abreast (the formation button, Rulebook §18).</summary>
+    public PartyFormation Formation { get; private set; } = PartyFormation.Line;
 
     /// <summary>Raised when a hero outside combat gives the board back to the combat (the turn controller redraws).</summary>
     public event Action? BoardReleased;
@@ -122,8 +129,32 @@ public sealed class ExplorationController
             ? id
             : OutsideSelected ?? Party.FirstOrDefault(Heroes.FirstOrDefault());
 
-    /// <summary>Where the leader is walking, or null when it stands.</summary>
-    public GridPos? Destination => _destination;
+    /// <summary>
+    /// Where the controlled hero is walking, or null when it stands: linked and exploring, the party's destination;
+    /// otherwise (unlinked, or a hero outside a combat) that hero's own walk.
+    /// </summary>
+    private GridPos? Goal
+    {
+        get => WalksAlone ? (_solo.TryGetValue(Leader, out var goal) ? goal : null) : _destination;
+        set
+        {
+            if (!WalksAlone)
+            {
+                _destination = value;
+            }
+            else if (value is { } goal)
+            {
+                _solo[Leader] = goal;
+            }
+            else
+            {
+                _solo.Remove(Leader);
+            }
+        }
+    }
+
+    /// <summary>Whether heroes walk alone now: unlinked, or during a combat (the heroes outside it).</summary>
+    private bool WalksAlone => !_exploring || !Linked;
 
     /// <summary>The hero outside the running combat whose walk the player controls now; null = the board is the combat's.</summary>
     private UnitId? OutsideSelected => _outside is { } id && _engine.State.Phase == BattlePhase.InProgress
@@ -154,9 +185,14 @@ public sealed class ExplorationController
             _exploring = true;
             _outside = null;
             _destination = null;
+            if (Linked)
+            {
+                _solo.Clear(); // linked again after the fight: the others close up behind the leader
+            }
+
             _hud.ActionBar.SetInteractive(false);
-            _hud.TurnOrderBar.ShowOutside([], null);
-            Refresh(followLeader: true);
+            Refresh(followLeader: !_arrived); // the camera centers on the leader on arriving only, not after each fight
+            _arrived = true;
             if (_engine.State.Drops.Count > 0)
             {
                 ShowLoot(); // after a fight: the drops (Rulebook §8.6)
@@ -209,21 +245,24 @@ public sealed class ExplorationController
     }
 
     /// <summary>
-    /// The world clock's tick during a combat (Rulebook §18): the selected hero outside it walks toward its
-    /// destination (the other outside heroes follow); without a selection the outside heroes stand and only the patrols
-    /// move. Also refreshes the Exploring strip.
+    /// The world clock's command during a combat (Rulebook §18): a queued stealth toggle first; otherwise a tick in
+    /// which each hero outside it that was sent somewhere walks alone toward it (the others stand) and the patrols move.
+    /// Also refreshes the Exploring strip.
     /// </summary>
-    public WorldTickCommand CombatTick()
+    public ICommand CombatTick()
     {
         if (_outside is not null && OutsideSelected is null)
         {
             Deselect(); // it joined the fight or fell
         }
 
-        _hud.TurnOrderBar.ShowOutside(Party, OutsideSelected);
-        if (OutsideSelected is null)
+        _hud.Party.SetSelected(OutsideSelected);
+        while (_queued.TryDequeue(out var queued))
         {
-            _destination = null;
+            if (_engine.Validate(queued).IsValid)
+            {
+                return queued;
+            }
         }
 
         var tick = NextTick();
@@ -247,6 +286,7 @@ public sealed class ExplorationController
         _exploring = false;
         _destination = null;
         _queued.Clear();
+        _hud.Party.SetPartyControls(enabled: false, Linked, Formation);
         _reopenLoot = false;
         _refreshTrading = false;
         _talkTo = null;
@@ -258,26 +298,64 @@ public sealed class ExplorationController
         _hud.Shop.Close();
         _hud.Trade.Close();
         _hud.Notice.Close();
-        _hud.TurnOrderBar.ShowOutside(Party, null);
+        _hud.Party.SetSelected(null);
     }
 
+    /// <summary>
+    /// The next world tick. Linked and exploring: the party walks behind the leader in <see cref="Formation"/>; while any
+    /// of it sneaks, a step every other tick (Rulebook §18). Otherwise each hero sent somewhere walks alone (a sneaking
+    /// one every other tick); arrived or blocked walks are dropped.
+    /// </summary>
     private WorldTickCommand NextTick()
     {
         var leader = Leader; // never empty while a hero lives (a fight that just started leaves no one outside)
-        if (_destination == _engine.State.GetUnit(leader).Position
-            || (_destination is { } goal && !_engine.Validate(new WorldTickCommand(leader, goal)).IsValid))
+        if (!WalksAlone)
         {
-            _destination = null; // arrived, or the way is gone (a patrol stepped in)
+            if (_destination == _engine.State.GetUnit(leader).Position
+                || (_destination is { } goal && !_engine.Validate(new WorldTickCommand(leader, goal)).IsValid))
+            {
+                _destination = null; // arrived, or the way is gone (a patrol stepped in)
+            }
+
+            var sneaking = Party.Any(id => _engine.State.GetUnit(id).IsSneaking);
+            _restStep = sneaking && _destination is not null && !_restStep; // stealth: half speed (Rulebook §18)
+            // a sneaking rest tick stays in line: two abreast forms only once the walk has ended (Rulebook §18)
+            return _restStep
+                ? new WorldTickCommand(leader, null, PartyFormation.Line)
+                : new WorldTickCommand(leader, _destination, Formation);
         }
 
-        _restStep = Stealthy && _destination is not null && !_restStep; // stealth: a step every other tick (Rulebook §18)
-        return new WorldTickCommand(leader, _restStep ? null : _destination);
+        var walks = new List<SoloWalk>();
+        var party = Party;
+        foreach (var (id, goal) in _solo.ToList())
+        {
+            var walk = new SoloWalk(id, goal);
+            var hero = _engine.State.GetUnit(id);
+            if (!party.Contains(id) || hero.Position == goal
+                || !_engine.Validate(new WorldTickCommand(id, Solo: [walk])).IsValid)
+            {
+                _solo.Remove(id); // arrived, joined the fight, fell, or the way is gone
+                _rested.Remove(id);
+            }
+            else if (hero.IsSneaking && _rested.Add(id))
+            {
+                // stealth: this tick it rests, the next it steps (Rulebook §18)
+            }
+            else
+            {
+                _rested.Remove(id);
+                walks.Add(walk);
+            }
+        }
+
+        return new WorldTickCommand(leader, Solo: walks);
     }
 
     private void Refresh(bool followLeader)
     {
         _reachable = _engine.GetExploreReachable(Leader);
-        _hud.TurnOrderBar.ShowParty(Party, Leader);
+        _hud.Party.SetSelected(Leader);
+        _hud.Party.SetPartyControls(enabled: true, Linked, Formation);
         if (followLeader)
         {
             Follow(Leader);
@@ -286,11 +364,12 @@ public sealed class ExplorationController
         UpdateHover();
     }
 
+    /// <summary>Glides the camera to <paramref name="unit"/> once (a portrait click, Tab, a new map); it doesn't keep following.</summary>
     private void Follow(UnitId unit)
     {
         if (_board.Camera is BoardCamera camera)
         {
-            camera.Follow(_board.Units.Get(unit));
+            camera.CenterOn(_board.Units.Get(unit));
         }
     }
 
@@ -314,10 +393,9 @@ public sealed class ExplorationController
         if (Party.Contains(id))
         {
             _outside = id;
-            _destination = null;
             _highlights.Clear();
             _reachable = _engine.GetExploreReachable(id);
-            _hud.TurnOrderBar.ShowOutside(Party, id);
+            _hud.Party.SetSelected(id);
             Follow(id);
             UpdateHover();
         }
@@ -327,14 +405,14 @@ public sealed class ExplorationController
         }
     }
 
+    /// <summary>Gives the board back to the combat; heroes outside it already sent somewhere keep walking.</summary>
     private void Deselect()
     {
         _outside = null;
-        _destination = null;
         _reachable = null;
         _highlights.Clear();
         _hud.Tooltip.HideText();
-        _hud.TurnOrderBar.ShowOutside(Party, null);
+        _hud.Party.SetSelected(null);
         if (_board.Camera is BoardCamera camera)
         {
             camera.Follow(null);
@@ -351,7 +429,7 @@ public sealed class ExplorationController
         }
 
         _leader = id;
-        _destination = null;
+        _destination = null; // linked: the new leader stands until sent; unlinked: each keeps its own walk
         if (_hud.Inventory.IsOpen)
         {
             _hud.Inventory.ShowInventory(_engine.State.GetUnit(id), _itemSprites.For);
@@ -418,9 +496,9 @@ public sealed class ExplorationController
         {
             _hud.Notice.Close();
         }
-        else if (OwnsBoard && _destination is not null)
+        else if (OwnsBoard && Goal is not null)
         {
-            _destination = null;
+            Goal = null;
         }
         else if (OutsideSelected is not null)
         {
@@ -462,10 +540,9 @@ public sealed class ExplorationController
         if (OwnsBoard && cell != _engine.State.GetUnit(Leader).Position
             && _engine.Validate(new WorldTickCommand(Leader, cell)).IsValid)
         {
-            _destination = cell;
+            Goal = cell;
             _talkTo = null;
-            _readSign = null;
-            Follow(Leader);
+            _readSign = null; // the camera stays where it is: only a portrait click centers it
         }
     }
 
@@ -478,7 +555,7 @@ public sealed class ExplorationController
         var leader = _engine.State.GetUnit(Leader);
         if (Beside(leader.Position, target))
         {
-            _destination = null;
+            Goal = null;
             TalkIfArrived();
             return true;
         }
@@ -495,8 +572,7 @@ public sealed class ExplorationController
             return false;
         }
 
-        _destination = goal;
-        Follow(Leader);
+        Goal = goal;
         return true;
     }
 
@@ -517,11 +593,11 @@ public sealed class ExplorationController
             if (Beside(at, sign))
             {
                 _readSign = null;
-                _destination = null;
+                Goal = null;
                 var (title, text) = Signs[sign];
                 _hud.Notice.ShowText(title, text);
             }
-            else if (_destination is null)
+            else if (Goal is null)
             {
                 _readSign = null; // the walk stopped short
             }
@@ -538,14 +614,14 @@ public sealed class ExplorationController
         if (Beside(at, vendor.Position))
         {
             _talkTo = null;
-            _destination = null;
+            Goal = null;
             _hud.Inventory.Close();
             _hud.Loot.Close();
             _hud.Trade.Close();
             _hud.Notice.Close();
             _hud.Shop.ShowGreeting(_engine.State, vendorId, Leader, _itemSprites.For);
         }
-        else if (_destination is null)
+        else if (Goal is null)
         {
             _talkTo = null; // the walk stopped short (Esc, or the way closed)
         }
@@ -629,32 +705,58 @@ public sealed class ExplorationController
         _wake?.TrySetResult();
     }
 
-    /// <summary>C: the party enters or leaves stealth (Rulebook §18); ignored once no hero is outside combat.</summary>
+    /// <summary>
+    /// C (Rulebook §18): the selected hero enters or leaves stealth — exploring and linked, the whole party follows its
+    /// choice; during a combat, the hero outside it that holds the board. Sent as <see cref="SneakCommand"/>s.
+    /// </summary>
     private void ToggleStealth()
     {
-        if (Party.Count == 0)
+        UnitId? selected = _exploring ? Leader : OutsideSelected;
+        if (selected is not { } id || !Party.Contains(id))
         {
             return;
         }
 
-        Stealthy = !Stealthy;
-        _hud.CombatLog.Append(Stealthy ? "Stealth on: enemy vision cones are shown." : "Stealth off.");
-        StealthChanged?.Invoke();
+        var on = !_engine.State.GetUnit(id).IsSneaking;
+        foreach (var hero in _exploring && Linked ? Party : [id])
+        {
+            _queued.Enqueue(new SneakCommand(hero, on));
+        }
+
+        _wake?.TrySetResult();
     }
 
     /// <summary>
-    /// A combat started (Rulebook §18): the party leaves stealth (a log line says so). Raises no
-    /// <see cref="StealthChanged"/>, so the spotting's cones stay drawn until its presentation ends.
+    /// The chain button, exploring only (Rulebook §18): linked → unlinked (each hero walks alone, the party's walk
+    /// stops); unlinked → linked behind the selected hero (every walk stops; the others walk back into formation).
     /// </summary>
-    public void EndStealth()
+    private void ToggleChain()
     {
-        if (!Stealthy)
+        if (!_exploring)
         {
             return;
         }
 
-        Stealthy = false;
-        _hud.CombatLog.Append("Stealth off: combat started.");
+        Linked = !Linked;
+        _destination = null;
+        _solo.Clear();
+        _rested.Clear();
+        _talkTo = null;
+        _readSign = null;
+        _hud.CombatLog.Append(Linked ? "The party walks together." : "Each hero walks alone.");
+        Refresh(followLeader: false);
+    }
+
+    /// <summary>The formation button, exploring and linked only (Rulebook §18): line ↔ two abreast; the party re-forms.</summary>
+    private void ToggleFormation()
+    {
+        if (!_exploring || !Linked)
+        {
+            return;
+        }
+
+        Formation = Formation == PartyFormation.Line ? PartyFormation.Box : PartyFormation.Line;
+        Refresh(followLeader: false);
     }
 
     /// <summary>L while exploring: opens the loot window (when something lies on the ground) or closes it.</summary>

@@ -24,7 +24,8 @@ can't see each other), `TargetsTooFar` (beyond its pair range: Shift Mass 6), `L
 Levitated unit, Rulebook §7), `NoChargeToSpend` (a Light cost finds no Charged unit — the caster or one within 2;
 Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
 area, not wet, or a spell that picks none), `NotAVendor`, `NotForSale`, `SoldOut`, `NotEnoughGold`, `InvalidRecipient`
-(not another living hero), `InvalidAmount` (Rulebook §8.1, §8.7)
+(not another living hero), `InvalidAmount` (Rulebook §8.1, §8.7), `InvalidWalkers` (an unlinked world tick that also
+names a party destination or walks one hero twice)
 (Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
@@ -43,8 +44,11 @@ are accepted for any living party member and cost nothing (Rulebook §8.1). `Col
 `NotEnoughGold`; `GiveItemCommand`: `InvalidRecipient`, `ItemNotCarried` / `AlreadyEquipped`, `InvalidAmount`;
 `GiveGoldCommand`: `InvalidRecipient`, `InvalidAmount` (below 1), `NotEnoughGold`. No unit rule matches a neutral
 character as a target (`InvalidTarget`; Rulebook §18). `WorldTickCommand`: from a living party member (`NotInParty`
-otherwise), any time between `Start()` and the end; a destination fails with `InCombat` during a combat, then the move
-checks (`OutsideMap`, `NotWalkable`, `Occupied`, `Unreachable`; its own cell is fine).
+otherwise), any time between `Start()` and the end; a destination (the party's, or each `Solo` walker's — those also
+`UnknownUnit` / `UnitDefeated` / `NotInParty`, and `InvalidWalkers`) fails with `InCombat` for a hero in the combat or
+in a plain battle, then the move checks (`OutsideMap`, `NotWalkable`, `Occupied`, `Unreachable`; its own cell is
+fine). `SneakCommand`: between `Start()` and the end, a living hero (`NotInParty`), outside combat in an exploration
+encounter (`InCombat`).
 
 ## Notes
 Check order (first failure wins):

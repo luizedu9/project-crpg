@@ -45,6 +45,12 @@ public partial class TurnPortrait : PanelContainer
         _reaction.Texture = ready ? _reactionReady : _reactionSpent;
     }
 
+    /// <summary>Shows or hides the reaction diamond (the party panel shows it only for heroes in a fight).</summary>
+    public void SetReactionVisible(bool visible) => _reaction.Visible = visible;
+
+    /// <summary>Changes the frame's base color (the party panel shows a hero's state with it); applied on the next <see cref="SetActive"/>.</summary>
+    public void SetFactionColor(Color color) => _factionColor = color;
+
     /// <summary>Shows <paramref name="hp"/> against the max HP.</summary>
     public void SetHealth(int hp) => _hp.Text = $"{hp}/{_maxHp}";
 

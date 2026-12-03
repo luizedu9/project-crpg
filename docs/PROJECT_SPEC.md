@@ -268,8 +268,18 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   sends a `WorldTickCommand(Leader, Destination)` every `BattleSettings.WorldTickSeconds`; each tick the party takes one
   step and the patrols act. A second world clock keeps outside units moving during a fight.
 - **Followers (snake):** the other heroes follow in placement order, one step per tick, into the cell the unit ahead
-  just left; out of line, a follower walks the shortest free path to it (budget `FollowerSearchCost`). Walking into a
-  party member swaps them.
+  just left; out of line, a follower walks the shortest free path to it (budget `FollowerSearchCost`, then the whole
+  map for a hero more than half that budget away). Walking into a party member swaps them. `WorldTickCommand.Formation`
+  `Box`: the party walks in line too; on a tick the leader stands, follower k steps toward box place k
+  (`PartyFormation`) — round teammates when that is at most 2 points longer, else through them (waiting a beat), along the leader's trail while the
+  place is more than 3 points away, one cell a tick — staying in line without a place. A sneaking party's rest ticks
+  are sent as `Line`, so it forms only once the walk ends.
+- **Unlinked:** `WorldTickCommand.Solo` lists `SoloWalk`s — each hero steps alone toward its own destination, the
+  others stand; the game holds the link state, the formation and the walks (`ExplorationController`) and always walks
+  the heroes outside a combat this way.
+- **Stealth:** `SneakCommand` sets `Unit.IsSneaking` (event `SneakChanged`); `Combatants` / `Joiners` leave sneaking
+  heroes out of the range spread; joining clears it. Half speed is the game's: it skips a sneaking walker's every
+  other tick.
 - **Detection check** at `Start()`, after every world tick and when a combat ends: the first exploring enemy
   (placement order) that sees a living hero is the spotter. `GetVisionCells(unit)` gives the cones.
 - **Joining** is checked after every command and world tick; joiners roll initiative and get `CombatJoined`.
@@ -281,9 +291,10 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   its heals and mana) → `ExplorationStarted`.
 - **Drops:** a defeated unit's items become `Drop`s on its cell (`IReadOnlyBattleState.Drops`, `ItemsDropped`); while
   exploring a hero takes one with `CollectDropCommand` (from anywhere, free); consumables are free then too.
-- **Game side:** `ExplorationController` — click-to-move with a path preview, Tab / portrait for the leader, I for the
+- **Game side:** `ExplorationController` — click-to-move with a path preview, Tab / portrait for the leader, the
+  party panel's chain and formation buttons (`PartyPanel.SetPartyControls`, icons `PartyIcons`), C for stealth, I for the
   inventory, L for the loot window (`LootPanel`, opened by itself after a fight; drop markers: `DropLayer`); the camera
-  follows the leader until the player pans. During a fight an **Exploring** strip lists the outside heroes; clicking
+  centers on a hero only on a portrait click, Tab or a new map — never on a walk click. During a fight the party panel marks the outside heroes **Exploring**; clicking
   one gives it the board. With `--players-ai`, `ExplorationBrain` leads the party toward the nearest enemy so headless
   runs reach combat. `ShowCombatRange` draws the fighters' combat range (`CombatRange.Cells`).
 - **Map content:** placeholder tiles. `ruined_village` is a 78×36 map ringed by forest (the broken chapel, its cemetery
@@ -395,7 +406,8 @@ button** opens a panel of the unit's reactions as toggles (on: the prompt asks; 
 **Reaction prompt:** when a player unit may react, the battle pauses and a panel names the window, the reactor, the
 trigger and each option with its cost (one column per reactor); one click resumes. The action bar is hidden meanwhile.
 
-**HUD:** turn order with portraits (top; hovering one shows the unit's info), resource bars (thermal centred on zero),
+**HUD:** the party on the left (a portrait per hero, its frame showing its state; the chain and formation buttons), the combat's turn order
+with portraits (top center, combat only; hovering a portrait or card shows the unit's info), resource bars (thermal centred on zero),
 combat log (right), target tooltip (follows the mouse), dice tray (center), loot window, end screen with restart.
 
 **Feedback:** floating text for costs, resource changes, conditions gained and lost, reactions and pushes; a round-end

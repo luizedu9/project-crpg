@@ -12,6 +12,12 @@
 40 (budget of a follower's step search), `PatrolMinTicks` 10 / `PatrolMaxTicks` 20 (world ticks between two patrol
 actions, Rulebook §18), `FieldRestPercent` 25 / `AttunementMana` 1 (after a victory, Rulebook §18, §9.3); `static Default`.
 
+### `PartyFormation.cs` — enum `PartyFormation` (Rulebook §18)
+`Line` (single file) or `Box` (walks in line; once the leader stands, two abreast: the leader front left, the next
+hero to its right, the others in rows of two behind; front = the leader's facing, a diagonal rounded to the cardinal
+before it; a place behind a tree moves beside it or beside the leader, never ahead; a hero without a usable place
+stays in line). Used by `WorldTickCommand.Formation`.
+
 ### `VisionCone.cs` — static class `VisionCone` (Rulebook §18)
 - `bool Sees(GridMap map, GridPos eye, Facing facing, GridPos cell, ExplorationRules rules)` — within range, within half
   the angle of the facing (cell centers), line of sight (Rulebook §4.5); never the eye's own cell.

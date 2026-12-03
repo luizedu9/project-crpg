@@ -115,7 +115,7 @@ int stacks = 1)` (adds or updates in place), `void Remove(string conditionId)`, 
 - `void SetHealth(int hp)`
 
 ### `UnitViewRegistry.cs` — class `UnitViewRegistry`
-- `IEnumerable<UnitView> All`, `void Add(UnitView view)` (throws on duplicate), `UnitView Get(UnitId id)` (throws if missing).
+- `IEnumerable<UnitView> All`, `void Add(UnitView view)` (throws on duplicate), `UnitView Get(UnitId id)` (throws if missing), `UnitView? Find(UnitId id)` (null if missing).
 
 ## Notes
 - `IUnitVisual.Initialize` is an addition to the PROJECT_SPEC §7 interface: visuals need their body, faction and label.
