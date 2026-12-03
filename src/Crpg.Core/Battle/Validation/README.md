@@ -25,7 +25,8 @@ Levitated unit, Rulebook §7), `NoChargeToSpend` (a Light cost finds no Charged 
 Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
 area, not wet, or a spell that picks none), `NotAVendor`, `NotForSale`, `SoldOut`, `NotEnoughGold`, `InvalidRecipient`
 (not another living hero), `InvalidAmount` (Rulebook §8.1, §8.7), `InvalidWalkers` (an unlinked world tick that also
-names a party destination or walks one hero twice)
+names a party destination or walks one hero twice), `AlreadyStabilized` (Stabilize on a stabilized ally), `NoSalve`
+(Administer with no Vitality Salve in the bag; Rulebook §3.3)
 (Thermal Transfer at thermal 0).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`

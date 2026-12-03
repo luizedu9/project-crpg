@@ -318,7 +318,7 @@ a limit overloads (returns them for defeats). Used by `ThermalEffect`, ammunitio
 
 ### `PushResolver.cs` — internal static class `PushResolver`
 Forced movement (Rulebook §4.4). `Slide(state, unit, dx, dy, cells, dice, events, toward = null)` (internal; also Repel and
-Gravity Well) — the distance after the unit's conditions (`ConditionRules.ModifyForcedMovement`: Heavy ½, Buoyant × 2,
+Gravity Well) — the distance after the unit's conditions (`Unit.ForcedMovement`: none while Downed; `ConditionRules.ModifyForcedMovement`: Heavy ½, Buoyant × 2,
 Pinned 0), cell by cell, stopping before a wall, the map edge, a cut corner, an object or a unit (`StoppedEarly`: a
 collision) or on an oiled cell it enters (no collision); with `toward` (a pull, a well) it also stops, with no collision,
 when the next step wouldn't bring it nearer that cell, on that cell, or before a unit standing on it; emits `UnitPushed`

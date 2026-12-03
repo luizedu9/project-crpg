@@ -22,8 +22,21 @@ public static class TooltipText
         }
 
         var conditions = unit.Conditions.Count > 0 ? $"\n{ForConditions(unit)}" : "";
-        return $"{unit.Definition.Name}\nHP {unit.Hp}/{unit.MaxHp} · {ForDefense(unit)} · " +
+        return $"{unit.Definition.Name}{ForDowned(unit)}\nHP {unit.Hp}/{unit.MaxHp} · {ForDefense(unit)} · " +
             $"{ForThermal(unit.Thermal.Value)}\n{ForAttributes(unit)}{conditions}";
+    }
+
+    /// <summary>
+    /// A Downed hero's state (Rulebook §3.3), e.g. <c> · Downed, Bleeding 2</c> or <c> · Downed, stabilized (Bleeding
+    /// 2)</c>; <c> · Unconscious</c>; empty otherwise.
+    /// </summary>
+    public static string ForDowned(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return unit.IsUnconscious ? " · Unconscious"
+            : !unit.IsDowned ? ""
+            : unit.IsStabilized ? $" · Downed, stabilized (Bleeding {unit.Bleeding})"
+            : $" · Downed, Bleeding {unit.Bleeding}";
     }
 
     /// <summary>Base Defense with the effective values, e.g. <c>Defense 12 (melee 13 · ranged 14)</c>.</summary>
@@ -552,6 +565,11 @@ public static class TooltipText
             return withName ? $"{ability.Name}\n{ForSpell(ability)}" : ForSpell(ability);
         }
 
+        if (ability.IsAid)
+        {
+            return withName ? $"{ability.Name}\n{ability.Description}" : ability.Description; // Rulebook §3.3
+        }
+
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
         var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)"
@@ -623,6 +641,8 @@ public static class TooltipText
         ValidationReason.NotEnoughGold => "Not enough gold",
         ValidationReason.InvalidRecipient => "Pick another hero",
         ValidationReason.InvalidAmount => "Not that many",
+        ValidationReason.AlreadyStabilized => "Already stabilized",
+        ValidationReason.NoSalve => "No Vitality Salve in your bag",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 
@@ -643,6 +663,7 @@ public static class TooltipText
     {
         RestoreManaEffect m => $"+{m.Mana} mana (up to your max)",
         HealEffect h => $"heals {h.Amount} HP (up to your max)",
+        RouseEffect => "gets an Unconscious ally up with 1 HP (outside combat; click the ally)",
         _ => effect.GetType().Name,
     };
 

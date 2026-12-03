@@ -38,6 +38,18 @@ public interface IUnitVisual
     /// <summary>Plays death; the unit is hidden afterwards.</summary>
     Task PlayDeathAsync();
 
+    /// <summary>
+    /// Goes down (a Downed hero, Rulebook §3.3): lies on its cell, dimmed, and stays down through hits until
+    /// <see cref="PlayGetUpAsync"/>.
+    /// </summary>
+    Task PlayDownedAsync();
+
+    /// <summary>Lies on its cell at once, as after <see cref="PlayDownedAsync"/> (a hero spawned Downed or Unconscious).</summary>
+    void ShowLying();
+
+    /// <summary>Stands up again from lying down (a Downed or Unconscious hero getting up).</summary>
+    Task PlayGetUpAsync();
+
     /// <summary>Faces <paramref name="direction"/> (world space).</summary>
     void SetFacing(Vector2 direction);
 

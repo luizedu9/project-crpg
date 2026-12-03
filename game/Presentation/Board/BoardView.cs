@@ -110,8 +110,8 @@ public partial class BoardView : Node2D
 
     /// <summary>
     /// Creates one view per unit at its current cell, using <paramref name="visuals"/> (null = the view's default), with
-    /// its equipped weapon's sprite in hand. A map returned to (the campaign, Rulebook §18) may hold the fallen — their
-    /// views are made but hidden — and objects raised in an earlier fight (Stone Pillars), shown with their object
+    /// its equipped weapon's sprite in hand. A map returned to (the campaign, Rulebook §18) may hold the dead — their
+    /// views are made but hidden — and Unconscious heroes, shown lying on their cells (Rulebook §3.3), and objects raised in an earlier fight (Stone Pillars), shown with their object
     /// visual. Ambushers lying hidden (Rulebook §18) start hidden.
     /// </summary>
     public void SpawnUnits(
@@ -138,7 +138,12 @@ public partial class BoardView : Node2D
             view.Visual.SetWeapon(itemSprites.For(unit.EquippedWeapon?.Id));
             var (dx, dy) = unit.Facing.Step();
             view.Visual.SetFacing(new Vector2(dx, dy));
-            view.Visible = unit.IsAlive && !unit.IsHidden;
+            view.Visible = unit.IsOnBoard && !unit.IsHidden;
+            if (unit.IsDowned || unit.IsUnconscious)
+            {
+                view.Visual.ShowLying();
+            }
+
             Units.Add(view);
         }
     }

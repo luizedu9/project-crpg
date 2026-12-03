@@ -16,6 +16,9 @@
 - `Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)` — plays the motion's animation;
   `withWeapon` (a `Weapon`-sourced ability) shows the weapon for the swing
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
+- `Task PlayDownedAsync()` — a Downed hero (Rulebook §3.3) lies on its cell, dimmed (sprites: the death animation's last
+  frame, back to it after a hit; shapes: flattened); `void ShowLying()` — lies down at once (a hero spawned Downed or
+  Unconscious); `Task PlayGetUpAsync()` — stands again. Objects do nothing.
 - `void SetFacing(Vector2 direction)`, `void SetState(UnitVisualState state)`
 - `void SetCrouched(bool crouched)` — sneaking (Rulebook §18 stealth): a lower, fainter figure whose steps take longer;
   tweened in and out. Visual only (the walk's speed is the world clock's).

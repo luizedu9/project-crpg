@@ -162,6 +162,32 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public async Task PlayDownedAsync()
+    {
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(this, "scale", new Vector2(1f, 0.45f), DeathSeconds); // flattened: lying down
+        tween.TweenProperty(this, "modulate:a", 0.7f, DeathSeconds);
+        await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    /// <inheritdoc />
+    public void ShowLying()
+    {
+        Scale = new Vector2(1f, 0.45f);
+        Modulate = Modulate with { A = 0.7f };
+    }
+
+    /// <inheritdoc />
+    public Task PlayGetUpAsync()
+    {
+        _body.Visible = true;
+        _body.Modulate = _body.Modulate with { A = 1f };
+        Modulate = Modulate with { A = 1f };
+        Scale = Vector2.One;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public void SetFacing(Vector2 direction)
     {
         // A circle has no facing; sprite visuals flip here.

@@ -74,6 +74,11 @@ Scale: 1 point of average damage = 0.5 (`DamageWeight`).
   riders −1.5 (only with such an attack to use and a token left after casting). Mixed or empty effects (Levitated's melee
   ban, Heavy's shoves, Charged) count 0.
 
+### `AidBrain.cs` — class `AidBrain(IAiBrain inner) : IAiBrain`
+Wraps a hero's brain (`BrainSelector`; Rulebook §3.3): Downed allies first, lowest Bleeding first, unstabilized before
+stabilized. Beside one: Administer (it carries a salve), else Stabilize (the ally still bleeds); otherwise it walks to
+the cheapest reachable cell beside one, keeping the aid's tokens. A stabilized ally is only worth a salve. Then `Inner`.
+
 ### `ConsumableBrain.cs` — class `ConsumableBrain(IAiBrain inner) : IAiBrain`
 Wraps the melee, ranged and caster brains (`BrainSelector`): first uses a consumable from the bag when nothing would be
 wasted — what the unit is missing (HP for a salve, mana for a shard) is at least the item's highest roll (Small
@@ -140,7 +145,7 @@ Ends the turn at once: never moves or attacks. For units with no ability at all 
 
 ### `BrainSelector.cs` — static class `BrainSelector`
 - `IAiBrain For(Unit unit)` — no ability at all (no weapon, innate ability or spell) → `IdleBrain`; otherwise the **starting** weapon's first ability (or first innate ability when unarmed) is a ranged
-  attack → `RangedBrain`; neither, but offensive spells → `CasterBrain`; else `MeleeBrain`. Melee, ranged and caster brains come wrapped in `ConsumableBrain`. Fixed per unit: swapping weapons
+  attack → `RangedBrain`; neither, but offensive spells → `CasterBrain`; else `MeleeBrain`. Melee, ranged and caster brains come wrapped in `ConsumableBrain`, a hero's then in `AidBrain`. Fixed per unit: swapping weapons
   doesn't change the brain.
 
 ### `AiTactics.cs` — internal static class `AiTactics`

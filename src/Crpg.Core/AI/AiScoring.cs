@@ -93,10 +93,16 @@ internal static class AiScoring
 
     /// <summary>
     /// The best valid weapon or innate attack matching <paramref name="filter"/>, by value per token
-    /// (<see cref="AttackValue"/>); ties → lowest HP, nearest, id, ability order. Null when none is valid.
+    /// (<see cref="AttackValue"/>); ties → lowest HP, nearest, id, ability order. Downed heroes (Rulebook §3.3) only when
+    /// no standing enemy can be attacked. Null when none is valid.
     /// </summary>
     internal static Scored? BestAttack(AiContext context, Unit self, Func<AbilityDefinition, bool> filter) =>
-        AiTactics.Enemies(context, self)
+        BestAttackOn(context, self, filter, AiTactics.Enemies(context, self))
+        ?? BestAttackOn(context, self, filter, AiTactics.DownedEnemies(context, self));
+
+    private static Scored? BestAttackOn(
+        AiContext context, Unit self, Func<AbilityDefinition, bool> filter, IEnumerable<Unit> targets) =>
+        targets
             .SelectMany(target => self.Abilities.Where(filter).Select((ability, order) => (target, ability, order)))
             .Select(c => (c.target, c.order, Command: new UseAbilityCommand(self.Id, c.ability.Id, c.target.Position),
                 Value: AttackValue(context, self, c.target, c.ability), Tokens: self.TokenCost(c.ability)))

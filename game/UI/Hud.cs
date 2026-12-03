@@ -68,6 +68,9 @@ public partial class Hud : CanvasLayer
     /// <summary>A sign's text or a campaign message (created in code; Rulebook §18).</summary>
     public NoticePanel Notice { get; } = NoticePanel.Create();
 
+    /// <summary>The menu opened by clicking a fallen ally: aid in combat, a Rousing Draught outside it (Rulebook §3.3).</summary>
+    public AidMenu Aid { get; } = AidMenu.Create();
+
     /// <summary>
     /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
     /// icons by ability id (the reaction prompt shows them).
@@ -85,6 +88,7 @@ public partial class Hud : CanvasLayer
         GetNode<Control>("Root").AddChild(Trade);
         GetNode<Control>("Root").AddChild(Notice);
         GetNode<Control>("Root").AddChild(Party);
+        GetNode<Control>("Root").AddChild(Aid);
         GetNode<Control>("Root").MoveChild(Party, 0); // under the popups and windows
         Party.Initialize(state, portraits);
         Party.PortraitHovered += OnPortraitHovered;

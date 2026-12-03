@@ -11,8 +11,11 @@
 Ability identity, unique within a unit.
 
 ### `AbilitySource.cs` — `enum AbilitySource`
-`Weapon` (usable while that weapon is in hand), `Innate` (the body), `Spell` (Rulebook §9). Must match where the
-ability is listed (checked at setup).
+`Weapon` (usable while that weapon is in hand), `Innate` (the body), `Spell` (Rulebook §9), `Aid` (every hero's
+Stabilize and Administer, from `RulesConfig`; Rulebook §3.3). Must match where the ability is listed (checked at setup).
+
+### `AidKind.cs` — `enum AidKind`
+`None`, `Stabilize`, `Administer`: what an aid ability does to a Downed ally (Rulebook §3.3).
 
 ### `Delivery.cs` — `enum Delivery`
 `Melee`, `Ranged` (Rulebook §3). Set in content, not derived from distance; decides the defense used against the
@@ -20,7 +23,7 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 
 ### `TargetRule.cs` — `enum TargetRule`
 `Enemy`, `Ally` (same faction, not self), `Self`, `AnyUnit`, `Cell`, `OtherUnit` (any living unit but the user),
-`SelfOrAlly` (the user or its faction: reaction spells).
+`SelfOrAlly` (the user or its faction: reaction spells), `DownedAlly` (a Downed unit of its faction: aid abilities).
 
 ### `DamageType.cs` — `enum DamageType`
 `Physical`, `Fire`, `Ice`, `Electric`, `Chemical`, `Luminous` (Rulebook §2.3); Resistance and Weakness are per type.
@@ -39,11 +42,12 @@ Fields as in PROJECT_SPEC §4.2: `Id, Name, Description, Source, Delivery, MinRa
 No attack bonus: attack rolls use the user's Finesse and damage adds its Might (Rulebook §3).
 `ConsumesWeapon`: using it removes the granting weapon (e.g. the javelin's Hurl).
 `Ammunition`: each use spends one of that type from the Ammunition slot, hit or miss (Shoot: arrows; Rulebook §8).
-- `bool IsAttack` — a weapon or innate attack (not a spell).
+- `bool IsAttack` — a weapon or innate attack (not a spell, not aid). `bool IsAid` — `Source == Aid`; `AidKind Aid`
+  (init) — what it does.
 - `bool DealsDamage` — a weapon / innate attack, or a spell with a damage, Momentum Strike, push or slide effect
   (what Overheated / Frostbite downgrade, Rulebook §7).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
-- `int Tokens` (init, 1) — action tokens a spell costs (1–3); weapon attacks ignore it.
+- `int Tokens` (init, 1) — action tokens a spell or aid ability costs (1–3); weapon attacks ignore it.
 - `bool IsPhysicalProjectile` — ranged and spends ammunition or throws its weapon (Shoot, Fling, Hurl): what Accelerate
   Shot and Deflect act on. `bool IsReaction` — `Cost == Reaction`.
 
@@ -57,6 +61,10 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 - `Attributes` (`AttributeRules.Default`, `Units/`). `Elite` (`EliteRules.Default`, `Units/`; Rulebook §19).
 - `AbilityDefinition UnarmedStrike` — the Strike of an empty-handed character (Rulebook §8.1, §8.2): id `unarmed`, "Strike",
   innate, melee 1, `1d4` Physical, Finesse, tokens; `Unit.Abilities` adds it (no weapon equipped; not for objects).
+- `int DownedBleeding` (3) — a hero's Bleeding when it goes Downed; `int GetUpHp` (1) — HP Downed heroes
+  get up with after a won combat, and Unconscious ones with a Rousing Draught (Rulebook §3.3).
+- `AbilityDefinition Stabilize` (`◆`, id `stabilize`) and `Administer` (`◆ ◆`, id `administer`) — aid abilities, range
+  1, `DownedAlly`, no roll; `Unit.Abilities` gives them to every hero (Rulebook §3.3).
 
 ### `AttackRoll.cs` — `sealed record AttackRoll(int NaturalRoll, int Total, RollOutcome Outcome)`
 The d20 part of an attack; shared by weapon attacks and the spell attack roll. `bool Hit` (Hit or Critical), `bool Critical`,

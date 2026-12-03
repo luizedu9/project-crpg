@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Validation;
 using Crpg.Core.Exploration;
 using Crpg.Core.Grid;
 using Crpg.Core.Items;
@@ -513,6 +514,12 @@ public sealed class ExplorationController
     /// </summary>
     private void OnCellClicked(GridPos cell)
     {
+        if (_exploring && _engine.State.UnitAt(cell) is { IsUnconscious: true, Faction: Faction.Player } fallen)
+        {
+            OpenRouse(fallen);
+            return;
+        }
+
         if (_exploring && _engine.State.UnitAt(cell) is { IsVendor: true, IsAlive: true } vendor)
         {
             _readSign = null;
@@ -544,6 +551,36 @@ public sealed class ExplorationController
             _talkTo = null;
             _readSign = null; // the camera stays where it is: only a portrait click centers it
         }
+    }
+
+    /// <summary>
+    /// A click on an Unconscious hero while exploring (Rulebook §3.3): a menu with each standing hero's Rousing Draught,
+    /// usable from anywhere on the map, like trading.
+    /// </summary>
+    private void OpenRouse(Unit fallen)
+    {
+        var options = new List<AidMenu.Option>();
+        foreach (var hero in Heroes.Select(_engine.State.GetUnit))
+        {
+            foreach (var stack in hero.Inventory.Bag.Where(s => s.Item is ConsumableDefinition c
+                && c.Effects.Any(e => e is RouseEffect)))
+            {
+                var command = new UseItemCommand(hero.Id, stack.Id, fallen.Id);
+                var reason = _engine.Validate(command).Reason;
+                options.Add(new AidMenu.Option(
+                    $"{stack.Item.Name} — {hero.Definition.Name} ({stack.Quantity})",
+                    reason == ValidationReason.None,
+                    reason == ValidationReason.None ? TooltipText.ForItem(stack.Item, stack.Quantity) : TooltipText.ForReason(reason),
+                    () => QueueTrading(command)));
+            }
+        }
+
+        if (options.Count == 0)
+        {
+            options.Add(new AidMenu.Option("No Rousing Draught in the party", false, "Rousing Draughts are not sold.", () => { }));
+        }
+
+        _hud.Aid.Open($"{fallen.Definition.Name} · Unconscious", options);
     }
 
     /// <summary>

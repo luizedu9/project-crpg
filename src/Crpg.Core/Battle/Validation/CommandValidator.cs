@@ -85,7 +85,7 @@ internal sealed class CommandValidator
     /// </summary>
     private bool LevitatedMelee(Unit unit, AbilityDefinition ability, GridPos target)
     {
-        if (ability.Delivery != Delivery.Melee || ability.Spell?.Area is not null
+        if (ability.Delivery != Delivery.Melee || ability.Spell?.Area is not null || ability.IsAid
             || _state.UnitAt(target) is not { } struck || struck.Id == unit.Id
             || (ability.IsSpell && !Magic.SpellExecutor.Rolls(unit, struck, ability, inArea: false)))
         {
@@ -307,6 +307,9 @@ internal sealed class CommandValidator
                 && !Magic.Lightning.MeetsTargetCondition(required, held) ? ValidationReason.TargetLacksCondition
             : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
                 && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
+            : ability.Aid == AidKind.Stabilize && _state.UnitAt(target) is { IsStabilized: true }
+                ? ValidationReason.AlreadyStabilized // Rulebook §3.3
+            : ability.Aid == AidKind.Administer && CommandExecutor.BiggestSalve(unit) is null ? ValidationReason.NoSalve
             : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
                 && second != ValidationReason.None ? second
                 : ChosenCellsReason(unit, ability, spell, use) is var chosen && chosen != ValidationReason.None ? chosen
@@ -512,11 +515,16 @@ internal sealed class CommandValidator
         }
 
         var stack = unit.Inventory.FindInBag(use.ItemId);
+        var rouse = stack?.Item is ConsumableDefinition { Effects: var effects } && effects.Any(e => e is RouseEffect);
         var reason = stack is null
             ? unit.Inventory.SlotOf(use.ItemId) is null ? ValidationReason.ItemNotCarried : ValidationReason.AlreadyEquipped
             : stack.Item is not ConsumableDefinition item ? ValidationReason.NotUsable
+            : rouse && _state.Phase != BattlePhase.Exploring ? ValidationReason.InCombat // a draught: outside combat (§3.3)
+            : rouse != use.Target.HasValue ? ValidationReason.InvalidTarget
+            : rouse && !_state.Units.Any(u => u.Id == use.Target && u.IsUnconscious && u.Faction == unit.Faction)
+                ? ValidationReason.InvalidTarget
             : PaysCosts && unit.Resources.Tokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
-            : !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
+            : !rouse && !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
@@ -526,6 +534,7 @@ internal sealed class CommandValidator
     {
         RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
         HealEffect => unit.Hp < unit.MaxHp,
+        RouseEffect => false,
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
 
@@ -537,9 +546,9 @@ internal sealed class CommandValidator
     private bool MatchesTargetRule(Unit user, TargetRule rule, GridPos target)
     {
         var other = _state.UnitAt(target);
-        if (other is { IsNeutralCharacter: true })
+        if (other is { IsNeutralCharacter: true } or { IsUnconscious: true })
         {
-            return false; // neutral characters are never targets (Rulebook §18)
+            return false; // neutral characters (Rulebook §18) and the Unconscious (§3.3) are never targets
         }
 
         return rule switch
@@ -551,6 +560,7 @@ internal sealed class CommandValidator
             TargetRule.Cell => true,
             TargetRule.OtherUnit => other is not null && other.Id != user.Id,
             TargetRule.SelfOrAlly => other is not null && other.Faction == user.Faction,
+            TargetRule.DownedAlly => other is { IsDowned: true } && other.Faction == user.Faction && other.Id != user.Id,
             _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "Unknown target rule."),
         };
     }

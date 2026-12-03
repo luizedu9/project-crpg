@@ -41,7 +41,7 @@ public interface IReadOnlyBattleState
     /// <summary>Every unit in placement order, defeated ones included.</summary>
     IReadOnlyList<Unit> Units { get; }
 
-    /// <summary>Living units in initiative order (empty before <c>Start()</c>).</summary>
+    /// <summary>Present units (standing or Downed, Rulebook §3.3) in initiative order (empty before <c>Start()</c>).</summary>
     IReadOnlyList<UnitId> TurnOrder { get; }
 
     /// <summary>Current round, 1-based; 0 before <c>Start()</c>.</summary>
@@ -62,7 +62,7 @@ public interface IReadOnlyBattleState
     /// <summary>The unit with <paramref name="id"/>, or null.</summary>
     Unit? FindUnit(UnitId id);
 
-    /// <summary>The living unit on <paramref name="cell"/>, or null.</summary>
+    /// <summary>The unit occupying <paramref name="cell"/> (standing, Downed or Unconscious, Rulebook §3.3), or null.</summary>
     Unit? UnitAt(GridPos cell);
 
     /// <summary>Whether <paramref name="cell"/> is wet (Rulebook §4.9).</summary>

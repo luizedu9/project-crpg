@@ -179,6 +179,20 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Shift Mass and Conduit Line: the second click shows the valid second units.
 - [ ] Light spells with two Charged units within 2: their cells are outlined and the tooltip asks which one pays.
 
+- [ ] Downed hero (Rulebook §3.3): its conditions end and its thermal/kinetic bars empty; "Downed · Bleeding 3" floats, the figure lies on its cell dimmed (last death frame)
+      and stays down when hit ("Bleeding N" floats); its portrait stays in the turn order, dimmed in the party panel;
+      its hover tooltip reads "Downed, Bleeding N" (or "stabilized").
+- [ ] No Aid group on the action bar. Clicking a Downed ally opens a small menu at the mouse with Stabilize (◆) and
+      Administer (◆◆); from afar both are greyed ("out of range"); Administer is greyed with "No Vitality Salve in
+      your bag" when the hero has none; on a stabilized ally Stabilize says "Already stabilized". Administer (or
+      Cauterize / Tincture) stands the ally up ("Back up").
+- [ ] A Downed hero whose Bleeding runs out: "Unconscious" floats, the figure keeps lying on its cell, its portrait
+      leaves the turn order; hovering it reads "Unconscious"; enemies ignore it. After the fight is won, Downed heroes
+      stand with 1 HP before Field Rest; the Unconscious one stays down.
+- [ ] Exploring, clicking the Unconscious hero opens a menu listing each standing hero's Rousing Draught (every hero's
+      inventory shows one at the start; no vendor sells it); choosing one stands the hero up with 1 HP ("Back up")
+      and the draught leaves that bag. Changing maps carries the Unconscious hero along, lying on an entry cell.
+
 ## 6. Terrain, objects and conditions
 - [ ] Ground: water (ripples), ice (pale cyan, cracks), rubble (stones), oil (dark sheen), burning (flicker); area
       effects: steam and smoke (puffs), darkness (dark veil). Each is distinct and readable under units and highlights;
@@ -317,6 +331,9 @@ has constructs that never act. `-- --campaign` starts the campaign (add
 - [ ] Units walk around burning cells when a similar route exists; heat goes to an enemy on oil; shooters step out of
       steam to fire.
 - [ ] An AI caster out of Mana never casts with HP (no Corruption on enemies).
+
+- [ ] Enemies keep swinging at standing heroes and hit a Downed one only when nobody else is in reach; AI heroes
+      walk to a Downed ally and Stabilize / Administer it.
 
 ## 10. Content changes without code
 - [ ] Changing a number in `content/units/*.tres` or an ability's damage shows up in the panel and previews on the next

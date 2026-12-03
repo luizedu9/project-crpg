@@ -180,11 +180,11 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Field | Meaning |
 |---|---|
 | `Id`, `Name`, `Description` | Identity and UI text. |
-| `Source` | `Weapon`, `Innate` or `Spell`. |
+| `Source` | `Weapon`, `Innate`, `Spell`, or `Aid` (Stabilize and Administer: not content — `RulesConfig` defines them and `Unit.Abilities` gives them to every hero). |
 | `Delivery` | `Melee` or `Ranged`; set in content, not derived from distance. |
 | `MinRange`, `MaxRange` | Octagonal distance from user to target. |
 | `RequiresLineOfSight` | Whether the target must be visible. |
-| `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit`, `Cell`, `SelfOrAlly`. |
+| `TargetRule` | `Enemy`, `Ally`, `Self`, `AnyUnit`, `OtherUnit`, `Cell`, `SelfOrAlly`, `DownedAlly` (aid only). |
 | `Damage`, `DamageType` | Dice only; bonuses come from attributes. |
 | `Cost`, `Tokens` | `Tokens` (action tokens, `Tokens` 1–3 for spells) or `Reaction`. |
 | `Attack` | The attack attribute (`Finesse`, `Intellect` or none). |
@@ -198,6 +198,10 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 - Abilities belong to weapons and are generic: every holder of a bow uses the same ability.
 - Setup rejects content that breaks a rule the code can check (e.g. a ranged weapon ability below
   `RulesConfig.RangedMinRange`).
+- **Standing vs present:** `Unit.IsAlive` means standing (HP above 0): only standing units act, react, and count for
+  victory. `Unit.IsPresent` adds Downed heroes: present units keep their turn slot (`TurnOrder`) and are hit by attacks
+  and areas. `Unit.IsOnBoard` adds Unconscious heroes: on-board units occupy their cell (`UnitAt`); the Unconscious are
+  never targets. A Downed hero's turn is run by the engine (bleed, then end).
 
 ### 4.3 Items and inventory
 - Every item is an `ItemDefinition` (`Id`, `Name`, `Description`, `Category`, `Slots`, `Stackable`; the sprite lives in
@@ -337,6 +341,9 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   entered as 4 extra movement points and opportunity attacks as 6; walks are issued in legs so the engine's cheapest
   path keeps to the plan. Oil is already a path end, and a ranged unit never counts a steam cell as a firing cell.
 - **ConsumableBrain:** uses a healing or mana item when nothing would be wasted, or in an emergency.
+- **AidBrain** (heroes only, around the consumable wrapper): helps a Downed ally first — Administer or Stabilize when
+  beside it, else walks beside it keeping the tokens. Enemy brains attack Downed heroes only when no standing target
+  is valid (`AiScoring.BestAttack`).
 - **No casting with HP** (project decision: the AI doesn't weigh Corruption): `AiContext.Validate` refuses a cast the
   unit could only pay with HP, `AiScoring` and `FlowTactics` skip such spells, and `ReactionBrain.Policy` declines such
   reactions.

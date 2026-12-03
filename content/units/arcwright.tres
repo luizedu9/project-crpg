@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/rousing_draught.tres" id="99_tonic"]
 [ext_resource type="PackedScene" path="res://content/visuals/arcwright_visual.tscn" id="6_visual"]
 [ext_resource type="Texture2D" uid="uid://bv1b7ejexvau6" path="res://assets/placeholder/portraits/arcwright.png" id="20_portrait"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
@@ -68,6 +69,10 @@ Item = ExtResource("96_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("97_potion")
 
+[sub_resource type="Resource" id="ItemStack_tonic"]
+script = ExtResource("90_stack")
+Item = ExtResource("99_tonic")
+
 [resource]
 script = ExtResource("1_unit")
 Id = "arcwright"
@@ -79,7 +84,7 @@ Might = 2
 Finesse = 1
 Intellect = 4
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic")])
 Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_magnetic_aura"), ExtResource("e_static_bolt"), ExtResource("e_arc_discharge"), ExtResource("e_conduit_line"), ExtResource("e_repel"), ExtResource("l_flare"), ExtResource("l_searing_beam"), ExtResource("l_overglow"), ExtResource("l_luminous_aura"), ExtResource("l_mirage"), ExtResource("l_bend_light"), ExtResource("l_shroud"), ExtResource("l_eclipse")])
 MaxMana = 6
 Gold = 50

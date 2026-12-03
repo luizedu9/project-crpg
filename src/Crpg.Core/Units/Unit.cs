@@ -187,8 +187,38 @@ public sealed class Unit
         }
     }
 
-    /// <summary>False once HP reaches 0 (Rulebook §3.3).</summary>
+    /// <summary>Standing: false once HP reaches 0 (Rulebook §3.3) — defeated, Downed or Unconscious.</summary>
     public bool IsAlive => Hp > 0;
+
+    /// <summary>
+    /// A hero at 0 HP that is still on the board (Rulebook §3.3): it keeps its cell, items and place in the turn order, takes
+    /// no actions, can be hit and healed, and can't be shoved or pulled. Set and cleared by the engine.
+    /// </summary>
+    public bool IsDowned { get; internal set; }
+
+    /// <summary>
+    /// A hero whose Bleeding ran out (Rulebook §3.3): it lies on its cell (still occupying it) with its items, takes no turns
+    /// and can't be targeted or hurt; only a Rousing Draught used outside combat gets it up.
+    /// </summary>
+    public bool IsUnconscious { get; internal set; }
+
+    /// <summary>A Downed hero's countdown to Unconscious (Rulebook §3.3): −1 at its turn start (unless stabilized) and per hit.</summary>
+    public int Bleeding { get; internal set; }
+
+    /// <summary>A Downed hero someone stabilized (Rulebook §3.3): its Bleeding no longer drops at its turn start.</summary>
+    public bool IsStabilized { get; internal set; }
+
+    /// <summary>On the board: standing, or Downed. Present units occupy their cell, take turns and are hit by attacks and areas.</summary>
+    public bool IsPresent => IsAlive || IsDowned;
+
+    /// <summary>Occupies its cell (<c>UnitAt</c>): present, or an Unconscious hero lying there (Rulebook §3.3).</summary>
+    public bool IsOnBoard => IsPresent || IsUnconscious;
+
+    /// <summary>
+    /// Cells a shove, pull or slide moves it (Rulebook §4.4): none while Downed (Rulebook §3.3), otherwise
+    /// <see cref="ConditionRules.ModifyForcedMovement"/>.
+    /// </summary>
+    public int ForcedMovement(int cells) => IsDowned ? 0 : ConditionRules.ModifyForcedMovement(_conditions, cells);
 
     /// <summary>Base Defense (shown in the UI); see <see cref="DefenseAgainst"/> for an attack.</summary>
     public int Defense => Definition.Defense;
@@ -251,11 +281,18 @@ public sealed class Unit
 
     /// <summary>
     /// Abilities usable now: the equipped weapon's, then innate ones, then the unarmed Strike while the right hand is empty
-    /// (Rulebook §8.1; not objects), then known spells.
+    /// (Rulebook §8.1; not objects), then known spells, then a hero's aid abilities (Stabilize, Administer; Rulebook §3.3).
     /// </summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>
         (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Unarmed).Concat(Definition.KnownSpells)
-            .ToList();
+            .Concat(Aid).ToList();
+
+    /// <summary>True for a hero: a player-faction character (not an object). Only heroes go Downed (Rulebook §3.3).</summary>
+    public bool IsHero => Faction == Faction.Player && !IsObject;
+
+    /// <summary>The aid abilities every hero has (Rulebook §3.3); none for others or units that never act.</summary>
+    private IEnumerable<AbilityDefinition> Aid =>
+        IsHero && !Definition.NeverActs ? [_rules.Stabilize, _rules.Administer] : [];
 
     /// <summary>
     /// The unarmed Strike (<c>RulesConfig.UnarmedStrike</c>) when no weapon is equipped (Rulebook §8.1); none for objects,

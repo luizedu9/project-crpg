@@ -57,7 +57,7 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>
     /// Rebuilds on <see cref="BattleStarted"/> and <see cref="CombatJoined"/>, clears on <see cref="ExplorationStarted"/>,
     /// highlights on <see cref="TurnStarted"/>, updates HP on <see cref="DamageDealt"/> / <see cref="UnitHealed"/>,
-    /// removes on <see cref="UnitDefeated"/>.
+    /// removes on <see cref="UnitDefeated"/> and <see cref="UnitUnconscious"/>.
     /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
@@ -104,16 +104,29 @@ public partial class TurnOrderBar : PanelContainer
             case UnitHealed healed when _entries.TryGetValue(healed.Unit, out var mended):
                 mended.SetHealth(healed.HpAfter);
                 break;
-            case UnitDefeated defeated when _entries.Remove(defeated.Unit, out var gone):
-                if (_hovered == defeated.Unit)
-                {
-                    Unhover(defeated.Unit);
-                }
-
-                gone.QueueFree();
-                Visible = _entries.Count > 0;
+            case UnitDefeated defeated:
+                RemoveEntry(defeated.Unit);
+                break;
+            case UnitUnconscious fell: // an Unconscious hero leaves the turn order (Rulebook §3.3)
+                RemoveEntry(fell.Unit);
                 break;
         }
+    }
+
+    private void RemoveEntry(UnitId unit)
+    {
+        if (!_entries.Remove(unit, out var gone))
+        {
+            return;
+        }
+
+        if (_hovered == unit)
+        {
+            Unhover(unit);
+        }
+
+        gone.QueueFree();
+        Visible = _entries.Count > 0;
     }
 
     private void Build(IReadOnlyList<UnitId> order)

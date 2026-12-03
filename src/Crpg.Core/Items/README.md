@@ -45,6 +45,7 @@ Action tokens a consumable's use takes in combat; `static Free`. Content: every 
 
 ### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
 ### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
+### `RouseEffect.cs` — `sealed record RouseEffect : ConsumableEffect` — Rousing Draught (Rulebook §3.3, §8.4): gets the command's Unconscious `Target` up with `RulesConfig.GetUpHp` (`UnitGotUp`); outside combat only; the item's only effect.
 ### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
 
 ### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock, int Quantity = 1)`

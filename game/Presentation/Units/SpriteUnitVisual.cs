@@ -22,6 +22,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     private string[] _weaponBehind = [];
     private Color _tint = Colors.White;
     private bool _crouched;
+    private bool _downed;
     private Vector2 _standingPosition;
 
     /// <summary>The animated sprite.</summary>
@@ -75,6 +76,9 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <summary>Seconds of the fade after the death animation.</summary>
     [Export] public float DeathFadeSeconds { get; set; } = 0.3f;
 
+    /// <summary>Opacity of a Downed hero lying on its cell (Rulebook §3.3).</summary>
+    [Export] public float DownedAlpha { get; set; } = 0.7f;
+
     /// <summary>Color flashed on a critical hit.</summary>
     [Export] public Color CriticalFlash { get; set; } = new(1f, 0.85f, 0.2f);
 
@@ -103,7 +107,16 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         _standingPosition = Sprite.Position;
         Sprite.AnimationFinished += () =>
         {
-            if (_base != Death)
+            if (_base == Death)
+            {
+                return;
+            }
+
+            if (_downed)
+            {
+                LieDown(); // a hit on a Downed hero ends lying down again
+            }
+            else
             {
                 Play(Idle);
             }
@@ -210,11 +223,55 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     {
         _state = UnitVisualState.Idle;
         QueueRedraw();
-        await PlayOnceAsync(Death);
+        if (!_downed)
+        {
+            await PlayOnceAsync(Death);
+        }
+
+        _downed = false;
         var tween = CreateTween();
         tween.TweenProperty(_body, "modulate:a", 0f, DeathFadeSeconds);
         await ToSignal(tween, Tween.SignalName.Finished);
         _body.Visible = false;
+    }
+
+    /// <inheritdoc />
+    public async Task PlayDownedAsync()
+    {
+        _state = UnitVisualState.Idle;
+        QueueRedraw();
+        _downed = true;
+        await PlayOnceAsync(Death);
+        LieDown();
+    }
+
+    /// <inheritdoc />
+    public void ShowLying()
+    {
+        _state = UnitVisualState.Idle;
+        QueueRedraw();
+        _downed = true;
+        LieDown();
+    }
+
+    /// <inheritdoc />
+    public Task PlayGetUpAsync()
+    {
+        _downed = false;
+        _body.Visible = true;
+        _body.Modulate = _body.Modulate with { A = 1f };
+        Sprite.Modulate = Sprite.Modulate with { A = _crouched ? CrouchAlpha : 1f };
+        Play(Idle);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Holds the death animation's last frame, dimmed: a Downed hero lying on its cell.</summary>
+    private void LieDown()
+    {
+        Play(Death);
+        var last = Sprite.SpriteFrames.GetFrameCount(Sprite.Animation) - 1;
+        Sprite.SetFrameAndProgress(last, 1f);
+        Sprite.Modulate = Sprite.Modulate with { A = DownedAlpha };
     }
 
     /// <inheritdoc />

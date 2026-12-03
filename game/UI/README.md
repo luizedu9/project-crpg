@@ -19,6 +19,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - `void RefreshUnitInfo()` — refreshes the party panel and the unit popup of the hovered portrait (call after presenting).
 - Hovering a turn-order portrait shows `UnitPanel` just below it, a party card to the right of the party panel (clamped to the screen); leaving hides it.
 - `void ShowResult(bool victory, int round)` — disables controls, shows the end screen.
+- `AidMenu Aid` (created in code, added under `Root`).
 - `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade`, `NoticePanel Notice` (created in code, added under `Root`;
   closed by `ShowResult`).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
@@ -95,6 +96,12 @@ when sold out or too poor) in a fixed-height list that scrolls. The window keeps
 - Event `BuyRequested(UnitId buyer, UnitId vendor, string itemId)` — it only asks; `ExplorationController` sends the
   `BuyItemCommand`.
 
+### `AidMenu.cs` — `partial class AidMenu : PopupMenu` (code-only)
+The menu opened at the mouse by clicking a fallen ally (Rulebook §3.3): Stabilize / Administer on a Downed ally in combat
+(`PlayerTurnController`), each standing hero's Rousing Draught on an Unconscious one while exploring
+(`ExplorationController`). `static AidMenu Create()`, `void Open(string title, IReadOnlyList<Option> options)`;
+`sealed record Option(string Label, bool Enabled, string Tooltip, Action Chosen)` — a disabled entry's tooltip says why.
+
 ### `NoticePanel.cs` — `partial class NoticePanel : PanelContainer` (code-only)
 A short message in a centered window with OK: what a sign says, or "Campaign complete" (Rulebook §18). `static NoticePanel
 Create()` (hidden), `bool IsOpen`, `void ShowText(string title, string text)`, `void Close()` (OK; Esc through
@@ -137,7 +144,8 @@ Follows the mouse (below-right; flipped to the other side of the cursor and clam
 The combat's initiative order, top center, as `TurnPortrait`s: ally frames blue, enemy frames red, the acting unit's
 frame gold and `ActiveScale` larger. Combat only — the heroes are always on the left in `PartyPanel`.
 - `[Export] HBoxContainer Row`, `Color PlayerColor`, `Color EnemyColor`, `Color ActiveColor`, `float PortraitSize` (48), `float ActiveScale` (1.25)
-- `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated).
+- `event Action<UnitId?, Control?> PortraitHovered` — the hovered unit and its portrait; `(null, null)` on leave (also when the hovered unit is defeated or falls).
+- A defeated unit's portrait leaves on `UnitDefeated`, an Unconscious hero's on `UnitUnconscious`; a Downed hero keeps its place (Rulebook §3.3).
 - `event Action<UnitId> PortraitClicked` — left click on a portrait (`BattleController` centers the camera on it).
 - `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`
 - `void OnBattleEvent(IBattleEvent battleEvent)` — builds on `BattleStarted` and `CombatJoined` (the acting frame kept),
@@ -150,7 +158,7 @@ frame gold and `ActiveScale` larger. Combat only — the heroes are always on th
 The party on the left edge, always shown (exploring and in combat): a narrow column of `TurnPortrait`s, one per hero
 (placement order; 56 px, HP below, no names — the hover popup has them; reaction diamond only while it fights). The
 frame tells the state (`TurnPortrait.SetFactionColor`): gold for the selected hero — the one passed to `SetSelected`,
-else the hero whose combat turn it is — red in a combat, violet sneaking, blue otherwise; a fallen hero dimmed. Below
+else the hero whose combat turn it is — red in a combat, violet sneaking, blue otherwise; a hero not standing (Downed or Unconscious, Rulebook §3.3) dimmed. Below
 the portraits the chain and formation buttons side by side (`PartyIcons`).
 - `static PartyPanel Create()` (top-left, 16 px in), `void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)`.
 - `void SetSelected(UnitId? hero)`, `void Refresh()` (HP, frame colors, dimming from the state; `Hud.RefreshUnitInfo` calls it).
@@ -247,8 +255,8 @@ The acting hero's inventory (Rulebook §8), opened with I during the player's ow
 
 ### `TooltipText.cs` — static class `TooltipText`
 - `ForAbility(AbilityDefinition, bool withName = true)` — `Hurl: ranged 2–6, 1d6 + Might (thrown, weapon lost)`;
-  `withName: false` (under a cost line) `Ranged 2–6, …`.
-- `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
+  `withName: false` (under a cost line) `Ranged 2–6, …`. Aid abilities (Stabilize, Administer): their description.
+- `ForUnit(Unit)` (with Defense breakdown, attributes, thermal and conditions; `ForDowned(Unit)` after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`), `ForDefense(Unit)` (`Defense 12 (melee 13 · ranged 14)`),
   `ForAttributes(Unit)` (`MIG 3 · FIN 3 · INT 0 · RES 2`), `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "", AbilityDefinition? ability = null)` (Hit and Graze chances or
   "No roll", damage, the conditions a Hit gives, spell cost after its token pips, target thermal, ammunition on-hit line),

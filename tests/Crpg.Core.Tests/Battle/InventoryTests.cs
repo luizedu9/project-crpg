@@ -78,7 +78,7 @@ public sealed class InventoryTests
             result.Events);
         Assert.Equal("javelin", battle.UnitOf('F').EquippedWeapon?.Id);
         Assert.Equal(new[] { "longsword" }, InventoryOf(battle).Bag.Select(s => s.Id));
-        Assert.Equal(new[] { Thrust, Hurl }, battle.UnitOf('F').Abilities.Select(a => a.Id));
+        Assert.Equal(new[] { Thrust, Hurl }, battle.UnitOf('F').Abilities.Where(a => !a.IsAid).Select(a => a.Id));
         Assert.Equal(ValidationReason.UnknownAbility, Use(battle, Slash, new GridPos(4, 0)).Reason);
     }
 
@@ -101,7 +101,7 @@ public sealed class InventoryTests
 
         Assert.Equal(new ItemEquipped(Id('F'), "dagger", EquipmentSlot.LeftHand), Assert.Single(result.Events));
         Assert.Equal("longsword", InventoryOf(battle).Weapon?.Id);
-        Assert.Equal(new[] { Slash }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // the left hand grants nothing yet
+        Assert.Equal(new[] { Slash }, battle.UnitOf('F').Abilities.Where(a => !a.IsAid).Select(a => a.Id)); // the left hand grants nothing yet
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class InventoryTests
 
         Assert.Equal(new ItemUnequipped(Id('F'), "longsword", EquipmentSlot.RightHand), Assert.Single(result.Events));
         Assert.Null(battle.UnitOf('F').EquippedWeapon);
-        Assert.Equal(new[] { Unarmed }, battle.UnitOf('F').Abilities.Select(a => a.Id)); // only the Strike (Rulebook §8.1)
+        Assert.Equal(new[] { Unarmed }, battle.UnitOf('F').Abilities.Where(a => !a.IsAid).Select(a => a.Id)); // only the Strike (Rulebook §8.1)
         Assert.Equal(new[] { "javelin", "longsword" }, InventoryOf(battle).Bag.Select(s => s.Id));
         Assert.Equal(ValidationReason.SlotEmpty, Unequip(battle, EquipmentSlot.RightHand).Reason);
     }
@@ -211,7 +211,7 @@ public sealed class InventoryTests
         var vanguard = battle.UnitOf('F');
         Assert.Null(vanguard.EquippedWeapon);
         Assert.Equal(new[] { "longsword" }, vanguard.Inventory.Bag.Select(s => s.Id));
-        Assert.Equal(new[] { Unarmed }, vanguard.Abilities.Select(a => a.Id));
+        Assert.Equal(new[] { Unarmed }, vanguard.Abilities.Where(a => !a.IsAid).Select(a => a.Id));
     }
 
     [Fact]

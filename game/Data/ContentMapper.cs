@@ -240,7 +240,7 @@ public static class ContentMapper
     }
 
     /// <summary>
-    /// Maps consumable content (mana dice, then healing dice); throws without an effect, with unparsable dice or with a
+    /// Maps consumable content (mana dice, then healing dice, or rousing); throws without an effect, with unparsable dice or with a
     /// negative cost.
     /// </summary>
     public static ConsumableDefinition ToConsumable(ConsumableResource consumable)
@@ -258,7 +258,13 @@ public static class ContentMapper
             effects.Add(new HealEffect(ParseDice(consumable, consumable.Heal, "healing")));
         }
 
-        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana or Heal)");
+        if (consumable.Rouse)
+        {
+            Require(effects.Count == 0, consumable, "mixes Rouse with RestoreMana or Heal");
+            effects.Add(new RouseEffect());
+        }
+
+        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana, Heal or Rouse)");
         Require(consumable.CostTokens >= 0, consumable, "has a negative cost");
         return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {

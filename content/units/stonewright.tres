@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="80_item"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/rousing_draught.tres" id="99_tonic"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
@@ -76,6 +77,10 @@ script = ExtResource("90_stack")
 Item = ExtResource("r_salts")
 Quantity = 2
 
+[sub_resource type="Resource" id="ItemStack_tonic"]
+script = ExtResource("90_stack")
+Item = ExtResource("99_tonic")
+
 [resource]
 script = ExtResource("5_unit")
 Id = "stonewright"
@@ -87,7 +92,7 @@ Might = 1
 Finesse = 2
 Intellect = 2
 Resilience = 3
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_vitriol"), SubResource("ItemStack_naphtha"), SubResource("ItemStack_lime"), SubResource("ItemStack_salts"), SubResource("ItemStack_tonic")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("m_stone_shard"), ExtResource("m_piezo_spike"), ExtResource("m_tremor"), ExtResource("m_pin"), ExtResource("m_stoneskin"), ExtResource("m_ground_slide"), ExtResource("m_stone_pillar"), ExtResource("m_stone_wall"), ExtResource("m_fracture"), ExtResource("m_bulwark"), ExtResource("c_acid_flask"), ExtResource("c_dissolve"), ExtResource("c_venom_coating"), ExtResource("c_quicklime"), ExtResource("c_oil_slick"), ExtResource("c_smoke_pot"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_refine"), ExtResource("c_neutralize")])
 MaxMana = 8
 Gold = 50

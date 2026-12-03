@@ -171,7 +171,7 @@ public sealed class ActionEconomyTests
     }
 
     [Fact]
-    public void DefeatedByAnOpportunityAttack_TheMoveStops_AndTheTurnEnds()
+    public void DownedByAnOpportunityAttack_TheMoveStops_AndTheTurnEnds()
     {
         var battle = Started(["c...", "A...", "...B"], new FixedDiceRoller(20, 10, 1, 15, 4),
             ('A', Walker with { MaxHp = 5 }, P), ('B', Walker, P), ('c', Guard, E));
@@ -182,7 +182,7 @@ public sealed class ActionEconomyTests
             new[]
             {
                 typeof(UnitMoved), typeof(OpportunityAttackMade), typeof(AbilityUsed), typeof(AttackRolled),
-                typeof(DamageDealt), typeof(UnitDefeated), typeof(TurnEnded), typeof(TurnStarted),
+                typeof(DamageDealt), typeof(UnitDowned), typeof(TurnEnded), typeof(TurnStarted),
             },
             Shape(events));
         Assert.Equal(new GridPos(1, 1), battle.UnitOf('A').Position);

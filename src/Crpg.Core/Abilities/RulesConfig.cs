@@ -74,4 +74,39 @@ public sealed record RulesConfig
         new AbilityId("unarmed"), "Strike", "Unarmed strike: melee, 1d4 + Might Physical.", AbilitySource.Innate,
         Delivery.Melee, 1, 1, true, TargetRule.Enemy, new DiceExpression(1, 4), DamageType.Physical,
         AbilityCost.Tokens, "strike");
+
+    /// <summary>A hero at 0 HP is Downed with this much Bleeding (Rulebook §3.3); at 0 Bleeding it is Unconscious.</summary>
+    public int DownedBleeding { get; init; } = 3;
+
+    /// <summary>HP a Downed hero gets up with after a won combat, and an Unconscious one from a Rousing Draught (Rulebook §3.3).</summary>
+    public int GetUpHp { get; init; } = 1;
+
+    /// <summary>
+    /// Stabilize (Rulebook §3.3): `◆`, an adjacent Downed ally stops Bleeding and stays Downed. Every hero has it
+    /// (<c>Unit.Abilities</c>).
+    /// </summary>
+    public AbilityDefinition Stabilize { get; init; } = new(
+        new AbilityId("stabilize"), "Stabilize", "Stop an adjacent Downed ally's Bleeding; it stays down at 0 HP.",
+        AbilitySource.Aid, Delivery.Melee, 1, 1, false, TargetRule.DownedAlly, new DiceExpression(1, 1),
+        DamageType.Physical, AbilityCost.Tokens, "stabilize")
+    {
+        Tokens = 1,
+        Attack = AttackAttribute.None,
+        Aid = AidKind.Stabilize,
+    };
+
+    /// <summary>
+    /// Administer (Rulebook §3.3): `◆ ◆`, the user's biggest Vitality Salve on an adjacent Downed ally, which gets up with
+    /// what it heals. Every hero has it (<c>Unit.Abilities</c>).
+    /// </summary>
+    public AbilityDefinition Administer { get; init; } = new(
+        new AbilityId("administer"), "Administer",
+        "Use your biggest Vitality Salve on an adjacent Downed ally: it gets up with what the salve heals.",
+        AbilitySource.Aid, Delivery.Melee, 1, 1, false, TargetRule.DownedAlly, new DiceExpression(1, 1),
+        DamageType.Physical, AbilityCost.Tokens, "administer")
+    {
+        Tokens = 2,
+        Attack = AttackAttribute.None,
+        Aid = AidKind.Administer,
+    };
 }

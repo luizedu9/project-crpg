@@ -90,7 +90,7 @@ internal static class Chemistry
     {
         foreach (var hurt in unit.Conditions.SelectMany(c => c.Definition.Effects.OfType<StartOfTurnDamage>()).ToList())
         {
-            if (!unit.IsAlive || state.Phase == BattlePhase.Ended)
+            if (!unit.IsPresent || state.Phase == BattlePhase.Ended)
             {
                 return;
             }

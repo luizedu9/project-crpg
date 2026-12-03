@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://content/ammunition/lead_slug.tres" id="83_item"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/rousing_draught.tres" id="99_tonic"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
@@ -68,6 +69,10 @@ Item = ExtResource("96_potion")
 script = ExtResource("90_stack")
 Item = ExtResource("97_potion")
 
+[sub_resource type="Resource" id="ItemStack_tonic"]
+script = ExtResource("90_stack")
+Item = ExtResource("99_tonic")
+
 [resource]
 script = ExtResource("5_6hnic")
 Id = "vanguard"
@@ -79,7 +84,7 @@ Defense = 16
 Might = 2
 Finesse = 3
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic")])
 Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_shift_mass"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
 MaxMana = 10
 Gold = 50

@@ -47,6 +47,12 @@ public static class CombatLogText
         UnitDefeated e => state.GetUnit(e.Unit).IsObject
             ? $"  {Name(state, e.Unit)} is gone"
             : $"{Name(state, e.Unit)} is defeated!",
+        UnitDowned e => $"{Name(state, e.Unit)} is down! (Bleeding {e.Bleeding})",
+        BleedingChanged { FromDamage: true } e => $"  {Name(state, e.Unit)} bleeds from the hit (Bleeding {e.Bleeding})",
+        BleedingChanged e => $"{Name(state, e.Unit)} bleeds (Bleeding {e.Bleeding})",
+        UnitStabilized e => $"  {Name(state, e.Unit)} is stabilized by {Name(state, e.Helper)}",
+        UnitUnconscious e => $"{Name(state, e.Unit)} bleeds out and falls unconscious",
+        UnitGotUp e => $"  {Name(state, e.Unit)} gets back up ({e.Hp} HP)",
         ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, "
             + $"{e.Hp} HP, thermal {e.Thermal})",
         ObjectMelted e => $"  {Name(state, e.Unit)} melts",

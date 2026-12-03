@@ -41,7 +41,7 @@ internal static class PushResolver
         }
 
         foreach (var pending in reactions.OfferAnchor(
-            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+            caster, target, target.ForcedMovement(cells), events))
         {
             yield return pending; // Anchor (Rulebook §11): no shove, no collision; the Graze recoil still happens
         }
@@ -88,7 +88,7 @@ internal static class PushResolver
 
         var cells = Math.Max(1, AttackResolver.Reduce(slide.Cells, outcome));
         foreach (var pending in reactions.OfferAnchor(
-            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+            caster, target, target.ForcedMovement(cells), events))
         {
             yield return pending;
         }
@@ -137,7 +137,7 @@ internal static class PushResolver
 
         var cells = outcome == RollOutcome.Graze ? pull.GrazeCells : pull.Cells;
         foreach (var pending in reactions.OfferAnchor(
-            caster, target, ConditionRules.ModifyForcedMovement(target.Conditions, cells), events))
+            caster, target, target.ForcedMovement(cells), events))
         {
             yield return pending;
         }
@@ -181,7 +181,7 @@ internal static class PushResolver
         List<IBattleEvent> events,
         GridPos? toward = null)
     {
-        cells = ConditionRules.ModifyForcedMovement(unit.Conditions, cells);
+        cells = unit.ForcedMovement(cells);
         var path = new List<GridPos> { unit.Position };
         Unit? blocker = null;
         var blocked = false;

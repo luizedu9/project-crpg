@@ -8,7 +8,8 @@ namespace Crpg.Core.AI;
 /// unarmed): ranged attack → ranged brain, otherwise melee. A unit with neither but with offensive spells (Arcwright,
 /// Ash-Kin Pyromancer) gets the caster brain. A unit with no ability at all (a Training Construct) gets the idle brain. Fixed per unit, so swapping weapons mid-battle doesn't
 /// change who the unit is. Melee, ranged and caster brains are wrapped in <see cref="ConsumableBrain"/>: they use
-/// salves and shards first when nothing would be wasted.
+/// salves and shards first when nothing would be wasted; a hero's brain is then wrapped in <see cref="AidBrain"/>: it helps
+/// Downed allies first (Rulebook §3.3).
 /// </summary>
 public static class BrainSelector
 {
@@ -16,6 +17,12 @@ public static class BrainSelector
     private static readonly IAiBrain Ranged = new ConsumableBrain(new RangedBrain());
     private static readonly IAiBrain Caster = new ConsumableBrain(new CasterBrain());
     private static readonly IAiBrain Idle = new IdleBrain();
+    private static readonly Dictionary<IAiBrain, IAiBrain> AidFirst = new()
+    {
+        [Melee] = new AidBrain(Melee),
+        [Ranged] = new AidBrain(Ranged),
+        [Caster] = new AidBrain(Caster),
+    };
 
     /// <summary>The brain that should control <paramref name="unit"/>. Brains are stateless and shared.</summary>
     public static IAiBrain For(Unit unit)
@@ -28,11 +35,9 @@ public static class BrainSelector
         }
 
         var primary = definition.StartingWeapon?.Abilities.FirstOrDefault() ?? definition.InnateAbilities.FirstOrDefault();
-        if (primary is null && CasterBrain.OffensiveSpells(unit).Any())
-        {
-            return Caster;
-        }
-
-        return primary?.Delivery == Delivery.Ranged ? Ranged : Melee;
+        var brain = primary is null && CasterBrain.OffensiveSpells(unit).Any() ? Caster
+            : primary?.Delivery == Delivery.Ranged ? Ranged
+            : Melee;
+        return unit.IsHero ? AidFirst[brain] : brain;
     }
 }

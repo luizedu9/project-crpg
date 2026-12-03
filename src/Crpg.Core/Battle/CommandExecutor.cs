@@ -176,7 +176,13 @@ internal sealed class CommandExecutor
         if (command is not EndTurnCommand && _state.Phase == BattlePhase.InProgress && !unit.IsAlive
             && _state.ActiveUnit == unit.Id)
         {
-            events.Add(new TurnEnded(unit.Id)); // defeated on its own turn (an opportunity attack): the turn ends
+            if (unit.IsDowned)
+            {
+                Decay(unit, events); // a Downed hero's turn still ends normally (Rulebook §3.3)
+                StateOps.TickConditions(_state, unit, events);
+            }
+
+            events.Add(new TurnEnded(unit.Id)); // defeated or Downed on its own turn (an opportunity attack): the turn ends
             AdvanceTurn(events);
         }
 
@@ -318,9 +324,9 @@ internal sealed class CommandExecutor
 
         var taken = new HashSet<GridPos>();
         bool Free(GridPos cell) => _state.Map.IsWalkable(cell) && !taken.Contains(cell)
-            && _state.Units.All(u => !u.IsAlive || ids.Contains(u.Id) || !u.Occupies(cell)); // heroes' old cells are stale
+            && _state.Units.All(u => !u.IsOnBoard || ids.Contains(u.Id) || !u.Occupies(cell)); // heroes' old cells are stale
         var placed = new List<UnitId>();
-        foreach (var hero in party.Where(h => h.IsAlive))
+        foreach (var hero in party.Where(h => h.IsAlive || h.IsUnconscious)) // the Unconscious are carried along (§3.3)
         {
             var cell = entry.Where(Free).Cast<GridPos?>().FirstOrDefault() ?? NearestFree(entry[0], Free)
                 ?? throw new InvalidOperationException("No free cell for the arriving party.");
@@ -445,6 +451,17 @@ internal sealed class CommandExecutor
         }
 
         TerrainEffects.AfterCombat(_state, events); // steam, smoke, darkness and fire clear; ice thaws
+        if (won)
+        {
+            GetUpAfterCombat(events); // Rulebook §3.3
+        }
+        else
+        {
+            foreach (var hero in _state.Units.Where(u => u.IsDowned).ToList())
+            {
+                StateOps.KnockOut(hero, events); // no one left in the fight to help them (Rulebook §3.3)
+            }
+        }
 
         foreach (var unit in _state.Units.Where(u => u.IsAlive && !u.IsObject))
         {
@@ -465,6 +482,20 @@ internal sealed class CommandExecutor
         }
 
         StartExploring(events);
+    }
+
+    /// <summary>
+    /// A combat was won (Rulebook §3.3): every Downed hero gets up on its cell with <c>RulesConfig.GetUpHp</c>. Unconscious
+    /// heroes stay down (a Rousing Draught gets them up).
+    /// </summary>
+    private void GetUpAfterCombat(List<IBattleEvent> events)
+    {
+        foreach (var hero in _state.Units.Where(u => u.IsHero && u.IsDowned).ToList())
+        {
+            StateOps.StandUp(hero);
+            hero.Hp = _state.Rules.GetUpHp;
+            events.Add(new UnitGotUp(hero.Id, hero.Position, hero.Hp));
+        }
     }
 
     /// <summary>
@@ -626,6 +657,46 @@ internal sealed class CommandExecutor
     /// End of the unit's own turn (Rulebook §5.3): thermal one step toward 0. Kinetic doesn't decay and mana doesn't
     /// regenerate.
     /// </summary>
+    /// <summary>
+    /// An aid ability on a Downed ally (Rulebook §3.3, validated): Stabilize stops its Bleeding; Administer uses the user's
+    /// biggest Vitality Salve on it (<see cref="BiggestSalve"/>) — the ally heals and gets up.
+    /// </summary>
+    private void Aid(Unit user, AbilityDefinition ability, Unit ally, List<IBattleEvent> events)
+    {
+        if (ability.Aid == AidKind.Stabilize)
+        {
+            ally.IsStabilized = true;
+            events.Add(new UnitStabilized(user.Id, ally.Id));
+            return;
+        }
+
+        var salve = BiggestSalve(user) ?? throw new InvalidOperationException("Validated Administer has no salve.");
+        var remaining = user.Inventory.ConsumeFromBag(salve.Id);
+        events.Add(new ItemUsed(user.Id, salve.Id, remaining));
+        foreach (var heal in salve.Effects.OfType<HealEffect>())
+        {
+            var dice = new DiceExpression( // a Vitality Salve adds the user's Might (Rulebook §8.4)
+                heal.Amount.Count, heal.Amount.Sides, heal.Amount.Bonus + user.Attributes.Might);
+            var amount = RollEvents.Roll(user.Id, RollPurpose.Healing, dice, _dice, events);
+            var hpAfter = Math.Min(ally.MaxHp, ally.Hp + Math.Max(0, amount));
+            events.Add(new UnitHealed(ally.Id, hpAfter - ally.Hp, hpAfter));
+            ally.Hp = hpAfter;
+        }
+
+        StateOps.GetUpIfHealed(ally, events);
+    }
+
+    /// <summary>
+    /// The Vitality Salve Administer uses (Rulebook §3.3): the one in <paramref name="user"/>'s bag that heals the most
+    /// (highest roll; ties by id), or null when it carries none.
+    /// </summary>
+    internal static ConsumableDefinition? BiggestSalve(Unit user) =>
+        user.Inventory.Bag.Select(s => s.Item).OfType<ConsumableDefinition>()
+            .Where(c => c.Effects.OfType<HealEffect>().Any())
+            .OrderByDescending(c => c.Effects.OfType<HealEffect>().Sum(h => h.Amount.Max))
+            .ThenBy(c => c.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+
     private void Decay(Unit unit, List<IBattleEvent> events)
     {
         var magic = _state.Rules.Magic;
@@ -652,7 +723,8 @@ internal sealed class CommandExecutor
 
     /// <summary>
     /// A consumable (Rulebook §8.4): pays its cost (free while exploring), spends one from the bag, then applies its
-    /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP).
+    /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP). A Rousing Draught gets its
+    /// Unconscious target up with <c>RulesConfig.GetUpHp</c> instead (Rulebook §3.3).
     /// </summary>
     private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
     {
@@ -680,6 +752,13 @@ internal sealed class CommandExecutor
                     var hpAfter = Math.Min(unit.MaxHp, unit.Hp + healed);
                     events.Add(new UnitHealed(unit.Id, hpAfter - unit.Hp, hpAfter));
                     unit.Hp = hpAfter;
+                    break;
+                case RouseEffect:
+                    var fallen = _state.GetUnit(use.Target
+                        ?? throw new InvalidOperationException("Validated rousing has no target."));
+                    StateOps.StandUp(fallen);
+                    fallen.Hp = _state.Rules.GetUpHp;
+                    events.Add(new UnitGotUp(fallen.Id, fallen.Position, fallen.Hp));
                     break;
                 default:
                     throw new InvalidOperationException($"Unknown consumable effect {effect.GetType().Name}.");
@@ -731,6 +810,12 @@ internal sealed class CommandExecutor
             : [_state.UnitAt(use.Target), use.SecondTarget is { } other ? _state.UnitAt(other) : null];
         Light.BreakVeil(user, ability, affected.OfType<Unit>().Distinct().ToList(), events); // Rulebook §15
         var ammunition = SpendItems(user, ability, events);
+
+        if (ability.IsAid)
+        {
+            Aid(user, ability, _state.UnitAt(use.Target)!, events);
+            yield break;
+        }
 
         if (ability.IsSpell)
         {
@@ -910,7 +995,7 @@ internal sealed class CommandExecutor
             }
 
             var index = (_state.ActiveIndex + step) % count;
-            if (_state.GetUnit(_state.Initiative[index]).IsAlive)
+            if (_state.GetUnit(_state.Initiative[index]).IsPresent)
             {
                 _state.ActiveIndex = index;
                 StartTurn(events);
@@ -921,23 +1006,42 @@ internal sealed class CommandExecutor
         throw new InvalidOperationException("No living unit to take the next turn.");
     }
 
+    /// <summary>
+    /// Starts the active unit's turn (Rulebook §5.3). A Downed hero (Rulebook §3.3) suffers its start-of-turn effects, then
+    /// bleeds; if it is still Downed its turn ends at once (thermal decay, condition countdown). A unit no longer standing
+    /// ends its turn.
+    /// </summary>
     private void StartTurn(List<IBattleEvent> events)
     {
         var unit = _state.GetUnit(_state.Initiative[_state.ActiveIndex]);
-        unit.Resources = TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
+        var downed = unit.IsDowned;
+        unit.Resources = downed ? TurnResources.None : TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
         Chemistry.StartOfTurn(_state, unit, _dice, events); // Poisoned first (Rulebook §5.3)
-        if (unit.IsAlive && _state.Phase == BattlePhase.InProgress)
+        if (unit.IsPresent && _state.Phase == BattlePhase.InProgress)
         {
             ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
             TerrainEffects.StartOfTurn(_state, unit, _dice, events); // water, steam, fire (Rulebook §5.3)
         }
 
-        if (!unit.IsAlive && _state.Phase == BattlePhase.InProgress)
+        if (downed && _state.Phase == BattlePhase.InProgress)
         {
-            events.Add(new TurnEnded(unit.Id)); // burnt or poisoned down at its turn start
-            AdvanceTurn(events);
+            StateOps.Bleed(_state, unit, events); // Rulebook §3.3
         }
+
+        if (unit.IsAlive || _state.Phase != BattlePhase.InProgress)
+        {
+            return;
+        }
+
+        if (unit.IsDowned)
+        {
+            Decay(unit, events);
+            StateOps.TickConditions(_state, unit, events);
+        }
+
+        events.Add(new TurnEnded(unit.Id)); // Downed, or burnt or poisoned down at its turn start
+        AdvanceTurn(events);
     }
 }

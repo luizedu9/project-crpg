@@ -78,6 +78,10 @@ internal static class AiTactics
         context.State.Units.Where(u =>
             u.IsAlive && !u.IsObject && u.Faction != self.Faction && context.State.IsCombatant(u.Id));
 
+    /// <summary>Downed heroes hostile to <paramref name="self"/> in the combat (Rulebook §3.3): attacked only as a last resort.</summary>
+    internal static IEnumerable<Unit> DownedEnemies(AiContext context, Unit self) =>
+        context.State.Units.Where(u => u.IsDowned && u.Faction != self.Faction && context.State.IsCombatant(u.Id));
+
     /// <summary>
     /// The best valid attack now with an ability matching <paramref name="filter"/> (<see cref="AiScoring.BestAttack"/>:
     /// expected value per token; ties → lowest HP, nearest, id). Null when nothing qualifies.

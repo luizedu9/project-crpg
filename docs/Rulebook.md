@@ -47,6 +47,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Damage types | Physical, Fire, Ice, Electric, Chemical, Luminous | 2.3 |
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` · `base + FIN` · `base + 2×INT` | 3.2 |
+| 0 HP | Enemies: defeated, drop everything · Heroes: Downed, Bleeding 3, conditions, Thermal and Kinetic cleared (−1 at own turn start unless stabilized, −1 per hit; 0 → Unconscious) | 3.3 |
+| Aid | Stabilize `◆` (stops Bleeding) · Administer `◆ ◆` (own biggest Vitality Salve on the ally); adjacent Downed ally | 3.3 |
 | Kinetic | `0 … 8 + Might`; +2 per Stride ending ≥ 2 cells away; melee Hit +4 (Graze +2); ranged Hit +2 (Graze +1); no decay | 9.4 |
 | Thermal | `±(6 + RES)`; 1 toward 0 at end of own turn; going past the limit → reset to 0, `1d4` damage, Overheated / Frostbite | 9.5 |
 | Charged | Reaching max Kinetic, or spending 5+ Kinetic on one spell | 9.4 |
@@ -73,7 +75,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Loot | Defeated units drop everything they carry; collected after the fight | 8.6 |
 | Gold and vendors | Each hero has its own gold (starts 50); talk to a vendor to buy; the buyer pays and receives | 8.7 |
 | Neutral characters | Never fight, never start or join a combat, can't be targeted | 18 |
-| After a victory | Collect drops, Field Rest (+25% max HP), Attunement (+1 Mana) | 18 |
+| After a victory | Downed heroes get up with 1 HP (the Unconscious stay down: Rousing Draught), then collect drops, Field Rest (+25% max HP), Attunement (+1 Mana) | 3.3, 18 |
 | Combat join | Within 10 cells of a fighter, or seeing or seen by one; no surprise round | 18 |
 | Elite | Total HP × 2.5, Defense +1, +1 damage, extra Standard Salve; replaces two ordinary enemies | 19 |
 
@@ -160,9 +162,28 @@ Each attribute is **0–4**, with exactly **8 points** in total. Heroes and crea
 
 Every character has all three pools, even without spells: an enemy can be heated, chilled, or charged. Other schools take their second resource from the battlefield (Charged units, stone, rubble, water) or from the caster's bag (Reagents).
 
-### 3.3 Defeat
+### 3.3 Defeat, Downed, and Unconscious
 
-At 0 HP a character is **defeated**: it leaves the turn order, its cell becomes free, and it drops everything it carries (§8.6). There is no downed state. A battle ends when one side has no one standing.
+At 0 HP a creature that is not a hero is **defeated**: it leaves the turn order, its cell becomes free, and it drops everything it carries (§8.6).
+
+A **hero** at 0 HP is **Downed** instead, with **Bleeding 3**. Going Downed ends every condition on it, and its Thermal and Kinetic drop to 0.
+
+* It stays on its cell (which it still occupies), keeps everything it carries, and keeps its place in the turn order, but takes no actions and has no Reaction. It doesn't count as standing.
+* At the start of each of its turns, its start-of-turn effects resolve (Poisoned, burning, wet, steam, Magnetic Aura), then it loses 1 Bleeding unless it is **stabilized**, then its turn ends: Thermal moves 1 toward 0 and its conditions count down as usual.
+* It can still be targeted and hit by attacks, spells, and areas. Each time it takes 1 or more damage it loses 1 Bleeding. It can't be shoved, pulled, or slid (as if Pinned).
+* At 0 Bleeding it is **Unconscious**: it leaves the turn order but keeps lying on its cell (which it still occupies) with everything it carries. It can't be targeted or hit, and nothing gets it up during a fight; outside combat a **Rousing Draught** (§8.4) does.
+* **Healing** a Downed hero (a spell such as Cauterize or Tincture, or Administer) gets it up with the HP healed: it is no longer Downed, and it acts normally on its next turn.
+
+**Aid.** Every hero can help an adjacent Downed ally (range 1, no line of sight or roll needed):
+
+| Action | Cost | Effect |
+| ----- | ----- | ----- |
+| **Stabilize** | `◆` | The ally is stabilized: it no longer loses Bleeding at its turn start (hits still cost Bleeding). It stays Downed at 0 HP. |
+| **Administer** | `◆ ◆` | Uses the biggest Vitality Salve in the helper's own bag on the ally (the helper's Might is added to the roll); the ally gets up. |
+
+A battle ends when one side has no one standing; for the party, Downed and Unconscious heroes don't count. When a combat is won, every Downed hero gets up on its cell with **1 HP** before Field Rest (§18); Unconscious heroes stay down. A combat that ends without a victory (every hero in it is down, while other heroes stand outside it) leaves its Downed heroes Unconscious.
+
+*Enemies attack a Downed hero only when no standing enemy of theirs is in reach.*
 
 ## 4. The battlefield
 
@@ -265,8 +286,8 @@ At the start of combat everyone rolls `d20 + Finesse` once. The highest result g
 
 | Cost | Actions |
 | ----- | ----- |
-| `◆` | Stride; Basic Weapon Attack; equip, unequip, swap, or reload from your own bag; use a Vitality Salve or Mana Shard; cast a 1-token spell. |
-| `◆ ◆` | Cast a 2-token spell; each weapon, unarmed, or natural attack after the turn's first. |
+| `◆` | Stride; Basic Weapon Attack; equip, unequip, swap, or reload from your own bag; use a Vitality Salve or Mana Shard; cast a 1-token spell; Stabilize (§3.3). |
+| `◆ ◆` | Cast a 2-token spell; each weapon, unarmed, or natural attack after the turn's first; Administer (§3.3). |
 | `◆ ◆ ◆` | Cast a 3-token spell. |
 | `↺` | Opportunity Attack or Reaction spell (§6). |
 
@@ -350,7 +371,7 @@ Reaction spells (`↺`) are listed in their school's table.
 * One item per slot; equipping into an occupied slot returns the old item to the bag. Two-handed weapons use both hands. **Only the right-hand weapon grants its abilities.**
 * A character with no weapon in its right hand can make an unarmed **Strike**; with a weapon equipped it can't.
 * Equipping, unequipping, swapping, reloading, and using consumables cost `◆` in combat and nothing in exploration.
-* In combat, units cannot hand items to others or pick items up. Outside combat, heroes trade and collect freely: any
+* In combat, units cannot hand items to others or pick items up (Administer, §3.3, uses a salve from the helper's own bag). Outside combat, heroes trade and collect freely: any
   hero can hand bag items (one or the whole stack) or gold to another living hero, from anywhere on the map. Equipped
   items must be put back in the bag first.
 
@@ -390,6 +411,8 @@ A consumable is used from your own bag and can't be used if it would have no eff
 | ----- | ----- | ----- | ----- |
 | **Vitality Salve** (HP, adds Might) | `1d4 + Might` | `2d4 + Might` | `3d4 + Might` |
 | **Mana Shard** | `1d4` | `2d4` | `3d4` |
+
+A **Rousing Draught** gets an Unconscious hero of the party up with **1 HP** (§3.3). It is used outside combat only, by any standing hero on the Unconscious one, from anywhere on the map. Every hero starts with one; vendors don't sell it.
 
 ### 8.5 Reagents
 
@@ -676,7 +699,7 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
   enemy sees it, or when it leaves stealth within the range. A hero leaves stealth when it joins a combat.
 * **Patrols** wander slowly within a small radius of their post (one action every 10–20 world ticks); each patrol step is chosen on a d6 (walk, turn, or wait) by the patrol's movement rules.
 * **Spotted → combat:** when an enemy sees a hero, combat starts there. Every enemy or hero within 10 cells of a fighter joins (not a hero in stealth), spreading outward; others keep moving in real time and join as soon as they come within 10 cells of a fighter (a hero in stealth: only once it leaves stealth) or see, or are seen by, one (a hero joins only by being seen, not by seeing). There is no surprise round.
-* **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated.
+* **After combat:** Cryo Barriers melt; steam, ice (back to water), darkness, smoke, and burning clear; Kinetic, Thermal, and combat conditions reset. Water, oil, rubble, Stone Pillars, and Stone Walls remain, and a later fight may happen on the changed ground. Heroes collect drops. Defeated characters stay defeated; Downed heroes get up, Unconscious ones stay down (§3.3).
 * **Neutral characters** (vendors and townsfolk) belong to no side: they never start or join a combat, take no turns,
   can't be targeted, and don't count for victory. They appear only in exploration encounters. Townsfolk with a patrol
   radius wander like patrols, with no vision cone.
@@ -686,13 +709,13 @@ If any part of the cost is missing, the spell can't be cast and nothing is paid.
 * **Signs:** clicking a sign walks the leader beside it and shows what it says.
 * **Campaign:** a chain of exploration maps (the Forest Road, the Ruined Village, the Chapel Crypt). Highlighted **exits**
   link the maps both ways. Outside combat, a living hero stepping onto an exit takes the whole party to the linked map,
-  onto that map's matching entry. Heroes travel as they are (HP, Mana, items, gold; the fallen stay fallen). Every map
+  onto that map's matching entry. Heroes travel as they are (HP, Mana, items, gold; the Unconscious stay Unconscious and are carried along, §3.3). Every map
   stays as the party left it: the defeated stay defeated, drops stay on the ground, ground states stay, and vendors keep
   their stock. Clearing a campaign map doesn't end the game: the last fight ends like any other (Field Rest,
   Attunement) and the party explores on. Some exits open only once the map's enemies are all defeated (the crypt's
   stairs after the Stone Colossus). Defeating the Stone Colossus completes the campaign. The party's defeat ends it;
   restarting begins again at the forest road.
-* **After a victory:** **Field Rest** — each surviving hero, including those who stayed out of the fight, recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3), which reaches the same heroes. Neither applies after fleeing or a loss.
+* **After a victory:** Downed heroes get up with 1 HP (§3.3); then **Field Rest** — each hero, including those who stayed out of the fight, recovers 25% of its maximum HP (rounded up) — then **Attunement** (§9.3), which reaches the same heroes. Neither applies after fleeing or a loss.
 
 ## 19. Bestiary and heroes
 
@@ -716,7 +739,7 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base.
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
-**Starting supplies:** every hero carries 50 gold and one Vitality Salve of each size. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
+**Starting supplies:** every hero carries 50 gold, one Vitality Salve of each size, and one Rousing Draught. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
 
 **Encounters:** the campaign (§18) — Part 1, the Forest Road (four hidden Ash-Kin; Wren the Traveller's camp), Part 2,
 the Ruined Village (four Ash-Kin groups and a fountain; the last group's Marauder is an Elite; the broken chapel), and
@@ -753,6 +776,3 @@ These have no rules yet and must not be inferred from the combat rules:
 * **Terrain:** elevation, more hazards, destructible map walls, repairing rubble by other means.
 * **Magic:** more spells, Reagents, and enemies for the advanced schools; Undertow (a Flow restraint effect).
 
-### TODO
-
-* **Downed state and revival.** Defeat at 0 HP is currently permanent. Losing a hero removes its school and every combination it enables for the rest of the run. Define a downed state, stabilization, and revival before tuning enemy damage.

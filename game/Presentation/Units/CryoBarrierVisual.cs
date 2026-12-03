@@ -96,6 +96,17 @@ public partial class CryoBarrierVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public Task PlayDownedAsync() => Task.CompletedTask; // objects never go down (Rulebook §3.3)
+
+    /// <inheritdoc />
+    public void ShowLying()
+    {
+    }
+
+    /// <inheritdoc />
+    public Task PlayGetUpAsync() => Task.CompletedTask;
+
+    /// <inheritdoc />
     public void SetFacing(Vector2 direction)
     {
     }

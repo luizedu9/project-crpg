@@ -94,7 +94,10 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `bool IsNeutralCharacter` (Neutral and not an object: vendors, townsfolk — never fight, never targets; Rulebook §18),
   `bool IsVendor` (a neutral character with a `Shop`), `int StockOf(itemId)` (what is left; 0 when not sold),
   internal `SellOne(itemId)` (−1; returns what is left).
-- `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive`
+- `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive` (standing: HP above 0)
+- Rulebook §3.3: `bool IsHero` (player faction, not an object), `bool IsDowned`, `bool IsUnconscious`, `int Bleeding`,
+  `bool IsStabilized` (set by the engine); `bool IsPresent` — standing or Downed: takes turns, is hit by attacks and
+  areas; `bool IsOnBoard` — present or Unconscious: occupies its cell; `int ForcedMovement(int cells)` — 0 while Downed, else `ConditionRules.ModifyForcedMovement`.
 - `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might + `FlatDamageBonus`; healing adds Might only)
 - `int Stride` — base + Finesse (Rulebook §3.2).
 - `int Defense` (base, shown in the UI); `int DefenseAgainst(Delivery delivery, int reactionBonus = 0)` — current Defense:
@@ -110,7 +113,8 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `WeaponDefinition? EquippedWeapon` — right hand; null = unarmed. `ItemStack? EquippedAmmunition` — Ammunition slot.
 - `IReadOnlyList<AbilityDefinition> Abilities` — usable now: equipped weapon's, then innate, then the unarmed Strike
   (`RulesConfig.UnarmedStrike`, Rulebook §8.1; only with no weapon equipped; not for objects, `NeverActs` units or a
-  unit with an ability of that id), then known spells.
+  unit with an ability of that id), then known spells, then a hero's aid abilities (`RulesConfig.Stabilize`,
+  `Administer`; not for `NeverActs` units).
 - `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience), starts 0; an object starts at its `StartThermal`); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
 - `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
 - `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity

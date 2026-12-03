@@ -135,13 +135,13 @@ internal static class StateOps
     /// </summary>
     internal static void TickConditions(BattleState state, Unit ending, List<IBattleEvent> events)
     {
-        foreach (var unit in state.Units.Where(u => u.IsAlive))
+        foreach (var unit in state.Units.Where(u => u.IsPresent))
         {
             foreach (var condition in unit.Conditions.ToList())
             {
                 var clock = condition.Clock == default ? unit.Id : condition.Clock;
                 var counts = clock == ending.Id
-                    || (unit.Id == ending.Id && !(state.GetUnit(clock).IsAlive && state.IsCombatant(clock)));
+                    || (unit.Id == ending.Id && !(state.GetUnit(clock).IsPresent && state.IsCombatant(clock)));
                 if (!counts || condition.Definition.UntilCombatEnds)
                 {
                     continue;
@@ -164,25 +164,136 @@ internal static class StateOps
         }
     }
 
-    /// <summary>Removes HP (floor 0) and records <see cref="DamageDealt"/>; defeat is announced by <see cref="ResolveDefeats"/>.</summary>
+    /// <summary>
+    /// Removes HP (floor 0) and records <see cref="DamageDealt"/>; a Downed hero hit for 1 or more loses 1 Bleeding
+    /// (Rulebook §3.3). Defeat, going down and falling are announced by <see cref="ResolveDefeats"/>.
+    /// </summary>
     internal static void Damage(Unit unit, int amount, DamageType type, List<IBattleEvent> events)
     {
+        if (unit.IsUnconscious)
+        {
+            return; // can't be hurt any more (Rulebook §3.3): a collision with its body only stops the mover
+        }
+
         // Resistance / Weakness (Rulebook §2.3): after the outcome and conditions, never below 0
         amount = Math.Max(0, amount - unit.Definition.Resistances.GetValueOrDefault(type));
         unit.Hp = Math.Max(0, unit.Hp - amount);
         events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp));
+        if (unit.IsDowned && amount > 0 && unit.Bleeding > 0)
+        {
+            unit.Bleeding--;
+            events.Add(new BleedingChanged(unit.Id, unit.Bleeding, FromDamage: true));
+        }
     }
 
     /// <summary>
-    /// Announces <see cref="UnitDefeated"/> for each of <paramref name="units"/> that is at 0 HP and not yet defeated
-    /// (its turn resources are cleared), then ends the battle if one faction remains.
+    /// A Downed hero's turn start (Rulebook §3.3): unless stabilized, its Bleeding drops by 1; at 0 it falls.
+    /// </summary>
+    internal static void Bleed(BattleState state, Unit unit, List<IBattleEvent> events)
+    {
+        if (!unit.IsDowned || unit.IsStabilized || unit.Bleeding <= 0)
+        {
+            return;
+        }
+
+        unit.Bleeding--;
+        events.Add(new BleedingChanged(unit.Id, unit.Bleeding, FromDamage: false));
+        ResolveDefeats(state, [unit], events);
+    }
+
+    /// <summary>
+    /// Healing on a Downed hero (Rulebook §3.3): once it has HP again it gets up on its cell — no longer Downed, Bleeding
+    /// and stabilization cleared — and <see cref="UnitGotUp"/> is recorded. Call after setting its HP.
+    /// </summary>
+    internal static void GetUpIfHealed(Unit unit, List<IBattleEvent> events)
+    {
+        if (!unit.IsDowned || unit.Hp <= 0)
+        {
+            return;
+        }
+
+        StandUp(unit);
+        events.Add(new UnitGotUp(unit.Id, unit.Position, unit.Hp));
+    }
+
+    /// <summary>
+    /// A hero going Downed loses every condition and its Thermal and Kinetic go to 0 (Rulebook §3.3):
+    /// <see cref="ConditionRemoved"/> and <see cref="ResourceChanged"/> (cause <c>Decay</c>) as they change.
+    /// </summary>
+    private static void ClearBody(Unit unit, List<IBattleEvent> events)
+    {
+        foreach (var condition in unit.Conditions.ToList())
+        {
+            unit.RemoveCondition(condition.Definition.Id);
+            events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
+        }
+
+        SetPool(unit, PoolKind.Thermal, unit.Thermal.WithValue(0), ResourceChangeCause.Decay, events);
+        SetPool(unit, PoolKind.Kinetic, unit.Kinetic.WithValue(0), ResourceChangeCause.Decay, events);
+    }
+
+    /// <summary>
+    /// A Downed hero runs out of Bleeding (Rulebook §3.3): Unconscious — it lies on its cell with its items, takes no turns
+    /// and can't be hurt.
+    /// </summary>
+    internal static void KnockOut(Unit unit, List<IBattleEvent> events)
+    {
+        unit.IsDowned = false;
+        unit.IsStabilized = false;
+        unit.Bleeding = 0;
+        unit.IsUnconscious = true;
+        unit.Resources = TurnResources.None;
+        events.Add(new UnitUnconscious(unit.Id));
+    }
+
+    /// <summary>Clears the Downed and Unconscious state (Rulebook §3.3); the caller sets HP.</summary>
+    internal static void StandUp(Unit unit)
+    {
+        unit.IsDowned = false;
+        unit.IsUnconscious = false;
+        unit.IsStabilized = false;
+        unit.Bleeding = 0;
+    }
+
+    /// <summary>
+    /// Announces what 0 HP means for each of <paramref name="units"/> (Rulebook §3.3): a hero not yet down goes Downed
+    /// (<see cref="UnitDowned"/>; it keeps its cell, items and turns), a Downed hero out of Bleeding falls
+    /// (<see cref="UnitUnconscious"/>; out of the fight, items kept); any other unit not yet defeated is defeated
+    /// (<see cref="UnitDefeated"/>; it drops its items). Turn resources are cleared; then the battle ends if one faction
+    /// remains standing.
     /// </summary>
     internal static void ResolveDefeats(BattleState state, IEnumerable<Unit> units, List<IBattleEvent> events)
     {
         var any = false;
         foreach (var unit in units.Distinct())
         {
-            if (unit.IsAlive || events.OfType<UnitDefeated>().Any(d => d.Unit == unit.Id))
+            if (unit.IsAlive || unit.IsUnconscious)
+            {
+                continue;
+            }
+
+            if (unit.IsHero)
+            {
+                if (!unit.IsDowned)
+                {
+                    unit.Resources = TurnResources.None;
+                    unit.IsDowned = true;
+                    unit.IsStabilized = false;
+                    unit.Bleeding = state.Rules.DownedBleeding;
+                    events.Add(new UnitDowned(unit.Id, unit.Bleeding));
+                    ClearBody(unit, events); // conditions, Thermal and Kinetic are lost (Rulebook §3.3)
+                    any = true;
+                }
+                else if (unit.Bleeding <= 0)
+                {
+                    KnockOut(unit, events);
+                    any = true;
+                }
+
+                continue;
+            }
+
+            if (events.OfType<UnitDefeated>().Any(d => d.Unit == unit.Id))
             {
                 continue;
             }

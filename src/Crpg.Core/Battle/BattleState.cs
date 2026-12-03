@@ -161,7 +161,7 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public IReadOnlyList<Unit> Units => _units;
 
-    public IReadOnlyList<UnitId> TurnOrder => _initiative.Where(id => _byId[id].IsAlive).ToList();
+    public IReadOnlyList<UnitId> TurnOrder => _initiative.Where(id => _byId[id].IsPresent).ToList();
 
     public int Round { get; internal set; }
 
@@ -188,7 +188,7 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     public Unit? FindUnit(UnitId id) => _byId.GetValueOrDefault(id);
 
-    public Unit? UnitAt(GridPos cell) => _units.FirstOrDefault(u => u.IsAlive && u.Occupies(cell));
+    public Unit? UnitAt(GridPos cell) => _units.FirstOrDefault(u => u.IsOnBoard && u.Occupies(cell));
 
     public bool IsWet(GridPos cell) => Ground.Has(cell, GroundState.Water);
 

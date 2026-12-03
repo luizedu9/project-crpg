@@ -11,4 +11,10 @@ public enum AbilitySource
 
     /// <summary>A known spell: energy cost, school and effects (Rulebook §9).</summary>
     Spell,
+
+    /// <summary>
+    /// Every hero's help to a Downed ally (Stabilize, Administer; Rulebook §3.3): no roll, no damage, no energy cost.
+    /// Granted by the rules (<c>RulesConfig</c>), not by content.
+    /// </summary>
+    Aid,
 }

@@ -121,13 +121,13 @@ public partial class PartyPanel : PanelContainer
                 mended.SetHealth(healed.HpAfter);
                 break;
             case UnitDefeated or TurnStarted or CombatStarted or CombatJoined or ExplorationStarted or SneakChanged
-                or BattleStarted:
+                or BattleStarted or UnitDowned or UnitUnconscious or UnitGotUp:
                 Refresh();
                 break;
         }
     }
 
-    /// <summary>Redraws every portrait from the state: HP, frame color, a fallen hero dimmed.</summary>
+    /// <summary>Redraws every portrait from the state: HP, frame color, a Downed or Unconscious hero dimmed.</summary>
     public void Refresh()
     {
         if (_state is null)

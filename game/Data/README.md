@@ -30,7 +30,8 @@ No fields of its own (Rulebook §8.5: Vitriol, Naphtha, Lime, Salts); mapped to 
 
 ### `ConsumableResource.cs` — `[GlobalClass] partial class ConsumableResource : ItemResource` (`content/consumables/*.tres`)
 `string RestoreMana` (mana dice; Mana Shard Small / Medium / Large = `1d4` / `2d4` / `3d4`), `string Heal` (HP dice;
-Vitality Salve, same sizes) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
+Vitality Salve, same sizes), `bool Rouse` (Rousing Draught: gets an Unconscious ally up, Rulebook §3.3; the only effect
+when set) — empty = none, at least one set; use cost `int CostTokens` (0 = free; every salve and shard costs 1 token).
 
 ### `ShopOfferResource.cs` — `[GlobalClass] partial class ShopOfferResource : Resource`
 `ItemResource? Item`, `int Price` (gold), `int Stock` (≥ 1), `int Quantity` (1; a bundle: what one purchase gives) — one

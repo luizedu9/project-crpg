@@ -307,3 +307,13 @@ unlinked hero's step: the shortest path around every unit, else the party's path
   whose roll adds Might).
 - Defeat (Rulebook §3.3, §8.6): `UnitDefeated` → `ItemsDropped` (a creature carrying anything: equipment, then bag).
 - Defeated units stay in `Units` (with `IsAlive == false`) but leave `TurnOrder` and free their cell (Rulebook §3.3).
+- Heroes at 0 HP go Downed instead (Rulebook §3.3; `StateOps.ResolveDefeats`): `UnitDowned`, then every condition
+  removed and Thermal / Kinetic to 0 (`ConditionRemoved`, `ResourceChanged`), no drops; they stay in `TurnOrder` and on
+  their cell (`IsPresent`). A Downed hero's turn: `TurnStarted` → start-of-turn effects →
+  `BleedingChanged` (unless stabilized) → thermal decay and condition countdown → `TurnEnded`. Each hit costs a Bleeding
+  (`StateOps.Damage`); at 0 `UnitUnconscious` (out of `TurnOrder`, still on its cell, items kept, never a target, takes no damage). Healing gets it up
+  (`StateOps.GetUpIfHealed` → `UnitGotUp`). Aid abilities: `UseAbilityCommand` with Stabilize → `UnitStabilized`;
+  Administer → `ItemUsed` → `DiceRolled(Healing)` → `UnitHealed` → `UnitGotUp` (`CommandExecutor.BiggestSalve`
+  picks the salve). A won combat: `CombatEnded` → `UnitGotUp` (1 HP) per Downed hero → `FieldRest`; a combat ended
+  otherwise: `UnitUnconscious` per Downed hero. Arriving on another map, the Unconscious take entry cells like the
+  living. A Rousing Draught (`UseItemCommand` with a `Target`, exploring only) → `ItemUsed` → `UnitGotUp` (1 HP).

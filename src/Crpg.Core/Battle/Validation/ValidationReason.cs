@@ -193,4 +193,10 @@ public enum ValidationReason
 
     /// <summary>An unlinked world tick (solo walks) that also names a party destination, or walks one hero twice.</summary>
     InvalidWalkers,
+
+    /// <summary>Stabilize on a Downed ally that is already stabilized (Rulebook §3.3).</summary>
+    AlreadyStabilized,
+
+    /// <summary>Administer with no Vitality Salve in the user's own bag (Rulebook §3.3).</summary>
+    NoSalve,
 }

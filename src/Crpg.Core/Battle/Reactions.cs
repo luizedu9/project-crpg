@@ -234,7 +234,7 @@ internal sealed class Reactions
             }
         }
 
-        if (!attacker.IsAlive || !target.IsAlive || _state.Phase == BattlePhase.Ended)
+        if (!attacker.IsAlive || !target.IsPresent || _state.Phase == BattlePhase.Ended)
         {
             result.Roll = new AttackRoll(0, 0, RollOutcome.Miss); // a reactor's overload ended the fight first
             yield break;

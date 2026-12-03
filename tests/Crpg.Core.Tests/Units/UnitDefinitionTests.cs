@@ -36,7 +36,7 @@ public sealed class UnitDefinitionTests
 
         Assert.Equal("longsword", vanguard.EquippedWeapon?.Id);
         Assert.Equal(new[] { "longsword", "javelin" }, vanguard.Inventory.Weapons.Select(w => w.Id));
-        Assert.Equal(new[] { "slash", "bite" }, vanguard.Abilities.Select(a => a.Id.Value)); // no Strike with a weapon (Rulebook §8.1)
+        Assert.Equal(new[] { "slash", "bite" }, vanguard.Abilities.Where(a => !a.IsAid).Select(a => a.Id.Value)); // no Strike with a weapon (Rulebook §8.1)
         Assert.Null(vanguard.FindAbility(new AbilityId("hurl")));
     }
 

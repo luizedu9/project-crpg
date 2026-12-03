@@ -40,10 +40,16 @@ public sealed record AbilityDefinition(
     AmmoType? Ammunition = null)
 {
     /// <summary>True for weapon and innate attacks (they roll to hit and deal <see cref="Damage"/>).</summary>
-    public bool IsAttack => Source != AbilitySource.Spell;
+    public bool IsAttack => Source is AbilitySource.Weapon or AbilitySource.Innate;
 
     /// <summary>True for spells.</summary>
     public bool IsSpell => Source == AbilitySource.Spell;
+
+    /// <summary>True for aid abilities (Stabilize, Administer; Rulebook §3.3).</summary>
+    public bool IsAid => Source == AbilitySource.Aid;
+
+    /// <summary>What an aid ability does; <see cref="AidKind.None"/> for every other ability.</summary>
+    public AidKind Aid { get; init; }
 
     /// <summary>
     /// A physical projectile (Rulebook §6): a ranged attack that spends ammunition (Shoot, Fling) or throws its weapon
@@ -52,8 +58,8 @@ public sealed record AbilityDefinition(
     public bool IsPhysicalProjectile => Delivery == Delivery.Ranged && (Ammunition is not null || ConsumesWeapon);
 
     /// <summary>
-    /// Action tokens a spell costs (Rulebook §5.2, the school tables): 1, 2 or 3. Weapon attacks ignore it (their cost
-    /// depends on the turn: <c>Unit.TokenCost</c>).
+    /// Action tokens a spell or an aid ability costs (Rulebook §5.2, the school tables): 1, 2 or 3. Weapon attacks ignore
+    /// it (their cost depends on the turn: <c>Unit.TokenCost</c>).
     /// </summary>
     public int Tokens { get; init; } = 1;
 

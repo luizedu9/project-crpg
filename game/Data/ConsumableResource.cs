@@ -15,6 +15,12 @@ public partial class ConsumableResource : ItemResource
     /// <summary>HP dice healed on the user, up to its maximum (Vitality Salve 1d4 / 2d4 / 3d4); empty = none.</summary>
     [Export] public string Heal { get; set; } = "";
 
+    /// <summary>
+    /// Gets an Unconscious party member up with 1 HP, outside combat only (Rousing Draught, Rulebook §3.3); the only effect
+    /// when set.
+    /// </summary>
+    [Export] public bool Rouse { get; set; }
+
     /// <summary>Action tokens a use spends in combat (salves and shards: 1, Rulebook §8.4).</summary>
     [Export] public int CostTokens { get; set; }
 }

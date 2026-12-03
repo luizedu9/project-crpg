@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/rousing_draught.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+Rouse = true
+Id = "rousing_draught"
+Name = "Rousing Draught"
+Description = "A sharp, bitter draught. Outside combat, give it to an Unconscious ally (click the ally) to wake them with 1 HP."
+Sprite = ExtResource("2_icon")

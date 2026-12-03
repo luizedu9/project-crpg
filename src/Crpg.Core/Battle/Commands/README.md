@@ -26,8 +26,10 @@ Pays `RulesConfig.EquipTokenCost` (1) in combat and ends the Stride under way (R
 ### `UnequipItemCommand.cs` — `sealed record UnequipItemCommand(UnitId Unit, EquipmentSlot Slot) : ICommand`
 Put the item in `Slot` back in the bag; same cost.
 
-### `UseItemCommand.cs` — `sealed record UseItemCommand(UnitId Unit, string ItemId) : ICommand`
-Use one consumable from the bag on the user (Rulebook §8.4); pays the item's `ItemUseCost` tokens in combat (1 for
+### `UseItemCommand.cs` — `sealed record UseItemCommand(UnitId Unit, string ItemId, UnitId? Target = null) : ICommand`
+Use one consumable from the bag on the user (Rulebook §8.4) — a Rousing Draught instead on `Target`, an Unconscious
+party member, only while exploring (`InCombat` otherwise; `InvalidTarget` without a proper target, or with a target for
+any other item); pays the item's `ItemUseCost` tokens in combat (1 for
 every shard and salve); free for a party member while exploring.
 
 ### `CollectDropCommand.cs` — `sealed record CollectDropCommand(UnitId Unit, int Drop) : ICommand`

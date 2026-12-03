@@ -77,6 +77,8 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal |
   Electric | Flow | Matter | Gravity | Light | Chemistry and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
+- Clicking a Downed ally (not while targeting) opens `Hud.Aid` with Stabilize and Administer (Rulebook §3.3); a disabled
+  entry says why; choosing one sends the `UseAbilityCommand`.
 
 ### `ReactionToggles.cs` — class `ReactionToggles`
 Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`

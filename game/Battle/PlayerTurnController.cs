@@ -38,6 +38,7 @@ public sealed class PlayerTurnController
     private readonly List<GridPos> _picked = [];
     private GridPos? _pickSecond; // Ground Slide's destination while the player picks its stone (Rulebook §16)
     private ReachableArea? _reachable;
+    private readonly AidMenu _aid;
 
     /// <summary>
     /// Subscribes to input and action bar intents; they are ignored while no command is requested.
@@ -59,6 +60,7 @@ public sealed class PlayerTurnController
         _actionBar = hud.ActionBar;
         _tooltip = hud.Tooltip;
         _inventory = hud.Inventory;
+        _aid = hud.Aid;
         _itemSprites = itemSprites;
         _abilityIcons = abilityIcons;
         _toggles = toggles;
@@ -198,7 +200,7 @@ public sealed class PlayerTurnController
             buttons.Where(b => filter(b.ability)).Select(b => b.button).ToList();
         return
         [
-            new ActionGroup("Weapon", Group(a => !a.IsSpell)),
+            new ActionGroup("Weapon", Group(a => a.IsAttack)),
             new ActionGroup(
                 "Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction), _actionBar.KineticIcon),
             new ActionGroup(
@@ -420,7 +422,12 @@ public sealed class PlayerTurnController
             return;
         }
 
-        if (Mode == InputMode.Move && _reachable?.CanReach(cell) == true)
+        if (Mode != InputMode.Targeting && _engine.State.UnitAt(cell) is { IsDowned: true } downed
+            && downed.Faction == Self.Faction && downed.Id != _unit)
+        {
+            OpenAid(downed, cell);
+        }
+        else if (Mode == InputMode.Move && _reachable?.CanReach(cell) == true)
         {
             Complete(new MoveCommand(_unit, cell));
         }
@@ -715,6 +722,25 @@ public sealed class PlayerTurnController
             _tooltip.ShowText(TooltipText.ForAttack(
                 unitThere, _engine.PreviewAbility(_unit, pair.Id, first, hovered), ability: pair));
         }
+    }
+
+    /// <summary>
+    /// A click on a Downed ally (Rulebook §3.3): a menu with Stabilize and Administer; a disabled entry says why.
+    /// </summary>
+    private void OpenAid(Unit downed, GridPos cell)
+    {
+        var options = Self.Abilities.Where(a => a.IsAid).Select(ability =>
+        {
+            var command = new UseAbilityCommand(_unit, ability.Id, cell);
+            var reason = _engine.Validate(command).Reason;
+            var tooltip = reason == ValidationReason.None
+                ? TooltipText.ForAbility(ability, withName: false)
+                : TooltipText.ForReason(reason);
+            return new AidMenu.Option(
+                $"{ability.Name} {TooltipText.ForTokens(ability.Tokens)}", reason == ValidationReason.None, tooltip,
+                () => Complete(command));
+        }).ToList();
+        _aid.Open($"{downed.Definition.Name} · Downed · Bleeding {downed.Bleeding}", options);
     }
 
     /// <summary>An equip / unequip / item use from the inventory window: it reopens on the next request of the same unit.</summary>

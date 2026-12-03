@@ -517,8 +517,9 @@ public sealed class ExplorationTests
 
         var result = engine.Execute(new UseAbilityCommand(Id('g'), TestContent.Strike.Id, new GridPos(0, 0)));
 
-        Assert.Contains(result.Events, e => e is UnitDefeated { Unit.Value: "A" });
+        Assert.Contains(result.Events, e => e is UnitDowned { Unit.Value: "A" });
         Assert.Contains(result.Events, e => e is CombatEnded);
+        Assert.Contains(result.Events, e => e is UnitUnconscious { Unit.Value: "A" }); // no one left to help (Rulebook §3.3)
         Assert.DoesNotContain(result.Events, e => e is BattleEnded);
         Assert.Equal(BattlePhase.Exploring, engine.State.Phase);
         Assert.True(engine.Validate(new WorldTickCommand(Id('B'), new GridPos(20, 0))).IsValid);

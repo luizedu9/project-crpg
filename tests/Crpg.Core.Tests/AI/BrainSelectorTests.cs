@@ -9,8 +9,22 @@ namespace Crpg.Core.Tests.AI;
 /// <summary>Brain choice by primary ability.</summary>
 public sealed class BrainSelectorTests
 {
-    /// <summary>The brain inside the consumable wrapper every acting brain gets (PROJECT_SPEC §4.8).</summary>
-    private static IAiBrain Inner(IAiBrain brain) => Assert.IsType<ConsumableBrain>(brain).Inner;
+    /// <summary>
+    /// The brain inside the consumable wrapper every acting brain gets, and the aid wrapper around it for heroes
+    /// (PROJECT_SPEC §4.8).
+    /// </summary>
+    internal static IAiBrain Inner(IAiBrain brain) =>
+        Assert.IsType<ConsumableBrain>(brain is AidBrain aid ? aid.Inner : brain).Inner;
+
+    [Fact]
+    public void Heroes_HelpDownedAlliesFirst_EnemiesDont()
+    {
+        var battle = TestBattle.Create(["FG"], new FixedDiceRoller(),
+            ('F', TestContent.Vanguard, Faction.Player), ('G', TestContent.AshKinMarauder, Faction.Enemy));
+
+        Assert.IsType<AidBrain>(BrainSelector.For(battle.UnitOf('F')));
+        Assert.IsType<ConsumableBrain>(BrainSelector.For(battle.UnitOf('G')));
+    }
 
     [Fact]
     public void Roster_GetsBrainFromFirstAbility()

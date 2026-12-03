@@ -145,8 +145,8 @@ internal static class SpellExecutor
                 ClearAir(state, area.Cells(areaMap, caster.Position, cell), events);
             }
 
-            // Rulebook §4.7: every living unit on the area's cells, each resolved like a single target; units that
-            // slide go farthest first, so the ones in front don't block them (Rulebook §13)
+            // Rulebook §4.7: every unit on the area's cells (Downed heroes too, §3.3), each resolved like a single
+            // target; units that slide go farthest first, so the ones in front don't block them (Rulebook §13)
             var areaCells = area.Cells(state.MapFor(ability.Delivery), caster.Position, cell);
             if (plan.WaterCells.Count > 0 && area is ConeArea cone
                 && cone.FarEdge(caster.Position, cell, areaCells) is { Count: > 0 } edge)
@@ -183,7 +183,7 @@ internal static class SpellExecutor
                     break;
                 }
 
-                if (!hit.IsAlive)
+                if (!hit.IsPresent)
                 {
                     continue;
                 }
@@ -432,6 +432,7 @@ internal static class SpellExecutor
                 var hpAfter = Math.Min(target.MaxHp, target.Hp + Math.Max(0, healed));
                 cast.Events.Add(new UnitHealed(target.Id, hpAfter - target.Hp, hpAfter));
                 target.Hp = hpAfter;
+                StateOps.GetUpIfHealed(target, cast.Events); // a Downed hero gets up (Rulebook §3.3)
                 break;
             case MomentumStrikeEffect momentum:
                 foreach (var pending in MomentumStrike(cast, momentum))
@@ -680,7 +681,7 @@ internal static class SpellExecutor
 
         var cells = cast.Graze ? well.GrazeCells : well.Cells;
         foreach (var pending in cast.Reactions.OfferAnchor(
-            caster, target, Conditions.ConditionRules.ModifyForcedMovement(target.Conditions, cells), cast.Events))
+            caster, target, target.ForcedMovement(cells), cast.Events))
         {
             yield return pending;
         }

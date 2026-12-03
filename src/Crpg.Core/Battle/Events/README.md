@@ -24,7 +24,12 @@ value used (raised by the minimum damage on hit; before condition changes and th
 start), `ReagentRoll` (Refine's `1d4`).
 ### `RollCheck.cs` — `RollCheck(int TargetNumber, RollOutcome Outcome)` — the Defense a roll had to reach and its tier; `bool Success` (Hit or Critical), `Critical`, `Graze`.
 ### `DamageDealt.cs` — `DamageDealt(UnitId Target, int Amount, DamageType Type, int HpAfter)` — `HpAfter` floors at 0.
-### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed).
+### `UnitDefeated.cs` — `UnitDefeated(UnitId Unit)` — also an object broken or melted (its cells are freed). Heroes are never defeated: they go down (below).
+### `UnitDowned.cs` — `UnitDowned(UnitId Unit, int Bleeding)` — a hero reached 0 HP and is Downed (Rulebook §3.3): it keeps its cell, items and turns.
+### `BleedingChanged.cs` — `BleedingChanged(UnitId Unit, int Bleeding, bool FromDamage)` — a Downed hero's Bleeding dropped: at its turn start, or from a hit (`FromDamage`, right after its `DamageDealt`). At 0 a `UnitUnconscious` follows.
+### `UnitStabilized.cs` — `UnitStabilized(UnitId Helper, UnitId Unit)` — Stabilize: the Downed hero's Bleeding no longer drops at its turn start.
+### `UnitUnconscious.cs` — `UnitUnconscious(UnitId Unit)` — a Downed hero bled out and is Unconscious: out of the turn order, still lying on its cell, items kept, never a target (also every Downed hero when a combat ends without a victory).
+### `UnitGotUp.cs` — `UnitGotUp(UnitId Unit, GridPos Cell, int Hp)` — a Downed or Unconscious hero stands again on `Cell`: healed in the fight (after its `UnitHealed`), with 1 HP when a combat is won (a Downed one; after `CombatEnded`, before `FieldRest`), or with 1 HP from a Rousing Draught (an Unconscious one, after `ItemUsed`).
 ### `ObjectCreated.cs` — `ObjectCreated(UnitId Unit, string Name, IReadOnlyList<GridPos> Cells, int Hp, int Thermal)` — an object (Cryo Barrier) appeared on `Cells` (its position first).
 ### `ObjectMelted.cs` — `ObjectMelted(UnitId Unit)` — an object reached its melt thermal; `UnitDefeated` and `GroundChanged(Water, ObjectGone)` (its cells become wet) follow.
 

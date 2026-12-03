@@ -39,6 +39,11 @@ public static class EventPlayerFactory
         player.Register(new UnitHealedPresenter(units, feedback));
         player.Register(new HpSpentPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
+        player.Register(new UnitDownedPresenter(units, feedback));
+        player.Register(new BleedingChangedPresenter(units, feedback));
+        player.Register(new UnitStabilizedPresenter(units, feedback));
+        player.Register(new UnitUnconsciousPresenter(units, feedback));
+        player.Register(new UnitGotUpPresenter(units, layout, feedback));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
         var roundEnd = new RoundEndSummary();
         var summary = new RoundEndSummaryPresenter(roundEnd, units, feedback);
