@@ -15,7 +15,7 @@ Phase, round, winner, the full initiative and the active index, the combatants, 
 id, the ground and area effects (`TerrainSnapshot<TKind>`: cell, kind, rounds left), and every unit in state order
 (`UnitSnapshot`: cell, facing, HP, `TurnResources`, reaction, the three pools, conditions — `ConditionSnapshot` with
 clock and stacks —, bag, equipment — `EquippedSnapshot` —, gold, vendor stock, hidden / sneaking, patrol countdown,
-Downed / Unconscious / Bleeding / stabilized; `ObjectSnapshot` for an object: what rebuilds a raised wall).
+Downed / Unconscious / Bleeding / stabilized, XP (`Xp`, 0 when missing from an older save); `ObjectSnapshot` for an object: what rebuilds a raised wall).
 
 ### `SnapshotWriter.cs` — internal static class `SnapshotWriter`
 `Capture(BattleState)` — the snapshot; throws `InvalidOperationException` while a command waits on a reaction (or a

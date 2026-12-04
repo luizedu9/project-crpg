@@ -38,6 +38,19 @@ public static class TooltipText
             : $" · Downed, Bleeding {unit.Bleeding}";
     }
 
+    /// <summary>
+    /// The unit sheet's experience line (Rulebook §3.4): a hero's <c>\nLevel 2 · 450 / 900 XP</c> (<c>450 XP</c> at the
+    /// highest level), an enemy's <c>\nWorth 75 XP</c>; empty for anyone else.
+    /// </summary>
+    public static string ForExperience(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return unit.IsHero && !unit.Definition.NeverActs
+            ? $"\nLevel {unit.Level} · {unit.Xp}{(unit.XpForNextLevel is { } next ? $" / {next}" : "")} XP"
+            : unit.Faction == Faction.Enemy && unit.Definition.XpReward > 0 ? $"\nWorth {unit.Definition.XpReward} XP"
+            : "";
+    }
+
     /// <summary>The unit sheet's HP icon (Rulebook §3.2, §3.3).</summary>
     public static string ForHealthIcon(Unit unit)
     {

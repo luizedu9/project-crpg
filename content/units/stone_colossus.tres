@@ -32,6 +32,7 @@ Equipped = true
 script = ExtResource("1_unit")
 Id = "stone_colossus"
 Name = "Stone Colossus"
+XpReward = 1200
 Stride = 4
 MaxHp = 94
 NaturalArmor = 5

@@ -63,6 +63,7 @@ internal static class SnapshotReader
             unit.IsUnconscious = saved.IsUnconscious;
             unit.Bleeding = saved.Bleeding;
             unit.IsStabilized = saved.IsStabilized;
+            unit.Xp = saved.Xp;
         }
 
         state.Ground.Reset();

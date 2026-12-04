@@ -78,6 +78,8 @@ All are `sealed record … : IBattleEvent`.
 ### `SneakChanged.cs` — `SneakChanged(UnitId Unit, bool Sneaking)` — a hero entered or left stealth by choice (`SneakCommand`, Rulebook §18); joining a combat ends stealth without it.
 ### `PartyArrived.cs` — `PartyArrived(IReadOnlyList<UnitId> Units)` — the campaign's party came in from another map and its living heroes stand on the entry (Rulebook §18, `BattleEngine.Arrive`); a detection check follows.
 ### `ItemGiven.cs` — `ItemGiven(UnitId From, UnitId To, ItemStack Stack, int Total)` — a hero handed a bag stack to another (Rulebook §8.1); `Total` = the recipient's count now.
+### `ExperienceGained.cs` — `ExperienceGained(UnitId Defeated, int Amount)` — a defeated enemy gave every hero `Amount` XP (Rulebook §3.4); after its `UnitDefeated` and drops; none for a reward of 0.
+### `LevelReached.cs` — `LevelReached(UnitId Unit, int Level)` — a hero reached `Level` (Rulebook §3.4), one per level gained, after `ExperienceGained`; no effect yet.
 ### `GoldGiven.cs` — `GoldGiven(UnitId From, UnitId To, int Amount, int FromGold, int ToGold)` — a hero handed gold to another.
 
 ## Notes

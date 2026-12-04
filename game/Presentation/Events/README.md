@@ -32,6 +32,7 @@
   or miss reaction (+ "Miss").
 - `DamageDealtPresenter.cs` — `DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floating damage, health bar.
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
+- `LevelReachedPresenter.cs` — `LevelReachedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Level N!" over the hero (Rulebook §3.4). `ExperienceGained` is ignored (the log and the unit sheet tell it).
 - `UnitDownedPresenter.cs` — `UnitDownedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Downed · Bleeding N", empties the health bar, `PlayDownedAsync` (Rulebook §3.3).
 - `BleedingChangedPresenter.cs` — `BleedingChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Bleeding N".
 - `UnitStabilizedPresenter.cs` — `UnitStabilizedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Stabilized".

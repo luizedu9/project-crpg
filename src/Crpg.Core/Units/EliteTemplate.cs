@@ -9,7 +9,7 @@ public static class EliteTemplate
     /// <summary>
     /// <paramref name="creature"/> as an Elite: total HP × 2.5 rounded up (Resilience, and so the Thermal limit, unchanged
     /// — the base HP absorbs the difference), Defense +1, +1 flat to every damage roll, and <paramref name="extraItem"/>
-    /// (a Standard Vitality Salve) in its bag. Name and id are marked (<see cref="EliteRules"/>).
+    /// (a Standard Vitality Salve) in its bag, XP reward × 2. Name and id are marked (<see cref="EliteRules"/>).
     /// </summary>
     public static UnitDefinition Apply(UnitDefinition creature, ItemDefinition extraItem, RulesConfig? rules = null)
     {
@@ -39,6 +39,7 @@ public static class EliteTemplate
             Defense = creature.Defense + elite.DefenseBonus,
             Items = items,
             FlatDamageBonus = creature.FlatDamageBonus + elite.DamageBonus,
+            XpReward = creature.XpReward * elite.XpMultiplier,
         };
     }
 }

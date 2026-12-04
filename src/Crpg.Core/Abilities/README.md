@@ -58,7 +58,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `GrazeBand` (4), `TokensPerTurn` (3),
   `BasicAttackTokens` (1), `ExtraAttackTokens` (2), `BaseDefense` (10, Rulebook §3.2: before armor, natural armor and shield), `EquipTokenCost` (1), `RangedMinRange` (2), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
 - Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
-- `Attributes` (`AttributeRules.Default`, `Units/`). `Elite` (`EliteRules.Default`, `Units/`; Rulebook §19).
+- `Attributes` (`AttributeRules.Default`, `Units/`). `Elite` (`EliteRules.Default`, `Units/`; Rulebook §19). `Levels` (`LevelRules.Default`, `Units/`; Rulebook §3.4).
 - `AbilityDefinition UnarmedStrike` — the Strike of an empty-handed character (Rulebook §8.1, §8.2): id `unarmed`, "Strike",
   innate, melee 1, `1d4` Physical, Finesse, tokens; `Unit.Abilities` adds it (no weapon equipped; not for objects).
 - `int DownedBleeding` (3) — a hero's Bleeding when it goes Downed; `int GetUpHp` (1) — HP Downed heroes

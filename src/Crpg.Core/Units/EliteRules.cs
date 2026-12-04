@@ -15,6 +15,9 @@ public sealed record EliteRules
     /// <summary>Flat bonus to every damage roll (<see cref="UnitDefinition.FlatDamageBonus"/>).</summary>
     public int DamageBonus { get; init; } = 1;
 
+    /// <summary>XP reward × this (an Elite replaces two ordinary enemies, Rulebook §3.4).</summary>
+    public int XpMultiplier { get; init; } = 2;
+
     /// <summary>Put before the creature's name ("Elite Ash-Kin Marauder").</summary>
     public string NamePrefix { get; init; } = "Elite ";
 

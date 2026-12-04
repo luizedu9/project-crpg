@@ -24,6 +24,7 @@ Equipped = true
 script = ExtResource("1_unit")
 Id = "volt_caller"
 Name = "Volt-Caller"
+XpReward = 100
 Stride = 4
 MaxHp = 4
 Might = 1

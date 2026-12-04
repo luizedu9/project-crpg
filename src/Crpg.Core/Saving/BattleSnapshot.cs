@@ -99,4 +99,5 @@ public sealed record UnitSnapshot(
     bool IsUnconscious,
     int Bleeding,
     bool IsStabilized,
-    ObjectSnapshot? Object = null);
+    ObjectSnapshot? Object = null,
+    int Xp = 0);

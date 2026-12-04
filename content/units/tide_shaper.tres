@@ -25,6 +25,7 @@ Equipped = true
 script = ExtResource("1_unit")
 Id = "tide_shaper"
 Name = "Tide-Shaper"
+XpReward = 100
 Stride = 4
 MaxHp = 4
 Might = 1

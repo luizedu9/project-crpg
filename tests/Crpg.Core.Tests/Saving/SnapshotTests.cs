@@ -98,10 +98,10 @@ public sealed class SnapshotTests
     }
 
     [Fact]
-    public void ExploringACampaignMap_TheDefeatedDropsAndGold_AreRestored()
+    public void ExploringACampaignMap_TheDefeatedDropsGoldAndXp_AreRestored()
     {
         var hero = TestContent.Dummy() with { Gold = 50 };
-        var carrier = TestContent.Dummy(hp: 1) with { Items = [new ItemStack(TestContent.Arrow, 5)] };
+        var carrier = TestContent.Dummy(hp: 1) with { Items = [new ItemStack(TestContent.Arrow, 5)], XpReward = 350 };
         var setup = Setup(["A.g"], BattleMode.Exploration, true, ('A', hero, P, Facing.East), ('g', carrier, E, Facing.West));
         var engine = new BattleEngine(setup, new FixedDiceRoller(20, 1, 19, 1), AlwaysReact);
         engine.Start();
@@ -119,6 +119,7 @@ public sealed class SnapshotTests
             Play(engine, new CollectDropCommand(Id('A'), drop.Id)),
             Play(restored, new CollectDropCommand(Id('A'), drop.Id)));
         Assert.Equal(5, restored.State.GetUnit(Id('A')).Inventory.CountInBag("arrow"));
+        Assert.Equal((350, 2), (restored.State.GetUnit(Id('A')).Xp, restored.State.GetUnit(Id('A')).Level)); // Rulebook §3.4
     }
 
     [Fact]

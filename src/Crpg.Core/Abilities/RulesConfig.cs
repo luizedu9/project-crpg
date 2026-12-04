@@ -69,6 +69,9 @@ public sealed record RulesConfig
     /// <summary>The Elite template's numbers (Rulebook §19).</summary>
     public EliteRules Elite { get; init; } = EliteRules.Default;
 
+    /// <summary>Experience and levels (Rulebook §3.4).</summary>
+    public LevelRules Levels { get; init; } = LevelRules.Default;
+
     /// <summary>
     /// The unarmed Strike a character can make with no weapon equipped (Rulebook §8.1, §8.2): melee, `1d4` Physical,
     /// Finesse. A non-object unit with an empty right hand has it after its innate abilities (<c>Unit.Abilities</c>).

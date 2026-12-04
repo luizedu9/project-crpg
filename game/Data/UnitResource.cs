@@ -64,6 +64,9 @@ public partial class UnitResource : Resource
     /// <summary>Gold carried at the start (Rulebook §8.7; heroes 50); 0 = none.</summary>
     [Export] public int Gold { get; set; }
 
+    /// <summary>XP every hero gains when this enemy is defeated (Rulebook §3.4); 0 = none.</summary>
+    [Export] public int XpReward { get; set; }
+
     /// <summary>What a vendor sells (Rulebook §8.7); empty = not a vendor. Only for neutral characters.</summary>
     [Export] public Godot.Collections.Array<ShopOfferResource> Shop { get; set; } = [];
 

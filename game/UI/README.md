@@ -209,7 +209,7 @@ on empty ground (`Hud.InspectCell`).
   three `StatIconRow`s above the bars, a wrapped details label after them)
 - `UnitId? Shown` — the unit shown while open.
 - `void ShowUnit(Unit unit, bool isActive, Texture2D? portrait)` — portrait (hidden when null); name, faction and
-  `TooltipText.ForDowned`; one icon row with HP, current Defense (one value) and Stride (with Finesse and gear) — no
+  `TooltipText.ForDowned`, then `TooltipText.ForExperience` (a hero's level and XP, an enemy's worth); one icon row with HP, current Defense (one value) and Stride (with Finesse and gear) — no
   thermal text, the Thermal bar shows it; attribute icons; Resistance / Vulnerability icons (when any); Mana (hidden when max 0), Kinetic and Thermal bars; tokens and Stride points
   left (acting unit only), reaction ready or spent; equipment by slot (`TooltipText.ForSlot`, `×N` for stacks); weapon and
   innate abilities (no spells, no aid); known spells; conditions with descriptions. Centered on the screen.
@@ -292,7 +292,7 @@ it reopens where it was left.
   conditions change it), `ForStrideIcon(Unit)`, `ForAttributeIcon(string attribute, int value)` (what Might, Finesse,
   Intellect or Resilience does, Rulebook §3.1; throws on another name), `ForResistanceIcon(DamageType, int value)`
   (`Physical Resistance 3` / `Chemical Vulnerability 3` and what it does).
-- `ForUnit(Unit)` (the hover text: the name only — with `ForDowned(Unit)`; a vendor adds "Vendor · click to talk", an object its HP; the rest is the unit sheet), `ForDowned(Unit)` (after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`),
+- `ForUnit(Unit)` (the hover text: the name only — with `ForDowned(Unit)`; a vendor adds "Vendor · click to talk", an object its HP; the rest is the unit sheet), `ForDowned(Unit)` (after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`), `ForExperience(Unit)` (Rulebook §3.4: a hero's `Level 2 · 450 / 900 XP`, an enemy's `Worth 75 XP`, else empty),
   `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "", AbilityDefinition? ability = null)` (Hit and Graze chances or
   "No roll", damage, the conditions a Hit gives, spell cost after its token pips, target thermal, ammunition on-hit line),

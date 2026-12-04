@@ -144,6 +144,7 @@ public static class ContentMapper
         Require(unit.MaxMana >= 0, unit, "has a negative MaxMana");
         Require(unit.NaturalArmor >= 0, unit, "has negative natural armor");
         Require(unit.Gold >= 0, unit, "starts with negative gold");
+        Require(unit.XpReward >= 0, unit, "has a negative XP reward");
         Require(unit.Shop.All(o => o?.Item is not null), unit, "has an empty shop entry");
         Require(unit.Shop.All(o => o.Price >= 0 && o.Stock >= 1), unit, "has a shop offer with a negative price or no stock");
         var resistances = new Dictionary<DamageType, int>();
@@ -181,6 +182,7 @@ public static class ContentMapper
             RubbleImmunity = unit.RubbleImmunity,
             NeverActs = unit.NeverActs,
             Gold = unit.Gold,
+            XpReward = unit.XpReward,
             Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock, o.Quantity)).ToList(),
             Greeting = unit.Greeting,
             Resistances = resistances,

@@ -182,6 +182,10 @@ has constructs that never act. `-- --campaign` starts the campaign (add
       selection inside still works.
 - [ ] Floating text for damage, heals, costs, resource changes, conditions gained and lost, reactions and pushes; a
       round-end summary floats one net result per unit; thermal tints units blue (cold) or red (hot).
+- [ ] Defeating an enemy logs `The party gains N XP` after its drops; a hero crossing a level logs `… reaches level N!`
+      and floats `Level N!` over it (Rulebook §3.4).
+- [ ] The unit sheet (right click) shows a hero's `Level N · XP / next XP` under its name and an enemy's `Worth N XP`;
+      the XP survives moving to the next campaign map and a save / load.
 - [ ] When one side is wiped out, a dimmed `Victory!` or `Defeat` overlay shows the round; the board can't be clicked;
       Restart starts a fresh battle with no errors.
 

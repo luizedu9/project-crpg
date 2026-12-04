@@ -41,6 +41,7 @@ internal static class SetupValidator
                     && shop.Select(o => o.Id).Distinct().Count() == shop.Count,
                 $"Unit '{placement.Id}' has a shop offer with a negative price, no stock, an empty bundle or a repeated item.");
             Require(placement.Definition.Gold >= 0, $"Unit '{placement.Id}' starts with negative gold.");
+            Require(placement.Definition.XpReward >= 0, $"Unit '{placement.Id}' has a negative XP reward.");
         }
 
         Require(!setup.Campaign || setup.Mode == BattleMode.Exploration, "Only exploration encounters are campaign maps.");

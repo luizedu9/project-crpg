@@ -40,6 +40,7 @@ public static class EventPlayerFactory
         player.Register(new HpSpentPresenter(units, feedback));
         player.Register(new UnitDefeatedPresenter(units));
         player.Register(new UnitDownedPresenter(units, feedback));
+        player.Register(new LevelReachedPresenter(units, feedback));
         player.Register(new BleedingChangedPresenter(units, feedback));
         player.Register(new UnitStabilizedPresenter(units, feedback));
         player.Register(new UnitUnconsciousPresenter(units, feedback));
@@ -86,6 +87,7 @@ public static class EventPlayerFactory
         player.Ignore<ItemBought>(); // the combat log and the shop window tell them (Rulebook §8.7)
         player.Ignore<ItemGiven>(); // the combat log and the trade window tell them (Rulebook §8.1)
         player.Ignore<GoldGiven>();
+        player.Ignore<ExperienceGained>(); // the combat log and the unit sheet tell it (Rulebook §3.4)
         player.Ignore<FieldRest>(); // the heals and mana that follow float over the heroes
         if (dice is null)
         {

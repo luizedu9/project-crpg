@@ -64,6 +64,11 @@ public sealed record UnitDefinition(
     public int Gold { get; init; }
 
     /// <summary>
+    /// XP every hero gains when this enemy is defeated (Rulebook §3.4); 0 = none (heroes, neutrals, objects).
+    /// </summary>
+    public int XpReward { get; init; }
+
+    /// <summary>
     /// What this unit sells when it is a vendor (Rulebook §8.7): a neutral character with offers. Empty = not a vendor.
     /// </summary>
     public IReadOnlyList<ShopOffer> Shop { get; init; } = [];

@@ -120,6 +120,15 @@ public sealed class Unit
     /// <summary>True when the unit stands on (or, for an object, covers) <paramref name="cell"/>.</summary>
     public bool Occupies(GridPos cell) => _objectCells?.Contains(cell) ?? Position == cell;
 
+    /// <summary>Total experience (Rulebook §3.4); heroes gain it when enemies are defeated. Starts at 0.</summary>
+    public int Xp { get; internal set; }
+
+    /// <summary>The level <see cref="Xp"/> gives (1 … 12, Rulebook §3.4).</summary>
+    public int Level => _rules.Levels.LevelFor(Xp);
+
+    /// <summary>The total XP the next level needs; null at the highest level.</summary>
+    public int? XpForNextLevel => _rules.Levels.XpForNextLevel(Level);
+
     /// <summary>Current hit points, never below 0.</summary>
     public int Hp { get; internal set; }
 

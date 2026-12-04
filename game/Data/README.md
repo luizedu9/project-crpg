@@ -51,6 +51,7 @@ item a vendor sells (Rulebook §8.7); mapped to `ShopOffer`.
 `Id`, `Name`, base `MaxHp`, `NaturalArmor` (0; Crag Hound 4, Stone Colossus 5, Training Construct 1 — Defense is `RulesConfig.BaseDefense` + it, then gear), `Dictionary<string, int> Resistances` (damage-type name → Resistance, negative = Vulnerability; Rulebook §2.3; Stone Colossus `Physical` 3, `Chemical` −3; an unknown name is a content error), `Stride`, `Might`, `Finesse`, `Intellect`, `Resilience` (0–4 each, 8 in total),
 `Array<ItemStackResource> Items` (starting items, quantities and what starts equipped),
 `Array<AbilityResource> InnateAbilities`, `Array<SpellResource> Spells`, `int Gold` (heroes 50; Rulebook §8.7),
+`int XpReward` (XP every hero gains when this enemy is defeated, Rulebook §3.4 / §19; 0 = none),
 `Array<ShopOfferResource> Shop` (a vendor's wares; `travelling_trader.tres`), `string Greeting` (a vendor's line), base `int MaxMana`
 (default 0), `bool RubbleImmunity` (Rulebook §4.9; nobody yet), `bool NeverActs` (Training Construct: no Strike, no Opportunity
 Attacks), `PackedScene? VisualScene` (null = default shape visual; PROJECT_SPEC §7 art swap), `Texture2D? Portrait` (turn-order portrait; null = initials).

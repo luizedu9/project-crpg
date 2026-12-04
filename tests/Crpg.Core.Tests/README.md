@@ -88,7 +88,9 @@ bystanders patrolling during a combat, heroes left out of a fight walking, joini
 round or the next, a fight whose heroes all fell ending into exploration — Rulebook §18), `PartyControlTests.cs`
 (per-hero stealth: toggling, a sneaking hero in range staying out until it leaves stealth or is seen; solo walks
 leaving the others standing and their validation; the two-abreast formation forming when the leader stands (also after a single straight or diagonal step), walking in line past scattered trees one cell a tick, falling into line from two abreast, and staying in line in a corridor;
-a far hero walking back into a linked line — Rulebook §18), `HeadlessBattleTests.cs`
+a far hero walking back into a linked line — Rulebook §18), `ExperienceTests.cs` (the 12-level table, every hero
+gaining a defeated enemy's full XP, several levels at once, no reward, an Elite's double XP — Rulebook §3.4),
+`HeadlessBattleTests.cs`
 (25 seeded full battles with the Rulebook §19 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Vanguard`, `Emberwarden`, `AshKinMarauder`, `AshKinSkirmisher`), weapons (`Longsword`,
   `Javelin` with consumable Hurl, `Scimitar`), abilities (`Strike`, `Bow`, `Spear`), `Dummy(hp, defense, stride, finesse,

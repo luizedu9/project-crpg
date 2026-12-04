@@ -49,6 +49,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` · `base + FIN` · `base + 2×INT` | 3.2 |
 | 0 HP | Enemies: defeated, drop everything · Heroes: Downed, Bleeding 3, conditions, Thermal and Kinetic cleared (−1 at own turn start unless stabilized, −1 per hit; 0 → Unconscious) | 3.3 |
+| XP and levels | Each defeated enemy gives every hero its full XP (Elite × 2); 12 levels, 300 · 900 · 2,700 · 6,500 … 100,000 total XP; levelling up does nothing yet | 3.4 |
 | Aid | Stabilize `◆` (stops Bleeding) · Administer `◆ ◆` (own biggest Vitality Salve on the ally); adjacent Downed ally | 3.3 |
 | Kinetic | `0 … 8 + Might`; +2 per Stride ending ≥ 2 cells away; melee Hit +4 (Graze +2); ranged Hit +2 (Graze +1); no decay | 9.4 |
 | Thermal | `±(6 + RES)`; 1 toward 0 at end of own turn; going past the limit → reset to 0, `1d4` damage, Overheated / Frostbite | 9.5 |
@@ -188,6 +189,25 @@ A **hero** at 0 HP is **Downed** instead, with **Bleeding 3**. Going Downed ends
 A battle ends when one side has no one standing; for the party, Downed and Unconscious heroes don't count. When a combat is won, every Downed hero gets up on its cell with **1 HP** before Field Rest (§18); Unconscious heroes stay down. A combat that ends without a victory (every hero in it is down, while other heroes stand outside it) leaves its Downed heroes Unconscious.
 
 *Enemies attack a Downed hero only when no standing enemy of theirs is in reach.*
+
+### 3.4 Experience and levels
+
+Heroes gain **experience (XP)** and rise through **12 levels**. Every hero starts at level 1 with 0 XP.
+
+* Each enemy is worth a fixed amount of XP (§19). When it is defeated, **every hero of the party gains that full
+  amount** (it is not split), Downed and Unconscious heroes included, so the party levels together. Neutral characters
+  and objects give nothing.
+* An Elite is worth twice its creature's XP (it replaces two ordinary enemies, §19).
+* A hero's level is the highest whose total XP it has reached; XP keeps counting past level 12.
+
+| Level | Total XP | Level | Total XP | Level | Total XP |
+| ----- | ----- | ----- | ----- | ----- | ----- |
+| 1 | 0 | 5 | 6,500 | 9 | 48,000 |
+| 2 | 300 | 6 | 14,000 | 10 | 64,000 |
+| 3 | 900 | 7 | 23,000 | 11 | 85,000 |
+| 4 | 2,700 | 8 | 34,000 | 12 | 100,000 |
+
+Reaching a level has no effect yet (§20).
 
 ## 4. The battlefield
 
@@ -788,6 +808,9 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with t
 
 **Party roles:** Vanguard — striker and mobile frontline; Emberwarden — damage and temperature; Arcwright — burst damage and Charged setup; Stonewright — protector, terrain control, future Chemistry.
 
+**XP** (§3.4): Ash-Kin Marauder and Ash-Kin Skirmisher 75 each; Crag Hound 50; Ash-Kin Pyromancer, Volt-Caller and
+Tide-Shaper 100 each; Stone Colossus 1,200. Heroes, Wren the Traveller and the Training Construct are worth nothing.
+
 **Starting supplies:** every hero carries 50 gold, one Vitality Salve of each size, and one Rousing Draught. The Arcwright carries one Mana Shard of each size; the other heroes carry one Minor Mana Shard each. The Ash-Kin Pyromancer carries one Standard Mana Shard, the Volt-Caller and the Tide-Shaper one Minor Mana Shard each; Marauders and Skirmishers carry one Minor Vitality Salve; Crag Hounds carry nothing; the Stone Colossus carries only its Longsword.
 
 **Encounters:** the campaign (§18) — Part 1, the Forest Road (four hidden Ash-Kin; Wren the Traveller's camp), Part 2,
@@ -799,7 +822,7 @@ Training Ground (constructs) and Sandbox (every hero and enemy on water, oil, an
 
 An Elite is a stronger version of any non-hero creature:
 
-* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1` (on top of its armor or natural armor); `+1` flat to every damage roll that adds Might (not healing, Poisoned, or Quicklime's extra Fire); carries an extra Standard Vitality Salve.
+* **HP** `total HP × 2.5`, rounded up (Resilience, and so the Thermal limit, unchanged); **Defense** `+1` (on top of its armor or natural armor); `+1` flat to every damage roll that adds Might (not healing, Poisoned, or Quicklime's extra Fire); carries an extra Standard Vitality Salve; worth **twice the XP** (§3.4).
 
 | Elite | HP | Def |
 | ----- | ----- | ----- |
@@ -815,7 +838,7 @@ An Elite is a stronger version of any non-hero creature:
 
 These have no rules yet and must not be inferred from the combat rules:
 
-* **Advancement:** creation beyond the fixed arrays, XP, levels, spell progression, unlocking Rubble Immunity.
+* **Advancement:** creation beyond the fixed arrays, what reaching a level gives (XP and levels themselves are in §3.4), spell progression, unlocking Rubble Immunity.
 * **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
 * **Stealth:** heroes hiding beyond seeing the vision cones and staying out of the combat range (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
   enemies, surprise.

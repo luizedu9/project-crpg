@@ -33,6 +33,7 @@ Equipped = true
 script = ExtResource("4_ecrkv")
 Id = "ash_kin_marauder"
 Name = "Ash-Kin Marauder"
+XpReward = 75
 MaxMana = 0
 Stride = 4
 Intellect = 0

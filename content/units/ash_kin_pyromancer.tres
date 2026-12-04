@@ -33,6 +33,7 @@ Equipped = true
 script = ExtResource("1_unit")
 Id = "ash_kin_pyromancer"
 Name = "Ash-Kin Pyromancer"
+XpReward = 100
 Stride = 4
 MaxHp = 4
 Might = 1

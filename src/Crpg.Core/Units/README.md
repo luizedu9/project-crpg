@@ -67,21 +67,28 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `int FlatDamageBonus` (init) — added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.
 - `bool RubbleImmunity` (init) — Rulebook §4.9's unlockable passive: rubble costs it no extra movement (no hero has it yet).
 - `bool NeverActs` (init) — the Training Construct (Rulebook §19): no unarmed Strike, so no Opportunity Attacks.
+- `int XpReward` (init) — XP every hero gains when this enemy is defeated (Rulebook §3.4; 0 = none).
 - `int Gold` (init) — gold at the start (Rulebook §8.7; heroes 50). `IReadOnlyList<ShopOffer> Shop` (init; empty = not a
   vendor; only neutral characters may sell), `string Greeting` (init; a vendor's line, UI text only).
 - `IReadOnlyList<AbilityDefinition> AllAbilities` — every carried weapon's abilities, then innate, then spells (for validation).
 - `WeaponDefinition? StartingWeapon` — the right-hand weapon of `StartingEquipment`; null = unarmed.
 
 ### `EliteRules.cs` — `sealed record EliteRules` (`RulesConfig.Elite`, Rulebook §19)
-`HpPercent` 250 (total HP × 2.5, rounded up), `DefenseBonus` 1, `DamageBonus` 1, `NamePrefix` (`"Elite "`), `IdSuffix`
+`HpPercent` 250 (total HP × 2.5, rounded up), `DefenseBonus` 1, `DamageBonus` 1, `XpMultiplier` 2, `NamePrefix` (`"Elite "`), `IdSuffix`
 (`"_elite"`); `static Default`.
 
 ### `EliteTemplate.cs` — static class `EliteTemplate` (Rulebook §19)
 - `UnitDefinition Apply(UnitDefinition creature, ItemDefinition extraItem, RulesConfig? rules = null)` — the Elite
   version: base HP raised so the total is `ceil(total × 2.5)` (Resilience unchanged), Defense +1, `FlatDamageBonus` +1,
-  `extraItem` (a Standard Vitality Salve) added to its items, name and id marked. For non-hero creatures (the mapper checks).
+  `extraItem` (a Standard Vitality Salve) added to its items, `XpReward` × 2, name and id marked. For non-hero creatures (the mapper checks).
+
+### `LevelRules.cs` — `sealed record LevelRules` (`RulesConfig.Levels`, Rulebook §3.4)
+`IReadOnlyList<int> Thresholds` (total XP for levels 1–12: 0, 300, 900 … 100,000), `int MaxLevel` (12),
+`int LevelFor(int xp)`, `int? XpForNextLevel(int level)` (null at the top); `static Default`.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
+- `int Xp` (internal set; the engine adds defeated enemies' rewards to every hero), `int Level`, `int? XpForNextLevel`
+  (Rulebook §3.4; carried between maps and saved like the rest of the unit).
 - `Facing Facing` — where it looks (Rulebook §18): from its placement, then the direction of its last walking step.
 - `GridPos Home` (its placement cell), `int PatrolRadius` (Rulebook §18; 0 = stands still) — a patrol never leaves the radius of home.
 - `bool IsHidden` — an ambusher lying hidden (Rulebook §18): set from `UnitPlacement.Hidden`, cleared when it joins a

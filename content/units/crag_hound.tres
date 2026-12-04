@@ -10,6 +10,7 @@
 script = ExtResource("4_q05aj")
 Id = "crag_hound"
 Name = "Crag Hound"
+XpReward = 50
 MaxMana = 0
 MaxHp = 2
 NaturalArmor = 4

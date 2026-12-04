@@ -48,6 +48,8 @@ public static class CombatLogText
             ? $"  {Name(state, e.Unit)} is gone"
             : $"{Name(state, e.Unit)} is defeated!",
         UnitDowned e => $"{Name(state, e.Unit)} is down! (Bleeding {e.Bleeding})",
+        ExperienceGained e => $"  The party gains {e.Amount} XP",
+        LevelReached e => $"{Name(state, e.Unit)} reaches level {e.Level}!",
         BleedingChanged { FromDamage: true } e => $"  {Name(state, e.Unit)} bleeds from the hit (Bleeding {e.Bleeding})",
         BleedingChanged e => $"{Name(state, e.Unit)} bleeds (Bleeding {e.Bleeding})",
         UnitStabilized e => $"  {Name(state, e.Unit)} is stabilized by {Name(state, e.Helper)}",

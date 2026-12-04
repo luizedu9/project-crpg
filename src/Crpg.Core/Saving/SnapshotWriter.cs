@@ -60,7 +60,8 @@ internal static class SnapshotWriter
         unit.Definition.BattleObject is { } o
             ? new ObjectSnapshot(unit.Definition.Id, unit.Definition.Name, unit.Definition.MaxHp, o.StartThermal,
                 o.MeltThermal, o.ThermalPerRound, o.Leaves, o.LastsAfterCombat, [.. unit.Cells])
-            : null);
+            : null,
+        unit.Xp);
 
     private static StackSnapshot Stack(Items.ItemStack stack) => new(stack.Id, stack.Quantity);
 }

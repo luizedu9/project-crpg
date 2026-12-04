@@ -308,6 +308,7 @@ internal static class StateOps
             else
             {
                 DropAll(state, unit, events);
+                GrantExperience(state, unit, events);
             }
 
             any = true;
@@ -316,6 +317,30 @@ internal static class StateOps
         if (any)
         {
             CheckVictory(state, events);
+        }
+    }
+
+    /// <summary>
+    /// A defeated enemy gives every hero of the party its XP reward (Rulebook §3.4) — Downed and Unconscious ones too —
+    /// then each hero that crosses a threshold reaches its new level(s). Nothing is recorded for a reward of 0.
+    /// </summary>
+    private static void GrantExperience(BattleState state, Unit defeated, List<IBattleEvent> events)
+    {
+        var amount = defeated.Definition.XpReward;
+        if (defeated.Faction != Faction.Enemy || amount <= 0)
+        {
+            return;
+        }
+
+        events.Add(new ExperienceGained(defeated.Id, amount));
+        foreach (var hero in state.Units.Where(u => u.IsHero && !u.Definition.NeverActs))
+        {
+            var before = hero.Level;
+            hero.Xp += amount;
+            for (var level = before + 1; level <= hero.Level; level++)
+            {
+                events.Add(new LevelReached(hero.Id, level));
+            }
         }
     }
 

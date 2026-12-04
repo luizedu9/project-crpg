@@ -40,6 +40,7 @@ Equipped = true
 script = ExtResource("4_2rfo1")
 Id = "ash_kin_skirmisher"
 Name = "Ash-Kin Skirmisher"
+XpReward = 75
 MaxMana = 0
 Stride = 4
 Intellect = 0

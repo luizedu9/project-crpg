@@ -106,7 +106,8 @@ public partial class UnitPanel : PanelContainer
         Shown = unit.Id;
         _portrait.Texture = portrait;
         _portrait.Visible = portrait is not null;
-        _title.Text = $"{unit.Definition.Name}\n{unit.Faction}{Crpg.Game.UI.TooltipText.ForDowned(unit)}";
+        _title.Text = $"{unit.Definition.Name}\n{unit.Faction}{Crpg.Game.UI.TooltipText.ForDowned(unit)}" +
+            Crpg.Game.UI.TooltipText.ForExperience(unit);
         _vitals.ShowVitals(unit); // thermal: the Thermal bar below
         _attributes.ShowAttributes(unit);
         _resistances.ShowResistances(unit);
