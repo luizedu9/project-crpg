@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ElectrifyEffectResource.cs" id="s_electrify"]
+[ext_resource type="Texture2D" uid="uid://jipdt15xni11" path="res://assets/placeholder/spells/electric/electrify.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_electrify")
+Damage = "1d6"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "electrify"
+Name = "Electrify"
+DamageType = 3
+AttackAttribute = 2
+Description = "2 mana. The cells within 1 are electrified until the end of the next round, and every wet cell connected to a wet one among them. A unit that enters or starts its turn there takes 1d6 Electric (no roll, no Might) and becomes Charged, once from the same Electrify."
+Tier = 3
+CostTokens = 2
+MinRange = 2
+MaxRange = 6
+TargetRule = 4
+CostMana = 2
+AreaShape = 1
+AreaSize = 1
+VisualId = "electrify"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

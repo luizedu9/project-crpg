@@ -20,14 +20,15 @@ public static class ReactionText
     }
 
     /// <summary>
-    /// The timing window of a trigger (Rulebook §6.1, §6.2): <c>Opportunity attack</c>; <c>Before the roll</c> (Accelerate
-    /// Shot, Bulwark, Repel); <c>Before effects</c> (the outcome is known; Deflect, Mirage, Absorb Impact, Cryo Snap,
-    /// Quench, Neutralize, Anchor).
+    /// The timing window of a trigger (Rulebook §6.1, §6.2): <c>Opportunity attack</c>; <c>Before the roll</c> (Jolt);
+    /// <c>Before effects</c> (the outcome is known; Deflect, Mirage, Quench, Anchor, Equivalence); <c>After effects</c>
+    /// (the attack or spell has resolved; Cryo Snap, Reactive Salve).
     /// </summary>
     public static string Window(ReactionTrigger trigger) => trigger switch
     {
         ReactionTrigger.OpportunityAttack => "Opportunity attack",
-        ReactionTrigger.ProjectileAttack or ReactionTrigger.MeleeAttack or ReactionTrigger.RangedAttack => "Before the roll",
+        ReactionTrigger.MeleeAttack => "Before the roll",
+        ReactionTrigger.MeleeHit or ReactionTrigger.AllyHurt => "After effects",
         _ => "Before effects",
     };
 
@@ -39,6 +40,7 @@ public static class ReactionText
     {
         "Before the roll" => "The d20 hasn't been rolled yet.",
         "Before effects" => "The outcome is known; no damage, condition or movement has applied yet.",
+        "After effects" => "The attack has resolved: its damage and effects have applied.",
         _ => "",
     };
 
@@ -81,22 +83,20 @@ public static class ReactionText
         return reaction.Trigger switch
         {
             ReactionTrigger.OpportunityAttack => $"{source.Definition.Name} is leaving {reactor}'s reach.",
-            ReactionTrigger.ProjectileAttack => $"{source.Definition.Name} is about to shoot {target.Definition.Name}.",
             ReactionTrigger.ProjectileHit =>
                 $"{source.Definition.Name}'s shot would land on {target.Definition.Name} " +
                 $"({reaction.Amount} vs Defense {target.CurrentDefense()}).",
-            ReactionTrigger.MeleeDamage =>
-                $"{source.Definition.Name}'s blow is about to deal {reaction.Amount} to {target.Definition.Name}.",
             ReactionTrigger.MeleeHit =>
-                $"{source.Definition.Name}'s melee attack would land on {target.Definition.Name} ({reaction.Amount} damage).",
+                $"{source.Definition.Name}'s melee attack hit {target.Definition.Name} ({reaction.Amount} damage).",
             ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
             ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
-            ReactionTrigger.RangedAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} at range.",
             ReactionTrigger.ForcedMovement => $"{source.Definition.Name} is about to move {target.Definition.Name}.",
             ReactionTrigger.AttackLanded =>
                 $"{source.Definition.Name}'s attack would land on {target.Definition.Name} ({reaction.Amount}).",
-            ReactionTrigger.Condition =>
-                $"{source.Definition.Name}'s acid or poison is about to afflict {target.Definition.Name}.",
+            ReactionTrigger.AllyHurt =>
+                $"{source.Definition.Name} has just hurt {target.Definition.Name} ({reaction.Amount}).",
+            ReactionTrigger.Afflicted =>
+                $"{source.Definition.Name}'s hit is about to afflict {target.Definition.Name}.",
             _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Trigger, "Unknown trigger."),
         };
     }
@@ -124,17 +124,14 @@ public static class ReactionText
 
         var effect = spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
         {
-            AccelerateEffect a => $"+{a.AttackBonus} to hit, +{a.BonusDamage} damage",
             DeflectEffect d => $"+{d.DefenseBonus} Defense against it, recalculated (a natural 20 becomes a Hit)",
-            AbsorbEffect a => $"−{a.Reduction} damage, gain the Kinetic absorbed",
-            CryoSnapEffect c => $"attacker thermal {c.AttackerDelta:+0;-0}, yours {spell.CasterThermal:+0;-0}",
-            RepelEffect r => $"the attack is lost; the attacker slides {r.Cells} away",
-            QuenchEffect => "no heat; the unit becomes Wet",
-            BulwarkEffect b => $"+{b.DefenseBonus} Defense against it",
-            CryoShellEffect c => $"+{c.DefenseBonus} Defense against it, recalculated",
+            CryoSnapEffect c => $"a chilling effect on the attacker; you gain {c.Heat} Heat",
+            JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric",
+            QuenchEffect => "no heating effect for you and your allies in range; each becomes Wet",
             AnchorEffect => "it doesn't move",
-            MirageEffect => "the attack drops one tier",
-            NeutralizeEffect => "no Corroded or Poisoned (the damage still applies)",
+            MirageEffect => "the attack drops one tier (against an area spell, for you and your allies in range too)",
+            EquivalenceEffect e => $"for the rest of it, the attacker takes the conditions, heat and cold meant for you and "
+                + $"your allies within {e.Reach}, and half of the damage",
             _ => ability.Name,
         };
         return $"{ability.Name}: {TooltipText.ForCost(spell.Cost.Plan(reactor, state))} → {effect}";

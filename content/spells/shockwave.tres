@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://dxr851aud0n7k" path="res://assets/placeholder/spells/kinetic/shockwave.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://drteitn4e7dnx" path="res://game/Data/PushEffectResource.cs" id="e_push"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_push")
+Cells = 2
+GrazeRecoil = 0
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "shockwave"
+Name = "Shockwave"
+Description = "Spend 5 kinetic and 2 mana: every other unit within 1, allies included, is rolled against and shoved 2 cells away (Graze 1). Collision 2d6 + Might."
+CostTokens = 3
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostMana = 2
+CostKinetic = 5
+AreaShape = 1
+AreaSize = 1
+SparesCaster = true
+Tier = 5
+VisualId = "shockwave"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])

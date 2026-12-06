@@ -1,31 +1,28 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/venom_coating.png" id="icon_venom_coating"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
-[ext_resource type="Script" path="res://game/Data/ReagentResource.cs" id="3_reagent"]
-[ext_resource type="Resource" path="res://content/reagents/salts.tres" id="r_salts"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://ct2kf5b8xghlh" path="res://assets/placeholder/spells/chemistry/venom_coating.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
 ConditionId = "venom_coating"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_venom_coating")
+script = ExtResource("s_spell")
 Id = "venom_coating"
 Name = "Venom Coating"
-Description = "1 Salts and 1 mana. You or an adjacent ally: the next weapon attack (melee or projectile, unarmed and opportunity attacks too) poisons on a Hit. Used up by that attack, or at the end of your next turn."
-School = 7
-DamageType = 4
 AttackAttribute = 2
-Tokens = 1
+Description = "1 Solvent and 1 mana. You or an adjacent ally: the next weapon attack (melee or projectile, unarmed and opportunity attacks too) poisons on a Hit. Used up by that attack, or at the end of your next turn."
+Tier = 2
+CostTokens = 1
 MinRange = 0
 MaxRange = 1
-Delivery = 0
 TargetRule = 6
 CostMana = 1
-CostReagents = Array[ExtResource("3_reagent")]([ExtResource("r_salts")])
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+CostSolvent = 1
 VisualId = "venom_coating"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

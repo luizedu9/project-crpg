@@ -1,28 +1,32 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/bend_light.png" id="icon_bend_light"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://cw44og1em70db" path="res://assets/placeholder/spells/waves/bend_light.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
 ConditionId = "veiled"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_bend_light")
+script = ExtResource("s_spell")
 Id = "bend_light"
 Name = "Bend Light"
-Description = "2 mana; you become Charged. You or an ally 0–4 away is Veiled for 2 turns: enemies farther than 1 can't target it directly (areas still affect it). It ends when the Veiled unit attacks, casts a Damage spell or targets an enemy with a hostile spell, or is caught by a Luminous Aura or a Flare."
-School = 6
 DamageType = 5
 AttackAttribute = 2
-Tokens = 2
+Description = "2 mana; you become Charged. You and each ally within 2 of you are Veiled for 2 turns: enemies farther than 1 can't target them directly (areas still affect them). It ends when the Veiled unit attacks, casts a damaging spell or rolls against an enemy, or is caught by a Flare."
+Tier = 6
+CostTokens = 2
 MinRange = 0
-MaxRange = 4
-TargetRule = 6
+MaxRange = 0
+TargetRule = 2
 CostMana = 2
 CasterCondition = "charged"
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+AreaShape = 1
+AreaSize = 2
+AlliesOnly = true
 VisualId = "bend_light"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

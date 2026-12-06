@@ -20,7 +20,6 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     private string _base = Idle;
     private Godot.Collections.Dictionary _hands = new();
     private string[] _weaponBehind = [];
-    private Color _tint = Colors.White;
     private bool _crouched;
     private bool _downed;
     private Vector2 _standingPosition;
@@ -143,13 +142,6 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
 
         tween.TweenInterval(0.01);
         await ToSignal(tween, Tween.SignalName.Finished);
-    }
-
-    /// <inheritdoc />
-    public void SetTemperature(float heat)
-    {
-        _tint = TemperatureTint.For(heat);
-        ApplyModulate();
     }
 
     /// <inheritdoc />
@@ -323,7 +315,7 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     }
 
     private void ApplyModulate() =>
-        Sprite.SelfModulate = (_state == UnitVisualState.Dimmed ? new Color(0.5f, 0.5f, 0.5f) : Colors.White) * _tint;
+        Sprite.SelfModulate = _state == UnitVisualState.Dimmed ? new Color(0.5f, 0.5f, 0.5f) : Colors.White;
 
     /// <inheritdoc />
     public override void _Draw()

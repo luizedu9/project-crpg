@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/GearResource.cs" id="1_gear"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/alembic_bracers.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_gear")
+Slot = 6
+ComponentMax = 1
+Id = "alembic_bracers"
+Name = "Alembic Bracers"
+Description = "Glass-lined bracers with tiny phials: +1 maximum to one component (Catalyst, Solvent or Precipitate), chosen when you equip them. Only with the Chemistry components."
+Sprite = ExtResource("2_icon")

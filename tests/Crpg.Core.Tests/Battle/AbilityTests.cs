@@ -31,8 +31,7 @@ public sealed class AbilityTests
             {
                 new AbilityUsed(Id('A'), TestContent.Strike.Id, new GridPos(1, 0), "strike", Crpg.Core.Abilities.AbilitySource.Innate),
                 new AttackRolled(Id('A'), Id('c'), 10, 14, 12, Crpg.Core.Abilities.RollOutcome.Hit, Crpg.Core.Abilities.Delivery.Melee),
-                new ResourceChanged(Id('A'), Crpg.Core.Magic.PoolKind.Kinetic, 0, 4, Crpg.Core.Magic.ResourceChangeCause.Gain),
-                new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Physical, 4),
+                new DamageDealt(Id('c'), 6, Crpg.Core.Abilities.DamageType.Physical, 4), // no Kinetic pool: no gain
             },
             result.Events.Where(e => e is not DiceRolled));
         Assert.Equal(
@@ -40,13 +39,12 @@ public sealed class AbilityTests
                 "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike, Source = Innate }",
                 "DiceRolled A → c Attack [d20 10] +4 = 14 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
-                "ResourceChanged { Unit = A, Pool = Kinetic, Before = 0, After = 4, Cause = Gain, Delta = 4 }",
                 "DiceRolled A → c Damage [d6 4] +2 = 6 Physical",
                 "DamageDealt { Target = c, Amount = 6, Type = Physical, HpAfter = 4, Adjusted = 0 }",
             ],
             result.Events.Select(EventText.Describe));
         Assert.Equal(4, battle.UnitOf('c').Hp);
-        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
     }
 
     [Fact]
@@ -60,7 +58,7 @@ public sealed class AbilityTests
         Assert.False(rolled.Hit);
         Assert.Equal(3, result.Events.Count); // AbilityUsed, DiceRolled, AttackRolled
         Assert.Equal(10, battle.UnitOf('c').Hp);
-        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
     }
 
     [Fact]
@@ -78,15 +76,13 @@ public sealed class AbilityTests
     }
 
     [Fact]
-    public void Attack_TheFirstCostsOneToken_TheSecondTwo_AThirdIsRejected()
+    public void Attack_EachCostsTwoTokens_ASecondIsRejected()
     {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1, 1), // two natural 1s: misses
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1), // a natural 1: a miss
             ('A', TestContent.Dummy(abilities: TestContent.Strike), P), ('c', TestContent.Dummy(), E));
 
         Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
-        Assert.Equal(new TurnResources(0, 2, 0) { WeaponAttacks = 1 }, battle.UnitOf('A').Resources);
-        Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
-        Assert.Equal(0, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(new TurnResources(0, 1, 0) { TurnTokens = 3, WeaponAttacks = 1 }, battle.UnitOf('A').Resources);
         Assert.Equal(ValidationReason.NoTokensLeft, battle.Use('A', TestContent.Strike, 'c').Reason);
     }
 

@@ -39,7 +39,7 @@ public partial class UnitResource : Resource
     /// <summary>Intellect: duration of conditions it causes, max mana (0–4).</summary>
     [Export(PropertyHint.Range, "0,4")] public int Intellect { get; set; }
 
-    /// <summary>Resilience: max HP, thermal range (0–4).</summary>
+    /// <summary>Resilience: max HP, maximum Heat (0–4).</summary>
     [Export(PropertyHint.Range, "0,4")] public int Resilience { get; set; }
 
     /// <summary>Starting items (Rulebook §8): weapons and ammunition, with quantities and what starts equipped.</summary>
@@ -51,9 +51,6 @@ public partial class UnitResource : Resource
     /// <summary>Known spells (PROJECT_SPEC §4.5), usable with any weapon.</summary>
     [Export] public Godot.Collections.Array<SpellResource> Spells { get; set; } = [];
 
-
-    /// <summary>Rubble Immunity (Rulebook §4.9): rubble costs this unit no extra movement. Nobody has it yet.</summary>
-    [Export] public bool RubbleImmunity { get; set; }
 
     /// <summary>Never acts (Training Construct, Rulebook §19): no unarmed Strike, so no Opportunity Attacks.</summary>
     [Export] public bool NeverActs { get; set; }

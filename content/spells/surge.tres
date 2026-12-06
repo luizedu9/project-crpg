@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://c17778rl68vcp" path="res://game/Data/SurgeEffectResource.cs" id="3_effect"]
-[ext_resource type="Texture2D" uid="uid://b8xiq8tqecqou" path="res://assets/placeholder/abilities/surge.png" id="icon_surge"]
+[ext_resource type="Texture2D" uid="uid://cakgj73e0vmd0" path="res://assets/placeholder/spells/kinetic/surge.png" id="icon_surge"]
 
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("3_effect")
@@ -17,8 +17,10 @@ Description = "Spend 2 kinetic and 1 mana: each Stride action you take later thi
 MinRange = 0
 MaxRange = 0
 TargetRule = 2
+CostTokens = 1
 CostMana = 1
 CostKinetic = 2
+Tier = 1
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_effect")])
 VisualId = "surge"
 Icon = ExtResource("icon_surge")

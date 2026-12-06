@@ -18,4 +18,7 @@ public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLe
 
     /// <summary>Stacks held (1 unless <see cref="ConditionDefinition.Stacks"/>).</summary>
     public int Stacks { get; init; } = 1;
+
+    /// <summary>The Might of the unit that gave it (Unstable's blast adds the caster's Might, Rulebook §7); 0 = none.</summary>
+    public int SourceMight { get; init; }
 }

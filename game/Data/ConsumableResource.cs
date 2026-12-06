@@ -24,12 +24,12 @@ public partial class ConsumableResource : ItemResource
     /// <summary>Kinetic the user gains, in combat only (Kinetic Tonic 3, Rulebook §8.4); 0 = none.</summary>
     [Export] public int Kinetic { get; set; }
 
-    /// <summary>How far the user's Thermal moves toward 0, in combat only (Tempering Draught 4, Rulebook §8.4); 0 = none.</summary>
-    [Export] public int Temper { get; set; }
+    /// <summary>Heat the user gains, in combat only (Tempering Draught 3, Rulebook §8.4); 0 = none.</summary>
+    [Export] public int Heat { get; set; }
 
     /// <summary>
-    /// A condition id the user gains as if it cast it on itself, in combat only (Static Phial <c>charged</c>, Stoneskin
-    /// Draught <c>stoneskin</c>; Rulebook §8.4); empty = none.
+    /// A condition id the user gains as if it cast it on itself, in combat only (Static Phial <c>charged</c>, Hardening
+    /// Draught <c>hardened</c>; Rulebook §8.4); empty = none.
     /// </summary>
     [Export] public string Condition { get; set; } = "";
 

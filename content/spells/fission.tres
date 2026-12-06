@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/FissionEffectResource.cs" id="s_fission"]
+[ext_resource type="Texture2D" uid="uid://bp3q1u0nnod61" path="res://assets/placeholder/spells/transmutation/fission.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_fission")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "fission"
+Name = "Fission"
+DamageType = 4
+AttackAttribute = 1
+Description = "1 Catalyst, 1 Solvent and 5 mana. Radius 3, 3–8 away: each enemy takes 2d6 + Might Chemical, +1d6 per chemical state on it (Poisoned, Corroded, Unstable, oil under it, a Toxic Cloud on it), at most +2d6. Then every chemical state in the area is consumed, allies' too."
+Tier = 8
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 5
+CostCatalyst = 1
+CostSolvent = 1
+AreaShape = 1
+AreaSize = 3
+EnemiesOnly = true
+VisualId = "fission"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

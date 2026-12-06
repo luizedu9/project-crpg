@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://cvsdd1bj4y3xv"]
+
+[ext_resource type="Texture2D" uid="uid://cjlsiyr40dogc" path="res://assets/placeholder/spells/kinetic/brace.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_condition")
+ConditionId = "braced"
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "brace"
+Name = "Brace"
+Description = "Spend 1 mana to set your feet: Braced until the start of your next turn — each melee or collision damage you take is reduced by 1d4, and you gain that much kinetic."
+AttackAttribute = 2
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostTokens = 1
+CostMana = 1
+Tier = 3
+VisualId = "brace"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])

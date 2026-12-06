@@ -1,32 +1,29 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/oil_slick.png" id="icon_oil_slick"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/OilEffectResource.cs" id="e_oil"]
-[ext_resource type="Script" path="res://game/Data/ReagentResource.cs" id="3_reagent"]
-[ext_resource type="Resource" path="res://content/reagents/naphtha.tres" id="r_naphtha"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/OilEffectResource.cs" id="s_oil"]
+[ext_resource type="Texture2D" uid="uid://da6w2a4avnldc" path="res://assets/placeholder/spells/chemistry/oil_slick.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_oil")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_oil")
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_oil_slick")
+script = ExtResource("s_spell")
 Id = "oil_slick"
 Name = "Oil Slick"
-Description = "1 Naphtha and 1 mana. A 2×2 square 1–5 away (toward you) becomes oiled: walking onto oil ends the Stride; any heat ignites it. Oil on a burning cell catches at once."
-School = 7
-DamageType = 4
 AttackAttribute = 2
-Tokens = 2
+Description = "1 Catalyst and 1 mana. A 2×2 square 1–5 away (toward you) becomes oiled: walking onto oil ends the Stride; any heat ignites it. Oil on a burning cell catches at once."
+Tier = 2
+CostTokens = 2
 MinRange = 1
 MaxRange = 5
-Delivery = 1
 TargetRule = 4
 CostMana = 1
+CostCatalyst = 1
 AreaShape = 4
 AreaSize = 2
-CostReagents = Array[ExtResource("3_reagent")]([ExtResource("r_naphtha")])
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
 VisualId = "oil_slick"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

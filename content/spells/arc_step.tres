@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ArcStepEffectResource.cs" id="s_arcstep"]
+[ext_resource type="Texture2D" uid="uid://cbu23nmb18akv" path="res://assets/placeholder/spells/electric/arc_step.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_arcstep")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "arc_step"
+Name = "Arc Step"
+AttackAttribute = 2
+Description = "1 mana and the target's Charged. Teleport to a free cell adjacent to a Charged unit you see within 6, with no Opportunity Attacks. Its Charged is spent (not grounded)."
+Tier = 2
+CostTokens = 1
+MinRange = 1
+MaxRange = 6
+TargetRule = 5
+CostMana = 1
+TargetCondition = "charged"
+SpendsTargetCondition = true
+VisualId = "arc_step"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

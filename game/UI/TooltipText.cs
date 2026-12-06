@@ -14,7 +14,7 @@ public static class TooltipText
 {
     /// <summary>
     /// What hovering a unit shows (PROJECT_SPEC §5): its name only, with a Downed hero's state; a vendor adds "Vendor ·
-    /// click to talk", an object (a Stone Wall, a Cryo Barrier) its HP. The full information is the unit sheet
+    /// click to talk", an object (a Stone Wall) its HP. The full information is the unit sheet
     /// (<see cref="UnitPanel"/>, right-click).
     /// </summary>
     public static string ForUnit(Unit unit)
@@ -67,7 +67,7 @@ public static class TooltipText
         var note = current == unit.Defense ? "" : $" (base {unit.Defense}; conditions change it now)";
         return $"Defense: {current}{note}.\nAn attack hits on a total of {current} or more and grazes from " +
             $"{current - 4} to {current - 1}. The same against melee and ranged attacks.\n" +
-            "10 + armor + shield + natural armor, then Stoneskin, Corroded and reactions.";
+            "10 + armor + shield + natural armor, then Hardened, Corroded and reactions.";
     }
 
     /// <summary>The unit sheet's Stride icon (Rulebook §3.2, §4.3).</summary>
@@ -89,7 +89,7 @@ public static class TooltipText
             "Initiative (d20 + Finesse).",
         "Intellect" => $"Intellect {value}.\nAttack bonus of the spells that list it. Maximum Mana is base + 2 × " +
             "Intellect.",
-        "Resilience" => $"Resilience {value}.\nMaximum HP is base + 3 × Resilience. Thermal limit is 6 + Resilience.",
+        "Resilience" => $"Resilience {value}.\nMaximum HP is base + 3 × Resilience. Maximum Heat is 7 + Resilience.",
         _ => throw new ArgumentOutOfRangeException(nameof(attribute), attribute, "Unknown attribute."),
     };
 
@@ -121,13 +121,54 @@ public static class TooltipText
             : $"{condition.TurnsLeft} {(condition.TurnsLeft == 1 ? "turn" : "turns")}";
     }
 
-    /// <summary>Thermal value, e.g. <c>Thermal +2 (hot)</c>.</summary>
-    public static string ForThermal(int value) => value switch
+    /// <summary>The Heat pool, e.g. <c>Heat 3/9: fire spells spend it, cold spells gain it</c> (Rulebook §9.5).</summary>
+    public static string ForHeat(ResourcePool heat) =>
+        $"Heat {heat.Value}/{heat.Max}\nFire spells spend it; cold spells, Frost Tip and Cryo Snap gain it. It never decays and "
+        + "resets to 0 after combat.";
+
+    /// <summary>
+    /// The temperature marks <paramref name="unit"/> holds (Rulebook §9.6), e.g. <c>Scorched, Wet</c>: Scorched, Chilled,
+    /// Overheated, Frostbite and Wet; empty when none.
+    /// </summary>
+    public static string ForTemperature(Unit unit)
     {
-        > 0 => $"Thermal +{value} (hot)",
-        < 0 => $"Thermal {value} (cold)",
-        _ => "Thermal 0",
-    };
+        ArgumentNullException.ThrowIfNull(unit);
+        var c = Crpg.Core.Conditions.ConditionCatalog.Default;
+        string[] ids = [c.Scorched.Id, c.Chilled.Id, c.Overheated.Id, c.Frostbite.Id, c.Wet.Id];
+        return string.Join(", ", ids.Where(unit.HasCondition).Select(ConditionName));
+    }
+
+    /// <summary>
+    /// What a heating effect would do to <paramref name="unit"/> now (Rulebook §9.6), e.g. <c>Scorched</c>,
+    /// <c>ends Chilled</c>, <c>overload: 1d4 Fire, Overheated</c>.
+    /// </summary>
+    public static string ForHeating(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        var c = Crpg.Core.Conditions.ConditionCatalog.Default;
+        return unit.IsObject ? "nothing (objects have no temperature)"
+            : unit.HasCondition(c.Scorched.Id)
+                ? $"overload: {RulesConfig.Default.Magic.OverloadDamage} Fire, {c.Overheated.Name}"
+            : unit.HasCondition(c.Chilled.Id) ? $"ends {c.Chilled.Name}"
+            : c.Scorched.Name;
+    }
+
+    /// <summary>
+    /// What a chilling effect would do to <paramref name="unit"/> now (Rulebook §9.6; twice on a Wet unit), e.g.
+    /// <c>Chilled</c>, <c>ends Scorched</c>, <c>overload: 1d4 Ice, Frostbite</c>.
+    /// </summary>
+    public static string ForChilling(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        var c = Crpg.Core.Conditions.ConditionCatalog.Default;
+        var scorched = unit.HasCondition(c.Scorched.Id);
+        var wet = unit.HasCondition(c.Wet.Id);
+        return unit.IsObject ? "nothing (objects have no temperature)"
+            : unit.HasCondition(c.Chilled.Id) || (wet && !scorched)
+                ? $"overload: {RulesConfig.Default.Magic.OverloadDamage} Ice, {c.Frostbite.Name}"
+            : scorched ? (wet ? $"ends {c.Scorched.Name}, then {c.Chilled.Name}" : $"ends {c.Scorched.Name}")
+            : c.Chilled.Name;
+    }
 
     /// <summary>
     /// The ground states and area effects on <paramref name="cell"/> (Rulebook §4.9), one line each with the round ends
@@ -139,18 +180,26 @@ public static class TooltipText
         ArgumentNullException.ThrowIfNull(state);
         var ground = state.Ground.At(cell).Select(g => Line(g.ToString(), state.Ground.RoundsLeft(cell, g), g switch
         {
-            GroundState.Water => "wet: makes units Wet; feeds Flow spells; heat boils it into steam",
+            GroundState.Water => "wet: makes units Wet; heat boils it into steam",
             GroundState.Ice => "not wet; thaws to water (heat: at once)",
-            GroundState.Rubble => "double movement cost; permanent",
             GroundState.Oil => "walking onto it ends that Stride; heat ignites it",
             GroundState.Burning => "entering or starting a turn here: 1d4 Fire and +2 heat; lights within 1",
             _ => "",
         }));
-        var effects = state.AreaEffects.At(cell).Select(a => Line(a.ToString(), state.AreaEffects.RoundsLeft(cell, a), a switch
+        var effects = state.AreaEffects.At(cell).Select(a => Line(ForAreaEffect(a), state.AreaEffects.RoundsLeft(cell, a), a switch
         {
             AreaEffect.Steam => "blocks ranged lines through it; Blind inside",
-            AreaEffect.Smoke => "blocks all sight through it; melee unaffected",
+            AreaEffect.ToxicCloud => "entering or starting a turn inside: Poisoned (no roll); doesn't block sight",
             AreaEffect.Darkness => "units outside can't target units inside at range",
+            AreaEffect.Electrified => "entering or starting a turn here: Electric damage and Charged, once per Electrify",
+            AreaEffect.BallLightning => "an orb: strikes the nearest Charged or Wet enemy within 3 at the round's end",
+            AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
+            AreaEffect.Press => "entering costs double movement; no Buoyant or Levitated inside",
+            AreaEffect.GravityWell => "at each round end, every unit inside slides 1 cell toward the centre",
+            AreaEffect.Downpour => "at each round end: dry cells become wet, fires go out, units inside become Wet",
+            AreaEffect.HeatWave => "entering or starting a turn inside: a heating effect (no roll); water dries, ice thaws",
+            AreaEffect.Tempest => "at each round end: 1d6 Physical to every unit inside (no roll), Wet and Charged",
+            AreaEffect.Hush => "silence: units inside can't cast spells, Reaction spells included",
             _ => "",
         }));
         return string.Join("\n", ground.Concat(effects));
@@ -179,11 +228,13 @@ public static class TooltipText
     /// <summary>
     /// Attack or spell preview on <paramref name="target"/> (Rulebook §2.2): Hit and Graze chances (or "No roll"), damage,
     /// the conditions a Hit gives, the spell cost that would be paid (its tokens first, when <paramref name="ability"/> is
-    /// given) and the target's thermal; or why it is not allowed.
+    /// given), the target's temperature marks and what a heating or chilling effect would do to it; or why it is not
+    /// allowed.
     /// </summary>
     public static string ForAttack(Unit target, AbilityPreview preview, string onHit = "", AbilityDefinition? ability = null)
     {
-        var header = $"{target.Definition.Name} · {ForThermal(target.Thermal.Value)}";
+        var marks = ForTemperature(target);
+        var header = marks.Length > 0 ? $"{target.Definition.Name} · {marks}" : target.Definition.Name;
         if (!preview.IsValid)
         {
             return $"{header}\n{ForReason(preview.Reason)}";
@@ -195,6 +246,8 @@ public static class TooltipText
         var tokens = ability is null ? "" : $"{ForTokens(ability.Tokens)} + ";
         var cost = preview.Cost is { } plan ? $"\nCost: {tokens}{ForCost(plan)}" : "";
         var conditions = ability?.Spell is { } spell ? ForConditionsGiven(spell, rolled: preview.HitChance < 1) : "";
+        var temperature = ability?.Spell is { } given ? ForTemperatureGiven(given, target, preview.HitChance < 1) : "";
+        conditions = string.Join("\n", new[] { conditions, temperature }.Where(t => t.Length > 0));
         var extra = onHit.Length > 0 ? $"\n{onHit}" : "";
         return $"{header}\n{hit}{damage}{(conditions.Length > 0 ? $"\n{conditions}" : "")}{cost}{extra}";
     }
@@ -204,7 +257,7 @@ public static class TooltipText
 
     /// <summary>
     /// The conditions a spell gives its target (Rulebook §7): <c>On a Hit: Pinned (a Graze gives none)</c> when rolled,
-    /// <c>Gives Stoneskin</c> otherwise; empty when it gives none.
+    /// <c>Gives Hardened</c> otherwise; empty when it gives none.
     /// </summary>
     public static string ForConditionsGiven(SpellDefinition spell, bool rolled)
     {
@@ -220,10 +273,31 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// A cell-targeted spell without an area on the hovered cell (walls, Condense, Draw Water, Boil, Quicklime): its name,
-    /// the cells it would fill and the cost; or why it can't be cast there.
+    /// The heating or chilling effect a spell gives <paramref name="target"/>, e.g. <c>On a Hit: heating → overload: 1d4
+    /// Fire, Overheated</c> (a Graze gives none, Rulebook §9.6); empty when it has neither.
     /// </summary>
-    public static string ForCell(AbilityDefinition ability, ValidationReason reason, CostPlan? cost, int cells)
+    public static string ForTemperatureGiven(SpellDefinition spell, Unit target, bool rolled)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        var parts = new List<string>();
+        if (spell.Effects.Any(e => e is HeatingEffect))
+        {
+            parts.Add($"heating → {ForHeating(target)}");
+        }
+
+        if (spell.Effects.Any(e => e is ChillingEffect))
+        {
+            parts.Add($"chilling → {ForChilling(target)}");
+        }
+
+        return parts.Count == 0 ? "" : rolled ? $"On a Hit: {string.Join(", ", parts)}" : string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// A cell-targeted spell without an area on the hovered cell (Quicklime, Ball Lightning): its name and the cost; or
+    /// why it can't be cast there.
+    /// </summary>
+    public static string ForCell(AbilityDefinition ability, ValidationReason reason, CostPlan? cost)
     {
         ArgumentNullException.ThrowIfNull(ability);
         if (reason != ValidationReason.None)
@@ -231,13 +305,12 @@ public static class TooltipText
             return $"{ability.Name}\n{ForReason(reason)}";
         }
 
-        var where = cells > 1 ? $" · {cells} cells" : "";
         var paid = cost is { } plan ? $"\nCost: {ForTokens(ability.Tokens)} + {ForCost(plan)}" : "";
-        return $"{ability.Name}{where}{paid}";
+        return $"{ability.Name}{paid}";
     }
 
     /// <summary>
-    /// What the loaded ammunition adds on a hit against <paramref name="target"/>, e.g. <c>On hit: thermal +3 (overload!)</c>;
+    /// What the loaded ammunition adds on a hit against <paramref name="target"/>, e.g. <c>On a Hit: heating → Scorched</c>;
     /// empty when it adds nothing.
     /// </summary>
     public static string ForOnHit(AmmunitionDefinition? ammunition, Unit target)
@@ -250,10 +323,10 @@ public static class TooltipText
 
         var parts = ammunition.OnHit.Select(e => e switch
         {
-            ThermalEffect t => $"thermal {Signed(t.TargetDelta)}{(target.Thermal.CanAdd(t.TargetDelta) ? "" : " (overload!)")}",
+            HeatingEffect => $"heating → {ForHeating(target)}",
             _ => e.GetType().Name,
         });
-        return $"On hit: {string.Join(", ", parts)}";
+        return $"On a Hit: {string.Join(", ", parts)} (nothing on a Graze)";
     }
 
     /// <summary>Item tooltip: name, kind, where it fits, abilities (weapons) or on-hit effects (ammunition), text.</summary>
@@ -269,7 +342,6 @@ public static class TooltipText
                 + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
                     : a.BonusDamage is null ? " · no extra effect" : ""),
             ConsumableDefinition c => string.Join(", ", c.Effects.Select(ConsumableEffectText)) + UseCostText(c.Cost),
-            ReagentDefinition => "Spent by Chemistry spells",
             GearDefinition g => ForGear(g.Bonuses),
             _ => "",
         };
@@ -300,19 +372,19 @@ public static class TooltipText
             parts.Add($"{Signed(bonuses.KineticPerStride)} Kinetic from each Stride action that ends 2+ cells away");
         }
 
-        if (bonuses.ThermalLimit != 0)
+        if (bonuses.HeatMax != 0)
         {
-            parts.Add($"{Signed(bonuses.ThermalLimit)} Thermal limit");
+            parts.Add($"{Signed(bonuses.HeatMax)} maximum Heat (with the Heat pool)");
+        }
+
+        if (bonuses.ComponentMax != 0)
+        {
+            parts.Add($"{Signed(bonuses.ComponentMax)} maximum to one component, chosen when equipped (with the components)");
         }
 
         if (bonuses.JumpRange != 0)
         {
             parts.Add($"lightning jumps {Signed(bonuses.JumpRange)} cell farther");
-        }
-
-        if (bonuses.StoneDiscount != 0)
-        {
-            parts.Add($"stone costs −{bonuses.StoneDiscount} (at least 1)");
         }
 
         return parts.Count == 0 ? "No effect" : "While worn: " + string.Join(" · ", parts);
@@ -337,7 +409,7 @@ public static class TooltipText
 
     private static string OnHitText(SpellEffect effect) => effect switch
     {
-        ThermalEffect t => $"thermal {Signed(t.TargetDelta)}",
+        HeatingEffect => "a heating effect on a Hit",
         _ => effect.GetType().Name,
     };
 
@@ -348,11 +420,7 @@ public static class TooltipText
     public static string ForCost(CostPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        var water = plan.WaterCells.Count > 0 ? [$"{plan.WaterCells.Count} water"] : Array.Empty<string>();
-        water = plan.StoneCells.Count > 0 ? [.. water, $"{plan.StoneCells.Count} stone"] : water;
-        water = plan.SpentCondition is not null ? [.. water, "1 Charged"] : water;
-        water = plan.RubbleCells.Count > 0 ? [.. water, $"{plan.RubbleCells.Count} rubble"] : water;
-        water = [.. water, .. plan.ReagentItems.Select(r => $"{r.Count} {ReagentName(r.ItemId)}")];
+        var water = plan.SpentConditions.Count > 0 ? [$"{plan.SpentConditions.Count} Charged"] : Array.Empty<string>();
         var hp = plan.CastsWithHp ? [$"{plan.Hp} HP (not enough Mana: +1 Corruption)"] : Array.Empty<string>();
         return plan.IsAffordable
             ? string.Join(" + ", hp.Concat(water).Concat(
@@ -360,21 +428,9 @@ public static class TooltipText
             : ForReason(plan.Reason);
     }
 
-    /// <summary>A spell's consequence on its caster, e.g. <c>your thermal −2 (cools you)</c>; empty when none.</summary>
-    public static string ForConsequence(SpellDefinition spell)
-    {
-        ArgumentNullException.ThrowIfNull(spell);
-        return spell.CasterThermal switch
-        {
-            < 0 => $"Afterwards: your thermal {spell.CasterThermal} (cools you; past the limit you overload)",
-            > 0 => $"Afterwards: your thermal +{spell.CasterThermal} (warms you; past the limit you overload)",
-            _ => "",
-        };
-    }
-
     /// <summary>
     /// Spell description for the action bar tooltip, below the cost line (which has the name, turn resource, mana and
-    /// kinetic): school and delivery, range, roll, effects, requirements, consequence, text.
+    /// kinetic): school and delivery, range, roll, effects, requirements, what the caster gains, text.
     /// </summary>
     public static string ForSpell(AbilityDefinition ability)
     {
@@ -386,81 +442,131 @@ public static class TooltipText
             DamageEffect { BoostCondition: { } boost, BoostedDamage: { } boosted } d =>
                 $"{d.Damage} damage ({boosted} against a {ConditionName(boost)} target)",
             DamageEffect { ObjectMultiplier: > 1 } d => $"{d.Damage} damage (objects: ×{d.ObjectMultiplier})",
+            DamageEffect { AddsMight: false } d => $"{d.Damage} damage (no Might)",
             DamageEffect d => $"{d.Damage} damage",
-            QuicklimeEffect q => $"against a Wet target also {q.FireDamage} Fire and +{q.Heat} heat, drying its cell; "
-                + "aimed at a wet cell, dries it",
+            QuicklimeEffect q => $"a Wet unit also takes {q.FireDamage} Fire and a heating effect; the area's water dries "
+                + "without steam and its oil ignites",
             OilEffect => "the cells become oiled (oil on a fire catches at once)",
-            SmokeEffect => "smoke fills the area",
-            RefineEffect r => $"the rubble becomes plain ground; gain {r.Count} random Reagents (1d{r.Table.Count}: "
-                + $"{string.Join(", ", r.Table.Select((t, i) => $"{i + 1} {t.Name}"))})",
-            NeutralizeEffect n => $"prevent {string.Join(" or ", n.Conditions.Select(ConditionName))}; damage still applies",
+            ToxicCloudEffect => "a Toxic Cloud fills the area: Poisoned on entering or starting a turn inside",
+            GainComponentEffect g => $"gain {g.Amount} {g.Component}",
+            DistillEffect d => $"gain {d.Amount} Solvent from an adjacent Poisoned unit (Poisoned ends), the Toxic Cloud you "
+                + "stand in (it disperses) or an adjacent wet cell (it dries)",
+            ChainReactionEffect => "on a Hit, each gains every Poisoned or Corroded any enemy in the area had",
+            ReactiveSalveEffect s => $"an ally within {s.Reach} has just taken damage: heal it {s.Amount} + Might",
             PullEffect p => $"pull up to {p.Cells} toward you, stopping beside you (Graze {p.GrazeCells}; collision "
                 + $"{p.CollisionDamage} + Might)",
             GravityWellEffect g => $"each unit slides up to {g.Cells} toward the center, farthest first (Graze "
                 + $"{g.GrazeCells}); each one moved takes {g.Damage} + Might (no collision damage)",
-            ShiftMassEffect s => $"the first target becomes {ConditionName(s.FirstCondition)}, the second "
-                + ConditionName(s.SecondCondition),
-            DropEffect d => $"automatic Hit: it falls for {d.Damage} + Might ({d.HeavyDamage} + Might if "
-                + $"{ConditionName(d.HeavyCondition)}); each enemy within {d.Radius} of the landing is rolled against "
-                + $"for {d.Shockwave}",
-            AnchorEffect => "the movement doesn't happen",
-            ThermalEffect t => t.TargetDelta > 0 ? $"target +{t.TargetDelta} heat" : $"target {t.TargetDelta} heat",
+            DropEffect d => $"each chosen {ConditionName(d.Condition)} unit within {d.Reach} you see falls: automatic "
+                + $"Hit, {d.Damage} + Might ({d.HeavyDamage} + Might if {ConditionName(d.HeavyCondition)}); each enemy "
+                + $"within {d.Radius} of a landing is rolled against for {d.Shockwave}",
+            AnchorEffect => "none of you and your allies within range move for the rest of that spell",
+            ZoneEffect z => $"{ForAreaEffect(z.Zone)} for {z.Rounds} round ends: " + z.Zone switch
+            {
+                AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
+                AreaEffect.Press => "entering costs double movement; units inside lose Buoyant and Levitated",
+                AreaEffect.GravityWell => "every unit inside slides 1 cell toward the centre at each round end",
+                AreaEffect.Downpour => "now and at each round end, dry cells become wet, fires go out and every unit "
+                    + "inside becomes Wet",
+                AreaEffect.HeatWave => "a unit that enters or starts its turn inside receives a heating effect (no roll); "
+                    + "its water dries without steam, ice thaws, oil ignites",
+                AreaEffect.Tempest => "at each round end every unit inside takes 1d6 Physical (no roll, no Might) and "
+                    + "becomes Wet and Charged",
+                AreaEffect.Hush => "units inside can't cast spells, Reaction spells included",
+                _ => "",
+            },
+            ShatterBonusEffect s => $"a {ConditionName(s.Condition)} target takes +{s.Bonus} and its "
+                + $"{ConditionName(s.Condition)} ends (it shatters)",
+            HeatingEffect => "a heating effect (Scorched; a Scorched target overloads into Overheated)",
+            ChillingEffect => "a chilling effect (Chilled; a Chilled target overloads into Frostbite; twice on a Wet one)",
+            GainHeatEffect { Max: > 0 } g => $"gain {g.Hit} Heat per unit Hit (at most {g.Max})",
+            GainHeatEffect { Graze: > 0 } g => $"gain {g.Hit} Heat (Graze {g.Graze})",
+            GainHeatEffect g => $"gain {g.Hit} Heat",
+            SiphonHeatEffect s => $"ends a unit's Overheated (gain {s.OverheatedHeat} Heat) or Scorched, or puts out the "
+                + $"cell's fire (gain {s.Heat} Heat)",
+            BurnCellsEffect { BurnsNow: true } b => $"the cells burn for {b.Rounds} round ends; units on them take the "
+                + $"burning effect at once (at most {b.MaxBurns} times from this line)",
+            BurnCellsEffect b => $"every cell in the area burns for {b.Rounds} round ends",
             PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage} + Might; Graze: half, you slide back "
                 + $"{p.GrazeRecoil})",
-            WallEffect { MeltThermal: null } w => w.OneCell
-                ? $"raise a permanent {w.Name} on the empty cell ({w.MaxHp} HP; rubble when destroyed)"
-                : $"raise a permanent {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP; rubble when destroyed)",
-            WallEffect w => $"raise a {w.Name} on up to 3 cells in front of you ({w.MaxHp} HP, thermal "
-                + $"{w.StartThermal}, warms {Signed(w.ThermalPerRound)} per round, melts at {w.MeltThermal})",
-            GroundSlideEffect g => $"carry the target up to {g.Cells} cells in a straight line to a cell you pick, "
-                + "smoothing the rubble on the way (no Kinetic, no Opportunity Attacks; Pinned doesn't stop it)",
+            SwingEffect s => "move it to a free cell beside you that you pick (Graze or Heavy: one also beside where it "
+                + $"stood); on oil or ice it slides 2 more away from you (collision {s.CollisionDamage} + Might)",
+            LaunchEffect l => $"throw the ally up to {l.Cells} cells in a straight line you pick, to the farthest free "
+                + $"cell; landing beside an enemy it becomes {ConditionName(l.ConditionId)}",
+            WeaponStrikeEffect => "a melee weapon blow on each (weapon dice + Might; no Kinetic from the hits)",
+            BounceEffect b => $"on a Hit, bounces to another enemy within {b.Range} of the first that it sees: a new "
+                + $"roll for {b.Damage} + Might",
+            ChargeEffect c => $"charge up to {c.Cells} cells in a straight line through enemies to a free cell (no "
+                + "Opportunity Attacks, no Kinetic); each enemy passed is rolled against",
+            RestoreTokensEffect r => $"regain up to {r.Tokens} action tokens spent this turn, only for Strides and weapon attacks (they give no Kinetic)",
             LoseReactionEffect => "on a Hit, it loses its reaction until its next turn",
-            FractureEffect f => $"the object takes {f.ObjectDamage} + Might; each unit within {f.Radius} of it is rolled "
-                + $"against for {f.BurstDamage} + Might",
-            BulwarkEffect b => $"+{b.DefenseBonus} Defense against it (a natural 20 still crits)",
-            CryoShellEffect c => $"+{c.DefenseBonus} Defense against the blow, recalculated (a natural 20 still crits)",
             SurgeEffect h => $"+{h.MovePoints} movement points to each Stride this turn (no Kinetic from them)",
             MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} Kinetic spent "
                 + "(no Kinetic from the hit)",
             ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
-            AccelerateEffect a => $"+{a.AttackBonus} to hit and +{a.BonusDamage} damage",
             DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile, recalculated (a natural-20 "
                 + "Critical becomes a Hit)",
-            AbsorbEffect a => $"reduce the damage by {a.Reduction}; gain the Kinetic absorbed",
-            ThermalTransferEffect t => $"move up to {t.MaxAmount} of your heat or cold into the target",
-            CryoSnapEffect c => $"the attacker {Signed(c.AttackerDelta)} heat",
+            CryoSnapEffect c => $"the attacker receives a chilling effect (no roll); gain {c.Heat} Heat",
             RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
             HealingEffect h => $"heal {h.Amount} + Might",
-            RepelEffect r => $"the attacker slides {r.Cells} away and its attack is lost; a Charged attacker takes "
-                + $"{r.Damage} + Might",
-            BoilEffect => "the wet cell boils into steam",
-            FreezeEffect => "wet cells become ice; units on them are rolled against",
+            JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric and, still Charged, is "
+                + "grounded",
+            ArcStepEffect => "teleport to a free cell adjacent to the target you pick (no Opportunity Attacks)",
+            ElectrifyEffect l => "the cells, and the wet cells connected to them, are electrified until the end of the "
+                + $"next round: a unit that enters or starts its turn there takes {l.Damage} Electric and becomes Charged "
+                + "(once per unit)",
+            BallLightningEffect b => $"an orb that strikes at each of the next {b.Strikes} round ends the nearest Charged "
+                + $"or Wet enemy within {b.Radius}: {b.Damage} + Might Electric",
             SlideEffect s => $"slides {s.Cells} away from you (collision {s.CollisionDamage}"
                 + $"{(s.AddsMight ? " + Might" : "")})",
-            ClearSteamEffect => "blows the steam and smoke away",
-            CondenseEffect c => $"the dry cell and up to {c.MaxCells} dry cells you pick beside it become wet",
-            DrawWaterEffect => "the water lands on the dry cell (a second on a dry cell you pick beside it)",
-            QuenchEffect => "cancel the heat; the unit becomes Wet and the water lands under it",
+            CondenseEffect => "every dry cell in the area becomes wet",
+            VaporizeEffect => "the wet and icy cells boil into steam; only the units on them are affected",
+            RimeEffect r => $"wet cells become ice first; you gain {r.HeatPerCell} Heat per cell frozen (at most {r.MaxHeat})",
+            WindEffect w => $"every cloud within {w.Reach} moves up to {w.Cells} cells toward the clicked cell, or "
+                + $"disperses if you pick one of its cells; fires within {w.Reach} last {w.BurningRounds} more round end",
+            QuenchEffect => "cancel the heating effect for you and your allies in range for the rest of that spell; each "
+                + "protected unit becomes Wet and you gain 1 Heat for it",
             ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
-            FlareEffect f => $"lights the darkness within {f.Radius} of the target and ends Veiled in the area",
+            FlareEffect { Unveils: true } f => $"lights the darkness within {f.Radius} of the target and ends Veiled "
+                + "in the area",
+            FlareEffect f => $"lights the darkness within {f.Radius} of the target",
             DarknessEffect => "darkness fills the area",
-            EclipseEffect c => $"ends {string.Join(" and ", c.Conditions.Select(ConditionName))} and puts out fires "
-                + $"in the area; if it absorbed any, you become {ConditionName(c.CasterCondition)}",
             MirageEffect => "the attack drops one tier",
+            TransmuteEffect t => $"the state at the cell changes on its connected cells within {t.Reach} (water → oil or "
+                + "ice, oil → water, ice → water), or a whole cloud (steam ↔ Toxic Cloud)",
+            TransposeEffect t => $"moves up to {t.MaxCells} cells of the water, oil or ice field to the cells you pick "
+                + $"within {t.Reach} of you",
+            FixationEffect f => $"removes the chemical states you pick; an enemy loses them on a Hit and takes {f.Damage} "
+                + $"+ Might; 1 Precipitate per 2 removed (at most {f.MaxPrecipitate})",
+            ExchangeEffect => "the units holding the condition you pick lose it; the units you pick gain it",
+            EquivalenceEffect q => $"the attacker receives the conditions, heat and cold meant for you and your allies "
+                + $"within {q.Reach}, and half of the damage",
+            SolidifyEffect s => $"up to {s.Cells} connected cells of water, ice or oil become walls "
+                + $"({s.SectionHp} HP per {s.SectionCells} cells)",
+            PermuteEffect => "you and the allies you pick swap places in order",
+            FissionEffect f => $"+{f.PerState} per chemical state on each enemy (at most {f.MaxBonus}); then the area's "
+                + "chemical states are consumed",
             _ => e.GetType().Name,
         }));
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
-        var consequence = spell.CasterThermal != 0 ? $"\n{ForConsequence(spell)}"
-            : spell.CasterCondition is { } gained ? $"\nAfterwards: you become {ConditionName(gained)}"
+        var consequence = spell.CasterCondition is { } gained ? $"\nAfterwards: you become {ConditionName(gained)}" : "";
+        consequence += spell.Grounds
+            ? "\nOn a Hit, a Charged target is grounded: it loses Charged and gets a heating effect"
             : "";
+        consequence += spell.CheapTokens is { } cheapTokens
+            ? $"\nCosts {ForTokens(cheapTokens.Tokens)} {DiscountText(cheapTokens.When)}"
+            : "";
+        consequence += spell.AlliesOnly ? "\nAffects only you and your allies in the area" : "";
+        consequence += spell.ChoosesUnits
+            ? "\nYou choose the units it affects (none chosen: every enemy); chosen allies aren't rolled against"
+            : "";
+        consequence += spell.EnemiesOnly ? "\nAffects only enemies in the area" : "";
         consequence += spell.SpendsTargetCondition && spell.TargetCondition is { } spent
             ? $"\nSpends the target's {ConditionName(spent)}"
-            : spell.Cost is ChargedAndManaCost charge
-                ? $"\nSpends one {ConditionName(charge.ConditionId)}: yours or a unit's within {charge.Reach}"
-            : spell.Cost is ReagentAndManaCost reagents
-                ? $"\nSpends {string.Join(" + ", reagents.Reagents.Select(r => $"{r.Count} {ReagentName(r.ItemId)}"))} "
-                    + "from your bag"
-            : spell.Cost is RubbleAndManaCost rubble ? $"\nHarvests {rubble.Rubble} rubble within 1 of you"
+            : spell.Cost is ChargeCost charge
+                ? $"\nDraws {charge.Draw} {ConditionName(charge.ConditionId)}: yours or units' within {charge.Reach}"
+            : spell.Cost is DiscountedCost { Cheap: var cheap, When: var when }
+                ? $"\nCosts {ForListedCost(cheap)} {DiscountText(when)}"
                 : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
         var ammo = ability.Ammunition is { } type
@@ -474,6 +580,7 @@ public static class TooltipText
                 ? $"\nTwo targets, both {ConditionName(needed)}, in sight of each other"
                 : $"\nOnly against a target that is {ConditionName(needed)}"
             : spell.PairRange > 0 ? $"\nTwo targets within {spell.PairRange} of each other"
+            : spell.AreaCondition is { } only ? $"\nOnly the {ConditionName(only)} units in the area"
             : "";
         var lightning = spell.Conductor is { } conductor
             ? $"\nLightning: ends {ConditionName(conductor)} on every unit it hits"
@@ -497,9 +604,9 @@ public static class TooltipText
     /// <summary>
     /// What an area cast would reach (Rulebook §4.7, §2.4), from <see cref="BattleEngine.PreviewArea"/>: one line per unit
     /// with its Hit and Graze chances (allies marked; objects and willing allies: no roll), the damage range and the
-    /// caster's thermal afterwards (the consequence once per unit), e.g.
+    /// Heat the caster could gain (Endothermic Cone), e.g.
     /// <c>Flashpoint reaches 2:\nAsh-Kin Marauder: Hit 55% · Graze 20%\nVanguard (ally!): Hit 60% · Graze 20%\n5–14 dmg
-    /// (Graze: half)\nYour thermal +4 → 0</c>.
+    /// (Graze: half)</c>.
     /// </summary>
     public static string ForArea(Unit caster, AbilityDefinition spell, AreaPreview preview, IReadOnlyBattleState state)
     {
@@ -508,15 +615,13 @@ public static class TooltipText
         ArgumentNullException.ThrowIfNull(preview);
         ArgumentNullException.ThrowIfNull(state);
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
-        var paid = data.Cost is ThermalAndManaCost cost ? -cost.Thermal : 0;
-        var consequence = data.CasterThermal * preview.Units.Count;
-        var after = caster.Thermal.Value + paid + consequence;
-        var thermal = paid == 0 && consequence == 0 ? ""
-            : $"\nYour thermal {Signed(caster.Thermal.Value)} → {Signed(after)}"
-                + (caster.Thermal.Add(paid).CanAdd(consequence) ? "" : " (overload!)");
+        var reached = preview.Units.Count(p => !state.GetUnit(p.Unit).IsObject);
+        var gain = data.Effects.OfType<GainHeatEffect>()
+            .Sum(g => g.Max > 0 ? Math.Min(g.Hit * reached, g.Max) : g.Hit * reached);
+        var gained = gain > 0 && caster.HasPool(PoolKind.Heat) ? $"\nGain up to {gain} Heat (one per unit Hit)" : "";
         if (preview.Units.Count == 0)
         {
-            return $"{spell.Name} reaches nobody here{thermal}";
+            return $"{spell.Name} reaches nobody here{gained}";
         }
 
         var lines = preview.Units.Select(p =>
@@ -536,30 +641,57 @@ public static class TooltipText
             : "";
         var conditions = ForConditionsGiven(data, rolled: preview.Units.Any(u => u.Rolled));
         return $"{spell.Name} reaches {preview.Units.Count}:\n{string.Join("\n", lines)}{damage}"
-            + $"{(conditions.Length > 0 ? $"\n{conditions}" : "")}{thermal}";
+            + $"{(conditions.Length > 0 ? $"\n{conditions}" : "")}{gained}";
     }
 
     /// <summary>
-    /// The pick step of Flashpoint (Rulebook §12.3), Condense and Draw Water (§13), e.g.
+    /// The pick step of Flashpoint (Rulebook §12), e.g.
     /// <c>Picked 1 of up to 2 cells — click a highlighted cell, or the target to cast</c>.
     /// </summary>
     public static string ForPicking(int picked, int max) =>
         $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
 
-    /// <summary>
-    /// The stone pick of a Matter spell (Rulebook §16), e.g. <c>Stone: picked 1 of 2 — click plain ground beside you, or
-    /// the target to cast (the rest as outlined)</c>.
-    /// </summary>
-    public static string ForStonePicking(int picked, int max) =>
-        $"Stone: picked {picked} of {max} — click plain ground beside you, or the target to cast (the rest as outlined)";
+    /// <summary>Wind's cloud pick (Rulebook §13).</summary>
+    public static string ForCloudPicking(int picked) =>
+        $"Clouds: {picked} cells picked — click a cloud to disperse it, or the target again to cast (the rest move)";
 
-    /// <summary>The rubble pick of Refine (Rulebook §17), like the stone pick.</summary>
-    public static string ForRubblePicking(int picked, int max) =>
-        $"Rubble: picked {picked} of {max} — click rubble beside you, or yourself to cast (the rest as outlined)";
+    /// <summary>The unit pick of Levitate and Drop (Rulebook §11).</summary>
+    public static string ForUnitPicking(int picked) =>
+        $"Units: {picked} chosen — click units to choose them, or the target again to cast (none chosen: every enemy)";
 
-    /// <summary>A Reagent's display name by item id (<c>vitriol</c> → <c>Vitriol</c>).</summary>
-    public static string ReagentName(string itemId) =>
-        itemId.Length == 0 ? itemId : char.ToUpperInvariant(itemId[0]) + itemId[1..];
+    /// <summary>An area effect's name in Rulebook terms (<c>ToxicCloud</c> → <c>Toxic Cloud</c>).</summary>
+    public static string ForAreaEffect(AreaEffect effect) => effect switch
+    {
+        AreaEffect.ToxicCloud => "Toxic Cloud",
+        AreaEffect.BallLightning => "Ball Lightning",
+        AreaEffect.Lighten => "Lighten zone",
+        AreaEffect.Press => "Press zone",
+        AreaEffect.GravityWell => "Gravity Well",
+        AreaEffect.HeatWave => "Heat Wave",
+        _ => effect.ToString(),
+    };
+
+    /// <summary>When a refill spell is cheaper (Rulebook §16).</summary>
+    public static string DiscountText(CostDiscount when) => when switch
+    {
+        CostDiscount.NearHeat => "within 1 of a burning cell or a Scorched or Overheated unit",
+        _ => "on or next to ice, or while Chilled",
+    };
+
+    /// <summary>A component's hover text (Rulebook §9.8): its amount and that it is full again every combat.</summary>
+    public static string ForComponent(string name, ResourcePool pool)
+    {
+        ArgumentNullException.ThrowIfNull(pool);
+        return $"{name} {pool.Value}/{pool.Max}: spent by Chemistry spells; full again at every combat's start and end";
+    }
+
+    /// <summary>A cost's listed Mana and components (<c>1 Mana</c>, <c>1 Catalyst + 1 Mana</c>).</summary>
+    private static string ForListedCost(EnergyCost cost) => cost switch
+    {
+        ComponentCost c => string.Join(" + ", c.Components.Select(p => $"{p.Delta} {p.Pool}").Append($"{c.Mana} Mana")),
+        ManaCost m => $"{m.Mana} Mana",
+        _ => cost.ToString(),
+    };
 
     /// <summary>
     /// The Charged pick of a Light spell (Rulebook §15): <c>Charged: click the unit that pays, or the target to cast
@@ -578,23 +710,6 @@ public static class TooltipText
         ArgumentNullException.ThrowIfNull(state);
         var names = jumps.Select(j => state.GetUnit(j.To).Definition.Name);
         return $"Then may jump to: {string.Join(", ", names)}";
-    }
-
-    /// <summary>Why a thermal cost can't be paid: <c>Too cold (needs thermal ≥ +4)</c> / <c>Too warm (needs thermal ≤ −4)</c>.</summary>
-    public static string ForThermalShortfall(ThermalAndManaCost cost)
-    {
-        ArgumentNullException.ThrowIfNull(cost);
-        return cost.Thermal > 0
-            ? $"{ForReason(ValidationReason.TooCold)} (needs thermal ≥ +{cost.Thermal})"
-            : $"{ForReason(ValidationReason.TooWarm)} (needs thermal ≤ {cost.Thermal})";
-    }
-
-    /// <summary>Why a water cost can't be paid: <c>Not enough water nearby (needs 2 within 3)</c> (Rulebook §4.9).</summary>
-    public static string ForWaterShortfall(WaterAndManaCost cost, int reach)
-    {
-        ArgumentNullException.ThrowIfNull(cost);
-        var needed = cost.UpTo ? 1 : cost.Water;
-        return $"{ForReason(ValidationReason.NotEnoughWater)} (needs {needed} within {reach})";
     }
 
     /// <summary>A condition's display name by id (<c>overheated</c> → <c>Overheated</c>); the id itself if unknown.</summary>
@@ -616,17 +731,12 @@ public static class TooltipText
         ArgumentNullException.ThrowIfNull(spell);
         return spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
         {
-            AccelerateEffect => "before you or an ally in range shoots or throws",
             DeflectEffect => "when a physical projectile would Hit, Graze or Crit you or an adjacent ally",
-            AbsorbEffect => "when you are about to take melee or collision damage",
-            CryoSnapEffect => "when an enemy would Hit, Graze or Crit you in melee",
-            CryoShellEffect => "when an enemy's melee attack would Hit, Graze or Crit you",
-            RepelEffect => "while Charged, before an enemy attacks you in melee",
-            QuenchEffect => "when a spell is about to heat you or an ally in range",
-            BulwarkEffect => "before an enemy's ranged attack or spell at you or an adjacent ally",
+            CryoSnapEffect => "after an enemy's melee attack Hits or Grazes you",
+            JoltEffect => "before an enemy attacks you in melee",
+            QuenchEffect => "when a spell's heating effect is about to reach you or an ally in range",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
-            MirageEffect => "when an attack would Hit, Graze or Crit you",
-            NeutralizeEffect => "when acid or poison is about to give you or an ally in range a condition",
+            MirageEffect => "when an attack or area spell would Hit, Graze or Crit you or an ally in range",
             _ => "never",
         };
     }
@@ -695,14 +805,11 @@ public static class TooltipText
         ValidationReason.SlotEmpty => "Nothing equipped there",
         ValidationReason.NoAmmunition => "No ammunition",
         ValidationReason.NotEnoughResources => "Not enough resources",
-        ValidationReason.NotEnoughWater => "Not enough water nearby",
-        ValidationReason.NotEnoughStone => "Not enough plain ground beside you",
-        ValidationReason.InvalidDestination => "Pick a cell 1–3 away in a straight line, with nothing in the way",
+        ValidationReason.InvalidDestination => "Can't get there: pick one of the highlighted cells",
         ValidationReason.Blinded => "Blind: no ranged attacks",
         ValidationReason.NoChargeToSpend => "No Charged unit within 2 (you included) to spend",
         ValidationReason.TargetVeiled => "Veiled: only targetable from an adjacent cell",
         ValidationReason.TargetInDarkness => "In darkness: can't be targeted at range from outside it",
-        ValidationReason.TooWarm => "Too warm",
         ValidationReason.NotUsable => "Can't be used",
         ValidationReason.NoEffect => "It would do nothing now",
         ValidationReason.ReactionPending => "Waiting for a reaction",
@@ -710,20 +817,20 @@ public static class TooltipText
         ValidationReason.NotYourReaction => "Not this unit's reaction",
         ValidationReason.ReactionOnly => "Reaction: used when its trigger happens",
         ValidationReason.NoMeleeAttack => "Needs a melee weapon",
-        ValidationReason.TooCold => "Too cold",
         ValidationReason.TargetLacksCondition => "The target isn't in the needed state",
-        ValidationReason.NoThermalToMove => "No heat or cold to move",
         ValidationReason.SecondTargetMissing => "Pick the second target",
         ValidationReason.TargetsOutOfSight => "The targets can't see each other",
         ValidationReason.TargetsTooFar => "The targets are too far apart",
         ValidationReason.Levitated => "No melee attacks by or at a Levitated unit",
         ValidationReason.InvalidChosenCell => "Pick one of the highlighted cells",
+        ValidationReason.InvalidOption => "That choice isn't offered here",
+        ValidationReason.NotConnected => "The picked cells must touch each other",
+        ValidationReason.NothingChosen => "Click, then pick the cells",
         ValidationReason.InvalidReactionChoice => "One reaction per hero, each spell once",
         ValidationReason.NotInCombat => "Only in combat",
         ValidationReason.InCombat => "Not during combat",
         ValidationReason.NotInParty => "Not a party member",
-        ValidationReason.NotEnoughReagents => "Missing Reagents in your bag",
-        ValidationReason.NotEnoughRubble => "Not enough rubble beside you",
+        ValidationReason.NotEnoughComponents => "Not enough Catalyst, Solvent or Precipitate",
         ValidationReason.NoSuchDrop => "Already taken",
         ValidationReason.NotAVendor => "Not a vendor",
         ValidationReason.NotForSale => "Not for sale here",
@@ -733,18 +840,19 @@ public static class TooltipText
         ValidationReason.InvalidAmount => "Not that many",
         ValidationReason.AlreadyStabilized => "Already stabilized",
         ValidationReason.NoSalve => "No Vitality Salve in your bag",
+        ValidationReason.Silenced => "Silenced: no spells",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 
     /// <summary>
-    /// A paid pool change in Rulebook terms (§9.2), e.g. <c>4 Kinetic</c>, <c>2 Mana</c>, <c>2 heat</c> (thermal down),
-    /// <c>2 cold</c> (thermal up).
+    /// A paid pool change in Rulebook terms (§9.2), e.g. <c>4 Kinetic</c>, <c>2 Mana</c>, <c>2 Heat</c>.
     /// </summary>
     public static string ForPoolChange(PoolChange change) => change.Pool switch
     {
         PoolKind.Mana => $"{-change.Delta} Mana",
         PoolKind.Kinetic => $"{-change.Delta} Kinetic",
-        PoolKind.Thermal => change.Delta < 0 ? $"{-change.Delta} heat" : $"{change.Delta} cold",
+        PoolKind.Heat => $"{-change.Delta} Heat",
+        PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate => $"{-change.Delta} {change.Pool}",
         _ => change.ToString(),
     };
 
@@ -755,7 +863,7 @@ public static class TooltipText
         HealEffect h => $"heals {h.Amount} HP (up to your max)",
         RouseEffect => "gets an Unconscious ally up with 1 HP (outside combat; click the ally)",
         GainKineticEffect k => $"+{k.Amount} Kinetic (a gain: at the maximum you become Charged; in combat)",
-        TemperEffect t => $"Thermal moves up to {t.Amount} toward 0 (in combat)",
+        TemperEffect t => $"+{t.Amount} Heat (a gain, up to your maximum; in combat)",
         GainConditionEffect c => $"you gain {ConditionName(c.ConditionId)} (in combat)",
         _ => effect.GetType().Name,
     };

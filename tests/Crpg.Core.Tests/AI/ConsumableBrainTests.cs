@@ -82,16 +82,16 @@ public sealed class ConsumableBrainTests
     }
 
     [Fact]
-    public void AsManyAsQualify_InOneTurn_ThenItActs()
+    public void AsManyAsQualify_InOneTurn_EvenIfNoTokenIsLeftToStrike()
     {
         // 8 missing (6 + 2). Salves heal 4 then 2 (a token each): 4 → still 4 missing → another → 2 missing, stop.
-        // Then it strikes b with its last token (miss).
-        var battle = Hurt(6, [new(MinorSalve, 3)], 4, 2, 1);
+        // Its last token can't pay a strike (◆ ◆).
+        var battle = Hurt(6, [new(MinorSalve, 3)], 4, 2);
 
         var events = AiDriver.PlayTurn(battle.Engine, _ => new ConsumableBrain(new MeleeBrain()), () => { });
 
         Assert.Equal(2, events.OfType<ItemUsed>().Count());
-        Assert.Contains(events, e => e is AttackRolled);
+        Assert.DoesNotContain(events, e => e is AttackRolled);
         Assert.Equal(new ItemStack(MinorSalve, 1), battle.UnitOf('g').Inventory.FindInBag("vitality_salve_minor"));
     }
 
@@ -108,10 +108,10 @@ public sealed class ConsumableBrainTests
             ('b', TestContent.Dummy(hp: 50), P), ('g', g, E));
         battle.Use('b', TestContent.Bow, 'g');
         battle.EndTurn('b');
-        battle.Use('g', TestContent.ThermalBolt, 'b');
+        battle.Use('g', TestContent.LabBolt, 'b');
         battle.EndTurn('g');
         battle.EndTurn('b');
-        battle.Use('g', TestContent.ThermalBolt, 'b');
+        battle.Use('g', TestContent.LabBolt, 'b');
 
         var first = Decide(battle, new CasterBrain());
         battle.Engine.Execute(first);

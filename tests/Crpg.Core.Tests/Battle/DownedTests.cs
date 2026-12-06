@@ -28,7 +28,10 @@ public sealed class DownedTests
     /// <summary>A 3 HP hero: one Strike (19 to hit, d6 1 → 3) downs it.</summary>
     private static readonly UnitDefinition Frail = TestContent.Dummy(hp: 3) with { Items = [new ItemStack(MinorSalve)] };
 
-    private static readonly UnitDefinition Striker = TestContent.Dummy(abilities: TestContent.Strike);
+    /// <summary>A one-token strike, so g can hit a hero again in the same turn (these tests are about Downed, not cost).</summary>
+    private static readonly AbilityDefinition CheapStrike = TestContent.Strike with { Tokens = 1 };
+
+    private static readonly UnitDefinition Striker = TestContent.Dummy(abilities: CheapStrike);
 
     private static readonly ConsumableDefinition Draught = new("rousing_draught", "Rousing Draught", [new RouseEffect()]);
 
@@ -38,6 +41,7 @@ public sealed class DownedTests
     /// <summary>
     /// g (initiative 20) strikes A (10) down; B (5) stands beside A. Extra dice follow the strike.
     /// </summary>
+
     private static (TestBattle Battle, IReadOnlyList<IBattleEvent> Events) Downed(
         UnitDefinition? helper = null, params int[] more)
     {
@@ -107,22 +111,26 @@ public sealed class DownedTests
     }
 
     [Fact]
-    public void GoingDowned_ClearsEveryCondition_AndThermalAndKinetic()
+    public void GoingDowned_ClearsEveryCondition_AndHeatAndKinetic()
     {
-        // g bolts A (+3 thermal), then bolts it down on its next turn
+        // g bolts A (Scorched); A gains 3 Heat on its turn; g bolts it down on its next turn
+        var stoke = TestContent.Stoke(3);
         var battle = Started(["g..AB"], new FixedDiceRoller(20, 10, 5, 15, 1, 15, 6),
-            ('g', TestContent.Arcwright(), E), ('A', TestContent.Dummy(hp: 7), P), ('B', TestContent.Dummy(), P));
-        battle.Use('g', TestContent.ThermalBolt, 'A');
+            ('g', TestContent.Arcwright(), E), ('A', TestContent.Dummy(hp: 7) with { Spells = [stoke] }, P),
+            ('B', TestContent.Dummy(), P));
+        battle.Use('g', TestContent.LabBolt, 'A');
         var hero = battle.UnitOf('A');
-        Assert.NotEqual(0, hero.Thermal.Value);
+        Assert.True(hero.HasCondition("scorched"));
         battle.EndTurn('g');
+        battle.Use('A', stoke, 'A');
+        Assert.Equal(3, hero.Heat.Value);
         battle.EndTurn('A');
         battle.EndTurn('B');
 
-        battle.Use('g', TestContent.ThermalBolt, 'A');
+        battle.Use('g', TestContent.LabBolt, 'A');
 
         Assert.True(hero.IsDowned);
-        Assert.Equal(0, hero.Thermal.Value);
+        Assert.Equal(0, hero.Heat.Value);
         Assert.Equal(0, hero.Kinetic.Value);
         Assert.Empty(hero.Conditions);
     }
@@ -138,7 +146,7 @@ public sealed class DownedTests
             new UnitPlacement(
                 Id('B'), TestContent.Dummy(abilities: TestContent.Strike) with { Items = [new ItemStack(Draught)] }, P,
                 parsed.At('B'), Facing.East),
-            new UnitPlacement(Id('g'), TestContent.Dummy(hp: 3, abilities: TestContent.Strike), E, parsed.At('g'), Facing.West),
+            new UnitPlacement(Id('g'), TestContent.Dummy(hp: 3, abilities: CheapStrike), E, parsed.At('g'), Facing.West),
             new UnitPlacement(Id('f'), TestContent.Dummy(), E, parsed.At('f'), Facing.East),
         };
         var engine = new BattleEngine(
@@ -283,7 +291,7 @@ public sealed class DownedTests
         {
             new UnitPlacement(Id('A'), Frail, P, parsed.At('A'), Facing.East),
             new UnitPlacement(Id('B'), TestContent.Dummy(abilities: TestContent.Strike), P, parsed.At('B'), Facing.East),
-            new UnitPlacement(Id('g'), TestContent.Dummy(hp: 3, abilities: TestContent.Strike), E, parsed.At('g'), Facing.West),
+            new UnitPlacement(Id('g'), TestContent.Dummy(hp: 3, abilities: CheapStrike), E, parsed.At('g'), Facing.West),
             new UnitPlacement(Id('f'), TestContent.Dummy(), E, parsed.At('f'), Facing.East), // far: the map isn't cleared
         };
         var engine = new BattleEngine(

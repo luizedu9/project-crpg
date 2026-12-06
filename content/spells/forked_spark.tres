@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Texture2D" uid="uid://ywxdyl3qo8gn" path="res://assets/placeholder/spells/electric/forked_spark.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "1d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
+ConditionId = "charged"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "forked_spark"
+Name = "Forked Spark"
+DamageType = 3
+AttackAttribute = 1
+Description = "2 mana. Two enemies within 3 of each other: 1d6 + Might Electric to each, rolled separately, and each becomes Charged."
+Tier = 2
+CostTokens = 2
+MinRange = 2
+MaxRange = 6
+CostMana = 2
+SecondTarget = true
+PairRange = 3
+VisualId = "forked_spark"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

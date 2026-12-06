@@ -1,27 +1,26 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://6w4lmqqatgti"]
 
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://dtvh0qwgx0pyt" path="res://game/Data/QuenchEffectResource.cs" id="e_quench"]
-[ext_resource type="Texture2D" uid="uid://dn1yt72sjo7ul" path="res://assets/placeholder/abilities/quench.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/QuenchEffectResource.cs" id="s_quench"]
+[ext_resource type="Texture2D" uid="uid://bpnnfbx1j248o" path="res://assets/placeholder/spells/atmosphere/quench.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_quench")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_quench")
 
 [resource]
-script = ExtResource("1_spell")
+script = ExtResource("s_spell")
 Id = "quench"
 Name = "Quench"
 AttackAttribute = 2
-Description = "Reaction, 1 water within 3 of you + 1 mana. When a heating spell is about to affect you or an ally within 3: cancel its heat (and overload) and the steam from its cell; the unit becomes Wet. Damage and oil ignition still happen. You warm by 1."
-School = 3
+Description = "Reaction, 1 mana. When a spell's heating effect is about to reach you or an ally within 3: cancel it for all of you for the rest of that spell (not the damage). Each protected unit becomes Wet, and you gain 1 Heat for it."
+Tier = 7
+Cost = 2
 MinRange = 0
 MaxRange = 3
 TargetRule = 6
-Cost = 2
 CostMana = 1
-CasterThermal = 1
-CostWater = 1
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
 VisualId = "quench"
+School = 3
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
 Icon = ExtResource("icon")

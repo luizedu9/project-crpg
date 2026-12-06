@@ -6,13 +6,10 @@ namespace Crpg.Core.Battle.Events;
 /// <summary>Why a ground state changed (Rulebook §4.9).</summary>
 public enum GroundChangeCause
 {
-    /// <summary>A water spell took it from its source cells.</summary>
-    Cost,
-
     /// <summary>A spell's water (or other ground) landed.</summary>
     Spell,
 
-    /// <summary>An object was destroyed or melted and left its terrain (Cryo Barrier → water).</summary>
+    /// <summary>An object was destroyed or melted and left its terrain (<c>BattleObject.Leaves</c>).</summary>
     ObjectGone,
 
     /// <summary>An object was placed on the cells, replacing their ground.</summary>
@@ -30,29 +27,26 @@ public enum GroundChangeCause
     /// <summary>Ice thawed back into water (round end, heat, end of combat).</summary>
     Thaw,
 
-    /// <summary>Freeze turned water into ice.</summary>
+    /// <summary>Rime or the cold turned water into ice (Rulebook §13).</summary>
     Freeze,
 
     /// <summary>A timed ground state ran out (a fire burnt out) or the combat ended.</summary>
     Expire,
 
-    /// <summary>A Matter spell took stone from the cells, leaving rubble (Rulebook §16).</summary>
-    Stone,
+    /// <summary>Siphon Heat drew a cell's fire out (Rulebook §12).</summary>
+    Siphoned,
 
-    /// <summary>Ground Slide smoothed rubble back to plain ground (Rulebook §16).</summary>
-    Smoothed,
-
-    /// <summary>Eclipse put out a fire (Rulebook §15).</summary>
-    Eclipse,
-
-    /// <summary>Refine harvested rubble back to plain ground (Rulebook §17).</summary>
-    Refined,
-
-    /// <summary>Quicklime dried a wet cell without steam (Rulebook §17).</summary>
+    /// <summary>Quicklime dried a wet cell without steam (Rulebook §16).</summary>
     Dried,
 
-    /// <summary>Oil Slick oiled the cells (Rulebook §17).</summary>
+    /// <summary>Oil Slick oiled the cells (Rulebook §16).</summary>
     Oiled,
+
+    /// <summary>A Transmutation spell converted, moved or removed it (Transmute, Transpose, Fixation, Fission; Rulebook §17).</summary>
+    Transmuted,
+
+    /// <summary>Downpour's rain wet the cells or put their fire out (Rulebook §13).</summary>
+    Rain,
 }
 
 /// <summary>

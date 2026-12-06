@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/RiseEffect.cs" id="1_effect"]
+
+[node name="AbsoluteZeroEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.498, 0.816, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Shape = 2
+Height = 56.0
+Width = 30.0
+HoldSeconds = 0.5

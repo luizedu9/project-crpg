@@ -13,6 +13,6 @@ public partial class AmmunitionResource : ItemResource
     /// <summary>Extra dice added to a hit's damage roll (Lead Slug <c>1d4</c>); empty = none.</summary>
     [Export] public string BonusDamage { get; set; } = "";
 
-    /// <summary>Effects on the target after a hit's damage (only thermal for now, e.g. Thermite Arrow +3).</summary>
+    /// <summary>Effects on the target after a hit's damage (only a heating effect for now: Thermite Arrow).</summary>
     [Export] public Godot.Collections.Array<SpellEffectResource> OnHit { get; set; } = [];
 }

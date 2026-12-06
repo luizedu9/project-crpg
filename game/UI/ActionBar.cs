@@ -6,7 +6,7 @@ namespace Crpg.Game.UI;
 
 /// <summary>
 /// Bottom bar (PROJECT_SPEC §5): the active unit's status as icons (weapon in hand, then action, move, mana,
-/// kinetic and thermal stacked in two rows), ability buttons grouped Weapon | Kinetic | Thermal
+/// kinetic and Heat stacked in two rows), ability buttons grouped Weapon | Kinetic | Thermal
 /// (click only), the unit's reactions (toggles: on = asked, off = declined without asking), the inventory (a bag; I) and End Turn (an hourglass; Space is its only shortcut). Empty groups are hidden; the whole bar is hidden
 /// outside the player's turn.
 /// </summary>
@@ -23,6 +23,7 @@ public partial class ActionBar : PanelContainer
 
     private const float PopupGap = 6f;
     private const int PopupColumns = 4;
+    private const int TierSlots = 3; // spells per tier (Rulebook §9.1); a reaction's slot stays empty
 
     private readonly Dictionary<int, Button> _buttons = [];
     private Button _reactionsButton = null!;
@@ -65,6 +66,18 @@ public partial class ActionBar : PanelContainer
     /// <summary>An action token spent (black ball).</summary>
     [Export] public Texture2D? ActionSpentIcon { get; set; }
 
+    /// <summary>An action token Haste restored: only for Strides and weapon attacks (gold ball, Rulebook §10).</summary>
+    [Export] public Texture2D? ActionRestoredIcon { get; set; }
+
+    /// <summary>Catalyst (an orange crystal, Rulebook §9.8).</summary>
+    [Export] public Texture2D? CatalystIcon { get; set; }
+
+    /// <summary>Solvent (a flask of clear liquid, Rulebook §9.8).</summary>
+    [Export] public Texture2D? SolventIcon { get; set; }
+
+    /// <summary>Precipitate (a dish of white crystals, Rulebook §9.8).</summary>
+    [Export] public Texture2D? PrecipitateIcon { get; set; }
+
     /// <summary>Reaction available (violet diamond).</summary>
     [Export] public Texture2D? ReactionReadyIcon { get; set; }
 
@@ -80,32 +93,29 @@ public partial class ActionBar : PanelContainer
     /// <summary>Kinetic (spark).</summary>
     [Export] public Texture2D? KineticIcon { get; set; }
 
-    /// <summary>Thermal below 0 (thermometer with ice).</summary>
-    [Export] public Texture2D? ThermalColdIcon { get; set; }
+    /// <summary>The Thermal school's button (plain thermometer).</summary>
+    [Export] public Texture2D? ThermalIcon { get; set; }
 
-    /// <summary>Thermal at 0 (plain thermometer).</summary>
-    [Export] public Texture2D? ThermalNeutralIcon { get; set; }
-
-    /// <summary>Thermal above 0 (thermometer with fire).</summary>
-    [Export] public Texture2D? ThermalHotIcon { get; set; }
+    /// <summary>Heat (thermometer with fire; Rulebook §9.5).</summary>
+    [Export] public Texture2D? HeatIcon { get; set; }
 
     /// <summary>The Electric school's button (lightning bolt).</summary>
     [Export] public Texture2D? ElectricIcon { get; set; }
 
-    /// <summary>The Flow school group's icon (water and air, Rulebook §4.9).</summary>
-    [Export] public Texture2D? FlowIcon { get; set; }
-
-    /// <summary>The Matter school group's icon (a boulder, Rulebook §16).</summary>
-    [Export] public Texture2D? MatterIcon { get; set; }
+    /// <summary>The Atmosphere school group's icon (water and air, Rulebook §13).</summary>
+    [Export] public Texture2D? AtmosphereIcon { get; set; }
 
     /// <summary>The Gravity school group's icon (a purple orb with an orbit, Rulebook §11).</summary>
     [Export] public Texture2D? GravityIcon { get; set; }
 
-    /// <summary>The Light school group's icon (a sun and a dark crescent, Rulebook §15).</summary>
-    [Export] public Texture2D? LightIcon { get; set; }
+    /// <summary>The Waves school group's icon (a sun and a dark crescent, Rulebook §15).</summary>
+    [Export] public Texture2D? WavesIcon { get; set; }
 
-    /// <summary>The Chemistry school group's icon (a flask, Rulebook §17).</summary>
+    /// <summary>The Chemistry school group's icon (a flask, Rulebook §16).</summary>
     [Export] public Texture2D? ChemistryIcon { get; set; }
+
+    /// <summary>The Transmutation school group's icon (a teal and magenta circle, Rulebook §17).</summary>
+    [Export] public Texture2D? TransmutationIcon { get; set; }
 
     /// <summary>The inventory (bag) button, before End Turn.</summary>
     [Export] public Button InventoryButton { get; set; } = null!;
@@ -166,7 +176,9 @@ public partial class ActionBar : PanelContainer
 
     /// <summary>
     /// A school's button (its icon, pressed while open) and its popup: a top-level panel above it with the school's
-    /// spell buttons in a grid of up to <see cref="PopupColumns"/> per row. Works like the reactions popup.
+    /// spells, one row per tier (its label, then its <see cref="TierSlots"/> spells; a reaction's slot left empty), lowest
+    /// tier on top; spells without a tier in a grid of up to <see cref="PopupColumns"/> per row. Works like the reactions
+    /// popup.
     /// </summary>
     private Button CreateGroupPopup(ActionGroup group)
     {
@@ -188,19 +200,69 @@ public partial class ActionBar : PanelContainer
         button.Toggled += open => SetGroupOpen(open ? title : null);
 
         var popup = new PanelContainer { TopLevel = true, Visible = false };
-        var grid = new GridContainer { Columns = Math.Min(PopupColumns, group.Actions.Count) };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        foreach (var action in group.Actions)
-        {
-            grid.AddChild(CreateButton(action));
-        }
-
-        popup.AddChild(grid);
+        popup.AddChild(group.Actions.Any(a => a.Tier > 0) ? CreateTierGrid(group.Actions) : CreatePlainGrid(group.Actions));
         AddChild(popup);
         _groupPopups.Add((title, button, popup));
         return button;
     }
+
+    /// <summary>The school's spells by tier: a row per tier, its label first, then its spells in <see cref="TierSlots"/> columns.</summary>
+    private GridContainer CreateTierGrid(IReadOnlyList<ActionButton> actions)
+    {
+        var grid = new GridContainer { Columns = TierSlots + 1 };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        foreach (var tier in actions.GroupBy(a => a.Tier).OrderBy(t => t.Key == 0 ? int.MaxValue : t.Key))
+        {
+            var rows = tier.Chunk(TierSlots).ToList();
+            for (var r = 0; r < rows.Count; r++)
+            {
+                grid.AddChild(new Label
+                {
+                    Text = r == 0 ? TierName(tier.Key) : "",
+                    CustomMinimumSize = new Vector2(34, ButtonSize),
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Modulate = new Color(1, 1, 1, 0.7f),
+                    TooltipText = tier.Key == 0 ? "" : $"Tier {TierName(tier.Key)}",
+                    MouseFilter = MouseFilterEnum.Pass,
+                });
+                foreach (var action in rows[r])
+                {
+                    grid.AddChild(CreateButton(action));
+                }
+
+                for (var empty = rows[r].Length; empty < TierSlots; empty++)
+                {
+                    grid.AddChild(new Control { CustomMinimumSize = new Vector2(ButtonSize, ButtonSize) });
+                }
+            }
+        }
+
+        return grid;
+    }
+
+    /// <summary>Buttons in a grid of up to <see cref="PopupColumns"/> per row (spells without tiers).</summary>
+    private GridContainer CreatePlainGrid(IReadOnlyList<ActionButton> actions)
+    {
+        var grid = new GridContainer { Columns = Math.Min(PopupColumns, actions.Count) };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        foreach (var action in actions)
+        {
+            grid.AddChild(CreateButton(action));
+        }
+
+        return grid;
+    }
+
+    /// <summary>A tier's name (Rulebook §9.1): I–V for basic tiers 1–5, A‑I–A‑III for advanced 6–8; "—" for none.</summary>
+    private static string TierName(int tier) => tier switch
+    {
+        >= 1 and <= 5 => new[] { "I", "II", "III", "IV", "V" }[tier - 1],
+        >= 6 and <= 8 => "A‑" + new[] { "I", "II", "III" }[tier - 6],
+        _ => "—",
+    };
 
     /// <summary>
     /// Opens the school popup titled <paramref name="title"/> (null closes them all) and closes the others and the
@@ -411,7 +473,7 @@ public partial class ActionBar : PanelContainer
 
     /// <summary>
     /// Weapon icon (a fist when unarmed), then two stacked rows: action tokens · Stride points, and mana · kinetic ·
-    /// thermal. The reaction is not here (it is never spent on one's own turn): it shows on the turn-order portraits and
+    /// Heat (each pool only when the unit has it). The reaction is not here (it is never spent on one's own turn): it shows on the turn-order portraits and
     /// on the reactions button.
     /// </summary>
     private void ShowStatus(TurnStatus status)
@@ -423,33 +485,41 @@ public partial class ActionBar : PanelContainer
         weapon.MouseFilter = MouseFilterEnum.Stop;
         Status.AddChild(weapon);
 
-        var thermal = status.Thermal.Value;
         var rows = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         rows.AddThemeConstantOverride("separation", 2);
-        var tokenTip = $"Action tokens: {status.Tokens} of {status.TokensPerTurn} left this turn";
-        var tokens = Enumerable.Range(0, status.TokensPerTurn)
-            .Select(i => Stat(i < status.Tokens ? ActionReadyIcon : ActionSpentIcon, "", tokenTip));
+        var tokenTip = $"Action tokens: {status.Tokens} of {status.TokensPerTurn} left this turn"
+            + (status.Restored > 0 ? $"; {status.Restored} from Haste, only for Strides and weapon attacks" : "");
+        var free = status.Tokens - status.Restored;
+        var tokens = Enumerable.Range(0, Math.Max(status.TokensPerTurn, status.Tokens))
+            .Select(i => Stat(
+                i < free ? ActionReadyIcon : i < status.Tokens ? ActionRestoredIcon ?? ActionReadyIcon : ActionSpentIcon,
+                "",
+                tokenTip));
         rows.AddChild(StatRow([.. tokens,
             Stat(
                 MoveIcon,
                 $"{status.MovePoints}/{status.Stride}",
                 $"Stride: {status.MovePoints} points left in this Stride action; each ◆ Stride gives {status.Stride}")]));
         rows.AddChild(StatRow(
-            Stat(ManaIcon, $"{status.Mana.Value}/{status.Mana.Max}", $"Mana {status.Mana.Value}/{status.Mana.Max}"),
-            Stat(KineticIcon, $"{status.Kinetic.Value}/{status.Kinetic.Max}", $"Kinetic {status.Kinetic.Value}/{status.Kinetic.Max}"),
-            Stat(
-                thermal < 0 ? ThermalColdIcon : thermal > 0 ? ThermalHotIcon : ThermalNeutralIcon,
-                ThermalText(status.Thermal),
-                Crpg.Game.UI.TooltipText.ForThermal(thermal))));
+            [Stat(ManaIcon, $"{status.Mana.Value}/{status.Mana.Max}", $"Mana {status.Mana.Value}/{status.Mana.Max}"),
+            .. status.Kinetic is { } kinetic
+                ? [Stat(KineticIcon, $"{kinetic.Value}/{kinetic.Max}", $"Kinetic {kinetic.Value}/{kinetic.Max}")]
+                : Array.Empty<Control>(),
+            .. status.Heat is { } heat
+                ? [Stat(HeatIcon, $"{heat.Value}/{heat.Max}", Crpg.Game.UI.TooltipText.ForHeat(heat))]
+                : Array.Empty<Control>(),
+            .. (status.Components ?? []).Select(c => Stat(
+                ComponentIcon(c.Name), $"{c.Pool.Value}/{c.Pool.Max}", Crpg.Game.UI.TooltipText.ForComponent(c.Name, c.Pool)))]));
         Status.AddChild(rows);
     }
 
-    /// <summary>Thermal against the limit on its side: <c>0/6</c>, <c>+1/6</c>, <c>-1/6</c>.</summary>
-    private static string ThermalText(ResourcePool thermal) => thermal.Value switch
+    /// <summary>The icon of a Chemistry component by name (Catalyst, Solvent, Precipitate).</summary>
+    private Texture2D? ComponentIcon(string name) => name.ToLowerInvariant() switch
     {
-        > 0 => $"+{thermal.Value}/{thermal.Max}",
-        < 0 => $"{thermal.Value}/{-thermal.Min}",
-        _ => $"0/{thermal.Max}",
+        "catalyst" => CatalystIcon,
+        "solvent" => SolventIcon,
+        "precipitate" => PrecipitateIcon,
+        _ => null,
     };
 
     private static HBoxContainer StatRow(params Control[] stats)
@@ -515,8 +585,8 @@ public partial class ActionBar : PanelContainer
     /// <summary>
     /// One line, the same for every ability: name, then the turn resource's icon (action ball, bonus triangle or
     /// reaction diamond), then the mana icon + amount, then the other resources (kinetic spark + amount, ammunition
-    /// sprite + 1, or the ammunition type as text when none is loaded; the thermal paid: hot thermometer + heat
-    /// <c>4</c>, cold thermometer + cold <c>4</c>). Resources it doesn't need are left out.
+    /// sprite + 1, or the ammunition type as text when none is loaded; the Heat paid: hot thermometer + <c>4</c>).
+    /// Resources it doesn't need are left out.
     /// </summary>
     private HBoxContainer CostHeader(string name, CostLine cost, Texture2D? ammunitionIcon)
     {
@@ -564,32 +634,23 @@ public partial class ActionBar : PanelContainer
             Amount(KineticIcon, cost.KineticAtLeast ? $"{cost.Kinetic}+" : $"{cost.Kinetic}");
         }
 
-        if (cost.Water > 0)
+        foreach (var (component, count) in new[]
+                 {
+                     ("catalyst", cost.Catalyst), ("solvent", cost.Solvent), ("precipitate", cost.Precipitate),
+                 })
         {
-            Gap();
-            row.AddChild(new Label { Text = $"water {cost.Water}", VerticalAlignment = VerticalAlignment.Center });
-        }
-
-        if (cost.Stone > 0)
-        {
-            Gap();
-            row.AddChild(new Label { Text = $"stone {cost.Stone}", VerticalAlignment = VerticalAlignment.Center });
-        }
-
-        if (cost.Rubble > 0)
-        {
-            Gap();
-            row.AddChild(new Label { Text = $"rubble {cost.Rubble}", VerticalAlignment = VerticalAlignment.Center });
-        }
-
-        foreach (var reagent in cost.Reagents ?? [])
-        {
-            Gap();
-            row.AddChild(new Label
+            if (count > 0)
             {
-                Text = $"{reagent.ItemId} {reagent.Count}",
-                VerticalAlignment = VerticalAlignment.Center,
-            });
+                if (ComponentIcon(component) is { } icon)
+                {
+                    Amount(icon, $"{count}");
+                }
+                else
+                {
+                    Gap();
+                    row.AddChild(new Label { Text = $"{component} {count}", VerticalAlignment = VerticalAlignment.Center });
+                }
+            }
         }
 
         if (cost.Charged > 0)
@@ -611,9 +672,9 @@ public partial class ActionBar : PanelContainer
             }
         }
 
-        if (cost.Thermal != 0)
+        if (cost.Heat != 0)
         {
-            Amount(cost.Thermal > 0 ? ThermalHotIcon : ThermalColdIcon, $"{Math.Abs(cost.Thermal)}");
+            Amount(HeatIcon, $"{cost.Heat}");
         }
 
         return row;
@@ -654,7 +715,10 @@ public partial class ActionBar : PanelContainer
 /// <summary>
 /// The active unit's status for the action bar: the right-hand weapon's icon (null = unarmed) and its tooltip, action
 /// tokens left of <paramref name="TokensPerTurn"/>, whether its reaction is available, the current Stride action's points
-/// left of <paramref name="Stride"/> (one token's worth), and the mana, kinetic and thermal pools (from Core).
+/// left of <paramref name="Stride"/> (one token's worth), and the mana, kinetic and Heat pools (from Core);
+/// <paramref name="Kinetic"/> and <paramref name="Heat"/> are null for a unit without that pool (Rulebook §9.2), and so are
+/// the three <paramref name="Components"/> (Catalyst, Solvent, Precipitate; Rulebook §9.8). <paramref name="Restored"/> of
+/// the tokens came from Haste (Strides and weapon attacks only, Rulebook §10).
 /// </summary>
 public sealed record TurnStatus(
     Texture2D? WeaponIcon,
@@ -665,8 +729,13 @@ public sealed record TurnStatus(
     int MovePoints,
     int Stride,
     ResourcePool Mana,
-    ResourcePool Kinetic,
-    ResourcePool Thermal);
+    ResourcePool? Kinetic,
+    ResourcePool? Heat,
+    IReadOnlyList<ComponentStatus>? Components = null,
+    int Restored = 0);
+
+/// <summary>One Chemistry component for the status: its name, a two-letter label (<c>Ca</c>) and its pool.</summary>
+public sealed record ComponentStatus(string Name, string Short, ResourcePool Pool);
 
 /// <summary>
 /// A titled group of action bar buttons (Weapon, Kinetic, Thermal). With an <paramref name="Icon"/> (the schools) the
@@ -678,7 +747,8 @@ public sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actio
 /// One ability button: <paramref name="Label"/> (name), <paramref name="Cost"/> (what using it takes),
 /// <paramref name="Tooltip"/> (description, or why it is disabled) and the ability's index in the unit's abilities.
 /// The button shows <paramref name="Icon"/> (the name when null); its tooltip starts with the cost line (name, then the
-/// cost icons; <paramref name="AmmunitionIcon"/> = the loaded ammunition's sprite).
+/// cost icons; <paramref name="AmmunitionIcon"/> = the loaded ammunition's sprite). <paramref name="Tier"/> places a
+/// spell in its school popup's tier row (Rulebook §9.1; 0 = none).
 /// </summary>
 public sealed record ActionButton(
     int AbilityIndex,
@@ -687,7 +757,8 @@ public sealed record ActionButton(
     bool Enabled,
     string Tooltip,
     Texture2D? Icon = null,
-    Texture2D? AmmunitionIcon = null);
+    Texture2D? AmmunitionIcon = null,
+    int Tier = 0);
 
 /// <summary>
 /// One entry of the REACTIONS column: <paramref name="Key"/> identifies it for toggling (the spell id, or

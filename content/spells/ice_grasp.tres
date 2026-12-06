@@ -2,29 +2,34 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
-[ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_thermal"]
-[ext_resource type="Texture2D" uid="uid://c13n7pu6oyp4b" path="res://assets/placeholder/abilities/ice_grasp.png" id="icon_ice_grasp"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/ChillingEffectResource.cs" id="e_chilling"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
+[ext_resource type="Texture2D" uid="uid://ccukmr4sbvjt" path="res://assets/placeholder/spells/thermal/ice_grasp.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_damage"]
-script = ExtResource("3_damage")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
 Damage = "1d8"
 
-[sub_resource type="Resource" id="Resource_thermal"]
-script = ExtResource("4_thermal")
-TargetDelta = -3
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_chilling")
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_gainheat")
+Hit = 3
+Graze = 1
 
 [resource]
 script = ExtResource("1_spell")
 Id = "ice_grasp"
 Name = "Ice Grasp"
+Description = "Grip an adjacent enemy with cold (1 mana): 1d8 + Might Ice and a chilling effect. Gain 3 Heat (Graze: 1)."
 DamageType = 2
 AttackAttribute = 1
-Tokens = 2
-Description = "Grip an adjacent enemy with your body's cold (2 mana): 1d8 + Might Ice and the target gets -3 (-1 on a Graze). Afterwards you are 3 hotter, hit or miss."
+CostTokens = 2
+CostMana = 1
+Tier = 1
 School = 1
-CostMana = 2
-CasterThermal = 3
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_damage"), SubResource("Resource_thermal")])
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
 VisualId = "ice_grasp"
-Icon = ExtResource("icon_ice_grasp")
+Icon = ExtResource("icon")

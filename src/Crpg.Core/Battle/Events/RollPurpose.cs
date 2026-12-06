@@ -15,11 +15,17 @@ public enum RollPurpose
     /// <summary>Damage of a pushed unit hitting an obstacle or another unit.</summary>
     CollisionDamage,
 
-    /// <summary>Damage of a thermal overload.</summary>
+    /// <summary>Damage of an overload into Overheated or Frostbite (Rulebook §9.6).</summary>
     OverloadDamage,
+
+    /// <summary>Activation (Rulebook §9.6): Chemical damage a heating effect deals a Poisoned or Corroded unit.</summary>
+    ActivationDamage,
 
     /// <summary>Fire from a burning cell (Rulebook §4.9).</summary>
     BurnDamage,
+
+    /// <summary>Electric from an electrified cell (Electrify, Rulebook §14).</summary>
+    ShockDamage,
 
     /// <summary>HP regained from a consumable.</summary>
     Healing,
@@ -27,12 +33,10 @@ public enum RollPurpose
     /// <summary>Mana regained from a consumable.</summary>
     ManaRestore,
 
-    /// <summary>Damage prevented by Absorb Impact (Rulebook §10).</summary>
+    /// <summary>Damage prevented while Braced (Rulebook §7).</summary>
     Absorb,
 
     /// <summary>Chemical damage from Poisoned at the start of the unit's turn (Rulebook §7).</summary>
     PoisonDamage,
 
-    /// <summary>Refine's 1d4 picking a random Reagent (Rulebook §17).</summary>
-    ReagentRoll,
 }

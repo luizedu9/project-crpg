@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://dqmansmkmuyd" path="res://assets/placeholder/spells/kinetic/juggernaut.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/ChargeEffectResource.cs" id="e_charge"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/SlideEffectResource.cs" id="e_slide"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_charge")
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("e_damage")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("e_slide")
+CollisionDamage = "1d6"
+AddsMight = true
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "juggernaut"
+Name = "Juggernaut"
+Description = "Spend 6 kinetic and 3 mana to charge up to 6 cells in a straight line to a free cell, through enemies (not allies, walls or objects), with no Opportunity Attacks. Each enemy passed is rolled against: 2d6 + Might Physical, and it is shoved 1 cell aside (collision 1d6 + Might)."
+CostTokens = 3
+MinRange = 1
+MaxRange = 6
+RequiresLineOfSight = false
+TargetRule = 4
+CostMana = 3
+CostKinetic = 6
+Tier = 5
+VisualId = "juggernaut"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_2")])

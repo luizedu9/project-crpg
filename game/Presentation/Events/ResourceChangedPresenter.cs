@@ -6,32 +6,19 @@ using Crpg.Game.Presentation.Units;
 namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
-/// Thermal changes update the unit's tint; spell costs, transfers and consumables float text such as "−2 heat" or "−4 kin"
-/// (PROJECT_SPEC §5). Walking gains and end-of-turn decay only update the tint (the HUD bars show the numbers); round-end
-/// changes (a Cryo Barrier's warming and chill) update the tint and go to <paramref name="roundEnd"/>, which floats one net result per
-/// unit when the round is over.
+/// Spell costs, consumables and Heat gains float text such as "−2 Heat", "+3 Heat" or "−4 kin" (PROJECT_SPEC §5); kinetic
+/// from walking and the resets after combat float nothing (the HUD bars show the numbers).
 /// </summary>
-public sealed class ResourceChangedPresenter(
-    UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic, RoundEndSummary roundEnd)
+public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<ResourceChanged>
 {
     /// <inheritdoc />
     public Task PresentAsync(ResourceChanged battleEvent)
     {
-        var view = units.Get(battleEvent.Unit);
-        if (battleEvent.Pool == PoolKind.Thermal)
+        if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Item
+            || (battleEvent.Cause == ResourceChangeCause.Gain && battleEvent.Pool is not (PoolKind.Kinetic or PoolKind.Mana)))
         {
-            var limit = battleEvent.After < 0 ? -magic.ThermalMin : magic.ThermalMax;
-            view.Visual.SetTemperature(limit == 0 ? 0 : (float)battleEvent.After / limit);
-        }
-
-        if (RoundEndSummary.IsRoundEnd(battleEvent))
-        {
-            roundEnd.Add(battleEvent);
-        }
-        else if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Transfer
-            or ResourceChangeCause.Consequence or ResourceChangeCause.Item)
-        {
+            var view = units.Get(battleEvent.Unit);
             feedback.ShowResource(view.GlobalPosition, Text(battleEvent), battleEvent.Pool, battleEvent.Delta);
         }
 
@@ -44,8 +31,9 @@ public sealed class ResourceChangedPresenter(
         var amount = Math.Abs(e.Delta);
         return e.Pool switch
         {
-            PoolKind.Thermal => $"{sign}{amount} heat",
+            PoolKind.Heat => $"{sign}{amount} Heat",
             PoolKind.Kinetic => $"{sign}{amount} kin",
+            PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate => $"{sign}{amount} {e.Pool}",
             _ => $"{sign}{amount} mana",
         };
     }

@@ -15,7 +15,6 @@ public static class ItemCatalog
         "res://content/weapons",
         "res://content/ammunition",
         "res://content/consumables",
-        "res://content/reagents",
         "res://content/gear",
     ];
 

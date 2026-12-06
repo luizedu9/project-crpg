@@ -1,35 +1,37 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/flare.png" id="icon_flare"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/FlareEffectResource.cs" id="e_flare"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" path="res://game/Data/FlareEffectResource.cs" id="s_flare"]
+[ext_resource type="Texture2D" uid="uid://dto13jgpcf73n" path="res://assets/placeholder/spells/waves/flare.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_flare")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_flare")
+Radius = 2
 
-[sub_resource type="Resource" id="Resource_1"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
 ConditionId = "dazzled"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_flare")
+script = ExtResource("s_spell")
 Id = "flare"
 Name = "Flare"
-Description = "1 mana and the target's Charged. A Charged unit 2–6 away (any side) and every unit within 1 of it are rolled against with Intellect, allies included, and become Dazzled (-2 to attack rolls). Lights the darkness within 1 of the target and ends Veiled in the area. A target in darkness needs no line of sight."
-School = 6
 DamageType = 5
 AttackAttribute = 1
+Description = "1 mana and the target's Charged (spent even on a Miss). A Charged unit 2–8 away (any side) and every unit within 2 of it, allies included, are rolled against and become Dazzled (-2 to attack rolls). First, the darkness within 2 of it clears and every unit there loses Veiled. A target in darkness needs no line of sight."
+Tier = 6
+CostTokens = 2
 MinRange = 2
-MaxRange = 6
-Delivery = 1
+MaxRange = 8
 TargetRule = 3
 CostMana = 1
+TargetCondition = "charged"
 SpendsTargetCondition = true
 AreaShape = 1
-AreaSize = 1
-TargetCondition = "charged"
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1")])
+AreaSize = 2
 VisualId = "flare"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

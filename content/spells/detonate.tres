@@ -2,30 +2,33 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_effect"]
-[ext_resource type="Script" uid="uid://cjdpscwbfw48y" path="res://game/Data/RemoveConditionEffectResource.cs" id="4_effect"]
-[ext_resource type="Texture2D" uid="uid://cuflyqcvumfiu" path="res://assets/placeholder/abilities/detonate.png" id="icon_detonate"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" uid="uid://cjdpscwbfw48y" path="res://game/Data/RemoveConditionEffectResource.cs" id="e_remove"]
+[ext_resource type="Texture2D" uid="uid://bthxkmiu3512r" path="res://assets/placeholder/spells/thermal/detonate.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_3"]
-script = ExtResource("3_effect")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
 Damage = "3d6"
 
-[sub_resource type="Resource" id="Resource_4"]
-script = ExtResource("4_effect")
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_remove")
+ConditionId = "overheated"
 
 [resource]
 script = ExtResource("1_spell")
 Id = "detonate"
 Name = "Detonate"
+Description = "Set off the heat in an Overheated enemy (2 Heat, 2 mana): 3d6 + Might Fire; on a Hit, Overheated ends."
 DamageType = 1
 AttackAttribute = 1
-Description = "Set off the heat raging in an Overheated enemy (2 mana): 3d6 + Might Fire; on a Hit, Overheated ends."
-School = 1
+CostTokens = 2
 MinRange = 2
 MaxRange = 6
-Delivery = 1
 CostMana = 2
+CostHeat = 2
 TargetCondition = "overheated"
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4")])
+Tier = 3
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
 VisualId = "detonate"
-Icon = ExtResource("icon_detonate")
+Icon = ExtResource("icon")

@@ -1,12 +1,15 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://game/Presentation/Feedback/BuffEffect.cs" id="1_effect"]
+[ext_resource type="Script" path="res://game/Presentation/Feedback/PulseEffect.cs" id="1_effect"]
 
 [node name="AnchorEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 2
-Color = Color(0.541, 0.361, 1, 1)
-AccentColor = Color(0.91, 0.863, 1, 1)
-Flow = 1
-Shell = true
+Color = Color(0.353, 0.227, 0.69, 1)
+AccentColor = Color(0.722, 0.612, 1, 1)
+Radius = -1
+Rings = 3
+Inward = true
+Ground = true
+RingSeconds = 0.35

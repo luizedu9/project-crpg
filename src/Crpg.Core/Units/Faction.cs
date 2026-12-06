@@ -10,7 +10,7 @@ public enum Faction
     Enemy,
 
     /// <summary>
-    /// Nobody's side: objects (a Cryo Barrier). Any unit may target them; they take no turns and don't count for
+    /// Nobody's side: objects (a Stone Wall). Any unit may target them; they take no turns and don't count for
     /// victory.
     /// </summary>
     Neutral,

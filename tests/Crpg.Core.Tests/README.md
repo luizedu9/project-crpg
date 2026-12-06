@@ -45,7 +45,7 @@ Throwaway repo tree for tests.
 ### `Dice/` — `DiceExpressionTests.cs`, `DiceRollerTests.cs` (Rulebook §2.1)
 ### `Abilities/` — `AttackResolverTests.cs`, `AbilityTargetingTests.cs` (PROJECT_SPEC §4.2, Rulebook §2.2)
 ### `Units/` — `UnitDefinitionTests.cs` (Rulebook §3)
-### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (PROJECT_SPEC §4.8, Rulebook §8 scenarios), `ExplorationBrainTests.cs` (the AI party walks toward the nearest enemy until a combat starts), `FlowAiTests.cs` (the caster brain with Flow spells: lash, walk to water, Gust into a wall, Draw Water under an enemy — PROJECT_SPEC §4.8, Rulebook §4.9), `AiScoringTests.cs` (the shared scorer: Hit and Graze chances pick the target, area spells catch an ally only when the enemies outweigh it, heat aimed at an enemy on oil, walks around fire, a melee unit casting when it beats its swing, healing a hurt ally — PROJECT_SPEC §4.8)
+### `AI/` — `MeleeBrainTests.cs`, `RangedBrainTests.cs`, `CasterBrainTests.cs`, `BrainSelectorTests.cs`, `WeaponChoiceTests.cs` (PROJECT_SPEC §4.8, Rulebook §8 scenarios), `ExplorationBrainTests.cs` (the AI party walks toward the nearest enemy until a combat starts), `AiScoringTests.cs` (the shared scorer: Hit and Graze chances pick the target, area spells catch an ally only when the enemies outweigh it, heat aimed at an enemy on oil, walks around fire, a melee unit casting when it beats its swing, healing a hurt ally — PROJECT_SPEC §4.8)
 
 ### `Saving/` — `SnapshotTests.cs` (PROJECT_SPEC §4.11)
 Capture → JSON → restore gives the same snapshot and plays on the same: mid-combat (turn, wall, ground, Wet), exploring
@@ -56,28 +56,37 @@ JSON fail.
 `TurnTests.cs`, `MoveTests.cs`, `AbilityTests.cs`, `ActionEconomyTests.cs` (action tokens, reaction, opportunity
 attacks — Rulebook §5), `QueryTests.cs`, `SetupTests.cs`, `InventoryTests.cs` (Rulebook §8), `ConsumableTests.cs` (Mana Shards and Vitality Salves: dice up to max, use cost, rejections — Rulebook §8), `GearTests.cs`
 (armor, shields, heavy gear, the four worn pieces and the playstyle consumables — Rulebook §8.4, §8.8, §8.9),
-`ResourceTests.cs` (magic pools, Kinetic gains from Strides and weapons, no decay, Charged from 5+ spent, costs, casting with HP and Corruption, the AI never casting with HP, caster consequence — Rulebook §9.2–§9.5), `SpellTests.cs` (Push, Thermal Bolt, Ice Grasp —
+`ResourceTests.cs` (magic pools, Kinetic gains from Strides and weapons, no decay, Charged from 5+ spent, costs, casting with HP and Corruption, the AI never casting with HP, the Heat pool staying from turn to turn — Rulebook §9.2–§9.5), `SpellTests.cs` (Push, a bolt, Ice Grasp —
 Rulebook §20 9–20), `FlingTests.cs` (Fling: shot ammunition, Lead Slug bonus dice, preview, caster brain —
-Rulebook §10), `CryoBarrierTests.cs` (Cryo Barrier: placement, wall-like map, requirement, no-roll hits, round warming,
-chilling neighbours, melting, victory — Rulebook §12.4), `ConditionTests.cs` (thermal overload, Overheated / Frostbite downgrades, the condition catalog and effects, clocks — Rulebook §7, §9.5),
-`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `TerrainTests.cs` (rubble, oil, fire and its spread, ice, smoke, darkness, what a combat leaves, Square 2 — Rulebook §4.7, §4.9, §18), `ForcedMovementTests.cs` (Heavy, Buoyant, Pinned on shoves, Heavy collision dice — Rulebook §4.4), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Vulnerability, Cryo Snap before the damage — Rulebook §2.2–§2.4),
-`ReactionGroupTests.cs` (the reactions of one moment asked together: a shot's Accelerate Shot and a lab shot reaction from two
-casters, one per reactor and each spell once, declining all, two reaches left at once — Rulebook §6.1), `ReactionTests.cs` (reactions as a choice: a command stops with a pending reaction, `ReactCommand` takes or
+Rulebook §10), `ObjectTests.cs` (objects raised by a lab wall: placement, wall-like map, no-roll hits, bare ground left, no
+temperature, victory, Push bouncing off — Rulebook §4.8), `ConditionTests.cs` (overloads from Scorched / Chilled, Overheated / Frostbite downgrades, the condition catalog and effects, clocks — Rulebook §7, §9.6),
+`AttributeTests.cs` (attributes, derived numbers, current Defense, spells with their attack attribute / Might — Rulebook §3), `TerrainTests.cs` (oil, fire and its spread, ice, Toxic Cloud, darkness, what a combat leaves, Square 2 — Rulebook §4.7, §4.9, §18), `ForcedMovementTests.cs` (Heavy, Buoyant, Pinned on shoves, Heavy collision dice — Rulebook §4.4), `ResolutionTests.cs` (Grazes, Defense bonuses that don't stack, Resistance / Vulnerability, Cryo Snap after a Graze's damage — Rulebook §2.2–§2.4),
+`ReactionGroupTests.cs` (the reactions of one moment asked together: an enemy shot offering two lab Deflects
+from two casters (the second one taken has nothing left to do), one per reactor and each spell once, declining all, two reaches left at once — Rulebook §6.1), `ReactionTests.cs` (reactions as a choice: a command stops with a pending reaction, `ReactCommand` takes or
 declines it, only the reactor may answer, policies answer at once, reaction spells can't be cast — Rulebook §6.1),
 `AreaSpellTests.cs` (radius and cone shapes, walls shielding cells, Flashpoint, Endothermic Cone, the caster brain's area
-choice that never catches an ally and boils the water under enemies — Rulebook §4.7, §12.3), `ThermalSpellTests.cs` (Thermal Transfer, Detonate, Shatter, Cauterize, Cryo Shell as a melee reaction, Thermal Tip as a self spell, Cryo Snap,
-Flashpoint's oil and water, Endothermic Cone's Graze, Cryo Barrier's ±1 from Fire / Ice, the
-Emberwarden's cast-or-shoot choice — Rulebook §12), `KineticSpellTests.cs` (Surge, Momentum Strike's 1d4 per 3 kinetic, Arrest, Accelerate Shot, Deflect, Absorb Impact and their setup rules —
-Rulebook §10), `ElectricSpellTests.cs` (Rulebook §14), `FlowTests.cs` (the Flow school: water,
-Wet — Rulebook §4.9; `,` is a wet cell in `TestMap`), `MatterTests.cs` (the Matter school: stone from plain ground within 1 — suggested
-order, picks, refusals — rubble and Rubble Immunity, and one or more tests per spell — Rulebook §16; `%` is rubble),
+choice that never catches an ally and boils the water under enemies — Rulebook §4.7, §12), `ThermalSpellTests.cs` (heating and chilling: marks, overloads, Wet's double chill, Activation; the Heat pool and its
+maximum; every Thermal spell — Fire Bolt, Ice Grasp, Frost Tip, Kindle, Siphon Heat, Detonate, Shatter, Cryo Snap,
+Searing Weapon, Flashpoint, Endothermic Cone, Flame Line, Inferno, Absolute Zero, Conflagration —; the caster brain's
+cast-or-shoot choice — Rulebook §9.5, §9.6, §12), `KineticSpellTests.cs` (Surge, Momentum Strike's 1d4 per 3 kinetic, Arrest, Deflect, Accelerate, Brace, Haste (spent tokens back, Strides and weapon attacks only, no kinetic), Sweep,
+Ricochet and their setup rules — Rulebook §10), `KineticMoveTests.cs` (the Kinetic movers Swing, Launch, Juggernaut,
+Shockwave, Lubrication on ice, an encounter's hero level — Rulebook §4.4, §10), `ElectricSpellTests.cs` (Rulebook §14), `AtmosphereTests.cs` (the Atmosphere school, Rulebook §13: one or more
+tests per spell — Condense, Vaporize, Slipstream, Rime, Wind, Quench's group, the weather zones), `WaterTests.cs` (water on the ground, Wet, steam and Blind, the bridge to the other schools — Rulebook §4.9; `,` is a
+wet cell in `TestMap`),
 `GravityTests.cs` (the Gravity school: Heavy, Buoyant and Levitated in play — Levitated's melee and ranged rules and its
-bearer's clock — and one or more tests per spell, Anchor included — Rulebook §11, §7), `LightTests.cs` (the Light
-school: spending one Charged — yours first, a picked unit, an enemy's within 2 — Flare into darkness, Overglow's Blind,
-Luminous Aura's Dazzle, light and unveiling, Mirage, Bend Light and Veiled, Shroud's darkness, Eclipse — Rulebook §15),
-`ChemistryTests.cs` (the Chemistry school: Reagent costs from the bag, Acid Flask on units and objects, Dissolve, Venom
-Coating and Poisoned, Quicklime on Wet targets and wet cells, Oil Slick on fire, Smoke Pot, Tincture, Purge, Refine's
-picks and random Reagents, Neutralize — Rulebook §17, §8.5; `&` oil, `*` fire, `%` rubble),
+caster's clock — and one or more tests per spell: zones, chosen units, Anchor's group, Crush's shatter — Rulebook §11, §7), `LightTests.cs` (the Waves
+school's light: spending one Charged — yours first, a picked unit, an enemy's within 2 — Flare into darkness and
+unveiling, Mirage, Bend Light and Veiled, Shroud's darkness — Rulebook §15),
+`WavesTests.cs` (the Waves school, Rulebook §15: sound through walls, without sight and while Blind — Thunderclap,
+Resonant Pulse —, Silenced and Hush, a Draw from the spell's own area — Searing Beam's line —, Mirage for a group,
+Blinding Flash's two charges and darkness, setup),
+`TransmutationTests.cs` (the Transmutation school, Rulebook §17: Transmute's ground and cloud conversions and options,
+Transpose, Fixation's Hit and Miss, Exchange with its turns left, Half-Life, Unstable going off — §7 —, Equivalence's
+returned condition and half damage, Solidify's sections, Permute's cycle, Fission's extra dice and consumption),
+`ChemistryTests.cs` (the Chemistry school: component pools, Alembic Bracers, the refill after combat, Acid Flask,
+Dissolve, Venom Coating, Mineral Crust, Quicklime's area, Oil Slick on fire, Toxic Cloud, Tincture, Purge, Panacea, Chain
+Reaction, Refine and Crystallize with their discounts, Distill's sources, Reactive Salve after effects — Rulebook §9.8,
+§16; `&` oil, `*` fire, `+` Toxic Cloud),
 `CampaignTests.cs` (Rulebook §18, §8.7: an ambusher hidden until it spots the party; only exploration enemies hide; a
 campaign map's last enemy ending only the combat; only exploration encounters are campaign maps; the party arriving
 as it is — same units, gold and bag — on the entry, on the nearest free cells when taken, into an enemy's sight; arriving
@@ -95,22 +104,24 @@ gaining a defeated enemy's full XP, several levels at once, no reward, an Elite'
 - `TestContent.cs` — static `TestContent`: roster (`Vanguard`, `Emberwarden`, `AshKinMarauder`, `AshKinSkirmisher`), weapons (`Longsword`,
   `Javelin` with consumable Hurl, `Scimitar`), abilities (`Strike`, `Bow`, `Spear`), `Dummy(hp, defense, stride, finesse,
   params abilities)` (innate only), `Armed(hp, defense, params weapons)`, `Weapon(id, params abilities)`, `Melee(...)`, `Ranged(...)`;
-  spells `Push`, `ThermalBolt`, `IceGrasp`, `Fling` (+ shot `Scraps`, `LeadSlug`), `Arcwright(maxMana, attributes)` (knows
-  Push, Thermal Bolt, Ice Grasp, no weapon; Might 2 by default), `Flinger(params items)` (the Arcwright knowing only Fling), `CryoBarrier`, `LabCryoBarrier(startThermal)` (mana only, no thermal
-  cost), `WallArcwright(params spells)`, `PayThermal(thermal, spell)` (a thermal cost, no consequence),
-  `LabArcwright(...)` (same, but no thermal consequence and a Push that needs no kinetic — isolates one rule),
-  `AshKinPyromancer`, the M18 Kinetic spells `Surge`, `MomentumStrike`, `Arrest`, `AccelerateShot`, `Deflect`,
-  `AbsorbImpact`, and `Kineticist(params spells)` (the test Arcwright holding a Longsword), the M19 Thermal spells
-  `ThermalTransfer`, `ThermalTip`, `Detonate`, `Cauterize`, `CryoShell`, `Shatter`, `CryoSnap`, lab spells `Warm(n)`
-  (free, no tokens: own thermal +n), `Chill(n)` (free: −n), `Scald(delta)` (1 token: an enemy's thermal shifts),
-  `Thermalist(params spells)`, `RequireTargetCondition`, area spells `Flashpoint`, `EndothermicCone` and `WithArea(area, spell)`,
+  spells `Push`, `LabBolt` (a mana-only Fire bolt, 1d6 + heating: the generic test bolt), `FireBolt`, `IceGrasp`, `Fling`
+  (+ shot `Scraps`, `LeadSlug`), `Arcwright(maxMana, attributes)` (knows Push, Lab Bolt, Ice Grasp, no weapon; Might 2 by
+  default), `Flinger(params items)` (the Arcwright knowing only Fling), `LabWall(hp, cells)` (a mana-only Solidify: one stone object on picked oil or water),
+  `LabArcwright(...)` (same, but a Push that needs no kinetic — isolates one rule),
+  `AshKinPyromancer`, the Kinetic spells `Surge`, `MomentumStrike`, `Arrest`, `Deflect`, `Accelerate`,
+  `Brace`, `Swing`, `Sweep`, `Ricochet`, `Launch`, `Shockwave`, `Juggernaut`, `Haste`, `LabHaste`,
+  `AroundSelf(enemiesOnly, spell)`, `FreeKinetic(spell)` (no kinetic cost), and `Kineticist(params spells)` (the test Arcwright holding a Longsword), the Thermal spells
+  `FrostTip`, `Kindle`, `SiphonHeat`, `Detonate`, `Shatter`, `CryoSnap`, `SearingWeapon`, `Flashpoint`, `EndothermicCone`,
+  `FlameLine`, `Inferno`, `AbsoluteZero`, `Conflagration`, lab spells `Stoke(n)` (free, no tokens: gain n Heat),
+  `Scald` / `Frost` (free, no roll: a heating / chilling effect on an enemy), `FreeHeat(spell)` (its Heat cost 0),
+  `OnScorchedEnemies(spell)`, `Thermalist(params spells)`, `RequireTargetCondition`, `WithArea(area, spell)`,
   `Spell(...)`. Roster units carry their Rulebook §3 attributes and dice-only weapons; `Dummy(..., finesse, ...)` has
   only Finesse.
 - `TestBattle.cs` — class `TestBattle`: `Create`/`Started(rows, dice, [RulesConfig? rules,] params (marker, definition, faction))` — map letters
   are units with id = letter, placed (and rolling initiative) in argument order; every reaction is taken
   (`AlwaysReact`, like the old automatic opportunity attacks); `CreateWith`/`StartedWith(…, ReactionPolicy? reactions, …)`
   choose the policy (`AskEveryReaction` stops at each); `Id(char)`, `UnitOf(char)`,
-  `Move`, `Use`, `EndTurn`, `React(bool)`, `Engine`, `State`, `Parsed`.
+  `Move`, `Use` (with picked cells too), `EndTurn`, `React(bool)`, `Engine`, `State`, `Parsed`.
 - `AiDriver.cs` — static `AiDriver.PlayTurn(engine, brainFor, afterEachCommand)`: runs the brain chosen by
   `brainFor(unit)` (e.g. `BrainSelector.For`) for the active unit's whole turn like the Godot controller; every
   command must be accepted (max 50 per turn).

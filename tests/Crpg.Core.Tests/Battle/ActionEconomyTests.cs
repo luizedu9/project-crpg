@@ -40,9 +40,9 @@ public sealed class ActionEconomyTests
     {
         var battle = WalkerBesideGuard();
 
-        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 3, 0) { TurnTokens = 3 }, battle.UnitOf('A').Resources);
         battle.EndTurn('A');
-        Assert.Equal(new TurnResources(0, 3, 0), battle.UnitOf('c').Resources);
+        Assert.Equal(new TurnResources(0, 3, 0) { TurnTokens = 3 }, battle.UnitOf('c').Resources);
     }
 
     [Fact]
@@ -61,21 +61,21 @@ public sealed class ActionEconomyTests
 
         Assert.True(battle.Engine.Execute(new UseItemCommand(Id('A'), "salve")).IsAccepted);
 
-        Assert.Equal(new TurnResources(0, 1, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 1, 0) { TurnTokens = 3 }, battle.UnitOf('A').Resources);
         Assert.Equal(
             ValidationReason.NoTokensLeft,
             battle.Engine.Execute(new UseItemCommand(Id('A'), "salve")).Reason);
     }
 
     [Fact]
-    public void ASpell_PaysItsOwnTokens_AndTheTurnsFirstWeaponAttackStillCostsOne()
+    public void ASpell_PaysItsOwnTokens_AndAWeaponAttackCostsTwo()
     {
-        var heavy = TestContent.Warm(1) with { Tokens = 2 };
+        var heavy = TestContent.Stoke(1) with { Tokens = 1 };
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 1),
             ('A', TestContent.Dummy(abilities: TestContent.Strike) with { Spells = [heavy] }, P), ('c', TestContent.Dummy(hp: 30), E));
 
         Assert.True(battle.Use('A', heavy, 'A').IsAccepted);
-        Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
         Assert.True(battle.Use('A', TestContent.Strike, 'c').IsAccepted);
         Assert.Equal(0, battle.UnitOf('A').Resources.Tokens);
     }

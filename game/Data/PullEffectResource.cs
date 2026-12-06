@@ -15,7 +15,7 @@ public partial class PullEffectResource : SpellEffectResource
     [Export] public int GrazeCells { get; set; } = 1;
 
     /// <summary>Collision dice when the target stops early (not beside the caster), e.g. <c>1d6</c>; + Might.</summary>
-    [Export] public string CollisionDamage { get; set; } = "1d6";
+    [Export] public string CollisionDamage { get; set; } = "2d6";
 
     /// <inheritdoc />
     public override SpellEffect ToEffect() =>

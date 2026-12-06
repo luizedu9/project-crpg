@@ -4,8 +4,7 @@ namespace Crpg.Core.Abilities;
 public enum AbilityCost
 {
     /// <summary>
-    /// Action tokens: a spell its own <see cref="AbilityDefinition.Tokens"/>; a weapon attack 1 the first time in a turn,
-    /// 2 after (<c>Unit.TokenCost</c>).
+    /// Action tokens: the ability's own <see cref="AbilityDefinition.Tokens"/> (<c>Unit.TokenCost</c>).
     /// </summary>
     Tokens = 0,
 

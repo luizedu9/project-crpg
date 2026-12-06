@@ -33,10 +33,10 @@ public sealed class PlayerTurnController
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
-    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Rulebook §14; Shift Mass, §11)
-    private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Condense, Draw Water; Rulebook §12.3, §13)
+    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Rulebook §14)
+    private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Wind, a Draw; Rulebook §12, §13)
     private readonly List<GridPos> _picked = [];
-    private GridPos? _pickSecond; // Ground Slide's destination while the player picks its stone (Rulebook §16)
+    private string? _option; // the choice picked at the target (Transmute, Transpose, Exchange; Rulebook §17)
     private ReachableArea? _reachable;
     private readonly AidMenu _aid;
 
@@ -67,7 +67,7 @@ public sealed class PlayerTurnController
         input.InventoryToggled += ToggleInventory;
         _actionBar.InventoryPressed += ToggleInventory;
         _inventory.CloseRequested += _inventory.Close;
-        _inventory.ItemSelected += id => CompleteFromInventory(new EquipItemCommand(_unit, id));
+        _inventory.ItemSelected += EquipFromInventory;
         _inventory.ItemUsed += id => CompleteFromInventory(new UseItemCommand(_unit, id));
         _inventory.SlotSelected += slot => CompleteFromInventory(new UnequipItemCommand(_unit, (EquipmentSlot)slot));
         input.CellHovered += _ => UpdateHover();
@@ -116,7 +116,7 @@ public sealed class PlayerTurnController
 
     private Unit Self => _engine.State.GetUnit(_unit);
 
-    /// <summary>Status icons: the right-hand weapon, then the action tokens, reaction, Stride points, mana, kinetic and thermal.</summary>
+    /// <summary>Status icons: the right-hand weapon, then the action tokens, reaction, Stride points, mana, kinetic and Heat.</summary>
     private TurnStatus BuildStatus()
     {
         var self = Self;
@@ -129,8 +129,16 @@ public sealed class PlayerTurnController
             self.Resources.MovePoints,
             self.StridePerToken,
             self.Mana,
-            self.Kinetic,
-            self.Thermal);
+            self.HasPool(PoolKind.Kinetic) ? self.Kinetic : null,
+            self.HasPool(PoolKind.Heat) ? self.Heat : null,
+            self.HasPool(PoolKind.Catalyst)
+                ? [
+                    new ComponentStatus("Catalyst", "Ca", self.Catalyst),
+                    new ComponentStatus("Solvent", "So", self.Solvent),
+                    new ComponentStatus("Precipitate", "Pr", self.Precipitate),
+                ]
+                : null,
+            self.Resources.Restored);
     }
 
     /// <summary>
@@ -156,7 +164,7 @@ public sealed class PlayerTurnController
                 IsOpportunityAttack: true));
         }
 
-        foreach (var spell in self.Definition.KnownSpells.Where(a => a.IsReaction))
+        foreach (var spell in self.KnownSpells.Where(a => a.IsReaction))
         {
             var cost = spell.Spell!.Cost.Plan(self, _engine.State);
             icons.Add(new ReactionIcon(
@@ -187,14 +195,14 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry groups (PROJECT_SPEC §5); a disabled button's tooltip
+    /// Weapon | Kinetic | Thermal | Electric | Atmosphere | Gravity | Waves | Chemistry | Transmutation groups (PROJECT_SPEC §5); a disabled button's tooltip
     /// says why.
     /// </summary>
     private List<ActionGroup> BuildActionGroups()
     {
         var self = Self;
         var buttons = self.Abilities
-            .Select((ability, index) => (ability, button: ToButton(self, ability, index) with { Icon = IconFor(self, ability) }))
+            .Select((ability, index) => (ability, button: ToButton(self, ability, index) with { Icon = IconFor(self, ability), Tier = ability.Spell?.Tier ?? 0 }))
             .ToList();
         List<ActionButton> Group(Func<AbilityDefinition, bool> filter) =>
             buttons.Where(b => filter(b.ability)).Select(b => b.button).ToList();
@@ -204,19 +212,21 @@ public sealed class PlayerTurnController
             new ActionGroup(
                 "Kinetic", Group(a => a.Spell?.School == SpellSchool.Kinetic && !a.IsReaction), _actionBar.KineticIcon),
             new ActionGroup(
-                "Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction), _actionBar.ThermalNeutralIcon),
+                "Thermal", Group(a => a.Spell?.School == SpellSchool.Thermal && !a.IsReaction), _actionBar.ThermalIcon),
             new ActionGroup(
                 "Electric", Group(a => a.Spell?.School == SpellSchool.Electric && !a.IsReaction), _actionBar.ElectricIcon),
             new ActionGroup(
-                "Flow", Group(a => a.Spell?.School == SpellSchool.Flow && !a.IsReaction), _actionBar.FlowIcon),
-            new ActionGroup(
-                "Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction), _actionBar.MatterIcon),
+                "Atmosphere", Group(a => a.Spell?.School == SpellSchool.Atmosphere && !a.IsReaction),
+                _actionBar.AtmosphereIcon),
             new ActionGroup(
                 "Gravity", Group(a => a.Spell?.School == SpellSchool.Gravity && !a.IsReaction), _actionBar.GravityIcon),
             new ActionGroup(
-                "Light", Group(a => a.Spell?.School == SpellSchool.Light && !a.IsReaction), _actionBar.LightIcon),
+                "Waves", Group(a => a.Spell?.School == SpellSchool.Waves && !a.IsReaction), _actionBar.WavesIcon),
             new ActionGroup(
                 "Chemistry", Group(a => a.Spell?.School == SpellSchool.Chemistry && !a.IsReaction), _actionBar.ChemistryIcon),
+            new ActionGroup(
+                "Transmutation", Group(a => a.Spell?.School == SpellSchool.Transmutation && !a.IsReaction),
+                _actionBar.TransmutationIcon),
         ];
     }
 
@@ -273,9 +283,15 @@ public sealed class PlayerTurnController
             return Refused(TooltipText.ForReason(ValidationReason.NoAmmunition));
         }
 
-        if (ability.Delivery == Delivery.Ranged && !Crpg.Core.Conditions.ConditionRules.AllowsRangedAttacks(self.Conditions))
+        if (ability.IsSpell && Waves.IsSilenced(_engine.State, self))
         {
-            return Refused(TooltipText.ForReason(ValidationReason.Blinded)); // in steam (Rulebook §4.9)
+            return Refused(TooltipText.ForReason(ValidationReason.Silenced)); // Silenced or in a Hush (Rulebook §15)
+        }
+
+        if (ability.Delivery == Delivery.Ranged && ability.Spell is not { Sound: true }
+            && !Crpg.Core.Conditions.ConditionRules.AllowsRangedAttacks(self.Conditions))
+        {
+            return Refused(TooltipText.ForReason(ValidationReason.Blinded)); // in steam (Rulebook §4.9); sound is cast (§15)
         }
 
         if (_engine.PreviewCost(_unit, ability.Id) is not { } plan)
@@ -283,33 +299,20 @@ public sealed class PlayerTurnController
             return Usable();
         }
 
-        if (ability.Spell?.Effects.Any(e => e is ThermalTransferEffect) == true && self.Thermal.Value == 0)
-        {
-            return Refused(TooltipText.ForReason(ValidationReason.NoThermalToMove));
-        }
-
         if (!plan.IsAffordable)
         {
-            return Refused(ability.Spell?.Cost switch
-            {
-                ThermalAndManaCost thermal when plan.Reason is ValidationReason.TooCold or ValidationReason.TooWarm =>
-                    TooltipText.ForThermalShortfall(thermal),
-                WaterAndManaCost water when plan.Reason == ValidationReason.NotEnoughWater =>
-                    TooltipText.ForWaterShortfall(water, _engine.State.Rules.Magic.WaterReach),
-                StoneAndManaCost stone when plan.Reason == ValidationReason.NotEnoughStone =>
-                    $"{TooltipText.ForReason(ValidationReason.NotEnoughStone)} (needs {stone.Stone} cells within 1)",
-                RubbleAndManaCost rubble when plan.Reason == ValidationReason.NotEnoughRubble =>
-                    $"{TooltipText.ForReason(ValidationReason.NotEnoughRubble)} (needs {rubble.Rubble} cells within 1)",
-                _ => TooltipText.ForCost(plan),
-            });
+            return Refused(TooltipText.ForCost(plan));
         }
 
         return Usable();
     }
 
     /// <summary>Why the ability's action tokens can't be paid now; null when they can.</summary>
-    private static ValidationReason? SpentReason(Unit self, AbilityDefinition ability) =>
-        !ability.IsReaction && self.Resources.Tokens < self.TokenCost(ability) ? ValidationReason.NoTokensLeft : null;
+    private ValidationReason? SpentReason(Unit self, AbilityDefinition ability) =>
+        !ability.IsReaction
+            && (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability, _engine.State)
+            ? ValidationReason.NoTokensLeft
+            : null;
 
     private bool IsActive => _pending is not null;
 
@@ -320,9 +323,8 @@ public sealed class PlayerTurnController
         _abilityIndex = null;
         _firstTarget = null;
         _pickCenter = null;
-        _pickSecond = null;
+        _option = null;
         _picked.Clear();
-        _highlights.ShowStoneSources([]);
         _actionBar.SetSelected(null);
         Mode = Self.Resources is { MovePoints: 0, Tokens: 0 } ? InputMode.Idle : InputMode.Move;
         _reachable = Mode == InputMode.Move ? _engine.GetReachable(_unit) : null;
@@ -346,15 +348,12 @@ public sealed class PlayerTurnController
         _abilityIndex = index;
         _firstTarget = null;
         _pickCenter = null;
-        _pickSecond = null;
+        _option = null;
         _picked.Clear();
         _highlights.ShowPicked([]);
         _actionBar.SetSelected(index);
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
-        var cost = _engine.PreviewCost(_unit, Self.Abilities[index].Id);
-        _highlights.ShowWaterSources(cost?.WaterCells ?? []);
-        _highlights.ShowStoneSources(cost is null ? [] : [.. cost.StoneCells, .. cost.RubbleCells]); // suggested stone / rubble
         UpdateHover();
     }
 
@@ -372,12 +371,10 @@ public sealed class PlayerTurnController
         else if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { } picking)
         {
             _pickCenter = null; // back to choosing the target cell
-            _pickSecond = null;
+            _option = null;
             _firstTarget = null;
             _picked.Clear();
             _highlights.ShowPicked([]);
-            _highlights.ShowStoneSources(
-                _engine.PreviewCost(_unit, picking.Id) is { } shown ? [.. shown.StoneCells, .. shown.RubbleCells] : []);
             _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, picking.Id));
             UpdateHover();
         }
@@ -435,13 +432,6 @@ public sealed class PlayerTurnController
         {
             if (_firstTarget is { } first)
             {
-                if (HasStonePick(pair) && _engine.Validate(new UseAbilityCommand(_unit, pair.Id, first, cell)).IsValid)
-                {
-                    _pickSecond = cell; // Ground Slide: now its stone
-                    PickOrCast(pair, _engine.GetMaxChosenCells(_unit, pair.Id), first);
-                    return;
-                }
-
                 Complete(new UseAbilityCommand(_unit, pair.Id, first, cell));
             }
             else if (_engine.Validate(new UseAbilityCommand(_unit, pair.Id, cell)).Reason
@@ -453,7 +443,8 @@ public sealed class PlayerTurnController
             }
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
-            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || HasStonePick(boil) || IsChargeSpell(boil)))
+            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || IsChargeSpell(boil)
+                || boil.Spell?.ChoosesUnits == true || SpellOptions.Offers(boil)))
         {
             PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
@@ -464,24 +455,43 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Flashpoint (Rulebook §12.3), Condense and Draw Water (§13): the first click picks the target cell; if there are
-    /// cells to pick (the area's wet cells to boil, dry cells beside the target to wet), the player then clicks up to
+    /// Flashpoint (Rulebook §12), Wind (§13), a Draw (§9.7): the first click picks the target cell; if there are
+    /// cells to pick (the area's wet cells to boil, clouds to move, Charged units to draw from), the player then clicks up to
     /// <paramref name="max"/> of them (a second click unpicks) and casts by clicking the target cell again or by picking
-    /// the last one. Escape goes back to the target.
+    /// the last one. Escape goes back to the target. A spell with options (Transmute, Transpose, Exchange; Rulebook §17)
+    /// first asks which one in a menu when the target offers more than one.
     /// </summary>
     private void PickOrCast(AbilityDefinition spell, int max, GridPos cell)
     {
         if (_pickCenter is not { } center)
         {
-            if (!_engine.Validate(new UseAbilityCommand(_unit, spell.Id, cell, _pickSecond)).IsValid)
+            if (SpellOptions.Offers(spell) && _option is null)
             {
+                var options = _engine.GetSpellOptions(_unit, spell.Id, cell);
+                if (options.Count > 1)
+                {
+                    _aid.Open($"{spell.Name}: which?", options.Select(o => new AidMenu.Option(o.Label, true, "", () =>
+                    {
+                        _option = o.Id;
+                        PickOrCast(spell, max, cell);
+                    })).ToList());
+                    return;
+                }
+
+                _option = options.FirstOrDefault()?.Id;
+            }
+
+            var reason = _engine.Validate(new UseAbilityCommand(_unit, spell.Id, cell, Option: _option)).Reason;
+            if (reason is not (ValidationReason.None or ValidationReason.NothingChosen))
+            {
+                _option = null;
                 return;
             }
 
-            var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell);
-            if (choosable.Count == 0 || (IsChargeSpell(spell) && choosable.Count == 1)) // one Charged: nothing to pick
+            var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell, _option);
+            if (choosable.Count == 0 || (IsChargeSpell(spell) && choosable.Count <= max)) // no choice of payers
             {
-                Complete(new UseAbilityCommand(_unit, spell.Id, cell, _pickSecond));
+                Complete(new UseAbilityCommand(_unit, spell.Id, cell, Option: _option));
                 return;
             }
 
@@ -493,7 +503,7 @@ public sealed class PlayerTurnController
             return;
         }
 
-        if (cell != center && _engine.GetChoosableCells(_unit, spell.Id, center).Contains(cell))
+        if (cell != center && _engine.GetChoosableCells(_unit, spell.Id, center, _option).Contains(cell))
         {
             if (!_picked.Remove(cell))
             {
@@ -501,12 +511,6 @@ public sealed class PlayerTurnController
             }
 
             _highlights.ShowPicked(_picked.ToList());
-            if (HasStonePick(spell))
-            {
-                var preview = _engine.PreviewCost(_unit, spell.Id, _picked.ToList());
-                _highlights.ShowStoneSources((IsRubbleSpell(spell) ? preview?.RubbleCells : preview?.StoneCells) ?? []);
-            }
-
             UpdateHover();
             if (_picked.Count < max)
             {
@@ -518,25 +522,18 @@ public sealed class PlayerTurnController
             return;
         }
 
-        Complete(new UseAbilityCommand(_unit, spell.Id, center, _pickSecond, _picked.ToList()));
+        Complete(new UseAbilityCommand(_unit, spell.Id, center, null, _picked.ToList(), _option));
     }
 
-    /// <summary>A spell whose stone cells (Matter, Rulebook §16) or rubble cells (Refine, §17) the player picks.</summary>
-    private static bool IsStoneSpell(AbilityDefinition ability) =>
-        ability.Spell?.Cost is StoneAndManaCost or RubbleAndManaCost;
+    /// <summary>A spell whose paying Charged units the player may pick (Draw N, Rulebook §9.7).</summary>
+    private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargeCost;
 
-    /// <summary>Refine: the cells picked are rubble (Rulebook §17).</summary>
-    private static bool IsRubbleSpell(AbilityDefinition ability) => ability.Spell?.Cost is RubbleAndManaCost;
-
-    /// <summary>Whether the player picks this spell's stone cells (a Matter spell with stone).</summary>
-    private static bool HasStonePick(AbilityDefinition ability) => IsStoneSpell(ability);
-
-    /// <summary>A spell whose paying Charged unit the player may pick (Light, Rulebook §15).</summary>
-    private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargedAndManaCost;
-
-    /// <summary>A spell with a second click: Conduit Line's second unit (Rulebook §14), Ground Slide's destination (§16).</summary>
+    /// <summary>
+    /// A spell with a second click: Conduit Line's second unit (Rulebook §14); the destination of Swing and Launch (§10),
+    /// or of the caster for Arc Step (§14).
+    /// </summary>
     private static bool IsTwoStep(AbilityDefinition ability) =>
-        ability.Spell is { SecondTarget: true } || ability.Spell?.Effects.Any(e => e is GroundSlideEffect) == true;
+        ability.Spell is { } spell && (spell.SecondTarget || SpellMoves.PicksDestination(spell));
 
     private void UpdateHover()
     {
@@ -561,10 +558,8 @@ public sealed class PlayerTurnController
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
             _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
-                : IsRubbleSpell(picker)
-                ? TooltipText.ForRubblePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
-                : IsStoneSpell(picker)
-                ? TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id))
+                : picker.Spell?.ChoosesUnits == true ? TooltipText.ForUnitPicking(_picked.Count)
+                : picker.Spell?.Effects.Any(e => e is WindEffect) == true ? TooltipText.ForCloudPicking(_picked.Count)
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -575,9 +570,8 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var picking = _pickCenter is null ? ""
                 : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
-                : IsStoneSpell(area)
-                    ? $"\n{TooltipText.ForStonePicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}"
-                    : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
+                : area.Spell?.ChoosesUnits == true ? $"\n{TooltipText.ForUnitPicking(_picked.Count)}"
+                : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
                 ? TooltipText.ForArea(Self, area, _engine.PreviewArea(_unit, area.Id, center), _engine.State) + picking
                 : TooltipText.ForReason(valid.Reason));
@@ -610,7 +604,7 @@ public sealed class PlayerTurnController
         {
             var threats = _engine.PreviewMove(_unit, hovered);
             _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
-            var move = TooltipText.ForMove(path.Cost, StrideSteps.For(Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.RubbleCostMultiplier));
+            var move = TooltipText.ForMove(path.Cost, StrideSteps.For(Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.HeavyGroundCostMultiplier));
             var terrain = TooltipText.ForTerrain(_engine.State, hovered);
             _tooltip.ShowText((threats.Count == 0
                 ? move
@@ -631,9 +625,9 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Hover on an empty cell while targeting a cell spell without an area (walls, Condense, Draw Water, Boil,
-    /// Quicklime): a wall's cells are outlined, any other spell its cell; the tooltip names the spell and its cost, or why
-    /// it can't be cast there. In-range cells only, so the range border stays readable.
+    /// Hover on an empty cell while targeting a cell spell without an area (Quicklime, Ball Lightning, Juggernaut):
+    /// Juggernaut's charge line is outlined, any other spell its cell; the tooltip
+    /// names the spell and its cost, or why it can't be cast there. In-range cells only, so the range border stays readable.
     /// </summary>
     private void ShowCellHover(AbilityDefinition spell, GridPos hovered)
     {
@@ -643,14 +637,24 @@ public sealed class PlayerTurnController
         }
 
         var valid = _engine.Validate(new UseAbilityCommand(_unit, spell.Id, hovered));
-        var wall = _engine.GetWallCells(_unit, spell.Id, hovered);
-        if (valid.IsValid)
+        if (valid.IsValid && spell.Spell?.Effects.OfType<ChargeEffect>().FirstOrDefault() is { } charge
+            && SpellMoves.ChargePath(_engine.State, Self, hovered, charge.Cells) is { } line)
         {
-            _highlights.ShowArea(wall.Count > 0 ? wall : [hovered]);
+            // Juggernaut (Rulebook §10): the charge's line and the enemies it passes
+            var passed = SpellMoves.Passed(_engine.State, Self, line);
+            _highlights.ShowArea(line);
+            _tooltip.ShowText(TooltipText.ForCell(spell, valid.Reason, _engine.PreviewCost(_unit, spell.Id))
+                + $"\nCharges {line.Count - 1} cells through "
+                + (passed.Count == 0 ? "no enemy" : string.Join(", ", passed.Select(u => u.Definition.Name))));
+            return;
         }
 
-        _tooltip.ShowText(TooltipText.ForCell(
-            spell, valid.Reason, _engine.PreviewCost(_unit, spell.Id), Math.Max(wall.Count, 1)));
+        if (valid.IsValid)
+        {
+            _highlights.ShowArea([hovered]);
+        }
+
+        _tooltip.ShowText(TooltipText.ForCell(spell, valid.Reason, _engine.PreviewCost(_unit, spell.Id)));
     }
 
     /// <summary>
@@ -701,19 +705,18 @@ public sealed class PlayerTurnController
             return;
         }
 
-        if (pair.Spell!.Effects.OfType<GroundSlideEffect>().FirstOrDefault() is { } slide)
+        if (SpellMoves.PicksDestination(pair.Spell!))
         {
-            // Ground Slide (Rulebook §16): the straight path to the hovered destination, when it is one
-            var carried = _engine.State.UnitAt(first);
-            var path = carried is null ? null : GroundSlide.Path(_engine.State, carried, hovered, slide.Cells);
+            // Swing, Launch (Rulebook §10), Arc Step (§14): the path to the hovered destination, when it is one
+            var moved = _engine.State.UnitAt(first);
+            var path = moved is null ? null : SpellMoves.Path(_engine.State, Self, pair.Spell!, moved, hovered);
             _highlights.ShowArea(path ?? [first]);
-            _tooltip.ShowText(path is null
-                ? TooltipText.ForReason(ValidationReason.InvalidDestination)
-                : $"Slide {path.Count - 1} {(path.Count == 2 ? "cell" : "cells")} here — then pick the stone");
+            _tooltip.ShowText(path is null ? TooltipText.ForReason(ValidationReason.InvalidDestination)
+                : TooltipText.ForAttack(moved!, _engine.PreviewAbility(_unit, pair.Id, first, hovered), ability: pair));
             return;
         }
 
-        var line = pair.Spell.Conductor is not null && hovered != first
+        var line = pair.Spell!.Conductor is not null && hovered != first
             ? BattleEngine.GetConduitLineCells(first, hovered)
             : [first];
         _highlights.ShowArea(line);
@@ -744,6 +747,20 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>An equip / unequip / item use from the inventory window: it reopens on the next request of the same unit.</summary>
+    /// <summary>Equips a bag item; Alembic Bracers first ask which component they raise (Rulebook §8.9).</summary>
+    private void EquipFromInventory(string id)
+    {
+        if (_pending is not null
+            && AidMenu.ComponentOptions(Self, id, c => () => CompleteFromInventory(new EquipItemCommand(_unit, id, Component: c)))
+                is { } options)
+        {
+            _aid.Open("Raise which component?", options);
+            return;
+        }
+
+        CompleteFromInventory(new EquipItemCommand(_unit, id));
+    }
+
     private void CompleteFromInventory(ICommand command)
     {
         if (_pending is not null && _engine.Validate(command).IsValid)

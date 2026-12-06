@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BuffEffect.cs" id="1_effect"]
+
+[node name="AccelerateEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.624, 0.784, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Flow = 0
+Streaks = true
+Rate = 80.0
+Seconds = 0.7

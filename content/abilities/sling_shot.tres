@@ -1,13 +1,16 @@
 [gd_resource type="Resource" script_class="AbilityResource" format=3]
 
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_ability"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/sling_shot.png" id="icon_sling_shot"]
 
 [resource]
 script = ExtResource("1_ability")
 Id = "sling_shot"
 Name = "Sling Shot"
+Icon = ExtResource("icon_sling_shot")
 Description = "Whirl and loose a shot."
 Delivery = 1
+CostTokens = 2
 MinRange = 2
 MaxRange = 6
 Damage = "1d4"

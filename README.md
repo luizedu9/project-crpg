@@ -20,7 +20,7 @@ architecture you'd accept in a professional codebase, in a technology I'm not pr
 The bar was set deliberately high:
 
 - **Not a toy.** A full tactical ruleset: d20 attacks with hits, grazes and criticals; reactions; forced movement and
-  collisions; terrain that reacts (water, oil, fire, steam, smoke, darkness, rubble); eight magic schools; inventory,
+  collisions; terrain that reacts (water, oil, fire, steam, smoke, darkness); eight magic schools; inventory,
   ammunition and loot; real-time exploration that turns into turn-based combat.
 - **Not throwaway code.** Clean layering, a rules engine tested without the engine, one source of truth per fact, and
   documentation that the test suite keeps honest.
@@ -152,11 +152,11 @@ damage range, the cost in each resource, and whether a path will provoke an atta
 - **Thermal → Flow:** heat and cold build up in the caster's body and overload when pushed too far; water and air
   shape the ground.
 - **Electric → Light:** charge enemies, chain lightning between them, blind and hide.
-- **Matter → Chemistry:** pull stone from the ground (leaving rubble behind), raise pillars and walls, refine the
-  rubble into reagents for acid, smoke and quicklime.
+- **Chemistry:** three components (Catalyst, Solvent, Precipitate) refilled by spells that feed on the other schools —
+  acid, oil, poison clouds, quicklime, healing tinctures and salves.
 
 **A battlefield that reacts.** Oil ignites, fire spreads through it, water turns to steam, steam blocks ranged shots,
-smoke blocks sight, rubble slows movement. Spells combine across schools.
+smoke blocks sight. Spells combine across schools.
 
 **Exploration.** A real-time map with patrolling enemies and vision cones. Get seen, or come within range, and combat
 starts on the spot, with nearby groups joining in.
@@ -174,7 +174,7 @@ an animated dice tray, an inventory window, terrain tooltips, and a start screen
 
 | Heroes | Enemies | Encounters |
 |---|---|---|
-| Vanguard (Kinetic + Gravity) · Emberwarden (Thermal + Flow) · Arcwright (Electric + Light) · Stonewright (Matter + Chemistry) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Matter) | Campaign: Forest Road · Ruined Village · Chapel Crypt (boss) — then Sandbox · Training Ground |
+| Vanguard (Kinetic + Gravity) · Emberwarden (Thermal + Flow) · Arcwright (Electric + Light) · Alchemist (Chemistry) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Matter) | Campaign: Forest Road · Ruined Village · Chapel Crypt (boss) — then Sandbox · Training Ground |
 
 Art is placeholder pixel art. The architecture keeps visuals swappable, so final art changes no rules.
 

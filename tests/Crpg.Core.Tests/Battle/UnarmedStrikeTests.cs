@@ -15,7 +15,7 @@ public sealed class UnarmedStrikeTests
     private const Faction E = Faction.Enemy;
 
     [Fact]
-    public void AUnitWithNoWeapon_StrikesUnarmed_ForOneToken_1d4PlusMight_AndGainsMeleeKinetic()
+    public void AUnitWithNoWeapon_StrikesUnarmed_ForTwoTokens_1d4PlusMight_AndGainsMeleeKinetic()
     {
         // initiative A 20, c 1; Strike: d20 15 hits Defense 12, d4 3 + Might 2 = 5
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 3),
@@ -27,9 +27,9 @@ public sealed class UnarmedStrikeTests
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.Contains(new DamageDealt(Id('c'), 5, DamageType.Physical, 25), result.Events);
-        Assert.Equal(2, battle.UnitOf('A').Resources.Tokens);
+        Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
         Assert.Equal(4, battle.UnitOf('A').Kinetic.Value); // a melee or unarmed Hit: +4 (Rulebook §8.2)
-        Assert.Equal(2, battle.UnitOf('A').TokenCost(strike)); // the turn's second attack: ◆ ◆
+        Assert.Equal(2, battle.UnitOf('A').TokenCost(strike)); // every attack: ◆ ◆
     }
 
     [Fact]

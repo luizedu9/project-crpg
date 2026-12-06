@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Texture2D" uid="uid://b3h5vboan6ts1" path="res://assets/placeholder/spells/electric/thunderbolt.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "3d6"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "thunderbolt"
+Name = "Thunderbolt"
+DamageType = 3
+AttackAttribute = 1
+Description = "2 mana. A Charged enemy: 3d6 + Might Electric; on a Hit it is grounded."
+Tier = 3
+CostTokens = 2
+MinRange = 2
+MaxRange = 8
+CostMana = 2
+TargetCondition = "charged"
+Grounds = true
+VisualId = "thunderbolt"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

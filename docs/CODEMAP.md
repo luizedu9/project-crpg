@@ -37,11 +37,12 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `game/UI/` | HUD: action bar, tooltip, turn order, unit panel, log, end screen | `Hud` | [README](../game/UI/README.md) |
 | `game/Data/` | Content resources (unit/item/ability/spell/encounter) and mapping to Core | `UnitResource`, `ContentMapper` | [README](../game/Data/README.md) |
 
-## Tools — `addons/` (editor, GDScript)
+## Tools — `addons/` (editor, GDScript) and `tools/` (outside the game)
 
 | Folder | Purpose | Main entry | README |
 |---|---|---|---|
 | `addons/crpg_tools/` | Build unit SpriteFrames from exported PNGs (Project → Tools menu + CLI) | `sprite_frames_builder.gd` | [README](../addons/crpg_tools/README.md) |
+| `tools/magic_sim/` | Python Monte Carlo sketchpad for magic balance (abstract geometry, not the engine) | `batch.py` | [README](../tools/magic_sim/README.md) |
 
 ## Tests — `tests/`
 

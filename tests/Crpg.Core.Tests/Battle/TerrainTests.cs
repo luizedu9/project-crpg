@@ -14,8 +14,8 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Ground states and area effects (Rulebook §4.9, §5.4, §18): rubble, oil, fire, ice, smoke, darkness, and what a combat
-/// leaves behind. Map markers: <c>%</c> rubble, <c>&amp;</c> oil, <c>*</c> burning, <c>=</c> ice, <c>+</c> smoke.
+/// Ground states and area effects (Rulebook §4.9, §5.4, §18): oil, fire, ice, Toxic Clouds, darkness, and what a combat
+/// leaves behind. Map markers: <c>&amp;</c> oil, <c>*</c> burning, <c>=</c> ice, <c>+</c> Toxic Cloud.
 /// </summary>
 public sealed class TerrainTests
 {
@@ -25,16 +25,16 @@ public sealed class TerrainTests
     /// <summary>A free, no-roll lab spell giving <paramref name="condition"/> to any unit within 8.</summary>
     internal static AbilityDefinition Give(string condition) => TestContent.Spell(
             $"give_{condition}", SpellSchool.Electric, Delivery.Melee, 0, 8, TargetRule.AnyUnit, "1d1",
-            new ManaCost(0), 0, new ApplyConditionEffect(condition)) with
+            new ManaCost(0), new ApplyConditionEffect(condition)) with
     {
         Tokens = 0,
         Attack = AttackAttribute.None,
         RequiresLineOfSight = false,
     };
 
-    /// <summary>A Thermal Bolt that heats only the clicked cell (an area of radius 0): no unit needed.</summary>
+    /// <summary>A bolt that heats only the clicked cell (an area of radius 0): no unit needed.</summary>
     private static readonly AbilityDefinition HeatCell =
-        TestContent.WithArea(new RadiusArea(0), TestContent.ThermalBolt) with { TargetRule = TargetRule.Cell };
+        TestContent.WithArea(new RadiusArea(0), TestContent.LabBolt) with { TargetRule = TargetRule.Cell };
 
     private static TestBattle Duel(string[] rows, IDiceRoller dice, UnitDefinition? hero = null) =>
         Started(rows, dice, ('A', hero ?? TestContent.Arcwright() with { Spells = [HeatCell] }, P),
@@ -58,31 +58,6 @@ public sealed class TerrainTests
         return engine;
     }
 
-    // ---- Rubble
-
-    [Fact]
-    public void Rubble_DoublesTheCostOfEnteringIt()
-    {
-        var battle = Duel(["A%%...c"], new FixedDiceRoller(20, 1));
-
-        var path = battle.Engine.GetReachable(Id('A')).TryGetPath(new GridPos(3, 0));
-
-        Assert.Equal(2 + 2 + 1, path!.Cost);
-    }
-
-    [Fact]
-    public void Buoyant_IgnoresRubble()
-    {
-        var battle = Duel(["A%%...c"], new FixedDiceRoller(20, 1),
-            TestContent.Arcwright() with { Spells = [Give("buoyant")] });
-        battle.Use('A', Give("buoyant"), 'A');
-
-        var path = battle.Engine.GetReachable(Id('A')).TryGetPath(new GridPos(3, 0));
-
-        Assert.Equal(3, path!.Cost);
-        Assert.Equal(8, battle.UnitOf('A').StridePerToken); // Stride 6 + 2
-    }
-
     // ---- Oil
 
     [Fact]
@@ -99,7 +74,7 @@ public sealed class TerrainTests
     }
 
     [Fact]
-    public void Oil_APushedUnitStopsOnIt_WithoutACollision()
+    public void Oil_APushedUnitSlidesTwoCellsFarther_Lubrication()
     {
         var battle = Started(["Ac.&...."], new FixedDiceRoller(20, 1, 15),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 12), E));
@@ -107,7 +82,8 @@ public sealed class TerrainTests
         var result = battle.Use('A', TestContent.Push, 'c');
 
         var pushed = result.Events.OfType<UnitPushed>().Single();
-        Assert.Equal(new GridPos(3, 0), battle.UnitOf('c').Position);
+        Assert.Equal(new GridPos(7, 0), battle.UnitOf('c').Position); // 4 cells + 2 (Rulebook §4.4)
+        Assert.Equal(6, pushed.CellsMoved);
         Assert.False(pushed.StoppedEarly);
         Assert.DoesNotContain(result.Events, e => e is DamageDealt);
     }
@@ -115,7 +91,7 @@ public sealed class TerrainTests
     // ---- Fire
 
     [Fact]
-    public void Burning_WalkingThrough_Burns_1d4Fire_AndTwoHeat()
+    public void Burning_WalkingThrough_Burns_1d4Fire_AndScorches()
     {
         var battle = Duel(["A.*..c"], new FixedDiceRoller(20, 1, 3));
 
@@ -124,7 +100,7 @@ public sealed class TerrainTests
         var a = battle.UnitOf('A');
         Assert.Equal(new GridPos(3, 0), a.Position);
         Assert.Contains(new DamageDealt(Id('A'), 3, DamageType.Fire, 17), result.Events);
-        Assert.Equal(2, a.Thermal.Value);
+        Assert.True(a.HasCondition("scorched"));
         Assert.Equal(2, result.Events.OfType<UnitMoved>().Count()); // interrupted on the fire, then on
     }
 
@@ -142,12 +118,13 @@ public sealed class TerrainTests
     [Fact]
     public void Burning_StartingATurnThere_BurnsAgain()
     {
-        var battle = Duel(["A*...c"], new FixedDiceRoller(20, 1, 2, 4));
-        battle.Move('A', new GridPos(1, 0)); // 2
+        var battle = Duel(["A*...c"], new FixedDiceRoller(20, 1, 2, 4, 1));
+        battle.Move('A', new GridPos(1, 0)); // 2, Scorched
         battle.EndTurn('A');
         battle.EndTurn('c'); // round end: the fire has 1 round end left
 
-        Assert.Equal(20 - 2 - 4, battle.UnitOf('A').Hp);
+        Assert.Equal(20 - 2 - 4 - 1, battle.UnitOf('A').Hp); // the second burn overloads: Overheated, 1d4 = 1
+        Assert.True(battle.UnitOf('A').HasCondition("overheated"));
     }
 
     [Fact]
@@ -221,16 +198,16 @@ public sealed class TerrainTests
         Assert.Empty(battle.State.Steam);
     }
 
-    // ---- Smoke and darkness
+    // ---- Toxic Clouds and darkness
 
     [Fact]
-    public void Smoke_BlocksSight_ButDoesNotBlind()
+    public void ToxicCloud_DoesNotBlockSight()
     {
-        var battle = Duel(["A.+.c"], new FixedDiceRoller(20, 1), TestContent.Arcwright());
+        var battle = Duel(["A.+.c"], new FixedDiceRoller(20, 1, 15, 1), TestContent.Arcwright());
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
-        Assert.Equal(ValidationReason.NoLineOfSight, result.Reason);
+        Assert.True(result.IsAccepted);
         Assert.Empty(battle.UnitOf('A').Conditions);
     }
 
@@ -240,9 +217,9 @@ public sealed class TerrainTests
         var engine = Custom(["A...c"], new FixedDiceRoller(20, 1), null, null, [(new GridPos(4, 0), AreaEffect.Darkness)],
             BattleMode.Battle, ('A', TestContent.Arcwright(), P), ('c', TestContent.Arcwright(), E));
 
-        var inward = engine.Validate(new UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(4, 0)));
+        var inward = engine.Validate(new UseAbilityCommand(Id('A'), TestContent.LabBolt.Id, new GridPos(4, 0)));
         engine.Execute(new EndTurnCommand(Id('A')));
-        var outward = engine.Validate(new UseAbilityCommand(Id('c'), TestContent.ThermalBolt.Id, new GridPos(0, 0)));
+        var outward = engine.Validate(new UseAbilityCommand(Id('c'), TestContent.LabBolt.Id, new GridPos(0, 0)));
 
         Assert.Equal(ValidationReason.TargetInDarkness, inward.Reason);
         Assert.True(outward.IsValid);
@@ -256,19 +233,19 @@ public sealed class TerrainTests
             ('A', TestContent.Arcwright(), P), ('c', TestContent.Arcwright(), E));
 
         Assert.False(engine.State.IsDark(new GridPos(4, 0)));
-        Assert.True(engine.Validate(new UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(4, 0))).IsValid);
+        Assert.True(engine.Validate(new UseAbilityCommand(Id('A'), TestContent.LabBolt.Id, new GridPos(4, 0))).IsValid);
     }
 
     // ---- After combat
 
     [Fact]
-    public void AfterACombat_WaterOilAndRubbleStay_SmokeAndFireClear_IceThaws()
+    public void AfterACombat_WaterAndOilStay_ToxicCloudsAndFireClear_IceThaws()
     {
         GridPos At(int x) => new(x, 0);
         var engine = Custom(["A.g..................f"], new FixedDiceRoller(20, 1, 19, 1), null,
-            [(At(8), GroundState.Rubble), (At(9), GroundState.Oil),
+            [(At(9), GroundState.Oil),
                 (At(10), GroundState.Burning), (At(11), GroundState.Ice)],
-            [(At(12), AreaEffect.Smoke)], BattleMode.Exploration,
+            [(At(12), AreaEffect.ToxicCloud)], BattleMode.Exploration,
             ('A', TestContent.Dummy(), P), ('g', TestContent.Dummy(hp: 1), E), ('f', TestContent.Dummy(), E));
         engine.Execute(new MoveCommand(Id('A'), At(1)));
 
@@ -276,11 +253,10 @@ public sealed class TerrainTests
 
         Assert.Contains(result.Events, e => e is CombatEnded);
         var ground = engine.State.Ground;
-        Assert.True(ground.Has(At(8), GroundState.Rubble));
         Assert.True(ground.Has(At(9), GroundState.Oil));
         Assert.Empty(ground.CellsWith(GroundState.Burning));
         Assert.True(engine.State.IsWet(At(11)));
-        Assert.Empty(engine.State.AreaEffects.CellsWith(AreaEffect.Smoke));
+        Assert.Empty(engine.State.AreaEffects.CellsWith(AreaEffect.ToxicCloud));
     }
 
     // ---- Square 2

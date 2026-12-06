@@ -5,7 +5,8 @@
 [node name="ConduitLineEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
-Motion = 2
-Width = 3.0
-Jitter = 8.0
+Motion = 1
+Color = Color(0.38, 0.66, 1, 1)
+Width = 5.0
 Flickers = 5
+Segments = 10

@@ -78,7 +78,7 @@ public sealed class ExplorationController
         input.InventoryToggled += ToggleInventory;
         input.CancelRequested += OnCancel;
         hud.Party.PortraitClicked += OnPortraitClicked;
-        hud.Inventory.ItemSelected += id => QueueFromInventory(new EquipItemCommand(Leader, id));
+        hud.Inventory.ItemSelected += EquipFromInventory;
         hud.Inventory.SlotSelected += slot => QueueFromInventory(new UnequipItemCommand(Leader, (EquipmentSlot)slot));
         hud.Inventory.ItemUsed += id => QueueFromInventory(new UseItemCommand(Leader, id)); // free (Rulebook §8.1)
         input.LootToggled += ToggleLoot;
@@ -712,6 +712,22 @@ public sealed class ExplorationController
     }
 
     /// <summary>An equip / unequip from the inventory window: sent at once; the window reopens after it is presented.</summary>
+    /// <summary>Equips a bag item on the leader; Alembic Bracers first ask which component they raise (Rulebook §8.9).</summary>
+    private void EquipFromInventory(string id)
+    {
+        var leader = Leader;
+        if (_exploring
+            && AidMenu.ComponentOptions(
+                _engine.State.GetUnit(leader), id,
+                c => () => QueueFromInventory(new EquipItemCommand(leader, id, Component: c))) is { } options)
+        {
+            _hud.Aid.Open("Raise which component?", options);
+            return;
+        }
+
+        QueueFromInventory(new EquipItemCommand(leader, id));
+    }
+
     private void QueueFromInventory(ICommand command)
     {
         if (_exploring && _engine.Validate(command).IsValid)

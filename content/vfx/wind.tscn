@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/ConeEffect.cs" id="1_effect"]
+
+[node name="WindEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.75, 0.9, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Length = 6
+Streaks = true
+Waves = true
+Rate = 200.0
+TravelSeconds = 0.4

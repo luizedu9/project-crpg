@@ -50,7 +50,7 @@ public sealed class ConsumableTests
     /// <summary>Casts Thermal Bolt (2 mana, the Action) so the mage is at 8 / 10 mana.</summary>
     private static void SpendTwoMana(TestBattle battle)
     {
-        Assert.True(battle.Use('A', TestContent.ThermalBolt, 'c').IsAccepted);
+        Assert.True(battle.Use('A', TestContent.LabBolt, 'c').IsAccepted);
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
     }
 
@@ -156,7 +156,7 @@ public sealed class ConsumableTests
 
         Assert.Equal(ValidationReason.NoTokensLeft, UseItem(battle, "needs_two").Reason);
         Assert.True(UseItem(battle, "needs_one").IsAccepted);
-        Assert.Equal(new TurnResources(0, 0, 0), battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 0, 0) { TurnTokens = 3 }, battle.UnitOf('A').Resources);
         Assert.Equal(10, battle.UnitOf('A').Mana.Value);
     }
 

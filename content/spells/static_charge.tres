@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://byxvtmbwv0tw5"]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://ds6xa8y7gcxcn" path="res://assets/placeholder/spells/electric/static_charge.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
+ConditionId = "static_charge"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "static_charge"
+Name = "Static Charge"
+AttackAttribute = 2
+Description = "1 mana. You or an ally within 4 gains Static Charge: its next weapon attack, melee or projectile, makes the target Charged on a Hit. It lasts until used, or the end of your next turn."
+Tier = 1
+CostTokens = 1
+MinRange = 0
+MaxRange = 4
+TargetRule = 6
+CostMana = 1
+VisualId = "static_charge"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

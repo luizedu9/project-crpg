@@ -9,6 +9,7 @@ Id = "shoot"
 Name = "Shoot"
 Description = "Loose an arrow."
 Delivery = 1
+CostTokens = 2
 MinRange = 2
 MaxRange = 8
 Damage = "1d6"

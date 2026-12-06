@@ -1,28 +1,30 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/levitate.png" id="icon_levitate"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://c38b1pj0tt0id" path="res://assets/placeholder/spells/gravity/levitate.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
 ConditionId = "levitated"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_levitate")
+script = ExtResource("s_spell")
 Id = "levitate"
 Name = "Levitate"
-Description = "4 kinetic and 2 mana. A unit 1–6 away is Levitated until the end of its next turn (an enemy is rolled against with Intellect): it can't Stride, make or receive melee attacks, ranged attacks against it get +2, and it ignores ground states."
-School = 5
-AttackAttribute = 1
-Tokens = 2
-MinRange = 1
-MaxRange = 6
-Delivery = 1
-TargetRule = 3
-CostMana = 2
+Description = "4 kinetic and 3 mana. The units you choose within 2 of a cell 3–8 away are Levitated until the end of your next turn: no Stride, no melee attacks made or received, ranged attacks against them +2. Enemies are rolled against (Graze: nothing); none chosen: every enemy there."
+Tier = 8
+CostTokens = 2
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
 CostKinetic = 4
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+AreaShape = 1
+AreaSize = 2
+ChoosesUnits = true
 VisualId = "levitate"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

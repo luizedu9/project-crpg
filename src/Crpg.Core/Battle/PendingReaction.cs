@@ -11,9 +11,9 @@ namespace Crpg.Core.Battle;
 /// <param name="Ability">Its opportunity attack or reaction spell.</param>
 /// <param name="Trigger">What it reacts to.</param>
 /// <param name="Source">Who caused it: the unit walking away, the shooter, the attacker.</param>
-/// <param name="Target">Who it is about: the unit walking away, the one being shot or hit (the reactor itself for Absorb).</param>
+/// <param name="Target">Who it is about: the unit walking away, the one being shot or hit.</param>
 /// <param name="Amount">
-/// Deflect: the attack's total, to show it would miss; Absorb Impact: the damage about to be taken; otherwise 0.
+/// Deflect: the attack's total, to show it would miss; otherwise 0.
 /// </param>
 public sealed record PendingReaction(
     UnitId Reactor, AbilityId Ability, ReactionTrigger Trigger, UnitId Source, UnitId Target, int Amount = 0);

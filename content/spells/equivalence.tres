@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/EquivalenceEffectResource.cs" id="s_equivalence"]
+[ext_resource type="Texture2D" uid="uid://kyki0ils7l6x" path="res://assets/placeholder/spells/transmutation/equivalence.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_equivalence")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "equivalence"
+Name = "Equivalence"
+DamageType = 4
+AttackAttribute = 2
+Description = "Reaction, 1 Solvent and 2 mana. When an enemy's attack or spell Hits you or an ally within 3 and would give a condition, heating or chilling: for the rest of it, you and your allies within 3 send those back to the attacker, and half of the damage each of you would take (rounded down)."
+Tier = 7
+Cost = 2
+MinRange = 0
+MaxRange = 3
+TargetRule = 6
+CostMana = 2
+CostSolvent = 1
+VisualId = "equivalence"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

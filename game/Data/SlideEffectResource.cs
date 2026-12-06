@@ -4,17 +4,17 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Slide effect content (Gust, Tidal Wave; Rulebook §13): cells along the spell's direction and the collision dice.</summary>
+/// <summary>Slide effect content (Juggernaut's shove aside; Rulebook §10): cells slid and the collision dice.</summary>
 [GlobalClass]
 public partial class SlideEffectResource : SpellEffectResource
 {
-    /// <summary>Cells slid (Gust 1, Tidal Wave 2).</summary>
+    /// <summary>Cells slid (Juggernaut 1).</summary>
     [Export] public int Cells { get; set; } = 1;
 
-    /// <summary>Collision dice when the unit stops early (Gust <c>1d4</c>, Tidal Wave <c>1d6</c>).</summary>
+    /// <summary>Collision dice when the unit stops early (Juggernaut <c>1d6</c>).</summary>
     [Export] public string CollisionDamage { get; set; } = "1d4";
 
-    /// <summary>Whether the caster's Might joins the collision (Tidal Wave yes, Gust no).</summary>
+    /// <summary>Whether the caster's Might joins the collision (Juggernaut yes).</summary>
     [Export] public bool AddsMight { get; set; }
 
     /// <inheritdoc />

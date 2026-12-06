@@ -128,7 +128,6 @@ public static class ContentMapper
         var water = encounter.Water.Select(c => new GridPos(c.X, c.Y)).ToList();
         var mode = encounter.Exploration ? BattleMode.Exploration : BattleMode.Battle;
         var ground = encounter.Oil.Select(c => (new GridPos(c.X, c.Y), GroundState.Oil))
-            .Concat(encounter.Rubble.Select(c => (new GridPos(c.X, c.Y), GroundState.Rubble)))
             .ToList();
         return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water, mode, ground);
     }
@@ -179,7 +178,6 @@ public static class ContentMapper
             unit.MaxMana,
             unit.Spells.Select(ToSpell).ToList())
         {
-            RubbleImmunity = unit.RubbleImmunity,
             NeverActs = unit.NeverActs,
             Gold = unit.Gold,
             XpReward = unit.XpReward,
@@ -189,7 +187,7 @@ public static class ContentMapper
         };
     }
 
-    /// <summary>Maps item content (weapon, ammunition, consumable, reagent or gear).</summary>
+    /// <summary>Maps item content (weapon, ammunition, consumable or gear).</summary>
     public static ItemDefinition ToItem(ItemResource item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -198,7 +196,6 @@ public static class ContentMapper
             WeaponResource weapon => ToWeapon(weapon),
             AmmunitionResource ammunition => ToAmmunition(ammunition),
             ConsumableResource consumable => ToConsumable(consumable),
-            ReagentResource reagent => ToReagent(reagent),
             GearResource gear => ToGear(gear),
             _ => throw new InvalidOperationException($"Content error: {item.ResourcePath} is an unknown item kind."),
         };
@@ -214,8 +211,8 @@ public static class ContentMapper
         RequireIdentity(gear, gear.Id, gear.Name);
         Require(gear.Slot is not (EquipmentSlot.RightHand or EquipmentSlot.Ammunition), gear,
             "must be worn in a body slot or the left hand");
-        Require(gear.Defense >= 0 && gear.KineticPerStride >= 0 && gear.ThermalLimit >= 0 && gear.JumpRange >= 0
-            && gear.StoneDiscount >= 0, gear, "has a negative bonus (only Stride may be negative)");
+        Require(gear.Defense >= 0 && gear.KineticPerStride >= 0 && gear.HeatMax >= 0 && gear.JumpRange >= 0
+            && gear.ComponentMax >= 0, gear, "has a negative bonus (only Stride may be negative)");
         IReadOnlyList<EquipmentSlot> slots = gear.Slot is EquipmentSlot.Ring1 or EquipmentSlot.Ring2
             ? [EquipmentSlot.Ring1, EquipmentSlot.Ring2]
             : [gear.Slot];
@@ -227,19 +224,11 @@ public static class ContentMapper
                 Defense = gear.Defense,
                 Stride = gear.Stride,
                 KineticPerStride = gear.KineticPerStride,
-                ThermalLimit = gear.ThermalLimit,
+                HeatMax = gear.HeatMax,
                 JumpRange = gear.JumpRange,
-                StoneDiscount = gear.StoneDiscount,
+                ComponentMax = gear.ComponentMax,
             },
         };
-    }
-
-    /// <summary>Maps Reagent content (Rulebook §8.5).</summary>
-    public static ReagentDefinition ToReagent(ReagentResource reagent)
-    {
-        ArgumentNullException.ThrowIfNull(reagent);
-        RequireIdentity(reagent, reagent.Id, reagent.Name);
-        return new ReagentDefinition(reagent.Id, reagent.Name) { Description = reagent.Description };
     }
 
     /// <summary>Maps weapon content: right hand, plus the left hand when it can be dual wielded.</summary>
@@ -310,10 +299,10 @@ public static class ContentMapper
             effects.Add(new GainKineticEffect(consumable.Kinetic));
         }
 
-        if (consumable.Temper != 0)
+        if (consumable.Heat != 0)
         {
-            Require(consumable.Temper > 0, consumable, "has negative Temper");
-            effects.Add(new TemperEffect(consumable.Temper));
+            Require(consumable.Heat > 0, consumable, "has negative Heat");
+            effects.Add(new TemperEffect(consumable.Heat));
         }
 
         if (consumable.Condition.Length > 0)
@@ -329,7 +318,7 @@ public static class ContentMapper
             effects.Add(new RouseEffect());
         }
 
-        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana, Heal, Kinetic, Temper, Condition or Rouse)");
+        Require(effects.Count > 0, consumable, "has no effect (set RestoreMana, Heal, Kinetic, Heat, Condition or Rouse)");
         Require(consumable.CostTokens >= 0, consumable, "has a negative cost");
         return new ConsumableDefinition(consumable.Id, consumable.Name, effects)
         {
@@ -353,10 +342,14 @@ public static class ContentMapper
         ArgumentNullException.ThrowIfNull(ability);
         RequireIdentity(ability, ability.Id, ability.Name);
         Require(DiceExpression.TryParse(ability.Damage, out var damage), ability, $"has invalid damage '{ability.Damage}'");
+        Require(ability.Cost == AbilityCost.Reaction || ability.CostTokens is >= 1 and <= 3, ability, "needs CostTokens 1 to 3");
         return new AbilityDefinition(
             new AbilityId(ability.Id), ability.Name, ability.Description, source, ability.Delivery, ability.MinRange,
             ability.MaxRange, ability.RequiresLineOfSight, ability.TargetRule, damage, ability.DamageType, ability.Cost,
-            ability.VisualId, ability.ConsumesWeapon, Ammunition: ability.UsesAmmunition ? ability.AmmoType : null);
+            ability.VisualId, ability.ConsumesWeapon, Ammunition: ability.UsesAmmunition ? ability.AmmoType : null)
+        {
+            Tokens = ability.CostTokens,
+        };
     }
 
     /// <summary>Maps spell content to an ability with <see cref="AbilitySource.Spell"/>.</summary>
@@ -365,7 +358,7 @@ public static class ContentMapper
         ArgumentNullException.ThrowIfNull(spell);
         RequireIdentity(spell, spell.Id, spell.Name);
         Require(spell.Effects.Count > 0 && spell.Effects.All(e => e is not null), spell, "needs effects and no empty slot");
-        Require(spell.Cost == AbilityCost.Reaction || spell.Tokens is >= 1 and <= 3, spell, "needs 1 to 3 action tokens");
+        Require(spell.Cost == AbilityCost.Reaction || spell.CostTokens is >= 1 and <= 3, spell, "needs CostTokens 1 to 3");
         var effects = spell.Effects.Select(e => e.ToEffect()).ToList();
         var shown = effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
@@ -373,29 +366,38 @@ public static class ContentMapper
             ?? effects.OfType<GravityWellEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<DropEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
             ?? effects.OfType<SlideEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()
-            ?? effects.OfType<FractureEffect>().Select(e => (DiceExpression?)e.ObjectDamage).FirstOrDefault()
             ?? new DiceExpression(1, 1);
+        var area = ToArea(spell);
         return new AbilityDefinition(
-            new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell, spell.Delivery, spell.MinRange,
+            new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell,
+            SpellDelivery.For(spell.MaxRange, area), spell.MinRange, // Rulebook §4.6
             spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, spell.DamageType, spell.Cost,
             spell.VisualId,
-            Spell: new SpellDefinition(spell.School, ToCost(spell), effects, spell.CasterThermal)
+            Spell: new SpellDefinition(spell.School, ToCost(spell), effects)
             {
                 TargetCondition = spell.TargetCondition.Length > 0 ? spell.TargetCondition : null,
-                Area = ToArea(spell),
+                Area = area,
                 Conductor = spell.Conductor.Length > 0 ? spell.Conductor : null,
+                Grounds = spell.Grounds,
                 JumpRange = spell.JumpRange,
                 MaxJumps = spell.MaxJumps,
                 JumpDamage = spell.JumpDamage.Length > 0 ? ParseDice(spell, spell.JumpDamage, "jump") : null,
                 SecondTarget = spell.SecondTarget,
                 PairRange = spell.PairRange,
+                Tier = spell.Tier,
                 SparesCaster = spell.SparesCaster,
+                EnemiesOnly = spell.EnemiesOnly,
+                AlliesOnly = spell.AlliesOnly,
+                ChoosesUnits = spell.ChoosesUnits,
+                CheapTokens = spell.CheapTokens > 0 ? new TokenDiscount(spell.CheapTokens, spell.CheapWhen) : null,
+                AreaCondition = spell.AreaCondition.Length > 0 ? spell.AreaCondition : null,
                 SpendsTargetCondition = spell.SpendsTargetCondition,
+                Sound = spell.Sound,
                 CasterCondition = spell.CasterCondition.Length > 0 ? spell.CasterCondition : null,
             },
             Ammunition: spell.UsesAmmunition ? spell.AmmoType : null)
         {
-            Tokens = spell.Tokens,
+            Tokens = spell.CostTokens,
             Attack = spell.AttackAttribute,
         };
     }
@@ -420,59 +422,62 @@ public static class ContentMapper
 
     /// <summary>
     /// Every spell costs mana; Kinetic spells cost kinetic too (all of it with <c>SpendAllKinetic</c>; none for a spell
-    /// that produces kinetic, which Core's setup checks), Thermal spells none — they may pay heat or cold instead
-    /// (<c>CostThermal</c>, Rulebook §9.5).
+    /// that produces kinetic, which Core's setup checks); Thermal and Atmosphere spells Heat too (<c>CostHeat</c>, Rulebook §9.5);
+    /// Electric and Waves spells may Draw Charged (<c>CostDraw</c>, §9.7; a Waves area spell from its own area too, §15); Chemistry spells may spend components
+    /// (<c>CostCatalyst</c>, <c>CostSolvent</c>, <c>CostPrecipitate</c>, §9.8) and cost less Mana near heat
+    /// (<c>CheapMana</c>, §16).
     /// </summary>
     private static EnergyCost ToCost(SpellResource spell)
     {
+        var full = FullCost(spell);
+        Require(spell.CheapMana < 0 || (spell.CheapMana < spell.CostMana && full is ManaCost or ComponentCost), spell,
+            "has a Mana discount that isn't below its Mana, or on a cost other than Mana or components");
+        Require(spell.CheapTokens is >= 0 and <= 3 && (spell.CheapTokens == 0 || spell.CheapTokens < spell.CostTokens), spell,
+            "has a token discount that isn't below its tokens");
+        return spell.CheapMana < 0 ? full
+            : new DiscountedCost(
+                full,
+                full is ComponentCost c ? c with { Mana = spell.CheapMana } : new ManaCost(spell.CheapMana),
+                spell.CheapWhen);
+    }
+
+    private static EnergyCost FullCost(SpellResource spell)
+    {
         Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
-        Require(spell.School == SpellSchool.Thermal || spell.CostThermal == 0, spell, "is not a Thermal spell but costs thermal");
+        Require(spell.CostHeat >= 0
+            && (spell.School is SpellSchool.Thermal or SpellSchool.Atmosphere || spell.CostHeat == 0), spell,
+            "is not a Thermal or Atmosphere spell but costs Heat");
         if (spell.School is SpellSchool.Kinetic or SpellSchool.Gravity)
         {
             return spell.SpendAllKinetic ? new AllKineticAndManaCost(spell.CostKinetic, spell.CostMana)
-                : spell.CostKinetic == 0 ? new ManaCost(spell.CostMana) // produces kinetic instead (Absorb Impact)
+                : spell.CostKinetic == 0 ? new ManaCost(spell.CostMana) // produces kinetic instead (Brace)
                 : new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
         }
 
         Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic or Gravity spell but costs kinetic");
-        Require(spell.CostWater >= 0 && (spell.School == SpellSchool.Flow || spell.CostWater == 0), spell,
-            "is not a Flow spell but costs water");
-        if (spell.CostWater > 0)
+        Require(spell.CostDraw >= 0 && (spell.School is SpellSchool.Electric or SpellSchool.Waves || spell.CostDraw == 0),
+            spell, "draws Charged but is not an Electric or Waves spell");
+        var components = spell.CostCatalyst + spell.CostSolvent + spell.CostPrecipitate;
+        Require(spell.CostCatalyst >= 0 && spell.CostSolvent >= 0 && spell.CostPrecipitate >= 0, spell,
+            "has a negative component cost");
+        Require(components == 0 || spell.School is SpellSchool.Chemistry or SpellSchool.Transmutation, spell,
+            "costs components but is not a Chemistry or Transmutation spell");
+        if (components > 0)
         {
-            return new WaterAndManaCost(spell.CostWater, spell.CostMana, spell.WaterUpTo);
+            return new ComponentCost(spell.CostCatalyst, spell.CostSolvent, spell.CostPrecipitate, spell.CostMana);
         }
 
-        Require(spell.CostStone >= 0 && (spell.School == SpellSchool.Matter || spell.CostStone == 0), spell,
-            "costs stone but is not a Matter spell");
-        if (spell.CostStone > 0)
+        if (spell.CostDraw > 0)
         {
-            return new StoneAndManaCost(spell.CostStone, spell.CostMana);
+            return new ChargeCost(spell.CostMana, spell.CostDraw)
+            {
+                FromArea = spell.School == SpellSchool.Waves && spell.AreaShape != SpellAreaShape.None, // Rulebook §15
+            };
         }
 
-        Require(!spell.CostCharged || spell.School == SpellSchool.Light, spell, "costs a Charged but is not a Light spell");
-        Require(spell.CostRubble >= 0 && (spell.School == SpellSchool.Chemistry || spell.CostRubble == 0), spell,
-            "costs rubble but is not a Chemistry spell");
-        Require(spell.CostReagents.Count == 0 || spell.School == SpellSchool.Chemistry, spell,
-            "costs Reagents but is not a Chemistry spell");
-        if (spell.CostRubble > 0)
-        {
-            return new RubbleAndManaCost(spell.CostRubble, spell.CostMana);
-        }
-
-        if (spell.CostReagents.Count > 0)
-        {
-            Require(spell.CostReagents.All(r => r is not null && r.Id.Length > 0), spell, "has an empty Reagent cost slot");
-            return new ReagentAndManaCost(
-                spell.CostReagents.GroupBy(r => r.Id).Select(g => new ReagentCost(g.Key, g.Count())).ToList(),
-                spell.CostMana);
-        }
-
-        if (spell.CostCharged)
-        {
-            return new ChargedAndManaCost(spell.CostMana);
-        }
-
-        return spell.CostThermal == 0 ? new ManaCost(spell.CostMana) : new ThermalAndManaCost(spell.CostThermal, spell.CostMana);
+        return spell.CostHeat == 0
+            ? new ManaCost(spell.CostMana)
+            : new ResourceAndManaCost(EnergyKind.Heat, spell.CostHeat, spell.CostMana);
     }
 
     private static CellFlags Combine(CellFlags floor, TileData? prop)

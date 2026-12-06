@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/SlashEffect.cs" id="1_effect"]
+
+[node name="SwingEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.624, 0.784, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Radius = 44.0
+Thickness = 10.0
+CutSeconds = 0.18

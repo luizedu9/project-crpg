@@ -27,7 +27,7 @@ public partial class BoardView : Node2D
     public PackedScene UnitViewScene { get; set; } = null!;
 
     /// <summary>
-    /// Visual scene per object content id (e.g. <c>cryo_barrier</c> → <c>CryoBarrierVisual.tscn</c>); objects without an
+    /// Visual scene per object content id (e.g. <c>stone_wall</c> → <c>StoneObjectVisual.tscn</c>); objects without an
     /// entry use the view's default visual.
     /// </summary>
     [Export]
@@ -135,7 +135,7 @@ public partial class BoardView : Node2D
             {
                 if (unit.IsAlive)
                 {
-                    SpawnObject(unit.Id, unit.Definition.Id, unit.Definition.Name, unit.Cells, unit.Hp, 0f, unit.MaxHp);
+                    SpawnObject(unit.Id, unit.Definition.Id, unit.Definition.Name, unit.Cells, unit.Hp, unit.MaxHp);
                 }
 
                 continue;
@@ -174,25 +174,22 @@ public partial class BoardView : Node2D
     }
 
     /// <summary>
-    /// Creates the view of an object raised during the battle (a Cryo Barrier, Rulebook §12.4) at its first cell,
-    /// covering <paramref name="cells"/>; <paramref name="heat"/> is its starting tint (−1 coldest … +1 hottest);
-    /// <paramref name="maxHp"/> defaults to <paramref name="hp"/> (a new object).
+    /// Creates the view of an object raised during the battle (Solidify's Stone Wall, Rulebook §17) at its first cell, covering
+    /// <paramref name="cells"/>; <paramref name="maxHp"/> defaults to <paramref name="hp"/> (a new object).
     /// </summary>
     public UnitView SpawnObject(
-        UnitId id, string contentId, string name, IReadOnlyList<Core.Grid.GridPos> cells, int hp, float heat,
-        int? maxHp = null)
+        UnitId id, string contentId, string name, IReadOnlyList<Core.Grid.GridPos> cells, int hp, int? maxHp = null)
     {
         ArgumentNullException.ThrowIfNull(cells);
         var view = UnitViewScene.Instantiate<UnitView>();
         UnitsRoot.AddChild(view);
         var origin = Layout.CellCenter(cells[0]);
         view.Setup(id, Faction.Neutral, name, hp, maxHp ?? hp, origin, ObjectVisuals.GetValueOrDefault(contentId));
-        if (view.Visual is CryoBarrierVisual wall)
+        if (view.Visual is ObjectBlockVisual wall)
         {
             wall.SetCells(cells.Select(c => Layout.CellCenter(c) - origin), Layout.CellSize);
         }
 
-        view.Visual.SetTemperature(heat);
         Units.Add(view);
         return view;
     }

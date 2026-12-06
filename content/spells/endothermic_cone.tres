@@ -2,33 +2,38 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_effect"]
-[ext_resource type="Script" uid="uid://bi03vcq1euqxm" path="res://game/Data/ThermalEffectResource.cs" id="4_effect"]
-[ext_resource type="Texture2D" uid="uid://b6hxrmjh24ot8" path="res://assets/placeholder/abilities/endothermic_cone.png" id="icon_endothermic_cone"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/ChillingEffectResource.cs" id="e_chilling"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
+[ext_resource type="Texture2D" uid="uid://cjjr4uou1m225" path="res://assets/placeholder/spells/thermal/endothermic_cone.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_3"]
-script = ExtResource("3_effect")
-Damage = "2d6"
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
+Damage = "1d6"
 
-[sub_resource type="Resource" id="Resource_4"]
-script = ExtResource("4_effect")
-TargetDelta = -2
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_chilling")
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_gainheat")
+Hit = 1
+Max = 4
 
 [resource]
 script = ExtResource("1_spell")
 Id = "endothermic_cone"
 Name = "Endothermic Cone"
+Description = "3 mana. Everyone in a cone 3 long (allies too) takes 1d6 + Might Ice and a chilling effect (Graze: half damage). Gain 1 Heat per unit Hit (at most 4)."
 DamageType = 2
 AttackAttribute = 1
-Description = "Pays 4 of your cold and 4 mana. Everyone in a cone 3 long (allies too) takes 2d6 + Might Ice and -2 (Graze: half, -1)."
-School = 1
-Tokens = 3
+CostTokens = 3
 MaxRange = 3
 TargetRule = 4
-CostMana = 4
-CostThermal = -4
+CostMana = 3
 AreaShape = 2
 AreaSize = 3
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4")])
+Tier = 4
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
 VisualId = "endothermic_cone"
-Icon = ExtResource("icon_endothermic_cone")
+Icon = ExtResource("icon")

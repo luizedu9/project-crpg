@@ -48,13 +48,7 @@ public partial class HighlightStyles : Resource
     /// <summary>Width of the sight line (its shadow is <see cref="PathShadowColor"/>).</summary>
     [Export] public float SightLineWidth { get; set; } = 3f;
 
-    /// <summary>Outline of the wet cells a Flow water spell would draw from (Rulebook §4.9).</summary>
-    [Export] public Color WaterSourceOutline { get; set; } = new(0.4f, 0.85f, 1f, 0.95f);
-
-    /// <summary>Outline of the cells a Matter spell would take stone from (Rulebook §16).</summary>
-    [Export] public Color StoneSourceOutline { get; set; } = new(0.85f, 0.7f, 0.45f, 0.95f);
-
-    /// <summary>Outline of the cells the player picked inside an area (Flashpoint's wet cells to boil, Rulebook §12.3).</summary>
+    /// <summary>Outline of the cells the player picked inside an area (Flashpoint's wet cells to boil, Rulebook §12).</summary>
     [Export] public Color PickedOutline { get; set; } = new(1f, 0.55f, 0.15f, 0.95f);
 
     /// <summary>Outline of the hovered cell.</summary>

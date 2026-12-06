@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
+[ext_resource type="Texture2D" uid="uid://bui4e6pgd1uhp" path="res://assets/placeholder/spells/atmosphere/tempest.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "3d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
+ConditionId = "wet"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_condition")
+ConditionId = "charged"
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("s_zone")
+Zone = 10
+Rounds = 3
+
+[resource]
+script = ExtResource("s_spell")
+Id = "tempest"
+Name = "Tempest"
+AttackAttribute = 1
+Description = "5 Heat and 4 mana. A storm within 3 of a cell 3–8 away for 3 round ends. Now, each unit inside is rolled against: 3d6 + Might Physical, Wet and Charged (Graze: half damage). At each round end every unit inside takes 1d6 Physical (no roll, no Might) and becomes Wet and Charged."
+Tier = 8
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 4
+CostHeat = 5
+AreaShape = 1
+AreaSize = 3
+VisualId = "tempest"
+School = 3
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+Icon = ExtResource("icon")

@@ -7,7 +7,7 @@ namespace Crpg.Core.Units;
 public static class EliteTemplate
 {
     /// <summary>
-    /// <paramref name="creature"/> as an Elite: total HP × 2.5 rounded up (Resilience, and so the Thermal limit, unchanged
+    /// <paramref name="creature"/> as an Elite: total HP × 2.5 rounded up (Resilience, and so maximum Heat, unchanged
     /// — the base HP absorbs the difference), Defense +1, +1 flat to every damage roll, and <paramref name="extraItem"/>
     /// (a Standard Vitality Salve) in its bag, XP reward × 2. Name and id are marked (<see cref="EliteRules"/>).
     /// </summary>

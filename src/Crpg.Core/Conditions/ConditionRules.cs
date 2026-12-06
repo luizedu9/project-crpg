@@ -24,7 +24,7 @@ public static class ConditionRules
     }
 
     /// <summary>
-    /// The Defense bonus: the highest positive <see cref="DefenseModifier"/> (Stoneskin) — bonuses don't stack
+    /// The Defense bonus: the highest positive <see cref="DefenseModifier"/> (Hardened) — bonuses don't stack
     /// (Rulebook §2.2); 0 when none.
     /// </summary>
     public static int DefenseBonus(IEnumerable<ActiveCondition> conditions) =>
@@ -111,6 +111,10 @@ public static class ConditionRules
         return !conditions.Any(c => c.Definition.Effects.OfType<NoReactions>().Any());
     }
 
+    /// <summary>Whether a unit with <paramref name="conditions"/> can cast spells (Silenced: no; Rulebook §15).</summary>
+    public static bool AllowsSpells(IEnumerable<ActiveCondition> conditions) =>
+        !conditions.Any(c => c.Definition.Effects.OfType<NoSpells>().Any());
+
     /// <summary>Whether a unit with <paramref name="conditions"/> can use ranged abilities (Blind: no).</summary>
     public static bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions) =>
         !conditions.Any(c => c.Definition.Effects.OfType<NoRangedAttacks>().Any());
@@ -135,12 +139,5 @@ public static class ConditionRules
     {
         ArgumentNullException.ThrowIfNull(conditions);
         return conditions.SelectMany(c => c.Definition.Effects.OfType<Veil>()).Select(v => (int?)v.Reach).Min();
-    }
-
-    /// <summary>The light auras the conditions give their holder (Luminous Aura's <see cref="LightAura"/>).</summary>
-    public static IEnumerable<LightAura> LightAuras(IEnumerable<ActiveCondition> conditions)
-    {
-        ArgumentNullException.ThrowIfNull(conditions);
-        return conditions.SelectMany(c => c.Definition.Effects.OfType<LightAura>());
     }
 }

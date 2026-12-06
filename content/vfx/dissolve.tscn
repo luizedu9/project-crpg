@@ -5,11 +5,11 @@
 [node name="DissolveEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
-Motion = 0
+Motion = 1
 Color = Color(0.478, 0.816, 0.29, 1)
 AccentColor = Color(0.878, 1, 0.69, 1)
 Radius = -1
 Particles = 1
-Rate = 60.0
-Seconds = 0.7
-ImpactSeconds = 0.1
+Rate = 90.0
+ImpactSeconds = 0.2
+Seconds = 0.8

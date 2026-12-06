@@ -31,18 +31,15 @@ public sealed class WeaponChoiceTests
     [Fact]
     public void Melee_EnemyOutOfReach_EquipsJavelinThrowsIt_ThenRearmsNextTurn()
     {
-        // Enemy across a chasm (no melee path), 7 cells away: in throw range (2–6) after one step.
-        var battle = AshKinMarauder(["A..~~~~c"], 15, 3);
+        // Enemy across a chasm (no melee path), 6 cells away: in throw range (2–6). Equip ◆ + throw ◆ ◆.
+        var battle = AshKinMarauder(["A..~~~c"], 15, 3);
         var brain = new MeleeBrain();
 
         Assert.Equal(new EquipItemCommand(Id('A'), "javelin", EquipmentSlot.RightHand), Decide(brain, battle));
         battle.Engine.Execute(Decide(brain, battle));
-        var move = Assert.IsType<MoveCommand>(Decide(brain, battle));
-        battle.Engine.Execute(move);
         var throwCommand = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
         battle.Engine.Execute(throwCommand);
 
-        Assert.Equal(1, move.Destination.X);
         Assert.Equal("hurl", throwCommand.Ability.Value);
         Assert.Null(battle.UnitOf('A').EquippedWeapon);
         Assert.IsType<EndTurnCommand>(Decide(brain, battle));
@@ -117,8 +114,7 @@ public sealed class WeaponChoiceTests
         var brain = new RangedBrain();
 
         var shot = Assert.IsType<UseAbilityCommand>(Decide(brain, battle));
-        battle.Engine.Execute(shot);
-        battle.Engine.Execute(Assert.IsType<UseAbilityCommand>(Decide(brain, battle))); // the second shot: 2 tokens
+        battle.Engine.Execute(shot); // the shot: 2 tokens
 
         Assert.Equal("arrow", battle.UnitOf('A').EquippedAmmunition?.Id);
         Assert.IsType<EndTurnCommand>(Decide(brain, battle));

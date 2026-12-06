@@ -12,7 +12,6 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     private UnitVisualState _state;
     private Texture2D? _weapon;
     private bool _showWeapon;
-    private Color _tint = Colors.White;
     private bool _crouched;
 
     /// <summary>Circle radius in pixels.</summary>
@@ -112,13 +111,6 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
-    public void SetTemperature(float heat)
-    {
-        _tint = TemperatureTint.For(heat);
-        QueueRedraw();
-    }
-
-    /// <inheritdoc />
     public async Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)
     {
         _showWeapon = withWeapon;
@@ -215,7 +207,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
             DrawTextureRect(_weapon, new Rect2(new Vector2(Radius * 0.4f, -Radius * 1.1f), new Vector2(Radius, Radius) * 1.2f), false);
         }
 
-        var fill = (_state == UnitVisualState.Dimmed ? _color.Darkened(0.5f) : _color) * _tint;
+        var fill = _state == UnitVisualState.Dimmed ? _color.Darkened(0.5f) : _color;
         DrawCircle(Vector2.Zero, Radius, fill);
         if (_state is UnitVisualState.ActiveTurn or UnitVisualState.Selected)
         {

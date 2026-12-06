@@ -18,14 +18,17 @@ public sealed record GearBonuses
     /// <summary>Added to the kinetic a long Stride action gives (Momentum Greaves +1; Rulebook §9.4, §8.9).</summary>
     public int KineticPerStride { get; init; }
 
-    /// <summary>Added to the Thermal limit (Salamander Torc +2; Rulebook §9.5, §8.9).</summary>
-    public int ThermalLimit { get; init; }
+    /// <summary>Added to the Heat maximum (Salamander Torc +2; Rulebook §9.5, §8.9).</summary>
+    public int HeatMax { get; init; }
 
     /// <summary>Added to a lightning jump's range (Conductor's Circlet +1; Rulebook §14, §8.9).</summary>
     public int JumpRange { get; init; }
 
-    /// <summary>Taken off every stone cost, minimum 1 stone (Mason's Gauntlets 1; Rulebook §16, §8.9).</summary>
-    public int StoneDiscount { get; init; }
+    /// <summary>
+    /// Added to the maximum of the one component the wearer chose when equipping it (Alembic Bracers +1; Rulebook §9.8,
+    /// §8.9; <c>Unit.BoostedComponent</c>).
+    /// </summary>
+    public int ComponentMax { get; init; }
 
     /// <summary>Both bonuses added together.</summary>
     public static GearBonuses operator +(GearBonuses a, GearBonuses b)
@@ -37,9 +40,9 @@ public sealed record GearBonuses
             Defense = a.Defense + b.Defense,
             Stride = a.Stride + b.Stride,
             KineticPerStride = a.KineticPerStride + b.KineticPerStride,
-            ThermalLimit = a.ThermalLimit + b.ThermalLimit,
+            HeatMax = a.HeatMax + b.HeatMax,
             JumpRange = a.JumpRange + b.JumpRange,
-            StoneDiscount = a.StoneDiscount + b.StoneDiscount,
+            ComponentMax = a.ComponentMax + b.ComponentMax,
         };
     }
 

@@ -5,8 +5,6 @@
 [ext_resource type="PackedScene" path="res://content/visuals/emberwarden_visual.tscn" id="9_visual"]
 [ext_resource type="Texture2D" uid="uid://cu0goyrufwk6u" path="res://assets/placeholder/portraits/emberwarden.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="20_spell"]
-[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/thermal_bolt.tres" id="22_fire"]
-[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="23_ice"]
 [ext_resource type="Resource" path="res://content/weapons/recurve_bow.tres" id="80_item"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
 [ext_resource type="Resource" uid="uid://cto5axy6lja81" path="res://content/ammunition/arrow.tres" id="82_item"]
@@ -17,28 +15,33 @@
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
-[ext_resource type="Resource" uid="uid://db80rwx4qo4ji" path="res://content/spells/cauterize.tres" id="t_cauterize"]
-[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="t_cryo_snap"]
-[ext_resource type="Resource" uid="uid://dgeutldne0e7g" path="res://content/spells/endothermic_cone.tres" id="t_endothermic_cone"]
-[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="t_detonate"]
-[ext_resource type="Resource" uid="uid://bjbwmb42o8c6" path="res://content/spells/flashpoint.tres" id="t_flashpoint"]
-[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/thermal_tip.tres" id="t_thermal_tip"]
-[ext_resource type="Resource" uid="uid://bbei7l8q21n55" path="res://content/spells/cryo_shell.tres" id="t_cryo_shell"]
-[ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
-[ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
-[ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="t_cryo_barrier"]
-[ext_resource type="Resource" uid="uid://curmp2itgt86q" path="res://content/spells/gust.tres" id="f_gust"]
-[ext_resource type="Resource" uid="uid://c77ytaqvsjf31" path="res://content/spells/slipstream.tres" id="f_slipstream"]
-[ext_resource type="Resource" uid="uid://cjjyw3ewlukig" path="res://content/spells/condense.tres" id="f_condense"]
-[ext_resource type="Resource" uid="uid://drts73xylbfka" path="res://content/spells/water_lash.tres" id="f_water_lash"]
-[ext_resource type="Resource" uid="uid://cls0dayr3dixn" path="res://content/spells/tidal_wave.tres" id="f_tidal_wave"]
-[ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]
-[ext_resource type="Resource" path="res://content/spells/boil.tres" id="f_boil"]
-[ext_resource type="Resource" path="res://content/spells/freeze.tres" id="f_freeze"]
-[ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
 [ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
 [ext_resource type="Resource" path="res://content/gear/salamander_torc.tres" id="g_salamander_torc"]
 [ext_resource type="Resource" path="res://content/consumables/tempering_draught.tres" id="g_tempering_draught"]
+[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="sp_ice_grasp"]
+[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/frost_tip.tres" id="sp_frost_tip"]
+[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/fire_bolt.tres" id="sp_fire_bolt"]
+[ext_resource type="Resource" path="res://content/spells/kindle.tres" id="sp_kindle"]
+[ext_resource type="Resource" path="res://content/spells/siphon_heat.tres" id="sp_siphon_heat"]
+[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="sp_cryo_snap"]
+[ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="sp_shatter"]
+[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="sp_detonate"]
+[ext_resource type="Resource" path="res://content/spells/searing_weapon.tres" id="sp_searing_weapon"]
+[ext_resource type="Resource" uid="uid://dgeutldne0e7g" path="res://content/spells/endothermic_cone.tres" id="sp_endothermic_cone"]
+[ext_resource type="Resource" uid="uid://bjbwmb42o8c6" path="res://content/spells/flashpoint.tres" id="sp_flashpoint"]
+[ext_resource type="Resource" path="res://content/spells/flame_line.tres" id="sp_flame_line"]
+[ext_resource type="Resource" path="res://content/spells/inferno.tres" id="sp_inferno"]
+[ext_resource type="Resource" path="res://content/spells/absolute_zero.tres" id="sp_absolute_zero"]
+[ext_resource type="Resource" path="res://content/spells/conflagration.tres" id="sp_conflagration"]
+[ext_resource type="Resource" path="res://content/spells/condense.tres" id="sp_condense"]
+[ext_resource type="Resource" path="res://content/spells/vaporize.tres" id="sp_vaporize"]
+[ext_resource type="Resource" path="res://content/spells/slipstream.tres" id="sp_slipstream"]
+[ext_resource type="Resource" path="res://content/spells/rime.tres" id="sp_rime"]
+[ext_resource type="Resource" path="res://content/spells/wind.tres" id="sp_wind"]
+[ext_resource type="Resource" path="res://content/spells/quench.tres" id="sp_quench"]
+[ext_resource type="Resource" path="res://content/spells/downpour.tres" id="sp_downpour"]
+[ext_resource type="Resource" path="res://content/spells/heat_wave.tres" id="sp_heat_wave"]
+[ext_resource type="Resource" path="res://content/spells/tempest.tres" id="sp_tempest"]
 
 [sub_resource type="Resource" id="ItemStack_0"]
 script = ExtResource("90_stack")
@@ -102,11 +105,11 @@ Name = "Emberwarden"
 Stride = 4
 MaxHp = 13
 Might = 2
-Finesse = 3
-Intellect = 2
+Finesse = 2
+Intellect = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_salamander_torc"), SubResource("ItemStack_tempering_draught")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("22_fire"), ExtResource("23_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier"), ExtResource("f_gust"), ExtResource("f_slipstream"), ExtResource("f_condense"), ExtResource("f_water_lash"), ExtResource("f_tidal_wave"), ExtResource("f_draw_water"), ExtResource("f_boil"), ExtResource("f_freeze"), ExtResource("f_quench")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("sp_ice_grasp"), ExtResource("sp_frost_tip"), ExtResource("sp_fire_bolt"), ExtResource("sp_kindle"), ExtResource("sp_siphon_heat"), ExtResource("sp_cryo_snap"), ExtResource("sp_shatter"), ExtResource("sp_detonate"), ExtResource("sp_searing_weapon"), ExtResource("sp_endothermic_cone"), ExtResource("sp_flashpoint"), ExtResource("sp_flame_line"), ExtResource("sp_inferno"), ExtResource("sp_absolute_zero"), ExtResource("sp_conflagration"), ExtResource("sp_condense"), ExtResource("sp_vaporize"), ExtResource("sp_slipstream"), ExtResource("sp_rime"), ExtResource("sp_wind"), ExtResource("sp_quench"), ExtResource("sp_downpour"), ExtResource("sp_heat_wave"), ExtResource("sp_tempest")])
 MaxMana = 8
 Gold = 50
 VisualScene = ExtResource("9_visual")

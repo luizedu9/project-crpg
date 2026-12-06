@@ -5,12 +5,11 @@
 [node name="CryoSnapEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
-Motion = 3
+Motion = 2
 Color = Color(0.498, 0.816, 1, 1)
 AccentColor = Color(1, 1, 1, 1)
-AtTarget = false
 Radius = -1
 Particles = 4
 Rate = 50.0
+ImpactSeconds = 0.1
 Seconds = 0.5
-ImpactSeconds = 0.05

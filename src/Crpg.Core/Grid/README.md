@@ -9,7 +9,7 @@
 
 ### `CellFlags.cs` — `[Flags] enum CellFlags`
 Terrain of one cell: `None` (not walkable, see-through), `Walkable`, `BlocksSight`; on the battle's derived map also
-`Rubble` (double movement cost) and `Slippery` (oil: a walk stops there) — Rulebook §4.9.
+`Slippery` (oil: a walk stops there), `HeavyGround` (Press: double movement cost for everyone) — Rulebook §4.9, §11.
 
 ### `GridPos.cs` — `readonly record struct GridPos(int X, int Y)`
 Cell coordinate; origin top-left, X right, Y down.
@@ -23,8 +23,8 @@ Rectangular map; size is per map.
 - `CellFlags GetFlags(GridPos pos)` — throws outside the map.
 - `bool IsWalkable(GridPos pos)` — false outside the map.
 - `bool BlocksSight(GridPos pos)` — throws outside the map.
-- `bool IsRubble(pos)`, `bool IsSlippery(pos)` (false outside); `int EnterCost(to, baseCost, ignoreGround = false,
-  rubbleMultiplier = 2)` — a step's cost onto `to`: doubled on rubble unless the walker ignores ground states.
+- `bool IsSlippery(pos)` (false outside); `int EnterCost(to, baseCost, heavyMultiplier = 2)` — a step's cost onto `to`:
+  times `heavyMultiplier` on heavy ground (Press, everyone); `bool IsHeavyGround(pos)`.
 
 ### `Octagonal.cs` — static class `Octagonal`
 Octagonal distance and step costs (Rulebook §4.2).
@@ -39,9 +39,9 @@ A walked path. `Cells` includes start and destination.
 - `EndParity` — diagonal parity (0/1) after the path; pass it as `startParity` for the next move this turn.
 
 ### `Pathfinder.cs` — class `Pathfinder`
-Dijkstra over (cell, diagonal parity) with the corner-cutting rule (Rulebook §4.2, §4.3); rubble costs double and a path
+Dijkstra over (cell, diagonal parity) with the corner-cutting rule (Rulebook §4.2, §4.3); Press's heavy ground costs double and a path
 never continues past an oiled cell (it may end there) — Rulebook §4.9.
-- `Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2, Func<GridPos, int>? extraCost = null)` — `ignoreGround`: Buoyant / Levitated walkers, exploration; `extraCost`: added to entering each cell (the AI steers around burning cells with it — its costs are then not movement points).
+- `Pathfinder(GridMap map, bool ignoreGround = false, int heavyMultiplier = 2, Func<GridPos, int>? extraCost = null)` — `ignoreGround`: Buoyant / Levitated walkers, exploration; `extraCost`: added to entering each cell (the AI steers around burning cells with it — its costs are then not movement points).
 - `GridPath? FindPath(GridPos from, GridPos to, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`
   — null if unreachable within `maxCost`, or `to == from`.
 - `ReachableArea FindReachable(GridPos from, int maxCost, Func<GridPos,bool> isBlocked, int startParity = 0)`

@@ -6,11 +6,12 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/portraits/tide_shaper.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="91_crystal"]
-[ext_resource type="Resource" uid="uid://h6iud4cku81u" path="res://content/spells/draw_water.tres" id="f_draw_water"]
-[ext_resource type="Resource" uid="uid://curmp2itgt86q" path="res://content/spells/gust.tres" id="f_gust"]
-[ext_resource type="Resource" uid="uid://6w4lmqqatgti" path="res://content/spells/quench.tres" id="f_quench"]
-[ext_resource type="Resource" uid="uid://drts73xylbfka" path="res://content/spells/water_lash.tres" id="f_water_lash"]
 [ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="g_spellweave_robe"]
+[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="sp_ice_grasp"]
+[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/frost_tip.tres" id="sp_frost_tip"]
+[ext_resource type="Resource" path="res://content/spells/siphon_heat.tres" id="sp_siphon_heat"]
+[ext_resource type="Resource" path="res://content/spells/condense.tres" id="sp_condense"]
+[ext_resource type="Resource" path="res://content/spells/quench.tres" id="sp_quench"]
 
 [sub_resource type="Resource" id="ItemStack_crystal0"]
 script = ExtResource("90_stack")
@@ -33,7 +34,7 @@ Finesse = 3
 Intellect = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal0"), SubResource("ItemStack_spellweave_robe")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("f_water_lash"), ExtResource("f_gust"), ExtResource("f_draw_water"), ExtResource("f_quench")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("sp_ice_grasp"), ExtResource("sp_frost_tip"), ExtResource("sp_siphon_heat"), ExtResource("sp_condense"), ExtResource("sp_quench")])
 MaxMana = 4
 VisualScene = ExtResource("5_visual")
 Portrait = ExtResource("20_portrait")

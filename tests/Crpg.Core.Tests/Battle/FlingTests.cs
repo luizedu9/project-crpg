@@ -68,7 +68,6 @@ public sealed class FlingTests
         Assert.Equal(30 - 5, battle.UnitOf('c').Hp); // 1d6 = 3 + Might 2
         Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
-        Assert.Equal(0, battle.UnitOf('A').Thermal.Value); // no consequence
     }
 
     [Fact]

@@ -8,6 +8,7 @@ script = ExtResource("1_5am0p")
 Id = "bite"
 Name = "Bite"
 Description = "Snapping jaws."
+CostTokens = 2
 Damage = "2d4"
 VisualId = "bite"
 Icon = ExtResource("icon_bite")

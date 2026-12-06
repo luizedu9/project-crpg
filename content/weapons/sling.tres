@@ -3,10 +3,12 @@
 [ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_ability"]
 [ext_resource type="Resource" path="res://content/abilities/sling_shot.tres" id="2_shot"]
 [ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_weapon"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/weapons/sling.png" id="4_sprite"]
 
 [resource]
 script = ExtResource("3_weapon")
 Id = "sling"
 Name = "Sling"
 Description = "A leather cup on two cords. Throws Scraps or Lead Slugs."
+Sprite = ExtResource("4_sprite")
 Abilities = Array[ExtResource("1_ability")]([ExtResource("2_shot")])

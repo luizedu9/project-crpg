@@ -6,11 +6,11 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 3
-Color = Color(0.29, 0.204, 0.0941, 1)
-AccentColor = Color(0.878, 0.627, 0.251, 1)
+Color = Color(0.22, 0.18, 0.12, 1)
+AccentColor = Color(0.62, 0.52, 0.3, 1)
 Shape = 2
-Size = 5.0
-Speed = 500.0
-ArcHeight = 30.0
+Size = 6.0
+Speed = 600.0
+ArcHeight = 40.0
+AreaRadius = 0
 HeavyBurst = true
-BurstParticles = 16

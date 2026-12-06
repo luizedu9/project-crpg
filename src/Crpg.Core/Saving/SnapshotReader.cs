@@ -28,7 +28,7 @@ internal static class SnapshotReader
             if (unit is null && saved.Object is { } o)
             {
                 var definition = WallRaiser.ObjectDefinition(o.ContentId, o.Name, o.MaxHp,
-                    new BattleObject(o.StartThermal, o.MeltThermal, o.ThermalPerRound)
+                    new BattleObject
                     {
                         Leaves = o.Leaves,
                         LastsAfterCombat = o.LastsAfterCombat,
@@ -49,13 +49,25 @@ internal static class SnapshotReader
             unit.HasReaction = saved.HasReaction;
             unit.SetPool(PoolKind.Mana, saved.Mana);
             unit.SetPool(PoolKind.Kinetic, saved.Kinetic);
-            unit.SetPool(PoolKind.Thermal, saved.Thermal);
+            if (saved.Heat.Max > 0)
+            {
+                unit.SetPool(PoolKind.Heat, saved.Heat); // a save from before Heat (Rulebook §9.5) keeps the fresh pool
+            }
             unit.Restore(saved.Conditions.Select(c => Condition(state, c)), saved.Stock);
+            unit.BoostedComponent = saved.BoostedComponent;
             unit.Inventory.Restore(
                 saved.Bag.Select(s => Stack(s.Item, s.Quantity)),
                 saved.Equipment.Select(e => KeyValuePair.Create(e.Slot, Stack(e.Item, e.Quantity))),
                 saved.Gold);
             unit.RefreshGear();
+            if (saved.Components is { Count: 3 } components) // a save from before components (Rulebook §9.8) keeps them full
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    unit.SetPool(Unit.Components[i], unit.Pool(Unit.Components[i]).WithValue(components[i].Value));
+                }
+            }
+
             unit.IsHidden = saved.IsHidden;
             unit.IsSneaking = saved.IsSneaking;
             unit.PatrolCountdown = saved.PatrolCountdown;
@@ -64,6 +76,7 @@ internal static class SnapshotReader
             unit.Bleeding = saved.Bleeding;
             unit.IsStabilized = saved.IsStabilized;
             unit.Xp = saved.Xp;
+            unit.SetPool(PoolKind.Mana, ResourcePool.Create(0, unit.MaxMana, saved.Mana.Value)); // grows with level (§3.4)
         }
 
         state.Ground.Reset();
@@ -87,6 +100,53 @@ internal static class SnapshotReader
         state.Phase = snapshot.Phase;
         state.Winner = snapshot.Winner;
         state.SetCombatants(snapshot.Combatants.Select(Known(state)));
+        state.FireLines.Clear();
+        state.LineBurns.Clear();
+        foreach (var line in snapshot.FireLines ?? [])
+        {
+            foreach (var cell in line.Cells)
+            {
+                state.FireLines[cell] = (line.Line, line.MaxBurns);
+            }
+
+            foreach (var (unit, count) in line.Burns)
+            {
+                state.LineBurns[(line.Line, new UnitId(unit))] = count;
+            }
+
+            state.NextFireLine = Math.Max(state.NextFireLine, line.Line + 1);
+        }
+
+        state.ElectricFields.Clear();
+        state.FieldShocks.Clear();
+        foreach (var field in snapshot.ElectricFields ?? [])
+        {
+            var damage = Dice.DiceExpression.Parse(field.Damage);
+            foreach (var cell in field.Cells)
+            {
+                state.ElectricFields[cell] = (field.Field, damage);
+            }
+
+            foreach (var unit in field.Shocked)
+            {
+                state.FieldShocks.Add((field.Field, new UnitId(unit)));
+            }
+
+            state.NextField = Math.Max(state.NextField, field.Field + 1);
+        }
+
+        state.Orbs.Clear();
+        foreach (var orb in snapshot.Orbs ?? [])
+        {
+            state.Orbs[orb.Cell] = (new UnitId(orb.Caster), new Abilities.AbilityId(orb.Spell));
+        }
+
+        state.Wells.Clear();
+        foreach (var well in snapshot.Wells ?? [])
+        {
+            state.Wells[well.Cell] = well.Center;
+        }
+
         state.Scores.Clear();
         foreach (var s in snapshot.Scores)
         {
@@ -110,6 +170,7 @@ internal static class SnapshotReader
         {
             Clock = new UnitId(saved.Clock),
             Stacks = saved.Stacks,
+            SourceMight = saved.SourceMight,
         };
     }
 }

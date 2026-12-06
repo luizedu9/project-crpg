@@ -12,7 +12,7 @@
 [ext_resource type="Resource" path="res://content/units/ash_kin_skirmisher.tres" id="u_ash_kin_skirmisher"]
 [ext_resource type="Resource" path="res://content/units/crag_hound.tres" id="u_crag_hound"]
 [ext_resource type="Resource" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
-[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/alchemist.tres" id="u_alchemist"]
 [ext_resource type="Resource" path="res://content/units/tide_shaper.tres" id="u_tide_shaper"]
 [ext_resource type="Resource" path="res://content/units/vanguard.tres" id="u_vanguard"]
 [ext_resource type="Resource" path="res://content/units/volt_caller.tres" id="u_volt_caller"]
@@ -34,7 +34,7 @@ Cell = Vector2i(2, 18)
 
 [sub_resource type="Resource" id="Spawn_3"]
 script = ExtResource("2_spawn")
-Unit = ExtResource("u_stonewright")
+Unit = ExtResource("u_alchemist")
 Cell = Vector2i(3, 18)
 
 [sub_resource type="Resource" id="Spawn_4"]

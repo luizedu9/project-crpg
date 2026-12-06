@@ -13,9 +13,9 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Areas of effect (Rulebook §4.7, §12.3): radius and cone shapes, Flashpoint and Endothermic Cone, and the caster brain's
-/// area choice. 'A' is a thermalist (the test mage: Might 2, Finesse 0, thermal ±6, 10 mana) with a lab Warm spell to
-/// reach the thermal requirement; the other letters are 30 HP dummies (Defense 12).
+/// Areas of effect (Rulebook §4.7, §12): radius and cone shapes, Flashpoint and Endothermic Cone, and the caster brain's
+/// area choice. 'A' is a Thermal caster (the test mage: Might 2, Finesse 0, 10 mana, Heat 0–7) with a lab Stoke spell to
+/// gain the Heat Flashpoint costs; the other letters are 30 HP dummies (Defense 12).
 /// </summary>
 public sealed class AreaSpellTests
 {
@@ -103,18 +103,20 @@ public sealed class AreaSpellTests
     // ---- Flashpoint
 
     [Fact]
-    public void Flashpoint_Pays4Heat_SoItNeedsThermalFour()
+    public void Flashpoint_CostsFiveHeat_SoItNeedsFive()
     {
+        var stoke = TestContent.Stoke(4);
         var battle = Started(["A...b"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Thermalist(TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.Thermalist(stoke, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', stoke, 'A');
 
-        Assert.Equal(ValidationReason.TooCold, battle.Use('A', TestContent.Flashpoint, 'b').Reason);
+        Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', TestContent.Flashpoint, 'b').Reason);
     }
 
     [Fact]
-    public void Flashpoint_RollsAgainstEveryUnit_AlliesToo_AndCostsAFlat4Heat()
+    public void Flashpoint_RollsAgainstEveryUnit_AlliesToo_AndCostsAFlat5Heat()
     {
-        var warm = TestContent.Warm(4);
+        var warm = TestContent.Stoke(5);
         var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 2, 15, 3, 3),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
             ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), P));
@@ -125,16 +127,16 @@ public sealed class AreaSpellTests
         Assert.True(result.IsAccepted);
         Assert.Equal(3, result.Events.OfType<AttackRolled>().Count()); // harmful areas roll against allies (Rulebook §2.4)
         Assert.Equal((22, 30, 22), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp));
-        Assert.Equal((2, 0, 2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value,
-            battle.UnitOf('d').Thermal.Value));
-        Assert.Equal(4 - 4, battle.UnitOf('A').Thermal.Value); // three units caught, still 4
-        Assert.Equal(10 - 4, battle.UnitOf('A').Mana.Value);
+        Assert.Equal((true, false, true), (battle.UnitOf('b').HasCondition("scorched"),
+            battle.UnitOf('c').HasCondition("scorched"), battle.UnitOf('d').HasCondition("scorched")));
+        Assert.Equal(5 - 5, battle.UnitOf('A').Heat.Value); // three units caught, still 5
+        Assert.Equal(10 - 3, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
     public void PreviewArea_ListsEveryUnitReached_AlliesRolledToo_WithTheSingleTargetOdds()
     {
-        var warm = TestContent.Warm(4);
+        var warm = TestContent.Stoke(5);
         var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
             ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), P));
@@ -154,21 +156,18 @@ public sealed class AreaSpellTests
     // ---- Endothermic Cone
 
     [Fact]
-    public void EndothermicCone_HitsTheUnitsInTheCone_AndCostsAFlat4Cold()
+    public void EndothermicCone_HitsAndChillsTheUnitsInTheCone_AndGainsOneHeatEach()
     {
-        var cool = TestContent.Warm(-5);
-        var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 3, 15, 3, 3),
-            ('A', TestContent.Thermalist(cool, TestContent.EndothermicCone), P), ('b', TestContent.Dummy(hp: 30), E),
+        var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 3, 15, 3),
+            ('A', TestContent.Thermalist(TestContent.EndothermicCone), P), ('b', TestContent.Dummy(hp: 30), E),
             ('c', TestContent.Dummy(hp: 30), E), ('e', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', cool, 'A');
 
         var result = battle.Use('A', TestContent.EndothermicCone, 'b'); // b (1,1) and c (3,2) are in it; e (1,2) isn't
 
         Assert.True(result.IsAccepted);
-        Assert.Equal((22, 22, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('e').Hp));
-        Assert.Equal((-2, -2), (battle.UnitOf('b').Thermal.Value, battle.UnitOf('c').Thermal.Value));
-        Assert.Equal(-5 + 4, battle.UnitOf('A').Thermal.Value);
-        Assert.DoesNotContain(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Consequence);
+        Assert.Equal((25, 25, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('e').Hp)); // 1d6 3 + 2
+        Assert.True(battle.UnitOf('b').HasCondition("chilled") && battle.UnitOf('c').HasCondition("chilled"));
+        Assert.Equal((2, 10 - 3), (battle.UnitOf('A').Heat.Value, battle.UnitOf('A').Mana.Value));
         Assert.Empty(result.Events.OfType<ReactionUsed>()); // an area isn't a melee blow
     }
 
@@ -177,7 +176,7 @@ public sealed class AreaSpellTests
     [Fact]
     public void CasterBrain_FireballsAClusterOfEnemies()
     {
-        var warm = TestContent.Warm(4);
+        var warm = TestContent.Stoke(5);
         var battle = Started(["A....bc"], new FixedDiceRoller(20, 10, 1),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
             ('c', TestContent.Dummy(hp: 30), E));
@@ -191,10 +190,11 @@ public sealed class AreaSpellTests
     [Fact]
     public void CasterBrain_Flashpoint_BoilsTheWaterUnderAnEnemy_NotTheEmptyWetCells()
     {
-        var warm = TestContent.Warm(5);
+        var warm = TestContent.Stoke(5);
         var battle = Started(["A....b.", "....,,."], new FixedDiceRoller(20, 10),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E));
         battle.Use('A', warm, 'A');
+        battle.Use('A', warm, 'A'); // at its Heat maximum: Stoke is worth nothing to the brain
         battle.EndTurn('A');
         battle.Move('b', new GridPos(5, 1)); // onto the water
         battle.EndTurn('b');
@@ -208,7 +208,7 @@ public sealed class AreaSpellTests
     [Fact]
     public void CasterBrain_NeverCatchesAnAllyInItsArea()
     {
-        var warm = TestContent.Warm(4);
+        var warm = TestContent.Stoke(5);
         var battle = Started(["A...DbF"], new FixedDiceRoller(20, 15, 10, 5),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('D', TestContent.Dummy(hp: 30), P),
             ('b', TestContent.Dummy(hp: 30), E), ('F', TestContent.Dummy(hp: 30), P));

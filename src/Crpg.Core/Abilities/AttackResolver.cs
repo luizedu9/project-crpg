@@ -76,7 +76,7 @@ public static class AttackResolver
 
     /// <summary>
     /// Like the single-extra overload, with any number of <paramref name="extraDice"/> rolled in order after
-    /// <paramref name="damage"/> (a Lead Slug's <c>1d4</c>, then Accelerate Shot's <c>1d4</c>), all doubled on a critical.
+    /// <paramref name="damage"/> (a Lead Slug's <c>1d4</c>, then Accelerated's <c>1d4</c>), all doubled on a critical.
     /// </summary>
     public static int RollDamage(
         DiceExpression damage,
@@ -99,7 +99,7 @@ public static class AttackResolver
     public static int Graze(int damage, RollOutcome outcome) =>
         outcome == RollOutcome.Graze ? Math.Max(1, (damage + 1) / 2) : damage;
 
-    /// <summary>A reduced effect on a graze (a thermal shift, a slide): half, rounded toward zero.</summary>
+    /// <summary>A reduced effect on a graze (a shove or a slide): half, rounded toward zero.</summary>
     public static int Reduce(int amount, RollOutcome outcome) => outcome == RollOutcome.Graze ? amount / 2 : amount;
 
     /// <summary>

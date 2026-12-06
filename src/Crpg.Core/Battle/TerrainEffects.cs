@@ -23,56 +23,104 @@ internal static class TerrainEffects
             Water.Soak(state, unit, null, events);
         }
 
+        if (unit.IsAlive && path.Skip(1).Any(c => state.AreaEffects.Has(c, AreaEffect.ToxicCloud)))
+        {
+            Poison(state, unit, events); // entering a Toxic Cloud (Rulebook §4.9)
+        }
+
         Water.UpdateBlind(state, events);
-        Light.Update(state, events); // a Luminous Aura ends Veiled within its reach (Rulebook §15)
+        Magic.Gravity.UpdateZones(state, events); // Lighten and Press follow the unit (Rulebook §11)
     }
 
     /// <summary>
-    /// After a shove, pull or slide along <paramref name="path"/>: like <see cref="AfterWalk"/>, then every burning cell
-    /// it entered burns it, in order, while it stands.
+    /// After a shove, pull, slide or teleport along <paramref name="path"/>: like <see cref="AfterWalk"/>, then every cell
+    /// it entered burns, shocks or heats it (<see cref="Enter"/>), in order, while it stands.
     /// </summary>
     internal static void AfterSlide(
         BattleState state, Unit unit, IReadOnlyList<GridPos> path, IDiceRoller dice, List<IBattleEvent> events)
     {
         AfterWalk(state, unit, path, events);
-        foreach (var cell in path.Skip(1))
+        for (var i = 1; i < path.Count; i++)
         {
             if (!unit.IsAlive || state.Phase == BattlePhase.Ended)
             {
                 return;
             }
 
-            if (Burns(state, unit, cell))
-            {
-                Burn(state, unit, dice, events);
-            }
+            Enter(state, unit, path[i], dice, events, path[i - 1]);
         }
     }
 
-    /// <summary>Whether <paramref name="cell"/> burns <paramref name="unit"/> when it enters or starts its turn there.</summary>
+    /// <summary>
+    /// Whether stepping onto <paramref name="cell"/> from <paramref name="from"/> hurts <paramref name="unit"/>: it
+    /// burns, it shocks, or it enters a Heat Wave (Rulebook §13).
+    /// </summary>
+    internal static bool Hurts(BattleState state, Unit unit, GridPos cell, GridPos? from = null) =>
+        Burns(state, unit, cell) || Magic.Electricity.Shocks(state, unit, cell)
+        || Magic.Weather.EntersHeatWave(state, unit, cell, from);
+
+    /// <summary>
+    /// <paramref name="unit"/> enters <paramref name="cell"/> from <paramref name="from"/>, or starts its turn there
+    /// (<paramref name="from"/> null; Rulebook §4.9, §13, §14): a burning cell burns it, an electrified cell shocks it,
+    /// then a Heat Wave it enters heats it, while it stands.
+    /// </summary>
+    internal static void Enter(
+        BattleState state, Unit unit, GridPos cell, IDiceRoller dice, List<IBattleEvent> events, GridPos? from = null)
+    {
+        if (Burns(state, unit, cell))
+        {
+            Burn(state, unit, cell, dice, events);
+        }
+
+        if (unit.IsAlive && state.Phase != BattlePhase.Ended && Magic.Electricity.Shocks(state, unit, cell))
+        {
+            Magic.Electricity.Shock(state, unit, cell, dice, events);
+        }
+
+        if (unit.IsAlive && state.Phase != BattlePhase.Ended && Magic.Weather.EntersHeatWave(state, unit, cell, from))
+        {
+            Magic.Weather.HeatWave(state, unit, dice, events);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="cell"/> burns <paramref name="unit"/> when it enters or starts its turn there: not once its
+    /// Flame Line has burnt it as often as it may (<see cref="BattleState.FireLines"/>, Rulebook §12).
+    /// </summary>
     internal static bool Burns(BattleState state, Unit unit, GridPos cell) =>
-        !unit.IsObject && !unit.IgnoresGroundStates && state.Ground.Has(cell, GroundState.Burning);
+        !unit.IsObject && !unit.IgnoresGroundStates && state.Ground.Has(cell, GroundState.Burning)
+        && (!state.FireLines.TryGetValue(cell, out var line)
+            || state.LineBurns.GetValueOrDefault((line.Line, unit.Id)) < line.MaxBurns);
 
     /// <summary>
     /// A burning cell burns <paramref name="unit"/> (Rulebook §4.9): <see cref="TerrainRules.BurningDamage"/> Fire (no
-    /// Might, no roll to hit), then <see cref="TerrainRules.BurningHeat"/> heat (a heating effect: it dries Wet and may
-    /// overload); defeats resolved.
+    /// Might, no roll to hit), then a heating effect (<c>Magic/Temperature.Heat</c>: Scorched, or an overload; it dries
+    /// Wet); defeats resolved.
     /// </summary>
-    internal static void Burn(BattleState state, Unit unit, IDiceRoller dice, List<IBattleEvent> events)
+    internal static void Burn(BattleState state, Unit unit, GridPos cell, IDiceRoller dice, List<IBattleEvent> events)
     {
+        if (state.FireLines.TryGetValue(cell, out var line))
+        {
+            state.LineBurns[(line.Line, unit.Id)] = state.LineBurns.GetValueOrDefault((line.Line, unit.Id)) + 1;
+        }
+
         var rules = state.Rules.Terrain;
         var damage = RollEvents.Roll(
             unit.Id, RollPurpose.BurnDamage, rules.BurningDamage, dice, events, Abilities.DamageType.Fire);
         StateOps.Damage(unit, damage, Abilities.DamageType.Fire, events);
         if (unit.IsAlive)
         {
-            Water.ThermalHit(state, unit, rules.BurningHeat, Magic.ResourceChangeCause.Terrain, dice, events);
+            Magic.Temperature.Heat(state, unit, null, dice, events, heatsCell: false);
         }
 
         StateOps.ResolveDefeats(state, [unit], events);
     }
 
-    /// <summary>Start of <paramref name="unit"/>'s turn: Wet on water, Blind in steam, burnt on a burning cell.</summary>
+    /// <summary>
+    /// Start of <paramref name="unit"/>'s turn: Wet on water, a chilling effect on ice (Rulebook §4.9), Blind in steam,
+    /// Poisoned in a Toxic Cloud, burnt on a burning cell, shocked on an electrified one (§14), heated in a Heat Wave
+    /// (§13).
+    /// </summary>
     internal static void StartOfTurn(BattleState state, Unit unit, IDiceRoller dice, List<IBattleEvent> events)
     {
         if (unit.IsObject)
@@ -85,15 +133,24 @@ internal static class TerrainEffects
             Water.Soak(state, unit, null, events);
         }
 
+        if (!unit.IgnoresGroundStates && state.Ground.Has(unit.Position, GroundState.Ice))
+        {
+            Magic.Temperature.Chill(state, unit, null, dice, events);
+            StateOps.ResolveDefeats(state, [unit], events);
+        }
+
         if (state.Steam.Contains(unit.Position))
         {
             StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Blind, null, events); // refreshed while in steam
         }
 
-        if (Burns(state, unit, unit.Position))
+        if (state.AreaEffects.Has(unit.Position, AreaEffect.ToxicCloud))
         {
-            Burn(state, unit, dice, events);
+            Poison(state, unit, events);
         }
+
+        Enter(state, unit, unit.Position, dice, events); // a burning cell, an electrified one, then a Heat Wave
+        Magic.Gravity.UpdateZones(state, events);
     }
 
     /// <summary>
@@ -109,7 +166,7 @@ internal static class TerrainEffects
 
     /// <summary>
     /// <see cref="Heat"/> without boiling the water (an area of fire that boils only chosen cells — Flashpoint, Rulebook
-    /// §12.3): oil ignites and ice thaws into water. Returns the thawed cells.
+    /// §12): oil ignites and ice thaws into water. Returns the thawed cells.
     /// </summary>
     internal static IReadOnlyList<GridPos> HeatWithoutBoiling(
         BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
@@ -163,6 +220,52 @@ internal static class TerrainEffects
         Settle(state, burning, events);
     }
 
+    /// <summary>
+    /// A spell sets <paramref name="cells"/> on fire for <paramref name="rounds"/> round ends (Flame Line, Inferno; Rulebook
+    /// §12), oil or not — walkable cells only. It is a heating effect on them: oil there ignites first (and spreads), ice
+    /// thaws; then they burn and a burning wet cell boils. With <paramref name="maxBurns"/> &gt; 0 they form one line that
+    /// burns each unit at most that often (<see cref="BattleState.FireLines"/>). Returns the burning cells.
+    /// </summary>
+    internal static IReadOnlyList<GridPos> SetOnFire(
+        BattleState state, IEnumerable<GridPos> cells, int rounds, int maxBurns, List<IBattleEvent> events)
+    {
+        var list = Sorted(cells.Distinct().Where(c => state.Map.Contains(c) && state.Map.IsWalkable(c)));
+        HeatWithoutBoiling(state, list, events);
+        var lit = list.Where(c => !state.Ground.Has(c, GroundState.Burning)).ToList();
+        foreach (var cell in list)
+        {
+            state.Ground.Add(cell, GroundState.Burning, rounds); // a cell already burning starts its time again
+        }
+
+        if (lit.Count > 0)
+        {
+            events.Add(new GroundChanged(GroundState.Burning, lit, [], GroundChangeCause.Spell));
+        }
+
+        if (maxBurns > 0)
+        {
+            var line = state.NextFireLine++;
+            foreach (var cell in list)
+            {
+                state.FireLines[cell] = (line, maxBurns);
+            }
+        }
+
+        Settle(state, list, events);
+        return list;
+    }
+
+    /// <summary>The fire on <paramref name="cell"/> goes out (Siphon Heat, Rulebook §12; Downpour, §13): that cell only.</summary>
+    internal static void Extinguish(
+        BattleState state, GridPos cell, List<IBattleEvent> events, GroundChangeCause cause = GroundChangeCause.Siphoned)
+    {
+        if (state.Ground.Remove(cell, GroundState.Burning))
+        {
+            state.FireLines.Remove(cell);
+            events.Add(new GroundChanged(GroundState.Burning, [], [cell], cause));
+        }
+    }
+
     /// <summary>A burning wet cell boils (Rulebook §4.9): the water leaves as steam; the cell keeps burning.</summary>
     internal static void Settle(BattleState state, IEnumerable<GridPos> cells, List<IBattleEvent> events) =>
         Water.Evaporate(state, cells.Where(c => state.IsWet(c) && state.Ground.Has(c, GroundState.Burning)), events);
@@ -180,7 +283,7 @@ internal static class TerrainEffects
         }
     }
 
-    /// <summary>A destroyed or melted object leaves its terrain on its cells (Cryo Barrier → water, stone → rubble).</summary>
+    /// <summary>A destroyed or melted object leaves its terrain on its cells (<c>BattleObject.Leaves</c>; stone leaves none).</summary>
     internal static void LeaveTerrain(BattleState state, Unit unit, List<IBattleEvent> events)
     {
         if (unit.Definition.BattleObject?.Leaves is not { } leaves)
@@ -206,19 +309,20 @@ internal static class TerrainEffects
     /// records <see cref="AreaEffectChanged"/>; Blind follows steam.
     /// </summary>
     internal static void AddEffect(
-        BattleState state, IEnumerable<GridPos> cells, AreaEffect effect, List<IBattleEvent> events)
+        BattleState state, IEnumerable<GridPos> cells, AreaEffect effect, List<IBattleEvent> events, int? rounds = null)
     {
         var added = Sorted(cells.Where(c => state.Map.Contains(c))
-            .Where(c => state.AreaEffects.Add(c, effect, RoundsFor(state, effect))));
+            .Where(c => state.AreaEffects.Add(c, effect, rounds ?? RoundsFor(state, effect))));
         if (added.Count > 0)
         {
             events.Add(new AreaEffectChanged(effect, added, []));
             Water.UpdateBlind(state, events);
+            Magic.Gravity.UpdateZones(state, events);
         }
     }
 
     /// <summary>
-    /// End of a round (Rulebook §5.4): ice, fire, steam, smoke and darkness age by one; ice that runs out thaws into
+    /// End of a round (Rulebook §5.4): ice, fire, steam, Toxic Clouds, darkness, electrified cells, orbs and zones age by one; ice that runs out thaws into
     /// water, fires burn out, the area effects clear. Blind follows steam.
     /// </summary>
     internal static void EndOfRound(BattleState state, List<IBattleEvent> events)
@@ -232,6 +336,11 @@ internal static class TerrainEffects
         }
 
         var burnt = ground.Where(g => g.Kind == GroundState.Burning).Select(g => g.Cell).ToList();
+        foreach (var cell in burnt)
+        {
+            state.FireLines.Remove(cell);
+        }
+
         if (burnt.Count > 0)
         {
             events.Add(new GroundChanged(GroundState.Burning, [], burnt, GroundChangeCause.Expire));
@@ -242,12 +351,15 @@ internal static class TerrainEffects
             events.Add(new AreaEffectChanged(cleared.Key, [], cleared.Select(e => e.Cell).ToList()));
         }
 
+        Magic.Electricity.Forget(state); // electrified cells and orbs that ran out
+        Magic.Gravity.Forget(state); // wells that ran out
         Water.UpdateBlind(state, events);
+        Magic.Gravity.UpdateZones(state, events);
     }
 
     /// <summary>
-    /// A combat ended (Rulebook §18): steam, smoke, darkness and fire clear, ice thaws back into water. Water, oil and
-    /// rubble stay.
+    /// A combat ended (Rulebook §18): steam, Toxic Clouds, darkness, electrified cells, orbs and fire clear, ice thaws back into water. Water and oil
+    /// stay.
     /// </summary>
     internal static void AfterCombat(BattleState state, List<IBattleEvent> events)
     {
@@ -259,6 +371,11 @@ internal static class TerrainEffects
             }
         }
 
+        state.FireLines.Clear();
+        state.LineBurns.Clear();
+        Magic.Electricity.Forget(state); // electrified cells and orbs cleared above
+        Magic.Gravity.Forget(state); // gravity zones cleared above
+        Magic.Gravity.UpdateZones(state, events); // Lighten's Buoyant ends with its zone
         if (state.Ground.Clear(GroundState.Burning) is { Count: > 0 } fires)
         {
             events.Add(new GroundChanged(GroundState.Burning, [], fires, GroundChangeCause.Expire));
@@ -271,7 +388,7 @@ internal static class TerrainEffects
         }
     }
 
-    /// <summary>The round ends a new <paramref name="kind"/> lasts; null = until removed (water, rubble, oil).</summary>
+    /// <summary>The round ends a new <paramref name="kind"/> lasts; null = until removed (water, oil).</summary>
     internal static int? RoundsFor(BattleState state, GroundState kind) => kind switch
     {
         GroundState.Ice => state.Rules.Terrain.IceRounds,
@@ -283,9 +400,19 @@ internal static class TerrainEffects
     internal static int RoundsFor(BattleState state, AreaEffect effect) => effect switch
     {
         AreaEffect.Steam => state.Rules.Terrain.SteamRounds,
-        AreaEffect.Smoke => state.Rules.Terrain.SmokeRounds,
+        AreaEffect.ToxicCloud => state.Rules.Terrain.ToxicCloudRounds,
+        AreaEffect.Electrified => state.Rules.Terrain.ElectrifiedRounds,
         _ => state.Rules.Terrain.DarknessRounds,
     };
+
+    /// <summary>A Toxic Cloud poisons <paramref name="unit"/> (Rulebook §4.9): Poisoned, no roll; objects never.</summary>
+    internal static void Poison(BattleState state, Unit unit, List<IBattleEvent> events)
+    {
+        if (!unit.IsObject && unit.IsAlive)
+        {
+            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Poisoned, null, events);
+        }
+    }
 
     internal static IEnumerable<GridPos> Neighbours(GridPos cell)
     {

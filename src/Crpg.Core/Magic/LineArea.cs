@@ -3,8 +3,8 @@ using Crpg.Core.Grid;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// A straight line from the caster toward the clicked cell (snapped to the 8 directions; Tidal Wave, Rulebook §13): up to
-/// <paramref name="Length"/> cells, not the caster's, stopping before a cell that isn't walkable (a wall, a Cryo Barrier, a
+/// A straight line from the caster toward the clicked cell (snapped to the 8 directions; Flame Line, Rulebook §12): up to
+/// <paramref name="Length"/> cells, not the caster's, stopping before a cell that isn't walkable (a wall, a Stone Wall, a
 /// chasm) or a cut corner, or the map edge. Unlike <see cref="Visible"/> areas, the cells come in line order, nearest first.
 /// </summary>
 public sealed record LineArea(int Length) : SpellArea

@@ -11,7 +11,7 @@
 - `[Export] BoardView Board`, `[Export] BattleInput PlayerInput`, `[Export] Hud Hud`, `[Export] BattleSettings Settings`
 - `TurnFlowState FlowState`
 - `_Ready()` starts the guarded loop: load the settings' encounter map → `ContentMapper` (grid map + placements +
-  starting water, oil and rubble) →
+  starting water and oil) →
   engine (seeded; reactions answered by `ReactionToggles.Wrap(ReactionBrain.Policy(…))`: AI units react, switched-off
   player reactions are declined, the rest are asked) → spawn views with their visuals →
   `Start()`; then repeat present events (HUD fed through `EventPlayer.EventStarting`) → refresh unit panel → if a
@@ -54,19 +54,22 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   command that `BattleEngine.Validate` accepts.
 - Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
   the tooltip lists who is reached, one line each with Hit and Graze chances (`PreviewArea` → `TooltipText.ForArea`),
-  the damage, the conditions a Hit gives and your thermal afterwards, or why the cell can't be targeted. A cell spell
-  without an area (walls, Condense, Draw Water, Boil, Quicklime) hovered on an empty in-range cell tints the cells it
-  would fill (`GetWallCells`, else the cell) with its name and cost, or why not (`TooltipText.ForCell`). Flashpoint, Condense and Draw Water (Rulebook §12.3, §13): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
-  pickable cells are outlined (`GetChoosableCells`: the area's wet cells, or dry cells beside the target); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
+  the damage, the conditions a Hit gives and the Heat you could gain, or why the cell can't be targeted. A cell spell
+  without an area (Quicklime, Ball Lightning, Wind) hovered on an empty in-range cell tints the cell with its name and
+  cost, or why not (`TooltipText.ForCell`). Flashpoint and Wind (Rulebook §12, §13; Wind's tooltip: `TooltipText.ForCloudPicking`): when there are cells to pick (`GetMaxChosenCells`), the first click fixes the target and the
+  pickable cells are outlined (`GetChoosableCells`: the area's wet cells, or the clouds); clicking one picks or unpicks it (`ShowPicked`, `TooltipText.ForPicking`),
   the cast goes out with the target clicked again or once the last allowed cell is picked; Escape returns to the target.
-  Matter spells (Rulebook §16) use the same step for their stone: selecting one outlines the suggested stone
-  (`PreviewCost(...).StoneCells` → `ShowStoneSources`); after the target, the plain ground within 1 is pickable, the
-  outline follows the picks (`PreviewCost(unit, ability, picked)`), and the unpicked rest is taken as suggested. Ground
-  Slide is two-step like Conduit Line: the unit, then its destination (`GetSecondTargetingArea`; hover shows the path),
-  then the stone pick. Light spells with a Charged cost (Rulebook §15) pick the paying unit the same way when two or
+  Swing and Launch (Rulebook §10) are two-step too (`SpellMoves.PicksDestination`): the unit, then
+  its destination — Swing's arc or Launch's line tinted (`SpellMoves.Path`), the tooltip the odds and cost; the second
+  click casts. Juggernaut's hover on a valid cell tints its charge line and names the enemies it passes
+  (`SpellMoves.ChargePath`, `Passed`). Waves spells with a Charged cost (Rulebook §15; an area spell's own area counts) pick the paying unit the same way when two or
   more Charged units could pay (`GetChoosableCells`: their cells; `TooltipText.ForChargePicking`); unpicked, the
-  suggested one pays. Refine (Rulebook §17) picks its rubble within 1 like stone (`PreviewCost(...).RubbleCells`,
-  `TooltipText.ForRubblePicking`).
+  suggested one pays. Equipping Alembic Bracers first asks which component they
+  raise (`AidMenu.ComponentOptions`, also in `ExplorationController`). Transmutation (Rulebook §17): a spell with options
+  (`SpellOptions.Offers`: Transmute, Transpose, Exchange) asks which one in the `AidMenu` when the target offers more
+  than one (`GetSpellOptions`), then picks its cells like the others with that option (`GetChoosableCells(…, option)`:
+  Transpose's destinations, Fixation's states, Exchange's receivers, Solidify's further cells, Permute's allies); a
+  target still waiting for its cells (`NothingChosen`) starts the pick.
 - Move mode: reachable tint (`GetReachable`), hover shows path + `cost / remaining`; cells where leaving provokes an
   opportunity attack (`PreviewMove`) get a red ring and the tooltip adds `Provokes an opportunity attack from Ash-Kin Marauder`;
   click moves. The ground and area effects of the hovered cell (`TooltipText.ForTerrain`) follow the move or unit
@@ -81,7 +84,8 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   second targets; Conduit Line tints its line to the hovered unit); the second click casts; right click / Esc goes back to the
   first pick. Arc Discharge: hovering a unit tints the units it would jump to (`PreviewChain`) and lists them.
 - Clicking an ability or spell button toggles targeting (no number keys); the bar is grouped Weapon | Kinetic | Thermal |
-  Electric | Flow | Matter | Gravity | Light | Chemistry and disabled buttons say why on hover; right click / Esc cancels; Space / End Turn ends the turn.
+  Electric | Atmosphere | Gravity | Waves | Chemistry | Transmutation and disabled buttons say why on hover (a Silenced caster's
+  spells: "Silenced: no spells"; a sound spell stays usable while Blind); right click / Esc cancels; Space / End Turn ends the turn.
 - Clicking a Downed ally (not while targeting) opens `Hud.Aid` with Stabilize and Administer (Rulebook §3.3); a disabled
   entry says why; choosing one sends the `UseAbilityCommand`.
 

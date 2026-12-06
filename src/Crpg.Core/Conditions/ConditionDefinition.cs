@@ -9,7 +9,7 @@ namespace Crpg.Core.Conditions;
 /// <param name="Description">UI text (what it does).</param>
 /// <param name="DurationTurns">
 /// How many turns it lasts (Rulebook §7), counted on its clock (<see cref="ActiveCondition.Clock"/>); 0 = only the turn
-/// in which it is gained (Thermal Tip).
+/// in which it is gained (Frost Tip).
 /// </param>
 /// <param name="Effects">What it changes while active.</param>
 public sealed record ConditionDefinition(
@@ -28,4 +28,22 @@ public sealed record ConditionDefinition(
     /// Its clock is always the bearer, whoever cast it (Levitated: "until the end of its next turn", Rulebook §7).
     /// </summary>
     public bool BearerClock { get; init; }
+
+    /// <summary>
+    /// Its clock is always the unit that gave it, whatever the side (Levitated: "until the end of its caster's next turn",
+    /// Rulebook §7, §11); without a source, the bearer.
+    /// </summary>
+    public bool CasterClock { get; init; }
+
+    /// <summary>
+    /// It ends when its bearer's next turn starts, before anything else in that turn (Braced: "until the start of its next
+    /// turn", Rulebook §7).
+    /// </summary>
+    public bool EndsAtTurnStart { get; init; }
+
+    /// <summary>
+    /// A chemical state (Rulebook §9.8): a heating effect on its bearer also deals Activation damage (§9.6) — Poisoned,
+    /// Corroded.
+    /// </summary>
+    public bool Chemical { get; init; }
 }

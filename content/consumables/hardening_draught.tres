@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ConsumableResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/ConsumableResource.cs" id="1_consumable"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/items/hardening_draught.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_consumable")
+CostTokens = 1
+Condition = "hardened"
+Id = "hardening_draught"
+Name = "Hardening Draught"
+Description = "A chalky draught that sets a mineral crust on the skin. In combat: you gain Hardened (+2 Defense, 1 turn) as if you cast Mineral Crust on yourself."
+Sprite = ExtResource("2_icon")

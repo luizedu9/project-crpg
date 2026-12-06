@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="PressEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(0.353, 0.227, 0.69, 1)
+AccentColor = Color(0.722, 0.612, 1, 1)
+Radius = 2
+Particles = 2
+Rate = 60.0
+FillAlpha = 0.35
+Seconds = 1.1

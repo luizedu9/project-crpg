@@ -12,6 +12,21 @@ public sealed record LevelRules
     public IReadOnlyList<int> Thresholds { get; init; } =
         [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000];
 
+    /// <summary>Maximum HP gained at each level after the first (Rulebook §3.4).</summary>
+    public int HpPerLevel { get; init; } = 3;
+
+    /// <summary>Maximum Mana gained at each level after the first (Rulebook §3.4).</summary>
+    public int ManaPerLevel { get; init; } = 1;
+
+    /// <summary>
+    /// The hero level that teaches each spell tier (Rulebook §9.1), Tier I first: I 1, II 2, III 3, IV 5, V 6, A‑I 7,
+    /// A‑II 9, A‑III 11 (tiers 1–8).
+    /// </summary>
+    public IReadOnlyList<int> TierLevels { get; init; } = [1, 2, 3, 5, 6, 7, 9, 11];
+
+    /// <summary>The highest spell tier a hero of <paramref name="level"/> knows (0 below every tier's level).</summary>
+    public int HighestTier(int level) => TierLevels.Count(l => l <= level);
+
     /// <summary>The highest level.</summary>
     public int MaxLevel => Thresholds.Count;
 

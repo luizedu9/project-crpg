@@ -40,6 +40,9 @@ public partial class AbilityResource : Resource
     /// <summary>Turn resource consumed.</summary>
     [Export] public AbilityCost Cost { get; set; }
 
+    /// <summary>Action tokens a use costs (every weapon and natural attack: 2, Rulebook §5.2); ignored for reactions.</summary>
+    [Export] public int CostTokens { get; set; }
+
     /// <summary>Presentation key (animation / VFX lookup); no gameplay effect.</summary>
     [Export] public string VisualId { get; set; } = "";
 

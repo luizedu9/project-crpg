@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="ConflagrationEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(1, 0.478, 0.118, 1)
+AccentColor = Color(1, 0.878, 0.541, 1)
+Radius = 3
+Particles = 1
+Rate = 110.0
+ParticleSize = 3.0
+FillAlpha = 0.22
+Seconds = 1.1

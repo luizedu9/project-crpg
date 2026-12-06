@@ -1,27 +1,31 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/lighten.png" id="icon_lighten"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
+[ext_resource type="Texture2D" uid="uid://c8rbmhc3w4e8y" path="res://assets/placeholder/spells/gravity/lighten.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_condition")
-ConditionId = "buoyant"
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_zone")
+Zone = 5
+Rounds = 2
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_lighten")
+script = ExtResource("s_spell")
 Id = "lighten"
 Name = "Lighten"
-Description = "2 kinetic and 1 mana. You or a unit up to 4 away becomes Buoyant (an enemy is rolled against with Intellect): Stride +2, shoves and pulls on it doubled, it ignores ground states. Removes Heavy."
-School = 5
-AttackAttribute = 1
+AttackAttribute = 2
+Description = "3 kinetic and 1 mana. A zone within 2 of a cell up to 6 away, for 2 round ends: every unit inside is Buoyant while it stays there (Stride +2, shoves on it doubled, ignores ground states)."
+Tier = 6
+CostTokens = 2
 MinRange = 0
-MaxRange = 4
-Delivery = 1
-TargetRule = 3
+MaxRange = 6
+TargetRule = 4
 CostMana = 1
-CostKinetic = 2
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+CostKinetic = 3
+AreaShape = 1
+AreaSize = 2
 VisualId = "lighten"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ChainReactionEffectResource.cs" id="s_chain"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Texture2D" uid="uid://y5p1qfsbx23m" path="res://assets/placeholder/spells/chemistry/chain_reaction.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "1d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_chain")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "chain_reaction"
+Name = "Chain Reaction"
+DamageType = 4
+AttackAttribute = 1
+Description = "2 Catalyst and 3 mana. Radius 2, 3–8 away: each enemy takes 1d6 + Might Chemical; on a Hit it gains every Poisoned or Corroded that any enemy in the area had before the cast."
+Tier = 5
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+CostCatalyst = 2
+AreaShape = 1
+AreaSize = 2
+EnemiesOnly = true
+VisualId = "chain_reaction"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

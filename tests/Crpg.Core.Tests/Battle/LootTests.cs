@@ -53,7 +53,7 @@ public sealed class LootTests
                 E, Facing.West),
             ('f', TestContent.Dummy(), E, Facing.East));
         Assert.Single(engine.Start().OfType<CombatStarted>());
-        Assert.True(engine.Execute(new UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(2, 0))).IsAccepted);
+        Assert.True(engine.Execute(new UseAbilityCommand(Id('A'), TestContent.LabBolt.Id, new GridPos(2, 0))).IsAccepted);
         engine.Execute(new EndTurnCommand(Id('A')));
         Assert.True(engine.Execute(new MoveCommand(Id('g'), new GridPos(1, 0))).IsAccepted);
         Assert.True(engine.Execute(new UseAbilityCommand(Id('g'), TestContent.Strike.Id, new GridPos(0, 0))).IsAccepted);

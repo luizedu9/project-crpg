@@ -16,6 +16,8 @@ internal sealed class BattleState : IReadOnlyBattleState
     private List<UnitId> _initiative = [];
     private GridMap _map;
     private string _mapKey = "";
+    private GridMap _soundMap;
+    private string _soundMapKey = "";
     private HashSet<UnitId> _combatants = [];
     private readonly List<Drop> _drops = [];
     private int _nextDropId = 1;
@@ -26,6 +28,7 @@ internal sealed class BattleState : IReadOnlyBattleState
         _terrain = setup.Map;
         _map = setup.Map;
         _meleeMap = setup.Map;
+        _soundMap = setup.Map;
         Rules = setup.Rules ?? RulesConfig.Default;
         Mode = setup.Mode;
         Campaign = setup.Campaign;
@@ -38,6 +41,15 @@ internal sealed class BattleState : IReadOnlyBattleState
             })
             .ToList();
         _byId = _units.ToDictionary(u => u.Id);
+        foreach (var hero in setup.HeroLevel > 1 ? _units.Where(u => u.IsHero) : [])
+        {
+            hero.Xp = Rules.Levels.Thresholds[setup.HeroLevel - 1]; // Rulebook §3.4
+            for (var level = 2; level <= setup.HeroLevel; level++)
+            {
+                hero.GrowOneLevel();
+            }
+        }
+
         foreach (var cell in setup.Water ?? [])
         {
             Ground.Add(cell, GroundState.Water);
@@ -110,14 +122,40 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     internal void SetCombatants(IEnumerable<UnitId> ids) => _combatants = [.. ids];
 
-    /// <summary>
-    /// While a spell resolves: how far each unit's thermal went past its limit (Rulebook §9.5: a spell's overloads
-    /// resolve after all its thermal changes; <c>Magic/ThermalShock</c>). Null outside a spell.
-    /// </summary>
-    internal Dictionary<UnitId, int>? ThermalOverflow { get; set; }
-
     /// <summary>The initiative rolls of the running combat, by unit (to place units that join, Rulebook §18).</summary>
     internal Dictionary<UnitId, InitiativeScore> Scores { get; } = [];
+
+    /// <summary>
+    /// Burning cells set by a spell that limits how often it burns a unit (Flame Line, Rulebook §12): the cast's line
+    /// number and its limit, by cell. Forgotten when the cell stops burning.
+    /// </summary>
+    internal Dictionary<GridPos, (int Line, int MaxBurns)> FireLines { get; } = [];
+
+    /// <summary>How many times each unit took the burning effect from each line of <see cref="FireLines"/>.</summary>
+    internal Dictionary<(int Line, UnitId Unit), int> LineBurns { get; } = [];
+
+    /// <summary>The number the next limited fire gets.</summary>
+    internal int NextFireLine { get; set; } = 1;
+
+    /// <summary>
+    /// Electrified cells (Rulebook §14): the Electrify that made each (its number) and its damage. Forgotten when the
+    /// cell stops being electrified.
+    /// </summary>
+    internal Dictionary<GridPos, (int Field, Dice.DiceExpression Damage)> ElectricFields { get; } = [];
+
+    /// <summary>The units each Electrify already shocked (at most once each).</summary>
+    internal HashSet<(int Field, UnitId Unit)> FieldShocks { get; } = [];
+
+    /// <summary>The number the next Electrify gets.</summary>
+    internal int NextField { get; set; } = 1;
+
+    /// <summary>Ball Lightning orbs by cell (Rulebook §14): their caster and spell; the strikes left are the cell's rounds.</summary>
+    internal Dictionary<GridPos, (UnitId Caster, Abilities.AbilityId Spell)> Orbs { get; } = [];
+
+    /// <summary>
+    /// Gravity Well cells (Rulebook §11): the centre each one draws toward. Forgotten when the cell stops being a well.
+    /// </summary>
+    internal Dictionary<GridPos, GridPos> Wells { get; } = [];
 
     /// <summary>The leader's cells while exploring, oldest first: the line walks them (PROJECT_SPEC §4.7).</summary>
     internal List<GridPos> Trail { get; } = [];
@@ -129,7 +167,7 @@ internal sealed class BattleState : IReadOnlyBattleState
 
     /// <summary>
     /// The map as it is now: the terrain, with every cell of a living object turned into a wall (not walkable, blocks
-    /// sight; Rulebook §4.8), steam and smoke blocking sight, rubble and oil flagged (Rulebook §4.9).
+    /// sight; Rulebook §4.8), steam blocking sight, oil flagged (Rulebook §4.9).
     /// </summary>
     public GridMap Map
     {
@@ -147,7 +185,7 @@ internal sealed class BattleState : IReadOnlyBattleState
     }
 
     /// <summary>
-    /// The map melee reach uses: like <see cref="Map"/> but steam and smoke block nothing — they hide what is far, not
+    /// The map melee reach uses: like <see cref="Map"/> but steam blocks nothing — they hide what is far, not
     /// what is beside you (Rulebook §4.9).
     /// </summary>
     public GridMap MeleeMap
@@ -166,6 +204,45 @@ internal sealed class BattleState : IReadOnlyBattleState
     }
 
     public GridMap MapFor(Delivery delivery) => delivery == Delivery.Melee ? MeleeMap : Map;
+
+    /// <summary>
+    /// The map sound uses (Rulebook §15): like <see cref="MeleeMap"/> but nothing blocks sight — walls don't shelter
+    /// a sound spell's area.
+    /// </summary>
+    public GridMap SoundMap
+    {
+        get
+        {
+            var key = Key(withSight: false);
+            if (key != _soundMapKey)
+            {
+                var melee = MeleeMap;
+                var cells = new List<CellFlags>(melee.Width * melee.Height);
+                for (var y = 0; y < melee.Height; y++)
+                {
+                    for (var x = 0; x < melee.Width; x++)
+                    {
+                        cells.Add(melee.GetFlags(new GridPos(x, y)) & ~CellFlags.BlocksSight);
+                    }
+                }
+
+                _soundMap = new GridMap(melee.Width, melee.Height, cells);
+                _soundMapKey = key;
+            }
+
+            return _soundMap;
+        }
+    }
+
+    /// <summary>
+    /// The map <paramref name="ability"/>'s area and sight use: <see cref="SoundMap"/> for a sound spell (Rulebook §15),
+    /// otherwise its delivery's (<see cref="MapFor(Delivery)"/>).
+    /// </summary>
+    public GridMap MapFor(AbilityDefinition ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return ability.Spell is { Sound: true } ? SoundMap : MapFor(ability.Delivery);
+    }
 
     public RulesConfig Rules { get; }
 
@@ -209,9 +286,7 @@ internal sealed class BattleState : IReadOnlyBattleState
     public bool IsDark(GridPos cell) =>
         AreaEffects.Has(cell, AreaEffect.Darkness)
         && !Ground.CellsWith(GroundState.Burning)
-            .Any(b => Octagonal.Distance(b, cell) <= Rules.Terrain.BurningLightRadius)
-        && !_units.Any(u => u.IsAlive && Conditions.ConditionRules.LightAuras(u.Conditions)
-            .Any(a => Octagonal.Distance(u.Position, cell) <= a.Radius)); // Luminous Aura (Rulebook §15)
+            .Any(b => Octagonal.Distance(b, cell) <= Rules.Terrain.BurningLightRadius);
 
     /// <summary>Makes <paramref name="cell"/> wet; false when it already was (Rulebook §4.9).</summary>
     internal bool AddWater(GridPos cell) => Ground.Add(cell, GroundState.Water);
@@ -237,7 +312,7 @@ internal sealed class BattleState : IReadOnlyBattleState
         _byId.Add(unit.Id, unit);
     }
 
-    /// <summary>A fresh unit id for a new object of content <paramref name="contentId"/>: <c>cryo_barrier_1</c>, <c>cryo_barrier_2</c>, ….</summary>
+    /// <summary>A fresh unit id for a new object of content <paramref name="contentId"/>: <c>stone_wall_1</c>, <c>stone_wall_2</c>, ….</summary>
     internal UnitId NextObjectId(string contentId)
     {
         for (var n = 1; ; n++)
@@ -270,14 +345,14 @@ internal sealed class BattleState : IReadOnlyBattleState
                 }
                 else
                 {
-                    if (withSight && (AreaEffects.Has(cell, AreaEffect.Steam) || AreaEffects.Has(cell, AreaEffect.Smoke)))
+                    if (withSight && AreaEffects.Has(cell, AreaEffect.Steam))
                     {
                         flags |= CellFlags.BlocksSight;
                     }
 
-                    if (Ground.Has(cell, GroundState.Rubble))
+                    if (withSight && AreaEffects.Has(cell, AreaEffect.Press))
                     {
-                        flags |= CellFlags.Rubble;
+                        flags |= CellFlags.HeavyGround; // Press (Rulebook §11): double movement for everyone
                     }
 
                     if (Ground.Has(cell, GroundState.Oil))

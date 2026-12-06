@@ -63,7 +63,7 @@ public sealed class MeleeBrain : IAiBrain
     /// <summary>
     /// Cheapest path (opportunity attacks on the way count as <see cref="AiTactics.ProvocationPenalty"/> each) to a cell
     /// adjacent to an enemy that it could strike from (line of sight: not across a corner where
-    /// both side cells block sight, e.g. a wall and a Cryo Barrier), ignoring the budget (ties: enemy HP, enemy distance,
+    /// both side cells block sight, e.g. a wall and a Stone Wall), ignoring the budget (ties: enemy HP, enemy distance,
     /// cell). Without the sight check it would walk to such a cell, find no attack, head elsewhere, and come back.
     /// The unit's own cell counts (cost 0): a unit already next to an enemy but unable to attack (a caster out of mana)
     /// stays put instead of stepping from one enemy-adjacent cell to the next.

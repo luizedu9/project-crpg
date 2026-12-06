@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/BallLightningEffectResource.cs" id="s_ball"]
+[ext_resource type="Texture2D" uid="uid://urfqjp4o2j0e" path="res://assets/placeholder/spells/electric/ball_lightning.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_ball")
+Strikes = 2
+Radius = 3
+Damage = "1d8"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "ball_lightning"
+Name = "Ball Lightning"
+DamageType = 3
+AttackAttribute = 1
+Description = "3 mana. An orb on an empty cell that can't be targeted. At each of the next 2 round ends it strikes the nearest Charged or Wet enemy within 3 of its cell: 1d8 + Might Electric, lightning."
+Tier = 4
+CostTokens = 2
+MinRange = 2
+MaxRange = 6
+TargetRule = 4
+CostMana = 3
+Conductor = "charged"
+VisualId = "ball_lightning"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -37,12 +37,13 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 - Signals: `AbilitySelected(int index)` (index into `Unit.Abilities`), `ReactionToggled(string key)`, `InventoryPressed()` (bag button; same as I), `EndTurnPressed()`
 - `[Export] HBoxContainer AbilityButtons`, `[Export] HBoxContainer Status`, `[Export] HBoxContainer ReactionButtons` (left of the bag),
   `[Export] Texture2D? OpportunityAttackIcon` (`assets/placeholder/ui/opportunity_attack.png`), `[Export] Button InventoryButton`, `[Export] Button EndTurnButton`;
-  status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball),
+  status icons `UnarmedIcon` (fist, in the weapon spot), `ActionReadyIcon` / `ActionSpentIcon` (green / black ball), `ActionRestoredIcon` (gold ball: a Haste token, Rulebook §10),
+  `CatalystIcon` / `SolventIcon` / `PrecipitateIcon` (orange crystal, clear flask, dish of white crystals; Rulebook §9.8 — in
+  the status row and spell costs),
   `ReactionReadyIcon` / `ReactionSpentIcon` (violet / black diamond), `MoveIcon` (feet), `ManaIcon` (drop), `KineticIcon`
-  (spark), `ThermalColdIcon` / `ThermalNeutralIcon` / `ThermalHotIcon` (thermometer with ice / plain / with fire), and the school
-  buttons `ElectricIcon` (blue bolt), `FlowIcon` (water drop and air), `MatterIcon` (boulder), `GravityIcon` (purple orb),
-  `LightIcon` (sun and crescent),
-  `ChemistryIcon` (flask)
+  (spark), `HeatIcon` (thermometer with fire; Rulebook §9.5), and the school buttons `ThermalIcon` (plain thermometer), `ElectricIcon` (blue bolt), `AtmosphereIcon` (water drop and air), `GravityIcon` (purple orb),
+  `WavesIcon` (sun and crescent),
+  `ChemistryIcon` (flask), `TransmutationIcon` (teal and magenta circle)
   — `assets/placeholder/ui/`
 - `void ShowTurn(TurnStatus status, IReadOnlyList<ActionGroup> groups, IReadOnlyList<ReactionIcon> reactions)` — the
   reactions button left of the bag (the reaction diamond, dark when spent; hidden when the unit has none) opens a
@@ -51,33 +52,35 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   button is clicked again, and hides with the bar; status: the right-hand weapon's icon (64 px; the fist when unarmed), then two
   stacked rows: action ball · bonus triangle · feet `0/6` (no reaction diamond: a reaction is never spent on one's own turn; it
   shows on the turn-order portraits and the reactions button), and mana `10/10` · kinetic `5/10` · thermometer `0/6`, `+1/6`, `-1/6` (value against the limit on its side; each with a tooltip); then one titled column per non-empty group
-  (Weapon | Kinetic | Thermal | Electric | Flow | Matter | Gravity | Light | Chemistry): Weapon's buttons sit in the bar; each school (a group
-  with an `Icon`: kinetic spark, purple orb (Gravity), plain thermometer, boulder, sun, flask…; a group without one shows its initial) is one button that opens a top-level popup above it with the school's spells in a grid of up to 4
-  per row — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
+  (Weapon | Kinetic | Thermal | Electric | Atmosphere | Gravity | Waves | Chemistry | Transmutation): Weapon's buttons sit in the bar; each school (a group
+  with an `Icon`: kinetic spark, purple orb (Gravity), plain thermometer, sun, flask…; a group without one shows its initial) is one button that opens a top-level popup above it with the school's spells one row per tier (Rulebook §9.1): the tier's label (I–V,
+  A‑I–A‑III; hover "Tier …"), then its 3 spells, a reaction's slot left empty, lowest tier on top (spells without a
+  tier: a grid of up to 4 per row) — like the reactions popup: pressed while open, open across rebuilds until clicked again, hidden with the bar;
   one popup (a school or the reactions) open at a time; `void SetSelected(int? index)`, `void SetInteractive(bool interactive)` (false hides the
   whole bar: AI turns, while presenting, end of battle). Before End Turn, a bag icon button opens the inventory (`assets/placeholder/ui/inventory.png`); End Turn is an hourglass
   icon button (`assets/placeholder/ui/end_turn.png`).
-- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Tokens, int TokensPerTurn, bool HasReaction, int MovePoints, int Stride, ResourcePool Mana, ResourcePool Kinetic, ResourcePool Thermal)` — the status row: one pip per token (ready / spent), the reaction, the current Stride's points of one token's worth.
+- `sealed record TurnStatus(Texture2D? WeaponIcon, string WeaponTooltip, int Tokens, int TokensPerTurn, bool HasReaction, int MovePoints, int Stride, ResourcePool Mana, ResourcePool? Kinetic, ResourcePool? Heat, IReadOnlyList<ComponentStatus>? Components = null, int Restored = 0)` — the status row (`Kinetic` / `Heat` / `Components` null and not shown for a unit without that pool, Rulebook §9.2; `sealed record ComponentStatus(string Name, string Short, ResourcePool Pool)` — `Ca` / `So` / `Pr`): one pip per token (ready / gold for the `Restored` ones / spent), each component as its icon + `value/max`, the reaction, the current Stride's points of one token's worth.
 - `sealed record ActionGroup(string Title, IReadOnlyList<ActionButton> Actions, Texture2D? Icon = null)` — `Icon` set = a
-  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalNeutralIcon` / `ElectricIcon` / `FlowIcon` / `MatterIcon` /
-  `GravityIcon` / `LightIcon` / `ChemistryIcon`); null = buttons inline.
+  school popup button (`PlayerTurnController` passes `KineticIcon` / `ThermalIcon` / `ElectricIcon` / `AtmosphereIcon` /
+  `GravityIcon` / `WavesIcon` / `ChemistryIcon` / `TransmutationIcon`); null = buttons inline.
 - `sealed record ReactionIcon(string Key, string Name, CostLine Cost, Texture2D? Icon, bool On, bool Usable, string Tooltip, bool IsOpportunityAttack = false)`
-- `sealed record ActionButton(int AbilityIndex, string Label, CostLine Cost, bool Enabled, string Tooltip, Texture2D? Icon = null, Texture2D? AmmunitionIcon = null)` —
+- `sealed record ActionButton(int AbilityIndex, string Label, CostLine Cost, bool Enabled, string Tooltip, Texture2D? Icon = null, Texture2D? AmmunitionIcon = null, int Tier = 0)` (`Tier`: the spell's tier row in its school popup; 0 = none) —
   a disabled button's `Tooltip` says why first. Buttons are square icons (pixel-art scaled with nearest filtering; the
   name as text when `Icon` is null).
 - **Standard ability tooltip** (action buttons and reaction toggles): first line = name, then the turn resource's icon
   (action ball / bonus triangle / reaction diamond), then mana icon + amount, then other resources (kinetic spark +
   amount, `4+` when the spell spends all; loaded ammunition sprite + 1, or `arrow 1` as text when none is loaded);
-  then the thermal paid (hot thermometer + heat `4`, cold thermometer + cold `4`); unneeded resources are left out. Below it
+  then the Heat paid (thermometer with fire + `4`); unneeded resources are left out. Below it
   the description (no name, no cost text).
 
-### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Thermal = 0, int Water = 0, int Hp = 0, int Stone = 0, int Charged = 0)`
-`Stone`: the plain ground cells a Matter spell takes (Rulebook §16; `stone N` on the button, like water). `Charged`: the
-Charged a Light spell spends (Rulebook §15; `charged 1`), the rubble Refine harvests (`rubble 2`) and the Reagents a Chemistry spell spends (`vitriol 1`; Rulebook §17).
+### `CostLine.cs` — `sealed record CostLine(AbilityCost Turn, int Tokens = 0, int Mana = 0, int Kinetic = 0, bool KineticAtLeast = false, AmmoType? Ammunition = null, int Heat = 0, int Hp = 0, int Charged = 0, int Catalyst = 0, int Solvent = 0, int Precipitate = 0)`
+`Charged`: the
+Charged an Electric or Waves spell draws (Rulebook §9.7; `charged 1`) and the components a Chemistry spell spends (`Ca 1`, `So 1`, `Pr 1`;
+Rulebook §9.8). `For(ability, caster, state)` shows a `DiscountedCost`'s form that applies now (Refine near heat) and
+`Unit.TokenCost(ability, state)` (Crystallize near cold).
 `Hp`: casting with HP (Rulebook §9.3) — shown as a red "N HP" on the button instead of the Mana.
 What using an ability takes, in the cost line's order. `static For(AbilityDefinition, Unit caster, IReadOnlyBattleState?
-state = null)` — what it would pay now when affordable (water needs the state), otherwise the spell's listed amounts.
-The action bar shows water as `water N`.
+state = null)` — what it would pay now when affordable (a Draw needs the state), otherwise the spell's listed amounts.
 
 ### `TooltipButton.cs` — `partial class TooltipButton : Button`
 `Func<Control>? TooltipContent` — built on hover as the tooltip (`_MakeCustomTooltip`); null = plain `TooltipText`
@@ -107,6 +110,9 @@ The menu opened at the mouse by clicking a fallen ally (Rulebook §3.3): Stabili
 (`PlayerTurnController`), each standing hero's Rousing Draught on an Unconscious one while exploring
 (`ExplorationController`). `static AidMenu Create()`, `void Open(string title, IReadOnlyList<Option> options)`;
 `sealed record Option(string Label, bool Enabled, string Tooltip, Action Chosen)` — a disabled entry's tooltip says why.
+`static ComponentOptions(unit, itemId, choose)` — equipping gear with `ComponentMax` (Alembic Bracers) on a unit with the
+components: one option per component (Catalyst, Solvent, Precipitate; the last choice marked), each running `choose`'s
+action; null when no choice is asked (the controllers then equip at once).
 
 ### `NoticePanel.cs` — `partial class NoticePanel : PanelContainer` (code-only)
 A short message in a centered window with OK: what a sign says, or "Campaign complete" (Rulebook §18). `static NoticePanel
@@ -142,7 +148,7 @@ Prompt text for a `ReactionGroup` — `Title` (`Before effects · Arcwright and 
 several reaches: `Ash-Kin Marauder is leaving the reach of Vanguard and Arcwright.`) — and for a `PendingReaction`: `Title` (`Before the roll · Vanguard can react`), `Trigger` (`Ash-Kin Marauder is leaving Vanguard's reach.`,
 `Ash-Kin Skirmisher's shot would land on Emberwarden (14 vs Defense 13).`, `Ash-Kin Marauder's blow is about to deal 7 to Vanguard.`), `Use`
 (`Opportunity attack (Slash, hit 65% · graze 20%)`, `Deflect: 1 Mana + 2 Kinetic → +4 Defense against it, recalculated (a natural 20 becomes a Hit)`).
-`Window(ReactionTrigger)` — Rulebook §6.1, §6.2: `Opportunity attack`, `Before the roll` (Accelerate Shot, Bulwark, Repel),
+`Window(ReactionTrigger)` — Rulebook §6.1, §6.2: `Opportunity attack`, `Before the roll` (Jolt),
 `Before effects` (the rest); `WindowHint(ReactionTrigger)` — `The d20 hasn't been rolled yet.` / `The outcome is known; no
 damage, condition or movement has applied yet.` (empty for opportunity attacks).
 
@@ -209,15 +215,14 @@ on empty ground (`Hud.InspectCell`).
   three `StatIconRow`s above the bars, a wrapped details label after them)
 - `UnitId? Shown` — the unit shown while open.
 - `void ShowUnit(Unit unit, bool isActive, Texture2D? portrait)` — portrait (hidden when null); name, faction and
-  `TooltipText.ForDowned`, then `TooltipText.ForExperience` (a hero's level and XP, an enemy's worth); one icon row with HP, current Defense (one value) and Stride (with Finesse and gear) — no
-  thermal text, the Thermal bar shows it; attribute icons; Resistance / Vulnerability icons (when any); Mana (hidden when max 0), Kinetic and Thermal bars; tokens and Stride points
+  `TooltipText.ForDowned`, then `TooltipText.ForExperience` (a hero's level and XP, an enemy's worth); one icon row with HP, current Defense (one value) and Stride (with Finesse and gear); attribute icons; Resistance /
+  Vulnerability icons (when any); Mana (hidden when max 0), Kinetic and Heat bars (each hidden without its pool, Rulebook §9.2); tokens and Stride points
   left (acting unit only), reaction ready or spent; equipment by slot (`TooltipText.ForSlot`, `×N` for stacks); weapon and
-  innate abilities (no spells, no aid); known spells; conditions with descriptions. Centered on the screen.
+  innate abilities (no spells, no aid); known spells (a hero's: the tiers its level teaches, Rulebook §9.1); conditions with descriptions. Centered on the screen.
 - `void Close()`.
 
 ### `ResourceBar.cs` — `partial class ResourceBar : Control` (code-only)
-- `void SetPool(string title, ResourcePool pool, Color fill)` — label, bar and number; a pool spanning zero (thermal) is
-  centered: cold blue to the left, heat red to the right.
+- `void SetPool(string title, ResourcePool pool, Color fill)` — label, bar (filling from the left) and number.
 
 ### `CombatLog.cs` — `partial class CombatLog : PanelContainer` (scene `CombatLog.tscn`)
 - `[Export] RichTextLabel Lines`, `[Export] int MaxLines`, `[Export] float ResizeBand` (8), `[Export] Vector2 MinResize` (220×120)
@@ -228,12 +233,12 @@ on empty ground (`Hud.InspectCell`).
 ### `CombatLogText.cs` — static class `CombatLogText`
 - `string? Describe(IBattleEvent battleEvent, IReadOnlyBattleState state)` — one line per event, in Rulebook terms (`d20 11 + 3 = 14 vs Defense 13 (11 + 2): Hit`,
   outcomes `Critical!` / `Hit` / `Graze (half damage, no condition)` / `Miss`; `Vanguard strides (4 movement)`;
-  spells: `Emberwarden casts Thermal Bolt`, `d20 14 vs Defense 12: Hit`, `Emberwarden spends 2 Mana`, `Ash-Kin Marauder +2 heat (thermal +2)`, `Emberwarden cools by 2 (thermal -2)`,
+  spells: `Emberwarden casts Fire Bolt`, `d20 14 vs Defense 12: Hit`, `Emberwarden spends 2 Mana`, `Emberwarden spends 1 Heat`, `Emberwarden gains 3 Heat (5)`,
   forced movement (shove, pull or slide) `Ash-Kin Marauder is moved 1 cell, collides with an obstacle`);
-  conditions: `Ash-Kin Marauder's body overloads (thermal +5 → 0)`, `Ash-Kin Marauder is Overheated for 2 turns (…)`, `Ash-Kin Marauder is no longer Overheated`;
+  conditions: `Ash-Kin Marauder is Scorched for 2 turns (…)`, `Ash-Kin Marauder is Overheated for 2 turns (…)`, `Ash-Kin Marauder is no longer Overheated`;
   items: `Emberwarden equips Dagger`, `Emberwarden loads Thermite Arrow`, `Emberwarden puts away Recurve Bow`, `  Thermite Arrow (9 left)`,
-  `  Vanguard's Javelin is gone`; `Ash-Kin Marauder makes an opportunity attack on Emberwarden`; reactions: `Arcwright reacts: Accelerate Shot (Emberwarden's shot)`,
-  `  Vanguard deflects the projectile (+4 Defense, recalculated)`, `  Vanguard absorbs 4 of 7`, `  Vanguard gains 2 movement points (6 left)`;
+  `  Vanguard's Javelin is gone`; `Ash-Kin Marauder makes an opportunity attack on Emberwarden`; reactions: `Alchemist reacts: Reactive Salve (Emberwarden)`,
+  `  Vanguard deflects the projectile (+4 Defense, recalculated)`, `  Vanguard absorbs 4 of 7` (Braced), `  The shot ricochets from Ash-Kin Marauder to Crag Hound`, `  Vanguard gains 2 movement points (6 left)`;
   null for `TurnEnded` and for walking gains / turn-end decay / round-end ambient changes.
 
 ### `DiceTray.cs` — `partial class DiceTray : Control, IEventPresenter<DiceRolled>` (node `Root/DiceTray` in `Hud.tscn`)
@@ -293,25 +298,29 @@ it reopens where it was left.
   Intellect or Resilience does, Rulebook §3.1; throws on another name), `ForResistanceIcon(DamageType, int value)`
   (`Physical Resistance 3` / `Chemical Vulnerability 3` and what it does).
 - `ForUnit(Unit)` (the hover text: the name only — with `ForDowned(Unit)`; a vendor adds "Vendor · click to talk", an object its HP; the rest is the unit sheet), `ForDowned(Unit)` (after the name: ` · Downed, Bleeding 2`, ` · Downed, stabilized (Bleeding 2)`, ` · Unconscious`), `ForExperience(Unit)` (Rulebook §3.4: a hero's `Level 2 · 450 / 900 XP`, an enemy's `Worth 75 XP`, else empty),
-  `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForThermal(int)`, `ForMove(int cost, int remaining)`,
+  `ForConditions(Unit)` (`Overheated (2 turns): …`, `Corruption ×2 (until combat ends): …`), `ForDuration(ActiveCondition)`, `ForHeat(ResourcePool)` (`Heat 3/9` and what spends and gains it, Rulebook §9.5),
+  `ForTemperature(Unit)` (its marks: `Scorched, Wet`), `ForHeating(Unit)` / `ForChilling(Unit)` (what such an effect would
+  do now: `Scorched`, `ends Chilled`, `overload: 1d4 Fire, Overheated`; Rulebook §9.6), `ForMove(int cost, int remaining)`,
   `ForAttack(Unit target, AbilityPreview, string onHit = "", AbilityDefinition? ability = null)` (Hit and Graze chances or
-  "No roll", damage, the conditions a Hit gives, spell cost after its token pips, target thermal, ammunition on-hit line),
+  "No roll", damage, the conditions a Hit gives, spell cost after its token pips, the target's temperature marks and what
+  a heating or chilling effect would do to it, ammunition on-hit line), `ForTemperatureGiven(SpellDefinition, Unit target, bool rolled)`
+  (`On a Hit: heating → overload: 1d4 Fire, Overheated`),
   `ForTokens(int)` (`◆◆`), `ForConditionsGiven(SpellDefinition, bool rolled)` (`On a Hit: Pinned (a Graze gives none)` /
-  `Gives Stoneskin`), `ForCell(AbilityDefinition, ValidationReason, CostPlan?, int cells)` (a cell spell without an area:
-  `Stone Wall · 3 cells` + cost, or the reason), `ForTerrain(IReadOnlyBattleState, GridPos)` (one line per ground state
+  `Gives Hardened`), `ForCell(AbilityDefinition, ValidationReason, CostPlan?)` (a cell spell without an area: its name
+  + cost, or the reason), `ForTerrain(IReadOnlyBattleState, GridPos)` (one line per ground state
   or area effect on the cell, Rulebook §4.9: `Steam (2 round ends): blocks ranged lines through it; Blind inside`), `ForWeapon(Unit)` (`Recurve Bow · Arrow ×20`), `ForAmmunition(Unit)`,
-  `ForOnHit(AmmunitionDefinition?, Unit target)` (`On hit: thermal +3 (overload!)`), `ForItem(ItemDefinition, int quantity)`, `ForGear(GearBonuses)` (`While worn: +6 Defense · −1 Stride`),
+  `ForOnHit(AmmunitionDefinition?, Unit target)` (`On a Hit: heating → Scorched`), `ForItem(ItemDefinition, int quantity)`, `ForGear(GearBonuses)` (`While worn: +6 Defense · −1 Stride`),
   `ForSlot(EquipmentSlot)`, `ForOpportunityAttacks(IEnumerable<Unit>)` (`Provokes an opportunity attack from Ash-Kin Marauder`),
   `ForReason(ValidationReason)` (throws on unknown values; "Not enough resources", "No ammunition", "Needs a melee
   weapon", …).
 - Spells: `ForSpell(AbilityDefinition)` (description below the cost line: school · delivery, range, roll, effects,
-  "Spends all your kinetic (at least 3)", ammunition, target condition, consequence; no name, cost or thermal requirement; `ForAbility`
+  "Spends all your kinetic (at least 3)", ammunition, target condition; no name or cost; `ForAbility`
   delegates to it), `ForCost(CostPlan)` (Mana first: "2 Mana", "1 Mana + 4 Kinetic", "2 HP (not enough Mana: +1 Corruption)", or the refusal), `ForTrigger(SpellDefinition)` (when a
-  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint, Condense and Draw Water), `ForStonePicking(picked, max)` (a Matter spell's stone pick, Rulebook §16), `ForChargePicking()` (a Light spell's Charged pick, §15), `ForRubblePicking(picked, max)` (Refine's rubble pick, §17), `ReagentName(id)`, `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
+  reaction spell is offered), `ConditionName(string id)` (`overheated` → `Overheated`), `ForPicking(picked, max)` (the pick step of Flashpoint), `ForCloudPicking(picked)` (Wind's), `ForUnitPicking(picked)` (Levitate's and Drop's unit pick), `ForChargePicking()` (a Draw's Charged pick, §9.7), `ForChain(caster, jumps, state)` (`Then may jump to: Ash-Kin Marauder,
   Crag Hound`), `ForArea(SpellArea)` (`radius 1 around the cell`, `cone of
   radius 3 toward the cell`), `ForArea(Unit caster, AbilityDefinition spell, AreaPreview, IReadOnlyBattleState)` (`Flashpoint reaches 2:`, then one line
-  per unit — `Ash-Kin Marauder: Hit 55% · Graze 20%`, `Vanguard (ally!): …`, `Cryo Barrier (object): no roll` —, `5–14 dmg
-  (Graze: half)`, the conditions a Hit gives, `Your thermal +4 → 0`), `ForConsequence(SpellDefinition)` ("Afterwards: your thermal −2 …"), `ForPoolChange(PoolChange)`, `ForThermalShortfall(ThermalAndManaCost)` (`Too cold (needs thermal ≥ +4)`).
+  per unit — `Ash-Kin Marauder: Hit 55% · Graze 20%`, `Vanguard (ally!): …`, `Stone Wall (object): no roll` —, `5–14 dmg
+  (Graze: half)`, the conditions a Hit gives, `Gain up to 4 Heat (one per unit Hit)`), `ForPoolChange(PoolChange)`.
 
 ## Notes
 - Ability/End Turn/inventory buttons use `FocusMode = None` so Space always means End Turn.

@@ -65,6 +65,29 @@ arrival; when caster and target are the same cell they gather in from around it.
 On the target unit: ground rings, motes rising, falling or drawn in (`Streaks` for speed lines) for `Seconds`, and an
 optional `Shell` flashing around the body.
 
+### `SlashEffect.cs` — `partial class SlashEffect : SpellEffect`
+Weapon spells: `Arcs` crossing crescents cut the target (`Radius`, `Thickness`, `CutSeconds`), or with `AroundCaster` one
+full sweep round the caster. `Heavy` adds a ground crack, shock ring and dust; `Shards` bursts the target into ice.
+
+### `PulseEffect.cs` — `partial class PulseEffect : SpellEffect`
+`Rings` rings roll across the cells within `Radius` of the target or the caster (`AtTarget`), `Interval` apart, each
+`RingSeconds`: out, or closing in (`Inward`); broken arcs for sound (`Dashed`); flat on the ground (`Ground`) with
+`Dust` thrown out. Shockwaves, sound blasts, gravity fields.
+
+### `CloudEffect.cs` — `partial class CloudEffect : SpellEffect`
+Soft puffs swell over the cells within `Radius` (`Density`, `Opacity`): `Rising` steam and smoke, a `Swirl`ing storm,
+`Rain` streaks per second, lightning `Flashes`, heat `Shimmer` lines, toxic `Bubbles`. Holds `Seconds`; impact at
+`ImpactSeconds`.
+
+### `SigilEffect.cs` — `partial class SigilEffect : SpellEffect`
+Transmutation's circle: two counter-turning rings with rune marks and a star of `Points` draw themselves in
+`DrawSeconds` over the cells within `Radius` (−1: at the target's feet), flash, and send motes up (`Rate`). `Link` adds
+a circle at the caster with motes flowing both ways (exchanges, swaps).
+
+### `DashEffect.cs` — `partial class DashEffect : SpellEffect`
+A glowing body rushes caster → target (`Speed`, lobbed by `ArcHeight`) leaving `Ghosts` afterimages and speed lines;
+lands with a shock ring and dust (`Heavy`: wider). The unit's real move follows from its own event.
+
 ### `ProjectileView.cs` — `partial class ProjectileView : Node2D, IAbilityEffect` (scene `ProjectileView.tscn`)
 Line flying user → target (arrows, javelins). Exports: `Motion` (Strike), `Speed`, `Length`, `Width`, `Color`.
 
@@ -82,7 +105,7 @@ Default effect: expanding fading ring at the target (melee weapons, bites). Expo
 
 ## Notes
 - Mapping (`content/themes/vfx_library.tres`): `arrow`, `javelin` → projectile; `lightning` → bolt; every spell's
-  `VisualId` → its own scene `content/vfx/<spell id>.tscn` (one of the effects above, with the school's colours, the
-  caster's motion and the spell's real radius / cone length); `slash`, `stab`, `thrust`, `bite` and anything unknown →
+  `VisualId` is its id → its own scene `content/vfx/<spell id>.tscn` (one of the effects above, with the school's
+  colours, the caster's motion and the spell's real radius / cone length; `ricochet` also plays the bounce); `slash`, `stab`, `thrust`, `bite` and anything unknown →
   impact ring.
 - `vfx_library.tres` uses a typed dictionary; edit it in the Godot inspector rather than by hand.

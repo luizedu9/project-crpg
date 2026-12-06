@@ -8,5 +8,6 @@ script = ExtResource("1_3lu0b")
 Id = "stab"
 Name = "Stab"
 Description = "A quick dagger thrust."
+CostTokens = 2
 VisualId = "stab"
 Icon = ExtResource("icon_dagger_stab")

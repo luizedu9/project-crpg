@@ -14,7 +14,7 @@ public interface IReadOnlyBattleState
     /// <summary>Rule numbers in effect.</summary>
     RulesConfig Rules { get; }
 
-    /// <summary>The ground states now: water, ice, rubble, oil, burning (Rulebook §4.9).</summary>
+    /// <summary>The ground states now: water, ice, oil, burning (Rulebook §4.9).</summary>
     TerrainLayer<GroundState> Ground { get; }
 
     /// <summary>
@@ -23,17 +23,20 @@ public interface IReadOnlyBattleState
     /// </summary>
     IReadOnlyList<Drop> Drops { get; }
 
-    /// <summary>The area effects now: steam, smoke, darkness (Rulebook §4.9).</summary>
+    /// <summary>The area effects now: steam, Toxic Clouds, darkness, electrified cells, orbs (Rulebook §4.9).</summary>
     TerrainLayer<AreaEffect> AreaEffects { get; }
 
     /// <summary>The wet cells now (Rulebook §4.9), row by row.</summary>
     IReadOnlyList<GridPos> Water { get; }
 
-    /// <summary>The map melee reach uses: <see cref="Map"/> without steam and smoke (Rulebook §4.9).</summary>
+    /// <summary>The map melee reach uses: <see cref="Map"/> without steam (Rulebook §4.9).</summary>
     GridMap MeleeMap { get; }
 
-    /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam and smoke.</summary>
+    /// <summary>The map an ability of <paramref name="delivery"/> sees through: melee ignores steam.</summary>
     GridMap MapFor(Delivery delivery);
+
+    /// <summary>The map an ability's area and sight use: nothing blocks a sound spell (Rulebook §15).</summary>
+    GridMap MapFor(AbilityDefinition ability);
 
     /// <summary>The steam cells now (block sight, Rulebook §4.9), row by row; <see cref="Map"/> already includes them.</summary>
     IReadOnlyList<GridPos> Steam { get; }

@@ -24,12 +24,12 @@ public static class CombatLogText
         OpportunityAttackMade e => $"{Name(state, e.Attacker)} makes an opportunity attack on {Name(state, e.Target)}",
         ReactionUsed e => Reacted(state, e),
         AttackDeflected e => $"  {Name(state, e.Reactor)} deflects the projectile (+{e.DefenseBonus} Defense, recalculated)",
-        DefenseRaised e => $"  {Name(state, e.Target)} gets +{e.DefenseBonus} Defense against {Name(state, e.Attacker)}'s attack",
         AttackMiraged e => $"  {Name(state, e.Reactor)} blurs into a mirage: {Name(state, e.Attacker)}'s attack drops one tier",
         ReactionLost e => $"  {Name(state, e.Unit)} loses its Reaction until its next turn",
         MovementAnchored e => $"  {Name(state, e.Reactor)} anchors {Name(state, e.Target)}: it doesn't move",
         DamageAbsorbed e => $"  {Name(state, e.Unit)} absorbs {e.Prevented} of {e.Incoming}",
         MovePointsGained e => $"  {Name(state, e.Unit)} gains {e.Points} movement points ({e.MovePointsAfter} left)",
+        TokensRestored e => $"  {Name(state, e.Unit)} regains {e.Tokens} action tokens for Strides and weapon attacks ({e.TokensAfter} left)",
         AbilityUsed e => Used(state, e),
         AttackRolled e => e.Total == e.NaturalRoll
             ? $"  d20 {e.NaturalRoll} vs {Defense(state, e)}: {Outcome(e)}"
@@ -38,6 +38,9 @@ public static class CombatLogText
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
         LightningJumped e => $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
+        UnitTeleported e => $"  {Name(state, e.Unit)} arc-steps to ({e.To.X}, {e.To.Y})",
+        OrbStruck e => $"  {Name(state, e.Caster)}'s Ball Lightning strikes {Name(state, e.Target)}",
+        ShotRicocheted e => $"  The shot ricochets from {Name(state, e.From)} to {Name(state, e.To)}",
         ConditionApplied { Stacks: > 1 } e => $"  {Name(state, e.Unit)}: {e.Name} ×{e.Stacks}",
         ConditionApplied { Turns: 0 } e => $"  {Name(state, e.Unit)} is {e.Name} ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} {(e.Turns == 1 ? "turn" : "turns")}"
@@ -49,14 +52,13 @@ public static class CombatLogText
             : $"{Name(state, e.Unit)} is defeated!",
         UnitDowned e => $"{Name(state, e.Unit)} is down! (Bleeding {e.Bleeding})",
         ExperienceGained e => $"  The party gains {e.Amount} XP",
-        LevelReached e => $"{Name(state, e.Unit)} reaches level {e.Level}!",
+        LevelReached e => $"{Name(state, e.Unit)} reaches level {e.Level}! Max HP {e.MaxHp}, max Mana {e.MaxMana}.",
         BleedingChanged { FromDamage: true } e => $"  {Name(state, e.Unit)} bleeds from the hit (Bleeding {e.Bleeding})",
         BleedingChanged e => $"{Name(state, e.Unit)} bleeds (Bleeding {e.Bleeding})",
         UnitStabilized e => $"  {Name(state, e.Unit)} is stabilized by {Name(state, e.Helper)}",
         UnitUnconscious e => $"{Name(state, e.Unit)} bleeds out and falls unconscious",
         UnitGotUp e => $"  {Name(state, e.Unit)} gets back up ({e.Hp} HP)",
-        ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, "
-            + $"{e.Hp} HP, thermal {e.Thermal})",
+        ObjectCreated e => $"  {e.Name} rises ({e.Cells.Count} {(e.Cells.Count == 1 ? "cell" : "cells")}, {e.Hp} HP)",
         ObjectMelted e => $"  {Name(state, e.Unit)} melts",
         GroundChanged e => GroundLine(e),
         AreaEffectChanged { Added.Count: > 0 } e => $"  {e.Effect} fills {Cells(e.Added.Count)}",
@@ -70,9 +72,8 @@ public static class CombatLogText
             : $"  {Name(state, e.Unit)}'s {ItemName(state, e.Unit, e.ItemId)} is gone",
         UnitHealed e => $"  {Name(state, e.Unit)} heals {e.Amount} ({e.HpAfter} HP)",
         ItemUsed e => $"{Name(state, e.Unit)} uses {ItemName(state, e.Unit, e.ItemId)} ({e.Remaining} left)",
-        ReagentSpent e => $"  Spends {e.Count} {TooltipText.ReagentName(e.ItemId)} ({e.Remaining} left)",
-        ReagentGained e => $"  {Name(state, e.Unit)} refines {e.Name} ({e.Total} now)",
         DiceRolled { Purpose: RollPurpose.PoisonDamage } e => $"{Name(state, e.Roller)} suffers the poison: {Dice(e)}",
+        DiceRolled { Purpose: RollPurpose.ShockDamage } e => $"{Name(state, e.Roller)} is shocked: {Dice(e)}",
         TurnEnded => null,
         DiceRolled => null, // other rolls: shown by the dice tray; the outcome lines already carry the numbers
         BattleEnded e => e.Winner == Faction.Player ? "Victory!" : "Defeat…",
@@ -106,7 +107,6 @@ public static class CombatLogText
         (GroundState.Water, GroundChangeCause.ObjectGone) => $"  The ice leaves water ({Cells(e.Added.Count)})",
         (_, GroundChangeCause.ObjectPlaced) => null,
         (GroundState.Water, GroundChangeCause.Evaporate) => $"  The water boils off ({Cells(e.Removed.Count)})",
-        (GroundState.Water, GroundChangeCause.Cost) => $"  Draws {Cells(e.Removed.Count)} of water",
         (GroundState.Water, GroundChangeCause.Spell) => $"  The water lands ({Cells(e.Added.Count)})",
         (GroundState.Water, GroundChangeCause.Condense) => $"  Water condenses ({Cells(e.Added.Count)})",
         (GroundState.Water, GroundChangeCause.Thaw) => null,
@@ -115,14 +115,14 @@ public static class CombatLogText
         (GroundState.Ice, GroundChangeCause.Freeze) => $"  The water freezes ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Ignite) => $"  The oil catches fire ({Cells(e.Added.Count)})",
         (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
-        (GroundState.Burning, GroundChangeCause.Eclipse) => $"  The eclipse swallows the fire ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
-        (GroundState.Rubble, GroundChangeCause.Stone) => $"  Takes stone: {Cells(e.Added.Count)} become rubble",
-        (GroundState.Rubble, GroundChangeCause.Smoothed) => $"  The ground smooths ({Cells(e.Removed.Count)})",
-        (GroundState.Rubble, GroundChangeCause.Refined) => $"  Refines the rubble ({Cells(e.Removed.Count)})",
-        (GroundState.Water, GroundChangeCause.Dried) => $"  The lime dries the water ({Cells(e.Removed.Count)})",
+        (GroundState.Water, GroundChangeCause.Dried) => $"  The water dries ({Cells(e.Removed.Count)})",
+        (GroundState.Water, GroundChangeCause.Rain) => $"  The rain wets the ground ({Cells(e.Added.Count)})",
+        (GroundState.Burning, GroundChangeCause.Rain) => $"  The rain puts the fire out ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Oiled) => $"  Oil spreads ({Cells(e.Added.Count)})",
-        (GroundState.Rubble, GroundChangeCause.ObjectGone) => $"  The stone crumbles into rubble ({Cells(e.Added.Count)})",
+        (_, GroundChangeCause.Transmuted) => e.Added.Count > 0
+            ? $"  Transmuted into {e.State.ToString().ToLowerInvariant()} ({Cells(e.Added.Count)})"
+            : $"  The {e.State.ToString().ToLowerInvariant()} is transmuted away ({Cells(e.Removed.Count)})",
         _ => e.Added.Count > 0
             ? $"  {e.State} on {Cells(e.Added.Count)}"
             : $"  {e.State} gone from {Cells(e.Removed.Count)}",
@@ -148,20 +148,18 @@ public static class CombatLogText
         return $"{dice}{modifier} = {e.Total}{minimum}";
     }
 
-    /// <summary><c>Arcwright reacts: Accelerate Shot (Emberwarden's shot)</c>, <c>Vanguard reacts: Absorb Impact</c>.</summary>
+    /// <summary><c>Vanguard reacts: Deflect (Marauder's shot at Emberwarden)</c>, <c>Colossus reacts: Anchor</c>.</summary>
     private static string Reacted(IReadOnlyBattleState state, ReactionUsed e)
     {
         var spell = state.GetUnit(e.Reactor).Definition.KnownSpells.FirstOrDefault(s => s.Id == e.Ability)?.Name
             ?? e.Ability.Value;
         var about = e.Trigger switch
         {
-            ReactionTrigger.ProjectileAttack => $" ({Name(state, e.Source)}'s shot)",
             ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
             ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
-            ReactionTrigger.RangedAttack => $" ({Name(state, e.Source)}'s attack on {Name(state, e.Target)})",
             ReactionTrigger.ForcedMovement => $" ({Name(state, e.Source)} moving {Name(state, e.Target)})",
             ReactionTrigger.AttackLanded => $" ({Name(state, e.Source)}'s attack)",
-            ReactionTrigger.Condition => $" ({Name(state, e.Source)}'s acid or poison on {Name(state, e.Target)})",
+            ReactionTrigger.Afflicted => $" ({Name(state, e.Source)}'s hit on {Name(state, e.Target)})",
             _ => "",
         };
         return $"{Name(state, e.Reactor)} reacts: {spell}{about}";
@@ -180,22 +178,14 @@ public static class CombatLogText
         return $"{user.Definition.Name} casts {spell.Name}";
     }
 
-    /// <summary>Spell costs and transfers get a line (Rulebook §9 logs); walking gains and turn-end decay do not.</summary>
+    /// <summary>
+    /// Spell costs, items, Attunement, Heat and component gains get a line (Rulebook §9 logs); kinetic from walking and
+    /// the resets and refills after combat do not.
+    /// </summary>
     private static string? Resource(IReadOnlyBattleState state, ResourceChanged e)
     {
-        if (e.Cause == ResourceChangeCause.Overload)
-        {
-            return $"  {Name(state, e.Unit)}'s body overloads (thermal {e.Before:+0;-0;0} → 0)";
-        }
-
-        if (e.Cause == ResourceChangeCause.Consequence)
-        {
-            return $"  {Name(state, e.Unit)} {(e.Delta < 0 ? "cools" : "warms")} by {Math.Abs(e.Delta)} " +
-                $"(thermal {e.After:+0;-0;0})";
-        }
-
-        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Transfer or ResourceChangeCause.Item
-            or ResourceChangeCause.Attunement))
+        if (e.Cause is not (ResourceChangeCause.Cost or ResourceChangeCause.Item or ResourceChangeCause.Attunement)
+            && !(e.Cause == ResourceChangeCause.Gain && e.Pool is not (PoolKind.Kinetic or PoolKind.Mana)))
         {
             return null;
         }
@@ -203,8 +193,10 @@ public static class CombatLogText
         var amount = Math.Abs(e.Delta);
         var change = e.Pool switch
         {
-            PoolKind.Thermal => $"{(e.Delta < 0 ? "−" : "+")}{amount} heat (thermal {e.After:+0;-0;0})",
+            PoolKind.Heat => e.Delta < 0 ? $"spends {amount} Heat" : $"gains {amount} Heat ({e.After})",
             PoolKind.Kinetic => e.Delta < 0 ? $"spends {amount} Kinetic" : $"+{amount} Kinetic",
+            PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate =>
+                e.Delta < 0 ? $"spends {amount} {e.Pool}" : $"gains {amount} {e.Pool} ({e.After})",
             _ => e.Delta < 0 ? $"spends {amount} Mana" : $"+{amount} Mana",
         };
         return $"  {Name(state, e.Unit)} {change}";

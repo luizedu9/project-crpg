@@ -6,6 +6,7 @@ using Crpg.Core.Battle.Validation;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
 
@@ -24,45 +25,89 @@ public sealed class GravityTests
 
     private static readonly AbilityDefinition WeighDown = TestContent.WithIntellect(TestContent.Spell(
         "weigh_down", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), 0, new ApplyConditionEffect("heavy")));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("heavy")));
 
     private static readonly AbilityDefinition Lighten = TestContent.WithIntellect(TestContent.Spell(
         "lighten", SpellSchool.Gravity, Delivery.Ranged, 0, 4, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new ApplyConditionEffect("buoyant")));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new ApplyConditionEffect("buoyant")));
 
     private static readonly AbilityDefinition Pull = TestContent.WithTokens(2, TestContent.Spell(
         "gravitic_pull", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "1d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), 0, new PullEffect(3, 1, DiceExpression.Parse("1d6"))));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new PullEffect(3, 1, DiceExpression.Parse("1d6"))));
 
     private static readonly AbilityDefinition Crush = TestContent.WithTokens(2, TestContent.Spell(
         "crush", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Enemy, "2d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), 0,
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2),
         new DamageEffect(DiceExpression.Parse("2d6")) { BoostCondition = "heavy", BoostedDamage = DiceExpression.Parse("3d6") }));
-
-    private static readonly AbilityDefinition ShiftMass = TestContent.WithIntellect(TestContent.WithTokens(2,
-        TestContent.Spell(
-            "shift_mass", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
-            new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), 0, new ShiftMassEffect("buoyant", "heavy"))))
-        is var shift ? shift with { Spell = shift.Spell! with { SecondTarget = true, PairRange = 6 } } : null!;
 
     private static readonly AbilityDefinition Levitate = TestContent.WithIntellect(TestContent.WithTokens(2, TestContent.Spell(
         "levitate", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), 0, new ApplyConditionEffect("levitated"))));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new ApplyConditionEffect("levitated"))));
 
     private static readonly AbilityDefinition Drop = TestContent.Spell(
-        "drop", SpellSchool.Gravity, Delivery.Ranged, 1, 8, TargetRule.AnyUnit, "2d6", new ManaCost(1), 0,
+        "drop", SpellSchool.Gravity, Delivery.Ranged, 0, 0, TargetRule.Self, "2d6", new ManaCost(1),
         new DropEffect(DiceExpression.Parse("2d6"), DiceExpression.Parse("4d6"), DiceExpression.Parse("1d6")))
-        is var drop ? drop with { Spell = drop.Spell! with { TargetCondition = "levitated" } } : null!;
+        is var drop ? drop with { Spell = drop.Spell! with { ChoosesUnits = true } } : null!;
+
+    /// <summary>Lab Weigh Down as the Rulebook has it: radius 1, enemies only, 2d6 + Might and Heavy.</summary>
+    private static readonly AbilityDefinition WeighDownArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
+        TestContent.Spell(
+            "weigh_down_area", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Cell, "2d6",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new DamageEffect(DiceExpression.Parse("2d6")),
+            new ApplyConditionEffect("heavy")))));
+
+    /// <summary>Lab Gravitic Pull as the Rulebook has it: radius 1 here, enemies only, nearest the caster first.</summary>
+    private static readonly AbilityDefinition PullArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
+        TestContent.Spell(
+            "pull_area", SpellSchool.Gravity, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 5, 3), new PullEffect(3, 1, DiceExpression.Parse("2d6"))))));
+
+    /// <summary>Lab Crush as the Rulebook has it: radius 1, enemies only, a Frostbitten enemy shatters, Pinned.</summary>
+    private static readonly AbilityDefinition CrushArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
+        TestContent.Spell(
+            "crush_area", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Cell, "3d6",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 5, 4), new ShatterBonusEffect(DiceExpression.Parse("1d6")),
+            new DamageEffect(DiceExpression.Parse("3d6"))
+            {
+                BoostCondition = "heavy", BoostedDamage = DiceExpression.Parse("4d6"),
+            },
+            new ApplyConditionEffect("pinned")))));
+
+    /// <summary>Lab Levitate as the Rulebook has it: radius 1 here, the caster chooses its units.</summary>
+    private static readonly AbilityDefinition LevitateArea = Free(TestContent.WithArea(new RadiusArea(1),
+        TestContent.Spell(
+            "levitate_area", SpellSchool.Gravity, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d1",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 4, 3), new ApplyConditionEffect("levitated"))))
+        is var lift ? lift with { Spell = lift.Spell! with { ChoosesUnits = true } } : null!;
+
+    /// <summary>A lab zone spell: radius 1, no roll.</summary>
+    private static AbilityDefinition Zone(AreaEffect zone) => Free(TestContent.WithArea(new RadiusArea(1),
+        TestContent.Spell(
+            $"zone_{zone}", SpellSchool.Gravity, Delivery.Ranged, 0, 8, TargetRule.Cell, "1d1",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ZoneEffect(zone, 2)))) with
+    {
+        Attack = AttackAttribute.None,
+    };
+
+    /// <summary>A lab Gravity Well that leaves its well for 2 round ends.</summary>
+    private static readonly AbilityDefinition WellZone = Free(TestContent.WithArea(new RadiusArea(3),
+        TestContent.Spell(
+            "gravity_well_zone", SpellSchool.Gravity, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d8",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 7, 4), new GravityWellEffect(2, 1, DiceExpression.Parse("1d8")),
+            new ZoneEffect(AreaEffect.GravityWell, 2))));
+
+    private static AbilityDefinition Enemies(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { EnemiesOnly = true } };
 
     private static readonly AbilityDefinition Well = TestContent.WithTokens(3, TestContent.WithArea(new RadiusArea(3),
         TestContent.Spell(
             "gravity_well", SpellSchool.Gravity, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d8",
-            new ResourceAndManaCost(EnergyKind.Kinetic, 6, 3), 0,
+            new ResourceAndManaCost(EnergyKind.Kinetic, 6, 3),
             new GravityWellEffect(2, 1, DiceExpression.Parse("1d8")))));
 
     private static readonly AbilityDefinition Anchor = TestContent.Spell(
         "anchor", SpellSchool.Gravity, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new AnchorEffect())
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new AnchorEffect())
         with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
     /// <summary>A lab version of <paramref name="spell"/>: 1 token and no kinetic (same mana).</summary>
@@ -214,47 +259,6 @@ public sealed class GravityTests
         Assert.Equal(30 - 8, heavy.UnitOf('c').Hp);
     }
 
-    // ---- Shift Mass
-
-    [Fact]
-    public void ShiftMass_MakesTheFirstBuoyantAndTheSecondHeavy()
-    {
-        var lab = Free(ShiftMass);
-        var battle = Started(["A.b.d", "....z"], new FixedDiceRoller(20, 1, 1, 1), Caster(lab), Friend('b'), Friend('d'), Foe('z'));
-
-        var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'b'), At(battle, 'd')));
-
-        Assert.True(result.IsAccepted);
-        Assert.True(battle.UnitOf('b').HasCondition("buoyant"));
-        Assert.True(battle.UnitOf('d').HasCondition("heavy"));
-    }
-
-    [Fact]
-    public void ShiftMass_EachEnemyIsRolledOnItsOwn()
-    {
-        // c is missed (d20 2), e is hit (15)
-        var lab = Free(ShiftMass);
-        var battle = Started(["A.c.e"], new FixedDiceRoller(20, 1, 1, 2, 15), Caster(lab), Foe('c'), Foe('e'));
-
-        var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'c'), At(battle, 'e')));
-
-        Assert.True(result.IsAccepted, string.Join(", ", result.Events.Select(e => e.ToString())) + result.Reason);
-        Assert.False(battle.UnitOf('c').HasCondition("buoyant"));
-        Assert.True(battle.UnitOf('e').HasCondition("heavy"));
-    }
-
-    [Fact]
-    public void ShiftMass_TargetsMoreThanSixApart_AreRefused()
-    {
-        var lab = Free(ShiftMass);
-        var battle = Started(["d.....A.....b", "............z"], new FixedDiceRoller(20, 1, 1, 1), Caster(lab), Friend('b'),
-            Friend('d'), Foe('z'));
-
-        var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), lab.Id, At(battle, 'b'), At(battle, 'd')));
-
-        Assert.Equal(ValidationReason.TargetsTooFar, result.Reason);
-    }
-
     // ---- Levitate and Levitated
 
     [Fact]
@@ -275,7 +279,7 @@ public sealed class GravityTests
     public void Levitated_RangedAttacksAgainstItGetPlusTwo()
     {
         // Thermal Bolt's d20 10 (+0) would Graze Defense 12; +2 against a Levitated target makes it a Hit
-        var bolt = TestContent.ThermalBolt with { Tokens = 1 };
+        var bolt = TestContent.LabBolt with { Tokens = 1 };
         var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 10, 1), Caster(Free(Levitate), bolt), Foe('c'));
         var before = battle.Engine.PreviewAbility(Id('A'), bolt.Id, At(battle, 'c'));
         battle.Use('A', Free(Levitate), 'c');
@@ -288,17 +292,49 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void Levitated_FromAnAlly_LastsUntilTheEndOfTheBearersNextTurn()
+    public void Levitated_LastsUntilTheEndOfItsCastersNextTurn()
     {
         var battle = Started(["A.b...c"], new FixedDiceRoller(20, 1, 1), Caster(Free(Levitate)), Friend('b'), Foe('c'));
         battle.Use('A', Free(Levitate), 'b');
 
         battle.EndTurn('A');
-        Assert.True(battle.UnitOf('b').HasCondition("levitated"));
-        var ended = battle.EndTurn('b');
+        battle.EndTurn('b');
+        battle.EndTurn('c');
+        Assert.True(battle.UnitOf('b').HasCondition("levitated")); // b's own turn doesn't count it down
+        var ended = battle.EndTurn('A');
 
         Assert.False(battle.UnitOf('b').HasCondition("levitated"));
         Assert.Contains(new ConditionRemoved(Id('b'), "levitated", "Levitated"), ended.Events);
+    }
+
+    [Fact]
+    public void Levitate_AffectsTheChosenUnits_AndAChosenAllyIsntRolledAgainst()
+    {
+        // b (ally), c and d (enemies) are in the area; the caster chooses b and c: only c is rolled (15)
+        var battle = Started(["A...bc", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15), Caster(LevitateArea),
+            Friend('b'), Foe('c'), Foe('d'));
+
+        var result = battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), LevitateArea.Id, new GridPos(4, 0), Chosen: [At(battle, 'b'), At(battle, 'c')]));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Single(result.Events.OfType<AttackRolled>());
+        Assert.True(battle.UnitOf('b').HasCondition("levitated"));
+        Assert.True(battle.UnitOf('c').HasCondition("levitated"));
+        Assert.False(battle.UnitOf('d').HasCondition("levitated"));
+    }
+
+    [Fact]
+    public void Levitate_WithNoneChosen_AffectsEveryEnemyInTheArea()
+    {
+        var battle = Started(["A...bc", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 15), Caster(LevitateArea),
+            Friend('b'), Foe('c'), Foe('d'));
+
+        Assert.True(battle.Use('A', LevitateArea, new GridPos(4, 0)).IsAccepted);
+
+        Assert.False(battle.UnitOf('b').HasCondition("levitated"));
+        Assert.True(battle.UnitOf('c').HasCondition("levitated"));
+        Assert.True(battle.UnitOf('d').HasCondition("levitated"));
     }
 
     [Theory]
@@ -324,11 +360,28 @@ public sealed class GravityTests
     // ---- Drop
 
     [Fact]
-    public void Drop_NeedsALevitatedTarget()
+    public void Drop_WithNoLevitatedEnemy_HasNoEffect()
     {
         var battle = Started(["A..c"], new FixedDiceRoller(20, 1), Caster(Drop), Foe('c'));
 
-        Assert.Equal(ValidationReason.TargetLacksCondition, battle.Use('A', Drop, 'c').Reason);
+        Assert.Equal(ValidationReason.NoEffect, battle.Use('A', Drop, 'A').Reason);
+    }
+
+    [Fact]
+    public void Drop_DropsOnlyTheChosenLevitatedUnits()
+    {
+        var give = TerrainTests.Give("levitated");
+        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 3, 3), Caster(give, Drop), Foe('c'), Foe('d'));
+        battle.Use('A', give, 'c');
+        battle.Use('A', give, 'd');
+
+        var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), Drop.Id, At(battle, 'A'), Chosen: [At(battle, 'd')]));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.True(battle.UnitOf('c').HasCondition("levitated"));
+        Assert.False(battle.UnitOf('d').HasCondition("levitated"));
+        Assert.Equal(30 - 8, battle.UnitOf('d').Hp); // 2d6 (3, 3) + Might 2
+        Assert.Equal(30, battle.UnitOf('c').Hp); // 2 cells from the landing: no shockwave
     }
 
     [Fact]
@@ -339,7 +392,7 @@ public sealed class GravityTests
             Caster(Free(Levitate), Drop), Foe('c'), Foe('d'), Friend('b'));
         battle.Use('A', Free(Levitate), 'c');
 
-        var result = battle.Use('A', Drop, 'c');
+        var result = battle.Use('A', Drop, 'A');
 
         Assert.True(result.IsAccepted);
         Assert.Single(result.Events.OfType<AttackRolled>()); // only d's shockwave roll
@@ -357,7 +410,7 @@ public sealed class GravityTests
         battle.Use('A', Free(WeighDown), 'c');
         battle.Use('A', Free(Levitate), 'c');
 
-        battle.Use('A', Drop, 'c');
+        battle.Use('A', Drop, 'A');
 
         Assert.Equal(30 - 6, battle.UnitOf('c').Hp); // 4 × 1 + Might 2
         Assert.True(battle.UnitOf('c').HasCondition("heavy")); // Levitated removes no other condition
@@ -424,26 +477,30 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void Anchor_ProtectsAnAdjacentAlly_FromAGravityWell_SoItTakesNoDamage()
+    public void Anchor_HoldsTheWholeGroup_ForTheRestOfTheSpell()
     {
-        // e anchors c (beside it); then e itself is drawn (its reaction is spent)
-        var battle = Started(["A....d..c", "........e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 3, 15),
+        // e anchors c (beside it); e itself is in the group, so the well doesn't draw it either (no second offer)
+        var battle = Started(["A....d..c", "........e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 15),
             Caster(Free(Well)), Foe('c'), Foe('d'), Anchored('e'));
 
         var result = battle.Use('A', Free(Well), new GridPos(5, 0));
 
         Assert.Contains(new MovementAnchored(Id('e'), Id('A'), Id('c')), result.Events);
+        Assert.Contains(new MovementAnchored(Id('e'), Id('A'), Id('e')), result.Events);
+        Assert.Single(result.Events.OfType<ReactionUsed>());
         Assert.Equal(new GridPos(8, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(8, 1), At(battle, 'e'));
         Assert.Equal(30, battle.UnitOf('c').Hp);
-        Assert.Equal(new GridPos(6, 1), At(battle, 'e')); // drawn 2 cells, taking 1d8 (3) + 2
-        Assert.Equal(30 - 5, battle.UnitOf('e').Hp);
+        Assert.Equal(30, battle.UnitOf('e').Hp);
     }
 
     [Fact]
     public void Anchor_IsNotOffered_WhenNothingWouldMove()
     {
         // a Pinned target can't be moved: Anchor isn't offered (its reaction stays)
-        var pin = TestContent.Pin with { Spell = TestContent.Pin.Spell! with { Cost = new ManaCost(0) } };
+        var pin = TestContent.WithIntellect(TestContent.Spell(
+            "pin", SpellSchool.Gravity, Delivery.Melee, 1, 4, TargetRule.AnyUnit, "1d1", new ManaCost(0),
+            new ApplyConditionEffect("pinned")));
         var battle = Started(["Ac..."], new FixedDiceRoller(20, 1, 15, 15), Caster(pin, LabPush), Anchored('c'));
         battle.Use('A', pin, 'c');
 
@@ -451,5 +508,115 @@ public sealed class GravityTests
 
         Assert.DoesNotContain(result.Events, e => e is MovementAnchored);
         Assert.True(battle.UnitOf('c').HasReaction);
+    }
+
+    // ---- Area spells as the Rulebook has them
+
+    [Fact]
+    public void WeighDown_HitsEveryEnemyInItsArea_AndAGrazeGivesNoHeavy()
+    {
+        // c is hit (15): 2d6 (3, 3) + 2 and Heavy; d is grazed (10): (4 + 4 + 2) / 2, no Heavy; b, an ally, is spared
+        var battle = Started(["A...cb", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3, 10, 4, 4),
+            Caster(WeighDownArea), Foe('c'), Friend('b'), Foe('d'));
+
+        var result = battle.Use('A', WeighDownArea, new GridPos(5, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(30 - 8, battle.UnitOf('c').Hp);
+        Assert.True(battle.UnitOf('c').HasCondition("heavy"));
+        Assert.Equal(30 - 5, battle.UnitOf('d').Hp);
+        Assert.False(battle.UnitOf('d').HasCondition("heavy"));
+        Assert.Equal(30, battle.UnitOf('b').Hp);
+    }
+
+    [Fact]
+    public void GraviticPull_PullsTheNearestEnemyFirst()
+    {
+        // d (nearer) moves first, so c (farther) isn't stopped by it: no collision
+        var battle = Started(["c.d....A"], new FixedDiceRoller(20, 1, 1, 15, 15), Caster(PullArea), Foe('c'), Foe('d'));
+
+        var result = battle.Use('A', PullArea, new GridPos(1, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(5, 0), At(battle, 'd'));
+        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
+        Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
+    }
+
+    [Fact]
+    public void Crush_ShattersAFrostbittenEnemy_AndPinsEveryEnemyHit()
+    {
+        // c is Frostbitten: 3d6 + 1d6 (all 1s) + 2, and its Frostbite ends; d is Heavy: 4d6 (all 1s) + 2
+        var frostbite = TerrainTests.Give("frostbite");
+        var heavy = TerrainTests.Give("heavy");
+        var battle = Started(["A...cd"], new FixedDiceRoller(20, 1, 1, 15, 1, 1, 1, 1, 15, 1, 1, 1, 1),
+            Caster(frostbite, heavy, CrushArea), Foe('c'), Foe('d'));
+        battle.Use('A', frostbite, 'c');
+        battle.Use('A', heavy, 'd');
+
+        var result = battle.Use('A', CrushArea, new GridPos(4, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(30 - 6, battle.UnitOf('c').Hp);
+        Assert.False(battle.UnitOf('c').HasCondition("frostbite"));
+        Assert.Equal(30 - 6, battle.UnitOf('d').Hp);
+        Assert.True(battle.UnitOf('c').HasCondition("pinned"));
+        Assert.True(battle.UnitOf('d').HasCondition("pinned"));
+    }
+
+    // ---- Zones
+
+    [Fact]
+    public void Lighten_MakesTheUnitsInItsZoneBuoyant_EndingHeavy_UntilTheyLeave()
+    {
+        var heavy = TerrainTests.Give("heavy");
+        var lighten = Zone(AreaEffect.Lighten);
+        var battle = Started(["A.b....c"], new FixedDiceRoller(20, 1, 1), Caster(heavy, lighten), Friend('b'), Foe('c'));
+        battle.Use('A', heavy, 'b');
+
+        Assert.True(battle.Use('A', lighten, new GridPos(2, 0)).IsAccepted);
+
+        Assert.True(battle.UnitOf('b').HasCondition("lightened"));
+        Assert.False(battle.UnitOf('b').HasCondition("heavy"));
+        Assert.False(battle.UnitOf('A').HasCondition("lightened")); // outside the zone
+        Assert.Equal(8, battle.UnitOf('b').StridePerToken); // Stride 6 + 2
+        battle.EndTurn('A');
+        battle.Move('b', new GridPos(5, 0));
+        Assert.False(battle.UnitOf('b').HasCondition("lightened"));
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(2, 0), AreaEffect.Lighten));
+    }
+
+    [Fact]
+    public void Press_DoublesMovement_EndsLevitated_AndBlocksBuoyantAndLevitated()
+    {
+        var levitate = TerrainTests.Give("levitated");
+        var press = Zone(AreaEffect.Press);
+        var battle = Started(["A......c", "..b.d..."], new FixedDiceRoller(20, 1, 1, 1),
+            Caster(levitate, press), Foe('c'), Friend('b'), Friend('d'));
+        battle.Use('A', levitate, 'd');
+
+        var result = battle.Use('A', press, new GridPos(3, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.False(battle.UnitOf('d').HasCondition("levitated"));
+        Assert.Equal(1 + 2, battle.Engine.GetReachable(Id('A')).TryGetPath(new GridPos(2, 0))!.Cost);
+        battle.Use('A', levitate, 'b');
+        Assert.False(battle.UnitOf('b').HasCondition("levitated"));
+    }
+
+    [Fact]
+    public void GravityWell_LeavesAWell_ThatDrawsItsUnitsOneCellAtTheRoundEnd()
+    {
+        // c (3 from the center) is drawn 2 cells now (15; 1d8 5 + 2), then 1 more at the round end, no roll, no damage
+        var battle = Started(["A........c"], new FixedDiceRoller(20, 1, 15, 5), Caster(WellZone), Foe('c'));
+
+        battle.Use('A', WellZone, new GridPos(6, 0));
+        Assert.Equal(new GridPos(7, 0), At(battle, 'c'));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        Assert.Equal(new GridPos(6, 0), At(battle, 'c'));
+        Assert.Equal(30 - 7, battle.UnitOf('c').Hp);
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(6, 0), AreaEffect.GravityWell));
     }
 }

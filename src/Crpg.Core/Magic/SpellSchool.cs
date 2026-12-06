@@ -6,24 +6,30 @@ public enum SpellSchool
     /// <summary>Motion and force; spends kinetic energy.</summary>
     Kinetic,
 
-    /// <summary>Body heat and cold; shifts the caster's thermal.</summary>
+    /// <summary>Heat and cold: heating and chilling effects; fire spends Heat, cold gains it (Rulebook §9.5, §12).</summary>
     Thermal,
 
     /// <summary>Electricity and magnetism; marks units Charged and sends lightning through them (Rulebook §14).</summary>
     Electric,
 
-    /// <summary>Water and air; moves what is on the ground and shifts the caster's thermal (Rulebook §4.9, §13).</summary>
-    Flow,
-
-    /// <summary>Solids; takes stone from plain ground beside the caster, leaving rubble (Rulebook §16).</summary>
-    Matter,
+    /// <summary>Weather, advanced Thermal: water, ice, steam, wind and weather zones; uses Heat (Rulebook §13).</summary>
+    Atmosphere,
 
     /// <summary>Mass and weight; spends Kinetic to make units Heavy, Buoyant or Levitated and to pull them (Rulebook §11).</summary>
     Gravity,
 
-    /// <summary>Light and darkness; spends Charged units, and its darkness spells charge the caster (Rulebook §15).</summary>
-    Light,
+    /// <summary>
+    /// Waves, advanced Electric: light, darkness, sound and silence; spends Charged units (also inside its own area), and
+    /// its darkness and silence charge the caster (Rulebook §15).
+    /// </summary>
+    Waves,
 
-    /// <summary>Reactions; spends Reagents from the caster's bag, and Refine turns rubble into Reagents (Rulebook §17).</summary>
+    /// <summary>Mix and apply: acid, poison, oil, remedies; spends Catalyst, Solvent and Precipitate (Rulebook §9.8, §16).</summary>
     Chemistry,
+
+    /// <summary>
+    /// Advanced Chemistry: converts terrain, exchanges conditions and places, recycles and releases chemical states; the
+    /// same components (Rulebook §17). Every spell needs an input that already exists.
+    /// </summary>
+    Transmutation,
 }

@@ -66,9 +66,9 @@ public sealed class TestBattle
                     placements.ToList(),
                     rules,
                     parsed.All(','),
-                    Ground: [.. Marked(parsed, '%', GroundState.Rubble), .. Marked(parsed, '&', GroundState.Oil),
+                    Ground: [.. Marked(parsed, '&', GroundState.Oil),
                         .. Marked(parsed, '*', GroundState.Burning), .. Marked(parsed, '=', GroundState.Ice)],
-                    AreaEffects: [.. Marked(parsed, '+', AreaEffect.Smoke), .. Marked(parsed, '!', AreaEffect.Darkness)]),
+                    AreaEffects: [.. Marked(parsed, '+', AreaEffect.ToxicCloud), .. Marked(parsed, '!', AreaEffect.Darkness)]),
                 dice,
                 reactions),
             parsed);
@@ -124,6 +124,10 @@ public sealed class TestBattle
     /// <summary>Executes an ability on a cell.</summary>
     public CommandResult Use(char marker, AbilityDefinition ability, GridPos target) =>
         Engine.Execute(new UseAbilityCommand(Id(marker), ability.Id, target));
+
+    /// <summary>Executes an ability on a cell with the cells the caster picked (Flashpoint, Solidify…).</summary>
+    public CommandResult Use(char marker, AbilityDefinition ability, GridPos target, params GridPos[] chosen) =>
+        Engine.Execute(new UseAbilityCommand(Id(marker), ability.Id, target, Chosen: chosen));
 
     /// <summary>Ends the unit's turn.</summary>
     public CommandResult EndTurn(char marker) => Engine.Execute(new EndTurnCommand(Id(marker)));

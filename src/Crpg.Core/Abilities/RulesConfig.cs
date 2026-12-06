@@ -39,12 +39,6 @@ public sealed record RulesConfig
     /// <summary>Action tokens each unit starts its turn with (Rulebook §5.2).</summary>
     public int TokensPerTurn { get; init; } = 3;
 
-    /// <summary>Tokens the turn's first weapon, unarmed or natural attack costs (Rulebook §5.2).</summary>
-    public int BasicAttackTokens { get; init; } = 1;
-
-    /// <summary>Tokens each further weapon, unarmed or natural attack in the same turn costs (Rulebook §5.2).</summary>
-    public int ExtraAttackTokens { get; init; } = 2;
-
     /// <summary>Every character's Defense before armor, natural armor and shield (Rulebook §3.2, §8.8).</summary>
     public int BaseDefense { get; init; } = 10;
 
@@ -79,7 +73,10 @@ public sealed record RulesConfig
     public AbilityDefinition UnarmedStrike { get; init; } = new(
         new AbilityId("unarmed"), "Strike", "Unarmed strike: melee, 1d4 + Might Physical.", AbilitySource.Innate,
         Delivery.Melee, 1, 1, true, TargetRule.Enemy, new DiceExpression(1, 4), DamageType.Physical,
-        AbilityCost.Tokens, "strike");
+        AbilityCost.Tokens, "strike")
+    {
+        Tokens = 2,
+    };
 
     /// <summary>A hero at 0 HP is Downed with this much Bleeding (Rulebook §3.3); at 0 Bleeding it is Unconscious.</summary>
     public int DownedBleeding { get; init; } = 3;

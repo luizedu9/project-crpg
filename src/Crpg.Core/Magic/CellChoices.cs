@@ -7,20 +7,21 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// The cells a caster may pick for one cast of a spell with an <see cref="ICellChoice"/> effect (validator, previews, UI and
-/// AI share it): Flashpoint's wet cells of its area, Condense's dry cells next to its target, Draw Water's dry cells next
-/// to its target when the cost takes 2 water; a Matter spell's stone cells (Rulebook §16: plain ground within 1, the
-/// caster's cell first, then row by row — the cells it doesn't pick are taken in that order); a Light spell's Charged
-/// unit (Rulebook §15: the cell of the unit that pays; unpicked, the suggested one); Refine's rubble cells (Rulebook §17,
-/// like stone).
+/// AI share it): Flashpoint's wet cells of its area, Wind's cloud cells within its reach (a picked cloud disperses;
+/// Rulebook §13); a Draw's Charged units (Rulebook §9.7, §15: the cells of the units that pay; unpicked, the suggested
+/// ones); the units a <see cref="SpellDefinition.ChoosesUnits"/> spell affects (Levitate, Drop; Rulebook §11);
+/// Transmutation's cells (Rulebook §17: Transpose's destinations, Fixation's states, Exchange's receivers, Solidify's
+/// further cells, Permute's allies), which may depend on the cast's option.
 /// </summary>
 public static class CellChoices
 {
     /// <summary>
-    /// The cells <paramref name="caster"/> may pick for <paramref name="ability"/> at <paramref name="target"/>, row then
-    /// column (stone: the suggested order); empty for a spell without a choice.
+    /// The cells <paramref name="caster"/> may pick for <paramref name="ability"/> at <paramref name="target"/> with
+    /// <paramref name="option"/> (<see cref="SpellOptions"/>; null = the first), row then column (a Draw: the suggested
+    /// order); empty for a spell without a choice.
     /// </summary>
     public static IReadOnlyList<GridPos> Cells(
-        IReadOnlyBattleState state, Unit caster, AbilityDefinition ability, GridPos target)
+        IReadOnlyBattleState state, Unit caster, AbilityDefinition ability, GridPos target, string? option = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
@@ -30,56 +31,105 @@ public static class CellChoices
             return [];
         }
 
-        if (spell.Cost is StoneAndManaCost)
+        if (spell.ChoosesUnits)
         {
-            return StoneAndManaCost.Sources(state, caster.Position); // Matter: suggested order, own cell first
+            return Units(state, caster, ability, target).Select(u => u.Position).ToList();
         }
 
-        if (spell.Cost is RubbleAndManaCost)
+        if (Transmutation.Choices(state, caster, ability, spell, target, option) is { } transmuted)
         {
-            return RubbleAndManaCost.Sources(state, caster.Position); // Refine: its rubble, own cell first (Rulebook §17)
+            return transmuted; // Rulebook §17
         }
 
-        if (spell.Cost is ChargedAndManaCost charge)
+        if (spell.Cost is ChargeCost charge)
         {
-            // Light: the Charged units that could pay, suggested order (Rulebook §15)
-            return charge.Sources(state, caster).Select(u => u.Position).ToList();
+            // a Draw: the Charged units that could pay, suggested order (Rulebook §9.7)
+            return charge.Sources(state, caster, spell.SpentTarget(state.UnitAt(target)),
+                    Waves.AreaUnits(state, ability, caster, target)) // Waves: its own area too (Rulebook §15)
+                .Select(u => u.Position).ToList();
         }
 
-        IEnumerable<GridPos> cells = spell.Effects.Any(e => e is ChosenBoilEffect) && spell.Area is { } area
-            ? area.Cells(state.MapFor(ability.Delivery), caster.Position, target).Where(state.IsWet)
-            : TerrainEffects.Neighbours(target).Where(c => Water.IsDry(state, c));
-        return cells.Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+        if (spell.Effects.OfType<WindEffect>().FirstOrDefault() is { } wind)
+        {
+            return Weather.Clouds(state, caster.Position, wind.Reach).SelectMany(c => c.Cells)
+                .Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+        }
+
+        return spell.Effects.Any(e => e is ChosenBoilEffect) && spell.Area is { } area
+            ? area.Cells(state.MapFor(ability), caster.Position, target).Where(state.IsWet)
+                .Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList()
+            : [];
     }
 
     /// <summary>
-    /// Most cells the caster may pick now: the effects' <see cref="ICellChoice.MaxCells"/>; Draw Water's pick needs a second
-    /// water, so it is capped by the water its cost would take minus one; a stone cost: its stone.
+    /// Most cells the caster may pick now: the effects' <see cref="ICellChoice.MaxCells"/>; a Draw: its Charged units.
     /// </summary>
     public static int Max(IReadOnlyBattleState state, Unit caster, SpellDefinition spell)
     {
         ArgumentNullException.ThrowIfNull(spell);
-        if (spell.Cost is StoneAndManaCost stone)
+        if (spell.ChoosesUnits)
         {
-            return stone.StoneFor(caster); // the caster picks the stone cells (Rulebook §16), after its gear's discount
+            return MaxUnits; // Levitate, Drop: any number of the units offered (Rulebook §11)
         }
 
-        if (spell.Cost is RubbleAndManaCost rubble)
+        if (spell.Cost is ChargeCost charge)
         {
-            return rubble.Rubble; // Refine: the caster picks the rubble cells (Rulebook §17)
+            return charge.Draw; // the caster picks which Charged units pay (Rulebook §9.7)
         }
 
-        if (spell.Cost is ChargedAndManaCost)
-        {
-            return 1; // the caster picks which Charged unit pays (Rulebook §15)
-        }
-
-        var max = spell.Effects.OfType<ICellChoice>().Sum(c => c.MaxCells);
-        if (max > 0 && spell.Effects.Any(e => e is DrawWaterEffect))
-        {
-            max = Math.Min(max, Math.Max(0, spell.Cost.Plan(caster, state).WaterCells.Count - 1));
-        }
-
-        return max;
+        return spell.Effects.OfType<ICellChoice>().Sum(c => c.MaxCells);
     }
+
+    /// <summary>
+    /// The units a <see cref="SpellDefinition.ChoosesUnits"/> spell may affect, row then column: Drop's living units
+    /// holding its condition within its reach that the caster sees (Rulebook §11); otherwise the living units (no object)
+    /// in the spell's area at <paramref name="target"/> (Levitate). Empty for other spells.
+    /// </summary>
+    public static IReadOnlyList<Unit> Units(IReadOnlyBattleState state, Unit caster, AbilityDefinition ability, GridPos target)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(ability);
+        if (ability.Spell is not { ChoosesUnits: true } spell)
+        {
+            return [];
+        }
+
+        IEnumerable<Unit> units;
+        if (spell.Effects.OfType<DropEffect>().FirstOrDefault() is { } drop)
+        {
+            units = state.Units.Where(u => u.HasCondition(drop.Condition)
+                && Octagonal.Distance(caster.Position, u.Position) <= drop.Reach
+                && LineOfSight.HasLineOfSight(state.Map, caster.Position, u.Position));
+        }
+        else if (spell.Area is { } area)
+        {
+            var cells = area.Cells(state.MapFor(ability.Delivery), caster.Position, target).ToHashSet();
+            units = state.Units.Where(u => cells.Contains(u.Position));
+        }
+        else
+        {
+            return [];
+        }
+
+        return units.Where(u => u.IsAlive && !u.IsObject)
+            .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList();
+    }
+
+    /// <summary>
+    /// The units a <see cref="SpellDefinition.ChoosesUnits"/> spell affects: those of <see cref="Units"/> on the
+    /// <paramref name="chosen"/> cells, or — none chosen — every enemy of the caster among them.
+    /// </summary>
+    public static IReadOnlyList<Unit> ChosenUnits(
+        IReadOnlyBattleState state, Unit caster, AbilityDefinition ability, GridPos target, IReadOnlyList<GridPos> chosen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var units = Units(state, caster, ability, target);
+        return chosen.Count > 0
+            ? units.Where(u => chosen.Contains(u.Position)).ToList()
+            : units.Where(u => u.Faction != caster.Faction).ToList();
+    }
+
+    /// <summary>The most units a <see cref="SpellDefinition.ChoosesUnits"/> spell lets its caster pick (no real limit).</summary>
+    private const int MaxUnits = 99;
 }

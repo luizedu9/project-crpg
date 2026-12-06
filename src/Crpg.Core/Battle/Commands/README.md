@@ -14,12 +14,16 @@
 Walk the cheapest path; spends its cost from the movement pool. Leaving a hostile unit's melee reach may provoke an
 opportunity attack on the way (Rulebook §6.2).
 
-### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target, GridPos? SecondTarget = null, IReadOnlyList<GridPos>? Chosen = null) : ICommand`
+### `UseAbilityCommand.cs` — `sealed record UseAbilityCommand(UnitId Unit, AbilityId Ability, GridPos Target, GridPos? SecondTarget = null, IReadOnlyList<GridPos>? Chosen = null, string? Option = null) : ICommand`
 `SecondTarget`: the second unit's cell for a two-target spell (Conduit Line; Rulebook §14); null otherwise.
-`Chosen`: cells the caster picks inside the area (Flashpoint's wet cells to boil, Rulebook §12.3); null or empty = none.
-Use an ability on a cell; pays `Unit.TokenCost` (a spell's `Tokens`; a weapon attack 1, or 2 after the turn's first) and ends the Stride under way.
+`Chosen`: cells the caster picks inside the area (Flashpoint's wet cells to boil, Rulebook §12); null or empty = none.
+`Option`: the named choice the spell offers at its target (`Magic/SpellOptions`: Transmute's conversion, Exchange's
+condition; Rulebook §17); null = the first.
+Use an ability on a cell; pays `Unit.TokenCost` (the ability's own `Tokens`) and ends the Stride under way.
 
-### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null) : ICommand`
+### `EquipItemCommand.cs` — `sealed record EquipItemCommand(UnitId Unit, string ItemId, EquipmentSlot? Slot = null, PoolKind? Component = null) : ICommand`
+`Component` — the component gear with `ComponentMax` raises (Alembic Bracers; null = the last choice; not a component →
+`InvalidTarget`).
 Equip a bag item in `Slot` (null = the first free slot it fits, else its first slot); what was there goes to the bag.
 Pays `RulesConfig.EquipTokenCost` (1) in combat and ends the Stride under way (Rulebook §8.1); free while exploring.
 

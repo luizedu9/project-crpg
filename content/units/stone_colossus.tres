@@ -11,17 +11,11 @@
 [ext_resource type="Resource" path="res://content/spells/momentum_strike.tres" id="s_momentum_strike"]
 [ext_resource type="Resource" path="res://content/spells/arrest.tres" id="s_arrest"]
 [ext_resource type="Resource" path="res://content/spells/deflect.tres" id="s_deflect"]
-[ext_resource type="Resource" path="res://content/spells/absorb_impact.tres" id="s_absorb_impact"]
-[ext_resource type="Resource" path="res://content/spells/stone_shard.tres" id="s_stone_shard"]
-[ext_resource type="Resource" path="res://content/spells/piezo_spike.tres" id="s_piezo_spike"]
-[ext_resource type="Resource" path="res://content/spells/tremor.tres" id="s_tremor"]
-[ext_resource type="Resource" path="res://content/spells/pin.tres" id="s_pin"]
-[ext_resource type="Resource" path="res://content/spells/stoneskin.tres" id="s_stoneskin"]
-[ext_resource type="Resource" path="res://content/spells/ground_slide.tres" id="s_ground_slide"]
-[ext_resource type="Resource" path="res://content/spells/stone_pillar.tres" id="s_stone_pillar"]
-[ext_resource type="Resource" path="res://content/spells/stone_wall.tres" id="s_stone_wall"]
-[ext_resource type="Resource" path="res://content/spells/fracture.tres" id="s_fracture"]
-[ext_resource type="Resource" path="res://content/spells/bulwark.tres" id="s_bulwark"]
+[ext_resource type="Resource" path="res://content/spells/brace.tres" id="s_brace"]
+[ext_resource type="Resource" path="res://content/spells/weigh_down.tres" id="s_weigh_down"]
+[ext_resource type="Resource" path="res://content/spells/press.tres" id="s_press"]
+[ext_resource type="Resource" path="res://content/spells/crush.tres" id="s_crush"]
+[ext_resource type="Resource" path="res://content/spells/anchor.tres" id="s_anchor"]
 
 [sub_resource type="Resource" id="ItemStack_longsword"]
 script = ExtResource("3_stack")
@@ -45,7 +39,7 @@ Finesse = 2
 Intellect = 1
 Resilience = 2
 Items = Array[ExtResource("3_stack")]([SubResource("ItemStack_longsword")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("s_push"), ExtResource("s_surge"), ExtResource("s_momentum_strike"), ExtResource("s_arrest"), ExtResource("s_deflect"), ExtResource("s_absorb_impact"), ExtResource("s_stone_shard"), ExtResource("s_piezo_spike"), ExtResource("s_tremor"), ExtResource("s_pin"), ExtResource("s_stoneskin"), ExtResource("s_ground_slide"), ExtResource("s_stone_pillar"), ExtResource("s_stone_wall"), ExtResource("s_fracture"), ExtResource("s_bulwark")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("s_push"), ExtResource("s_surge"), ExtResource("s_momentum_strike"), ExtResource("s_arrest"), ExtResource("s_deflect"), ExtResource("s_brace"), ExtResource("s_weigh_down"), ExtResource("s_press"), ExtResource("s_crush"), ExtResource("s_anchor")])
 MaxMana = 12
 VisualScene = ExtResource("5_visual")
 Portrait = ExtResource("6_portrait")

@@ -1,30 +1,30 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/shroud.png" id="icon_shroud"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/DarknessEffectResource.cs" id="e_darkness"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/DarknessEffectResource.cs" id="s_darkness"]
+[ext_resource type="Texture2D" uid="uid://bw4eg6gh5gmpv" path="res://assets/placeholder/spells/waves/shroud.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_darkness")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_darkness")
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_shroud")
+script = ExtResource("s_spell")
 Id = "shroud"
 Name = "Shroud"
-Description = "3 mana; you become Charged. Darkness fills a radius 1 around a cell 2–6 away for 2 round ends: a unit inside sees and attacks out, but a unit outside can't target a unit inside with ranged attacks or spells (melee and areas still work)."
-School = 6
 DamageType = 5
 AttackAttribute = 2
-Tokens = 3
+Description = "4 mana; you become Charged. Darkness fills a radius 3 around a cell 2–8 away for 3 round ends: a unit inside sees and attacks out, but a unit outside can't target a unit inside with ranged attacks or spells (melee and areas still work)."
+Tier = 8
+CostTokens = 2
 MinRange = 2
-MaxRange = 6
-Delivery = 1
+MaxRange = 8
 TargetRule = 4
-CostMana = 3
+CostMana = 4
 CasterCondition = "charged"
 AreaShape = 1
-AreaSize = 1
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+AreaSize = 3
 VisualId = "shroud"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

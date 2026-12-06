@@ -1,6 +1,6 @@
 namespace Crpg.Core.Magic;
 
-/// <summary>A clamped resource value (mana, kinetic, thermal) — Rulebook §3.2.</summary>
+/// <summary>A clamped resource value (mana, kinetic, Heat) — Rulebook §3.2.</summary>
 public readonly record struct ResourcePool(int Min, int Max, int Value)
 {
     /// <summary>A pool starting at <paramref name="value"/> (clamped).</summary>

@@ -17,6 +17,10 @@ public static class Energy
             EnergyKind.Kinetic => unit.Kinetic.Value >= amount
                 ? CostPlan.Pay(new PoolChange(PoolKind.Kinetic, -amount))
                 : CostPlan.Refuse(ValidationReason.NotEnoughResources),
+            EnergyKind.Heat => unit.HasPool(PoolKind.Heat) && unit.Heat.Value >= amount
+                ? CostPlan.Pay(new PoolChange(PoolKind.Heat, -amount))
+                : CostPlan.Refuse(ValidationReason.NotEnoughResources),
+            EnergyKind.Catalyst or EnergyKind.Solvent or EnergyKind.Precipitate => GiveComponent(unit, Pool(kind), amount),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown energy kind."),
         };
     }
@@ -40,6 +44,26 @@ public static class Energy
             ? CostPlan.Pay() with { Hp = hp }
             : CostPlan.Refuse(ValidationReason.NotEnoughResources);
     }
+
+    /// <summary>The pool a component energy kind drains.</summary>
+    public static PoolKind Pool(EnergyKind kind) => kind switch
+    {
+        EnergyKind.Kinetic => PoolKind.Kinetic,
+        EnergyKind.Heat => PoolKind.Heat,
+        EnergyKind.Catalyst => PoolKind.Catalyst,
+        EnergyKind.Solvent => PoolKind.Solvent,
+        EnergyKind.Precipitate => PoolKind.Precipitate,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown energy kind."),
+    };
+
+    /// <summary>
+    /// The pool change for giving <paramref name="amount"/> of a component (Rulebook §9.8); refused
+    /// (<see cref="ValidationReason.NotEnoughComponents"/>) without the pools or with too few.
+    /// </summary>
+    private static CostPlan GiveComponent(Unit unit, PoolKind pool, int amount) =>
+        amount == 0 ? CostPlan.Pay()
+        : unit.HasPool(pool) && unit.Pool(pool).Value >= amount ? CostPlan.Pay(new PoolChange(pool, -amount))
+        : CostPlan.Refuse(ValidationReason.NotEnoughComponents);
 
     /// <summary>A cost of several parts: <paramref name="first"/>'s pool changes, then the Mana part's (HP included).</summary>
     internal static CostPlan Combine(IEnumerable<PoolChange> first, CostPlan mana) =>

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="ThunderboltEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.38, 0.66, 1, 1)
+AccentColor = Color(0.92, 0.97, 1, 1)
+Radius = 0
+Particles = 2
+ArcSparks = true
+Rate = 140.0
+ParticleSize = 3.5
+FillAlpha = 0.35
+ImpactSeconds = 0.15

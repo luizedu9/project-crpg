@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_damage"]
-[ext_resource type="Texture2D" uid="uid://ctcki6xd84u4j" path="res://assets/placeholder/abilities/fling.png" id="icon_fling"]
+[ext_resource type="Texture2D" uid="uid://caetidwiovg6j" path="res://assets/placeholder/spells/kinetic/fling.png" id="icon_fling"]
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("3_damage")
@@ -12,15 +12,15 @@ script = ExtResource("3_damage")
 script = ExtResource("1_spell")
 Id = "fling"
 Name = "Fling"
-Tokens = 2
+CostTokens = 2
 Description = "Launch your loaded shot at an enemy (2 kinetic, 1 mana): 1d6 + Might Physical, plus the shot's bonus (Lead Slug +1d4). Spends one shot, hit or miss."
 MinRange = 2
 MaxRange = 6
-Delivery = 1
 CostMana = 1
 CostKinetic = 2
 UsesAmmunition = true
 AmmoType = 1
+Tier = 2
 Effects = Array[ExtResource("2_effect")]([SubResource("Resource_damage")])
 VisualId = "fling"
 Icon = ExtResource("icon_fling")

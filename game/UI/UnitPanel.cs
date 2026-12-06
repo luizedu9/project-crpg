@@ -1,4 +1,5 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
 
@@ -7,7 +8,7 @@ namespace Crpg.Game.UI;
 /// <summary>
 /// The unit sheet (PROJECT_SPEC §5): everything about one unit in a window in the middle of the screen, opened by
 /// right-clicking the unit on the board or its portrait (<see cref="Hud.InspectUnit"/>). Portrait, name and faction;
-/// HP, Defense and Stride icons; attribute icons; resistance and vulnerability icons; Mana, Kinetic and Thermal bars;
+/// HP, Defense and Stride icons; attribute icons; resistance and vulnerability icons; Mana, Kinetic and Heat bars (each only with its pool);
 /// tokens left (acting unit), reaction; equipment, abilities and spells; conditions. ✕, Esc or a right-click on empty ground closes it.
 /// </summary>
 public partial class UnitPanel : PanelContainer
@@ -16,9 +17,14 @@ public partial class UnitPanel : PanelContainer
     private const int PortraitSize = 64;
     private static readonly Color ManaColor = new(0.45f, 0.55f, 1f);
     private static readonly Color KineticColor = new(1f, 0.85f, 0.3f);
+    private static readonly Color HeatColor = new(1f, 0.4f, 0.3f);
+    private static readonly Color ComponentColor = new(0.56f, 0.86f, 0.35f);
     private ResourceBar _mana = null!;
     private ResourceBar _kinetic = null!;
-    private ResourceBar _thermal = null!;
+    private ResourceBar _heat = null!;
+    private ResourceBar _catalyst = null!;
+    private ResourceBar _solvent = null!;
+    private ResourceBar _precipitate = null!;
     private TextureRect _portrait = null!;
     private Label _title = null!;
     private StatIconRow _vitals = null!;
@@ -39,7 +45,10 @@ public partial class UnitPanel : PanelContainer
         MouseFilter = MouseFilterEnum.Stop; // clicks on the sheet never reach the board
         _mana = AddBar();
         _kinetic = AddBar();
-        _thermal = AddBar();
+        _heat = AddBar();
+        _catalyst = AddBar();
+        _solvent = AddBar();
+        _precipitate = AddBar();
 
         var column = Bars.GetParent();
         var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -108,13 +117,23 @@ public partial class UnitPanel : PanelContainer
         _portrait.Visible = portrait is not null;
         _title.Text = $"{unit.Definition.Name}\n{unit.Faction}{Crpg.Game.UI.TooltipText.ForDowned(unit)}" +
             Crpg.Game.UI.TooltipText.ForExperience(unit);
-        _vitals.ShowVitals(unit); // thermal: the Thermal bar below
+        _vitals.ShowVitals(unit);
         _attributes.ShowAttributes(unit);
         _resistances.ShowResistances(unit);
         _mana.SetPool("Mana", unit.Mana, ManaColor);
         _mana.Visible = unit.Mana.Max > 0;
         _kinetic.SetPool("Kinetic", unit.Kinetic, KineticColor);
-        _thermal.SetPool("Thermal", unit.Thermal, Colors.White);
+        _kinetic.Visible = unit.HasPool(PoolKind.Kinetic); // only with a Kinetic or Gravity spell (Rulebook §9.2)
+        _heat.SetPool("Heat", unit.Heat, HeatColor);
+        _heat.Visible = unit.HasPool(PoolKind.Heat); // only with a Thermal spell (Rulebook §9.2)
+        foreach (var (bar, kind) in new[]
+                 {
+                     (_catalyst, PoolKind.Catalyst), (_solvent, PoolKind.Solvent), (_precipitate, PoolKind.Precipitate),
+                 })
+        {
+            bar.SetPool(kind.ToString(), unit.Pool(kind), ComponentColor);
+            bar.Visible = unit.HasPool(kind); // only with a Chemistry spell (Rulebook §9.2)
+        }
         _details.Text = Details(unit, isActive);
 
         if (!Visible)
@@ -157,7 +176,7 @@ public partial class UnitPanel : PanelContainer
             lines.Add($"Abilities: {abilities}");
         }
 
-        var spells = Names(unit.Definition.KnownSpells);
+        var spells = Names(unit.KnownSpells);
         if (spells.Length > 0)
         {
             lines.Add("");

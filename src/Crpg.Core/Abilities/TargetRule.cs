@@ -21,7 +21,7 @@ public enum TargetRule
     /// <summary>Any living unit except the user (ally or enemy).</summary>
     OtherUnit,
 
-    /// <summary>The user or a living unit of its faction (reaction spells: Accelerate Shot, Deflect).</summary>
+    /// <summary>The user or a living unit of its faction (Accelerate, Deflect).</summary>
     SelfOrAlly,
 
     /// <summary>A Downed unit of the user's faction (aid abilities, Rulebook §3.3).</summary>

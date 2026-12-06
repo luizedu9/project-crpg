@@ -134,7 +134,7 @@ public sealed class Inventory
     /// <summary>How many of <paramref name="itemId"/> the bag holds (0 when none).</summary>
     public int CountInBag(string itemId) => _bag.Where(s => s.Id == itemId).Sum(s => s.Quantity);
 
-    /// <summary>Puts <paramref name="quantity"/> of <paramref name="item"/> in the bag (Refine's Reagents); returns the count now.</summary>
+    /// <summary>Puts <paramref name="quantity"/> of <paramref name="item"/> in the bag (a drop, a purchase, a gift); returns the count now.</summary>
     internal int Add(ItemDefinition item, int quantity = 1)
     {
         ArgumentNullException.ThrowIfNull(item);

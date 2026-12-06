@@ -6,12 +6,10 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 2
-Color = Color(0.353, 0.612, 1, 1)
-AccentColor = Color(0.878, 0.965, 1, 1)
-AtTarget = false
-Radius = 2
+Color = Color(0.38, 0.66, 1, 1)
+AccentColor = Color(0.92, 0.97, 1, 1)
+Radius = 1
 Particles = 0
 ArcSparks = true
-Rate = 70.0
-Seconds = 1.4
-FillAlpha = 0.2
+Rate = 60.0
+FillAlpha = 0.12

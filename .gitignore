@@ -12,3 +12,7 @@ obj/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Python magic simulator outputs (tools/magic_sim)
+__pycache__/
+tools/magic_sim/*.json

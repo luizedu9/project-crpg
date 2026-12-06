@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/PulseEffect.cs" id="1_effect"]
+
+[node name="ThunderclapEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.75, 0.72, 0.66, 1)
+AccentColor = Color(0.97, 0.95, 0.9, 1)
+Radius = 2
+Rings = 3
+Dashed = true
+Dust = true
+Width = 4.5
+Interval = 0.1

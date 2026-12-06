@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/HeatingEffectResource.cs" id="e_heating"]
+[ext_resource type="Script" path="res://game/Data/BurnCellsEffectResource.cs" id="e_burn"]
+[ext_resource type="Texture2D" uid="uid://sniicybwbic" path="res://assets/placeholder/spells/thermal/inferno.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
+Damage = "3d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_heating")
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_burn")
+Rounds = 2
+
+[resource]
+script = ExtResource("1_spell")
+Id = "inferno"
+Name = "Inferno"
+Description = "6 Heat and 4 mana. Everyone within 2 of the cell (allies too) takes 3d6 + Might Fire and a heating effect (Graze: half damage); then every cell in the area burns for 2 round ends."
+DamageType = 1
+AttackAttribute = 1
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 4
+CostHeat = 6
+AreaShape = 1
+AreaSize = 2
+Tier = 5
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+VisualId = "inferno"
+Icon = ExtResource("icon")

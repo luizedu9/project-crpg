@@ -26,6 +26,10 @@ internal static class SetupValidator
             ValidateDefinition(placement, setup.Rules ?? Abilities.RulesConfig.Default);
         }
 
+        var levels = (setup.Rules ?? Abilities.RulesConfig.Default).Levels;
+        Require(
+            setup.HeroLevel >= 1 && setup.HeroLevel <= levels.MaxLevel,
+            $"Hero level {setup.HeroLevel} is outside 1..{levels.MaxLevel} (Rulebook §3.4).");
         Require(
             setup.Mode == BattleMode.Exploration
                 || setup.Units.All(u => u.Faction != Units.Faction.Neutral || u.Definition.IsObject),
@@ -94,11 +98,12 @@ internal static class SetupValidator
                 $"Ability '{ability.Id}' of '{placement.Id}' costs the reaction; only spells can be reactions.");
             if (ability.Spell is { } spell)
             {
-                // Rulebook §9.2: a Kinetic spell costs kinetic or produces it (Absorb Impact); Thermal spells cost mana, and
-                // may pay heat or cold — then they have no thermal consequence (Rulebook §9.5); Flow spells cost mana or
-                // water and mana; Matter spells mana, or stone and mana (Rulebook §16); Chemistry spells Reagents or
-                // rubble, and mana (Rulebook §17).
-                var producesKinetic = spell.Effects.Any(e => e is Magic.AbsorbEffect);
+                // Rulebook §9.2: a Kinetic spell costs kinetic or produces it (Brace); Thermal spells cost mana, or
+                // Heat and mana (Rulebook §9.5), and so do Atmosphere spells (§13); Chemistry spells mana, or
+                // components and mana, either maybe cheaper near heat (Rulebook §9.8, §16).
+                var producesKinetic = spell.Effects.Any(e =>
+                    (e is Magic.ApplyConditionEffect gives && rules.Conditions.All.FirstOrDefault(c => c.Id == gives.ConditionId)
+                        is { } condition && condition.Effects.Any(ce => ce is Conditions.AbsorbsImpact)));
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
@@ -106,27 +111,38 @@ internal static class SetupValidator
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
                         : spell.School == Magic.SpellSchool.Gravity
                             ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic } or Magic.ManaCost
-                        : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost
-                        : spell.School == Magic.SpellSchool.Flow
-                            ? spell.Cost is Magic.ManaCost or Magic.WaterAndManaCost
-                        : spell.School == Magic.SpellSchool.Matter
-                            ? spell.Cost is Magic.ManaCost or Magic.StoneAndManaCost
-                        : spell.School == Magic.SpellSchool.Light
-                            ? spell.Cost is Magic.ManaCost or Magic.ChargedAndManaCost
+                        : spell.School == Magic.SpellSchool.Electric ? spell.Cost is Magic.ManaCost or Magic.ChargeCost
+                        : spell.School == Magic.SpellSchool.Atmosphere
+                            ? spell.Cost is Magic.ManaCost or Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Heat }
+                        : spell.School == Magic.SpellSchool.Waves
+                            ? spell.Cost is Magic.ManaCost or Magic.ChargeCost
                         : spell.School == Magic.SpellSchool.Chemistry
-                            ? spell.Cost is Magic.ReagentAndManaCost or Magic.RubbleAndManaCost
-                        : spell.Cost is Magic.ManaCost or Magic.ThermalAndManaCost,
+                            ? spell.Cost is Magic.ManaCost or Magic.ComponentCost or Magic.DiscountedCost
+                        : spell.School == Magic.SpellSchool.Transmutation
+                            ? spell.Cost is Magic.ManaCost or Magic.ComponentCost
+                        : spell.School == Magic.SpellSchool.Thermal
+                            ? spell.Cost is Magic.ManaCost or Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Heat }
+                        : spell.Cost is Magic.ManaCost,
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
-                    "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Electric spells cost only mana; Flow spells mana or water and mana; Matter " +
-                    "spells mana or stone and mana; Light spells mana, or a Charged and mana; Chemistry spells Reagents and mana, " +
-                    "or rubble and mana.");
+                    "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Thermal spells mana, or Heat and " +
+                    "mana; Electric spells mana, or a Draw and mana; Atmosphere spells mana, or Heat and mana; " +
+                    "Waves spells mana, or a Draw and mana; Transmutation spells mana, or components and mana; Chemistry spells mana, or " +
+                    "components and mana.");
                 Require(
-                    spell.Cost is not Magic.ReagentAndManaCost reagents
-                        || (reagents.Reagents.Count > 0 && reagents.Reagents.All(r => r.Count > 0)),
-                    $"Spell '{ability.Id}' of '{placement.Id}' costs Reagents, so it needs at least one, each 1 or more.");
+                    spell.Cost is not Magic.ComponentCost components
+                        || (components is { Catalyst: >= 0, Solvent: >= 0, Precipitate: >= 0 }
+                            && components.Catalyst + components.Solvent + components.Precipitate > 0),
+                    $"Spell '{ability.Id}' of '{placement.Id}' costs components, so it needs at least one, none negative.");
                 Require(
-                    spell.Effects.OfType<Magic.RefineEffect>().All(r => r.Table.Count > 0 && r.Count > 0),
-                    $"Refine spell '{ability.Id}' of '{placement.Id}' needs a Reagent table and a count.");
+                    spell.CheapTokens is not { } cheap || cheap.Tokens is >= 1 and <= 3,
+                    $"Spell '{ability.Id}' of '{placement.Id}' has a token discount outside 1 to 3.");
+                Require(
+                    spell.Cost is not Magic.ChargeCost { FromArea: true }
+                        || (spell.School == Magic.SpellSchool.Waves && spell.Area is not null),
+                    $"Spell '{ability.Id}' of '{placement.Id}' draws from its area, so it must be a Waves area spell.");
+                Require(
+                    !(spell.EnemiesOnly && spell.AlliesOnly),
+                    $"Spell '{ability.Id}' of '{placement.Id}' can't affect only enemies and only allies.");
                 Require(
                     !spell.SpendsTargetCondition || spell.TargetCondition is not null,
                     $"Spell '{ability.Id}' of '{placement.Id}' spends its target's condition, so it needs a target condition.");
@@ -135,25 +151,44 @@ internal static class SetupValidator
                         && ability.TargetRule is not (Abilities.TargetRule.Cell or Abilities.TargetRule.Self)),
                     $"Two-target spell '{ability.Id}' of '{placement.Id}' must target units, without an area.");
                 Require(
+                    spell.Tier >= 0 && spell.Tier <= rules.Levels.TierLevels.Count,
+                    $"Spell '{ability.Id}' of '{placement.Id}' has tier {spell.Tier}; tiers are 0 (none) to {rules.Levels.TierLevels.Count}.");
+                Require(
                     spell.PairRange >= 0 && (spell.PairRange == 0 || spell.SecondTarget),
                     $"Spell '{ability.Id}' of '{placement.Id}' has a pair range, so it needs two targets.");
-                Require(
-                    !spell.Effects.Any(e => e is Magic.ShiftMassEffect) || spell.SecondTarget,
-                    $"Shift Mass spell '{ability.Id}' of '{placement.Id}' needs two targets.");
                 Require(
                     !spell.Effects.Any(e => e is Magic.GravityWellEffect) || spell.Area is not null,
                     $"Gravity Well spell '{ability.Id}' of '{placement.Id}' needs an area.");
                 Require(
-                    !spell.Effects.Any(e => e is Magic.DropEffect) || (spell.TargetCondition is not null && spell.Area is null),
-                    $"Drop spell '{ability.Id}' of '{placement.Id}' needs a target condition and no area.");
+                    !spell.Effects.Any(e => e is Magic.DropEffect)
+                        || (spell.ChoosesUnits && spell.Area is null && ability.TargetRule == Abilities.TargetRule.Self),
+                    $"Drop spell '{ability.Id}' of '{placement.Id}' is cast on its caster, chooses its units and has no area.");
+                Require(
+                    !spell.ChoosesUnits || spell.Area is not null || spell.Effects.Any(e => e is Magic.DropEffect),
+                    $"Spell '{ability.Id}' of '{placement.Id}' chooses its units, so it needs an area (or to be Drop).");
+                Require(
+                    spell.Effects.OfType<Magic.ZoneEffect>().All(z => z.Rounds >= 1 && spell.Area is not null
+                        && z.Zone is Terrain.AreaEffect.Lighten or Terrain.AreaEffect.Press or Terrain.AreaEffect.GravityWell
+                            or Terrain.AreaEffect.Downpour or Terrain.AreaEffect.HeatWave or Terrain.AreaEffect.Tempest
+                            or Terrain.AreaEffect.Hush),
+                    $"Zone spell '{ability.Id}' of '{placement.Id}' needs an area, a gravity or weather zone and at least one round.");
+                Require(
+                    !spell.Effects.Any(e => e is Magic.CondenseEffect or Magic.VaporizeEffect or Magic.RimeEffect)
+                        || spell.Area is not null,
+                    $"Spell '{ability.Id}' of '{placement.Id}' condenses, vaporizes or rimes an area, so it needs one.");
+                Require(
+                    !spell.Effects.Any(e => e is Magic.WindEffect)
+                        || (spell.Area is null && ability.TargetRule == Abilities.TargetRule.Cell),
+                    $"Wind spell '{ability.Id}' of '{placement.Id}' is aimed at a cell (its direction) and has no area.");
+                Require(
+                    !spell.Effects.OfType<Magic.ZoneEffect>().Any(z => z.Zone == Terrain.AreaEffect.GravityWell)
+                        || spell.Effects.Any(e => e is Magic.GravityWellEffect),
+                    $"Spell '{ability.Id}' of '{placement.Id}' makes a Gravity Well zone, so it needs the well's draw.");
                 Require(
                     spell.JumpRange >= 0 && (spell.JumpRange == 0
                         || (spell.Conductor is not null && spell.MaxJumps > 0 && spell.JumpDamage is not null)),
                     $"Spell '{ability.Id}' of '{placement.Id}' jumps, so it needs a conductor condition, a jump count " +
                     "and jump damage.");
-                Require(
-                    spell.Cost is not Magic.ThermalAndManaCost || spell.CasterThermal == 0,
-                    $"Spell '{ability.Id}' of '{placement.Id}' pays thermal, so it can't also change the caster's thermal.");
                 Require(
                     spell.Area is null || ((ability.TargetRule is Abilities.TargetRule.Cell or Abilities.TargetRule.Self
                             || spell.TargetCondition is not null)
@@ -190,8 +225,8 @@ internal static class SetupValidator
             if (stack.Item is AmmunitionDefinition ammo)
             {
                 Require(
-                    ammo.OnHit.All(e => e is Magic.ThermalEffect),
-                    $"Ammunition '{ammo.Id}' of '{id}' has an unsupported on-hit effect (only thermal for now).");
+                    ammo.OnHit.All(e => e is Magic.HeatingEffect),
+                    $"Ammunition '{ammo.Id}' of '{id}' has an unsupported on-hit effect (only a heating effect for now).");
             }
 
             if (stack.Item is GearDefinition gear)
@@ -200,7 +235,7 @@ internal static class SetupValidator
                     gear.Slots.Count > 0 && gear.Slots.All(s => s is not (EquipmentSlot.RightHand or EquipmentSlot.Ammunition)),
                     $"Gear '{gear.Id}' of '{id}' must fit a body slot or the left hand.");
                 Require(
-                    gear.Bonuses is { Defense: >= 0, KineticPerStride: >= 0, ThermalLimit: >= 0, JumpRange: >= 0, StoneDiscount: >= 0 },
+                    gear.Bonuses is { Defense: >= 0, KineticPerStride: >= 0, HeatMax: >= 0, JumpRange: >= 0, ComponentMax: >= 0 },
                     $"Gear '{gear.Id}' of '{id}' has a negative bonus (only Stride may be negative).");
             }
 
@@ -212,7 +247,7 @@ internal static class SetupValidator
                         or RouseEffect or GainKineticEffect { Amount: > 0 } or TemperEffect { Amount: > 0 }
                         or GainConditionEffect),
                     $"Consumable '{consumable.Id}' of '{id}' has an unsupported effect (mana or healing dice, at least 1; "
-                    + "kinetic or temper, at least 1).");
+                    + "kinetic or Heat, at least 1).");
                 foreach (var gain in consumable.Effects.OfType<GainConditionEffect>())
                 {
                     Require(

@@ -29,14 +29,14 @@ public sealed class ResolutionTests
     }
 
     [Fact]
-    public void SpellGraze_HalvesTheDamageAndTheThermalShift_AndAppliesNoCondition()
+    public void SpellGraze_HalvesTheDamage_AndAppliesNoCondition()
     {
-        var bolt = TestContent.Arcwright() with { Spells = [TestContent.ThermalBolt, TestContent.Spark] };
+        var bolt = TestContent.Arcwright() with { Spells = [TestContent.LabBolt, TestContent.Spark] };
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 9, 5, 8, 3),
             ('A', bolt, P), ('c', TestContent.Dummy(hp: 30), E));
 
-        battle.Use('A', TestContent.ThermalBolt, 'c'); // 9 vs 12, a graze: (5 + 2) / 2 → 4, heat +3 → +1
-        Assert.Equal(1, battle.UnitOf('c').Thermal.Value);
+        battle.Use('A', TestContent.LabBolt, 'c'); // 9 vs 12, a graze: (5 + 2) / 2 → 4, no heating effect
+        Assert.Empty(battle.UnitOf('c').Conditions);
         var spark = battle.Use('A', TestContent.Spark, 'c'); // 8 vs 12, still a graze: no Charged
 
         Assert.DoesNotContain(spark.Events, e => e is ConditionApplied);
@@ -62,7 +62,7 @@ public sealed class ResolutionTests
     }
 
     [Fact]
-    public void CryoSnap_ActsBeforeTheDamage_AndAGrazeChillsTheAttackerByOne()
+    public void CryoSnap_AnswersAGraze_AfterTheDamage()
     {
         var battle = Started(["cA"], new FixedDiceRoller(20, 1, 9, 5), // graze: (5 + 2) / 2 → 4
             ('c', TestContent.Dummy(), E), ('A', TestContent.Thermalist(TestContent.CryoSnap), P));
@@ -70,10 +70,10 @@ public sealed class ResolutionTests
         var result = battle.Use('c', TestContent.Strike, 'A');
 
         var events = result.Events.ToList();
-        var snap = events.FindIndex(e => e is ResourceChanged { Unit.Value: "c" });
+        var snap = events.FindIndex(e => e is ReactionUsed);
         var damage = events.FindIndex(e => e is DamageDealt);
-        Assert.True(snap >= 0 && snap < damage); // window 2: before the effects (Rulebook §6.1)
-        Assert.Equal(-1, battle.UnitOf('c').Thermal.Value);
+        Assert.True(damage >= 0 && damage < snap); // window 3: once the attack has resolved (Rulebook §6.1)
+        Assert.True(battle.UnitOf('c').HasCondition("chilled"));
         Assert.Equal(20 - 4, battle.UnitOf('A').Hp);
     }
 }

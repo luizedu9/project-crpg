@@ -131,10 +131,14 @@ internal sealed class CommandExecutor
                 UseItem(unit, useItem, events);
                 break;
             case EndTurnCommand:
-                Decay(unit, events);
+                Chemistry.GoOff(_state, unit, _dice, events); // Unstable (Rulebook §7)
                 StateOps.TickConditions(_state, unit, events);
                 events.Add(new TurnEnded(unit.Id));
-                AdvanceTurn(events);
+                if (_state.Phase == BattlePhase.InProgress)
+                {
+                    AdvanceTurn(events);
+                }
+
                 break;
             case WorldTickCommand tick:
                 WorldTick(unit, tick, events);
@@ -179,8 +183,8 @@ internal sealed class CommandExecutor
         {
             if (unit.IsDowned)
             {
-                Decay(unit, events); // a Downed hero's turn still ends normally (Rulebook §3.3)
-                StateOps.TickConditions(_state, unit, events);
+                Chemistry.GoOff(_state, unit, _dice, events);
+                StateOps.TickConditions(_state, unit, events); // a Downed hero's turn still ends normally (Rulebook §3.3)
             }
 
             events.Add(new TurnEnded(unit.Id)); // defeated or Downed on its own turn (an opportunity attack): the turn ends
@@ -226,6 +230,7 @@ internal sealed class CommandExecutor
             unit.HasReaction = true;
             unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
             unit.IsSneaking = false; // joining a combat ends stealth (Rulebook §18)
+            unit.RefillComponents(); // every combat starts with full components (Rulebook §9.8)
         }
 
         var scores = TurnOrder.RollScores(joiners, _dice, _state.Rules, events);
@@ -399,6 +404,7 @@ internal sealed class CommandExecutor
         foreach (var unit in combatants)
         {
             unit.HasReaction = true;
+            unit.RefillComponents(); // every combat starts with full components (Rulebook §9.8)
             unit.IsHidden = false; // an ambusher shows itself (Rulebook §18)
             unit.IsSneaking = false; // joining a combat ends stealth (Rulebook §18)
         }
@@ -418,7 +424,7 @@ internal sealed class CommandExecutor
     /// After each command of an exploration encounter (after the joins): when no enemy in the combat stands, or no hero in
     /// it stands while heroes outside it live, and the battle isn't over, the combat ends (Rulebook §18
     /// Rulebook §18) — the turn stops, per-turn resources clear,
-    /// kinetic and thermal go to 0, conditions end, steam clears and Cryo Barriers melt away; then the party explores again.
+    /// kinetic and Heat go to 0, conditions end and steam clears; then the party explores again.
     /// </summary>
     private void EndCombatIfWon(List<IBattleEvent> events)
     {
@@ -445,13 +451,13 @@ internal sealed class CommandExecutor
         foreach (var wall in _state.Units
                      .Where(u => u.IsObject && u.IsAlive && u.Definition.BattleObject?.LastsAfterCombat != true).ToList())
         {
-            events.Add(new ObjectMelted(wall.Id)); // Cryo Barriers melt into water (Rulebook §18)
+            events.Add(new ObjectMelted(wall.Id)); // objects that don't last fade away (Rulebook §18)
             wall.Hp = 0;
             events.Add(new UnitDefeated(wall.Id));
             TerrainEffects.LeaveTerrain(_state, wall, events);
         }
 
-        TerrainEffects.AfterCombat(_state, events); // steam, smoke, darkness and fire clear; ice thaws
+        TerrainEffects.AfterCombat(_state, events); // steam, Toxic Clouds, darkness and fire clear; ice thaws
         if (won)
         {
             GetUpAfterCombat(events); // Rulebook §3.3
@@ -469,7 +475,14 @@ internal sealed class CommandExecutor
             unit.Resources = TurnResources.None;
             unit.HasReaction = unit.Faction == Faction.Player;
             StateOps.SetPool(unit, PoolKind.Kinetic, unit.Kinetic.WithValue(0), ResourceChangeCause.Decay, events);
-            StateOps.SetPool(unit, PoolKind.Thermal, unit.Thermal.WithValue(0), ResourceChangeCause.Decay, events);
+            StateOps.SetPool(unit, PoolKind.Heat, unit.Heat.WithValue(0), ResourceChangeCause.Decay, events);
+            foreach (var component in Unit.Components) // components refill after every combat (Rulebook §9.8)
+            {
+                StateOps.SetPool(
+                    unit, component, unit.Pool(component).WithValue(unit.Pool(component).Max), ResourceChangeCause.Refill,
+                    events);
+            }
+
             foreach (var condition in unit.Conditions.ToList())
             {
                 unit.RemoveCondition(condition.Definition.Id);
@@ -533,15 +546,17 @@ internal sealed class CommandExecutor
         var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
         var start = 0;
         var threats = OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step).ToDictionary(g => g.Key);
-        var burning = Enumerable.Range(1, cells.Count - 1).Where(i => TerrainEffects.Burns(_state, unit, cells[i]));
+        var burning = Enumerable.Range(1, cells.Count - 1)
+            .Where(i => TerrainEffects.Hurts(_state, unit, cells[i], cells[i - 1]));
         foreach (var step in threats.Keys.Concat(burning).Distinct().Order())
         {
-            if (TerrainEffects.Burns(_state, unit, cells[step]) && step > 0)
+            if (step > 0 && TerrainEffects.Hurts(_state, unit, cells[step], cells[step - 1]))
             {
-                // entering a burning cell burns at once (Rulebook §4.9); a unit that falls stops there
+                // entering a burning or electrified cell or a Heat Wave hurts at once (Rulebook §4.9, §13, §14); a unit
+                // that falls stops there
                 Walk(unit, cells, start, step, events);
                 start = step;
-                TerrainEffects.Burn(_state, unit, _dice, events);
+                TerrainEffects.Enter(_state, unit, cells[step], _dice, events, cells[step - 1]);
                 if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
                 {
                     yield break;
@@ -558,7 +573,7 @@ internal sealed class CommandExecutor
                 .Select(t => _state.GetUnit(t.Reactor) is { IsAlive: true, CanReact: true } reactor
                     && reactor.FindAbility(t.Ability) is not null
                         ? new PendingReaction(reactor.Id, t.Ability, ReactionTrigger.OpportunityAttack, unit.Id, unit.Id)
-                        : null) // it reacted to something else on the way (Absorb Impact) or fell
+                        : null) // it reacted to something else on the way or fell
                 .OfType<PendingReaction>()
                 .ToList();
             if (offers.Count == 0)
@@ -612,7 +627,7 @@ internal sealed class CommandExecutor
         var walked = cells.Skip(from).Take(to - from + 1).ToList();
         var magic = _state.Rules.Magic;
         var walk = StrideSteps.For(
-            unit, _state.Map, walked, _state.Rules.Terrain.RubbleCostMultiplier, magic.StrideKineticDistance);
+            unit, _state.Map, walked, _state.Rules.Terrain.HeavyGroundCostMultiplier, magic.StrideKineticDistance);
         if (walk.Reached != walked.Count - 1)
         {
             throw new InvalidOperationException($"Validated walk of {unit.Id} can't be paid.");
@@ -643,22 +658,31 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// End of the round (Rulebook §5.3), after the last turn and before <see cref="RoundStarted"/>: objects warm
-    /// and chill their neighbours (<see cref="WallRaiser"/>).
+    /// End of the round (Rulebook §5.4), after the last turn and before <see cref="RoundStarted"/>.
     /// </summary>
     private void EndOfRound(List<IBattleEvent> events)
     {
-        WallRaiser.EndOfRound(_state, _dice, events); // Cryo Barriers first (Rulebook §5.4)
         if (_state.Phase != BattlePhase.Ended)
         {
-            TerrainEffects.EndOfRound(_state, events); // then ice, fire, steam, smoke and darkness age
+            Magic.Electricity.StrikeOrbs(_state, _dice, events); // Ball Lightning strikes before anything ages
+        }
+
+        if (_state.Phase != BattlePhase.Ended)
+        {
+            Magic.Weather.EndOfRound(_state, _dice, events); // Downpour rains, Tempest batters (Rulebook §5.4, §13)
+        }
+
+        if (_state.Phase != BattlePhase.Ended)
+        {
+            Magic.Gravity.DrawWells(_state, _dice, events); // Gravity Wells draw their units one cell (Rulebook §5.4)
+        }
+
+        if (_state.Phase != BattlePhase.Ended)
+        {
+            TerrainEffects.EndOfRound(_state, events); // ice, fire, steam, Toxic Clouds, darkness and electrified cells age
         }
     }
 
-    /// <summary>
-    /// End of the unit's own turn (Rulebook §5.3): thermal one step toward 0. Kinetic doesn't decay and mana doesn't
-    /// regenerate.
-    /// </summary>
     /// <summary>
     /// An aid ability on a Downed ally (Rulebook §3.3, validated): Stabilize stops its Bleeding; Administer uses the user's
     /// biggest Vitality Salve on it (<see cref="BiggestSalve"/>) — the ally heals and gets up.
@@ -699,14 +723,6 @@ internal sealed class CommandExecutor
             .ThenBy(c => c.Id, StringComparer.Ordinal)
             .FirstOrDefault();
 
-    private void Decay(Unit unit, List<IBattleEvent> events)
-    {
-        var magic = _state.Rules.Magic;
-        var thermal = unit.Thermal.Value;
-        var step = Math.Min(Math.Abs(thermal), magic.ThermalDecayPerTurn) * -Math.Sign(thermal);
-        StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Decay, events);
-    }
-
     private void Equip(Unit unit, EquipItemCommand equip, List<IBattleEvent> events)
     {
         var inventory = unit.Inventory;
@@ -720,6 +736,11 @@ internal sealed class CommandExecutor
             events.Add(new ItemUnequipped(unit.Id, displaced.Stack.Id, displaced.Slot));
         }
 
+        if (equip.Component is { } component)
+        {
+            unit.BoostedComponent = component; // Alembic Bracers: the component chosen when equipped (Rulebook §8.9)
+        }
+
         unit.RefreshGear();
         events.Add(new ItemEquipped(unit.Id, stack.Id, slot));
     }
@@ -727,7 +748,7 @@ internal sealed class CommandExecutor
     /// <summary>
     /// A consumable (Rulebook §8.4): pays its cost (free while exploring), spends one from the bag, then applies its
     /// effects to the user (dice rolled — a salve adds Might — capped at max mana / max HP; a playstyle consumable's kinetic,
-    /// thermal or condition). A Rousing Draught gets its
+    /// Heat or condition). A Rousing Draught gets its
     /// Unconscious target up with <c>RulesConfig.GetUpHp</c> instead (Rulebook §3.3).
     /// </summary>
     private void UseItem(Unit unit, UseItemCommand use, List<IBattleEvent> events)
@@ -761,9 +782,7 @@ internal sealed class CommandExecutor
                     StateOps.GainKinetic(_state, unit, kinetic.Amount, events); // a gain: may make it Charged (§9.4)
                     break;
                 case TemperEffect temper:
-                    var thermal = unit.Thermal.Value;
-                    var step = Math.Min(Math.Abs(thermal), temper.Amount) * -Math.Sign(thermal);
-                    StateOps.ChangePool(unit, PoolKind.Thermal, step, ResourceChangeCause.Item, events);
+                    StateOps.GainHeat(unit, temper.Amount, events, ResourceChangeCause.Item); // a gain (§9.5)
                     break;
                 case GainConditionEffect gain: // as if cast on itself: its own clock (Rulebook §7)
                     StateOps.ApplyCondition(_state, unit, _state.Rules.Conditions.Get(gain.ConditionId), unit, events);
@@ -813,15 +832,18 @@ internal sealed class CommandExecutor
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        var tokens = user.TokenCost(ability);
+        var tokens = user.TokenCost(ability, _state);
+        var restored = ability.IsAttack ? Math.Min(user.Resources.Restored, tokens) : 0; // Haste (Rulebook §10)
         user.Resources = user.Resources.EndStride() with
         {
             Tokens = user.Resources.Tokens - tokens,
+            Restored = user.Resources.Restored - restored,
+            AttackRestored = restored > 0,
             WeaponAttacks = user.Resources.WeaponAttacks + (ability.IsAttack ? 1 : 0),
         };
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId, ability.Source));
         var affected = ability.Spell?.Area is { } area
-            ? area.Cells(_state.MapFor(ability.Delivery), user.Position, use.Target).Select(_state.UnitAt)
+            ? area.Cells(_state.MapFor(ability), user.Position, use.Target).Select(_state.UnitAt)
             : [_state.UnitAt(use.Target), use.SecondTarget is { } other ? _state.UnitAt(other) : null];
         Light.BreakVeil(user, ability, affected.OfType<Unit>().Distinct().ToList(), events); // Rulebook §15
         var ammunition = SpendItems(user, ability, events);
@@ -836,7 +858,7 @@ internal sealed class CommandExecutor
         {
             foreach (var pending in SpellExecutor.Cast(
                 _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition,
-                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen, use.SecondTarget))
+                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen, use.SecondTarget, use.Option))
             {
                 yield return pending;
             }
@@ -862,15 +884,17 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// A weapon or innate attack on a unit: to-hit roll (with its reactions: Accelerate Shot, Deflect), kinetic and
-    /// damage on a hit (Absorb Impact for melee), ammunition effects, defeats.
+    /// A weapon or innate attack on a unit: to-hit roll (with its reactions: Deflect), kinetic and
+    /// damage on a hit (reduced if Braced, for melee), Searing Weapon, Frost Tip, ammunition and venom effects, then Cryo
+    /// Snap after a melee attack (Rulebook §6.1, window 3), defeats.
     /// </summary>
     private IEnumerable<PendingReaction> WeaponAttack(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
         var armor = target.CurrentDefense();
         var attack = new AttackResult();
-        var venom = Chemistry.CoatWeapon(user, ability, events); // Venom Coating is used up, whatever the roll (§17)
+        _reactions.BeginAttack(); // no Equivalence from an earlier cast covers this one (Rulebook §17)
+        var venom = Chemistry.CoatWeapon(user, ability, events); // Venom Coating is used up, whatever the roll (§16)
         foreach (var pending in _reactions.RollAttack(user, target, ability, armor, attack, events))
         {
             yield return pending;
@@ -882,7 +906,18 @@ internal sealed class CommandExecutor
             yield break;
         }
 
-        StateOps.GainKinetic(_state, user, WeaponKinetic(ability, roll.Outcome), events);
+        if (!roll.Graze && venom.Count > 0)
+        {
+            foreach (var pending in _reactions.OfferEquivalence(user, target, events))
+            {
+                yield return pending; // Equivalence (Rulebook §17): the poison would go back to the attacker
+            }
+        }
+
+        if (!user.Resources.AttackRestored)
+        {
+            StateOps.GainKinetic(_state, user, WeaponKinetic(ability, roll.Outcome), events); // none if Haste paid (§10)
+        }
         var extra = new List<DiceExpression>();
         if (ammunition?.BonusDamage is { } shot)
         {
@@ -893,15 +928,15 @@ internal sealed class CommandExecutor
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, roll.Outcome, extra, 0, ability.DamageType,
             _dice, _state.Rules, events);
-        var damage = rolled;
+        var damage = _reactions.Reflect(user, target, rolled, ability.DamageType, events); // Equivalence (§17)
         var melee = ability.Delivery == Delivery.Melee;
-        foreach (var pending in _reactions.TakeDamage(
-            user, target, damage, ability.DamageType, melee, events, meleeHit: melee, graze: roll.Graze))
+        foreach (var pending in _reactions.TakeDamage(user, target, damage, ability.DamageType, melee, events))
         {
             yield return pending;
         }
 
-        _reactions.ApplyOnHit(attack, target, events); // Thermal Tip
+        Sear(user, target, roll.Outcome, events); // Searing Weapon (Rulebook §12)
+        _reactions.ApplyOnHit(attack, target, events); // Frost Tip
         if (ammunition is not null && target.IsAlive)
         {
             ApplyOnHit(user, target, ammunition, roll.Outcome, events);
@@ -914,18 +949,58 @@ internal sealed class CommandExecutor
                 break;
             }
 
-            foreach (var pending in _reactions.OfferNeutralize(user, target, conditionId, events))
+            if (_reactions.IsEquivalent(target, user))
             {
-                yield return pending; // Neutralize (Rulebook §17)
+                // Equivalence (Rulebook §17): the attacker receives it instead
+                StateOps.ApplyCondition(_state, user, _state.Rules.Conditions.Get(conditionId), user, events);
+                continue;
             }
 
-            if (_reactions.NeutralizedLast is null)
+            StateOps.ApplyCondition(_state, target, _state.Rules.Conditions.Get(conditionId), user, events);
+        }
+
+        if (melee)
+        {
+            foreach (var pending in _reactions.OfferCryoSnap(user, target, damage, events))
             {
-                StateOps.ApplyCondition(_state, target, _state.Rules.Conditions.Get(conditionId), user, events);
+                yield return pending;
             }
         }
 
         StateOps.ResolveDefeats(_state, [target], events);
+        foreach (var pending in _reactions.OfferAfterEffects(events))
+        {
+            yield return pending; // Reactive Salve, once the attack has resolved (Rulebook §6.1)
+        }
+    }
+
+    /// <summary>
+    /// Searing Weapon (Rulebook §12): while <paramref name="user"/> holds a <see cref="WeaponHeat"/>, a weapon Hit or
+    /// Critical (not a Graze) deals its extra Fire (no Might; doubled on a Critical), then a heating effect on the target.
+    /// </summary>
+    private void Sear(Unit user, Unit target, RollOutcome outcome, List<IBattleEvent> events)
+    {
+        if (outcome is not (RollOutcome.Hit or RollOutcome.Critical))
+        {
+            return;
+        }
+
+        foreach (var heat in user.Conditions.SelectMany(c => c.Definition.Effects).OfType<WeaponHeat>().ToList())
+        {
+            if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
+            {
+                return;
+            }
+
+            var fire = RollEvents.Damage(
+                user, target, RollPurpose.Damage, heat.Damage, outcome, [], -user.DamageBonus, DamageType.Fire, _dice,
+                _state.Rules, events);
+            StateOps.Damage(target, fire, DamageType.Fire, events);
+            if (target.IsAlive)
+            {
+                Temperature.Heat(_state, target, user, _dice, events);
+            }
+        }
     }
 
     /// <summary>
@@ -944,20 +1019,22 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// A weapon attack on an object (Rulebook §12.4): it can't dodge, so no roll (never critical) and no
-    /// kinetic for the attacker; the damage and the ammunition's on-hit effects (a Thermite Arrow's heat) apply.
+    /// A weapon attack on an object (Rulebook §12): it can't dodge, so no roll (never critical) and no
+    /// kinetic for the attacker; the damage, Searing Weapon's Fire and the ammunition's on-hit effects apply (objects have
+    /// no temperature, so no heating or chilling effect).
     /// </summary>
     private void HitObject(
         Unit user, Unit target, AbilityDefinition ability, AmmunitionDefinition? ammunition, List<IBattleEvent> events)
     {
         var shot = new AttackResult();
         Chemistry.CoatWeapon(user, ability, events); // used up on the object: objects aren't poisoned
-        Reactions.LoadShot(user, ability, shot, events); // Thermal Tip
+        Reactions.LoadShot(user, ability, shot, events); // Frost Tip is used up
         var rolled = RollEvents.Damage(
             user, target, RollPurpose.Damage, ability.Damage, RollOutcome.Hit, ammunition?.BonusDamage,
             ability.DamageType, _dice, _state.Rules, events);
         var damage = rolled;
         StateOps.Damage(target, damage, ability.DamageType, events);
+        Sear(user, target, RollOutcome.Hit, events);
         _reactions.ApplyOnHit(shot, target, events, RollOutcome.Hit);
         if (ammunition is not null && target.IsAlive)
         {
@@ -968,8 +1045,8 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// The ammunition's on-hit effects, after the damage (Rulebook §8.3); the shooter causes them. A graze carries the
-    /// reduced effect (Thermite Arrow: +1 instead of +3).
+    /// The ammunition's on-hit effects, after the damage (Rulebook §8.3); the shooter causes them. Thermite Arrow: a heating
+    /// effect on a Hit or Critical, nothing extra on a Graze.
     /// </summary>
     private void ApplyOnHit(
         Unit user, Unit target, AmmunitionDefinition ammunition, RollOutcome outcome, List<IBattleEvent> events)
@@ -978,10 +1055,10 @@ internal sealed class CommandExecutor
         {
             switch (effect)
             {
-                case ThermalEffect thermal:
-                    Water.ThermalHit(
-                        _state, target, AttackResolver.Reduce(thermal.TargetDelta, outcome), ResourceChangeCause.Transfer,
-                        _dice, events);
+                case HeatingEffect when outcome is RollOutcome.Hit or RollOutcome.Critical:
+                    Temperature.Heat(_state, target, user, _dice, events);
+                    break;
+                case HeatingEffect:
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -1002,7 +1079,7 @@ internal sealed class CommandExecutor
                 EndOfRound(events);
                 if (_state.Phase == BattlePhase.Ended)
                 {
-                    return; // a round-end overload defeated the last unit of a side
+                    return; // the battle is over: no new round
                 }
 
                 _state.Round++;
@@ -1023,7 +1100,7 @@ internal sealed class CommandExecutor
 
     /// <summary>
     /// Starts the active unit's turn (Rulebook §5.3). A Downed hero (Rulebook §3.3) suffers its start-of-turn effects, then
-    /// bleeds; if it is still Downed its turn ends at once (thermal decay, condition countdown). A unit no longer standing
+    /// bleeds; if it is still Downed its turn ends at once (condition countdown). A unit no longer standing
     /// ends its turn.
     /// </summary>
     private void StartTurn(List<IBattleEvent> events)
@@ -1033,6 +1110,15 @@ internal sealed class CommandExecutor
         unit.Resources = downed ? TurnResources.None : TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
+        var stunned = unit.Conditions.SelectMany(c => c.Definition.Effects).OfType<TokenLoss>().Sum(t => t.Tokens);
+        if (stunned > 0 && !downed)
+        {
+            // Stunned (Rulebook §7): one fewer action token this turn
+            var left = Math.Max(0, unit.Resources.Tokens - stunned);
+            unit.Resources = unit.Resources with { Tokens = left, TurnTokens = left };
+        }
+
+        StateOps.EndAtTurnStart(unit, events); // Braced and Stunned end (Rulebook §7)
         Chemistry.StartOfTurn(_state, unit, _dice, events); // Poisoned first (Rulebook §5.3)
         if (unit.IsPresent && _state.Phase == BattlePhase.InProgress)
         {
@@ -1052,7 +1138,7 @@ internal sealed class CommandExecutor
 
         if (unit.IsDowned)
         {
-            Decay(unit, events);
+            Chemistry.GoOff(_state, unit, _dice, events);
             StateOps.TickConditions(_state, unit, events);
         }
 

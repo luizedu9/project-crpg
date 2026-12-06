@@ -24,17 +24,17 @@ public partial class FeedbackLayer : Node2D
     /// <summary>Color of neutral info text ("Pushed 3").</summary>
     [Export] public Color InfoColor { get; set; } = new("f0f0f0");
 
-    /// <summary>Color of thermal increases ("+2 heat").</summary>
+    /// <summary>Color of Heat changes ("+3 Heat", "−2 Heat").</summary>
     [Export] public Color HeatColor { get; set; } = new("ff8a4c");
-
-    /// <summary>Color of thermal decreases ("−2 heat").</summary>
-    [Export] public Color ColdColor { get; set; } = new("7cc4ff");
 
     /// <summary>Color of kinetic changes.</summary>
     [Export] public Color KineticColor { get; set; } = new("ffd84e");
 
     /// <summary>Color of mana changes.</summary>
     [Export] public Color ManaColor { get; set; } = new("9aa8ff");
+
+    /// <summary>Color of floating Catalyst / Solvent / Precipitate changes (Chemistry green).</summary>
+    [Export] public Color ComponentColor { get; set; } = new("8fdc5a");
 
     /// <summary>Color of a gained condition ("Overheated!").</summary>
     [Export] public Color ConditionColor { get; set; } = new("e07bff");
@@ -76,16 +76,17 @@ public partial class FeedbackLayer : Node2D
     public void ShowCondition(Vector2 world, string text) => Float(world, text, ConditionColor, ResourceTextLift * 2);
 
     /// <summary>
-    /// Floats a resource change (e.g. "−2 heat") above <paramref name="world"/>, higher than damage numbers so both read;
-    /// thermal is red when heating and blue when cooling; <paramref name="row"/> 1 puts it one line higher (two
-    /// changes on one unit at once). Does not block.
+    /// Floats a resource change (e.g. "−2 Heat") above <paramref name="world"/>, higher than damage numbers so both read,
+    /// colored by pool; <paramref name="row"/> 1 puts it one line higher (two changes on one unit at once). Does not
+    /// block.
     /// </summary>
     public void ShowResource(Vector2 world, string text, PoolKind pool, int delta, int row = 0)
     {
         var color = pool switch
         {
-            PoolKind.Thermal => delta > 0 ? HeatColor : ColdColor,
+            PoolKind.Heat => HeatColor,
             PoolKind.Kinetic => KineticColor,
+            PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate => ComponentColor,
             _ => ManaColor,
         };
         Float(world, text, color, ResourceTextLift * (1 + row));

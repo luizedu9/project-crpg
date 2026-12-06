@@ -11,16 +11,19 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/reaction_spent.png" id="s_reaction_spent"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/mana.png" id="s_mana"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/kinetic.png" id="s_kinetic"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_cold.png" id="s_thermal_cold"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_neutral.png" id="s_thermal_neutral"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/thermal_hot.png" id="s_thermal_hot"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/opportunity_attack.png" id="s_opportunity"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/electric.png" id="s_electric"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/flow.png" id="s_flow"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ui/matter.png" id="s_matter"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/chemistry.png" id="s_chemistry"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/light.png" id="s_light"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/gravity.png" id="s_gravity"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/action_restored.png" id="s_action_restored"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/catalyst.png" id="s_catalyst"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/solvent.png" id="s_solvent"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/precipitate.png" id="s_precipitate"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/transmutation.png" id="s_transmutation"]
 
 [node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "ReactionButtons", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
@@ -30,19 +33,22 @@ ReactionButtons = NodePath("Margin/Row/Reactions")
 UnarmedIcon = ExtResource("s_unarmed")
 ActionReadyIcon = ExtResource("s_action_ready")
 ActionSpentIcon = ExtResource("s_action_spent")
+ActionRestoredIcon = ExtResource("s_action_restored")
+CatalystIcon = ExtResource("s_catalyst")
+SolventIcon = ExtResource("s_solvent")
+PrecipitateIcon = ExtResource("s_precipitate")
 ReactionReadyIcon = ExtResource("s_reaction_ready")
 ReactionSpentIcon = ExtResource("s_reaction_spent")
 MoveIcon = ExtResource("s_move")
 ManaIcon = ExtResource("s_mana")
 KineticIcon = ExtResource("s_kinetic")
-ThermalColdIcon = ExtResource("s_thermal_cold")
-ThermalNeutralIcon = ExtResource("s_thermal_neutral")
-ThermalHotIcon = ExtResource("s_thermal_hot")
+ThermalIcon = ExtResource("s_thermal_neutral")
+HeatIcon = ExtResource("s_thermal_hot")
 ElectricIcon = ExtResource("s_electric")
-FlowIcon = ExtResource("s_flow")
-MatterIcon = ExtResource("s_matter")
+AtmosphereIcon = ExtResource("s_flow")
 ChemistryIcon = ExtResource("s_chemistry")
-LightIcon = ExtResource("s_light")
+TransmutationIcon = ExtResource("s_transmutation")
+WavesIcon = ExtResource("s_light")
 GravityIcon = ExtResource("s_gravity")
 OpportunityAttackIcon = ExtResource("s_opportunity")
 InventoryButton = NodePath("Margin/Row/Inventory")

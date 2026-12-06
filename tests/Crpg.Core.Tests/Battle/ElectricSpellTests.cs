@@ -7,6 +7,7 @@ using Crpg.Core.Battle.Validation;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
 
@@ -64,7 +65,7 @@ public sealed class ElectricSpellTests
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticMax = 2 } };
         var battle = Started(["c......", "......A"], new FixedDiceRoller(20, 1), rules,
-            ('c', TestContent.Dummy(hp: 30), P), ('A', TestContent.Dummy(hp: 30), E));
+            ('c', TestContent.WithKineticPool(TestContent.Dummy(hp: 30)), P), ('A', TestContent.Dummy(hp: 30), E));
 
         var result = battle.Move('c', new GridPos(6, 0)); // a Stride 6 cells away: +2, the max (2 + Might 0)
 
@@ -220,54 +221,68 @@ public sealed class ElectricSpellTests
         Assert.Contains(mine.Events.OfType<ConditionApplied>(), e => e.Unit == Id('A') && e.ConditionId == Charged);
     }
 
-    // ---- Static Bolt
+    // ---- Static Charge
 
     [Fact]
-    public void StaticBolt_OnAnAlly_ItsNextShotChargesTheTarget_ThenItEnds()
+    public void StaticCharge_OnAnAlly_ItsNextShotChargesTheTarget_ThenItEnds()
     {
         var battle = Started(["A.B...c"], new FixedDiceRoller(20, 1, 1, 15, 3),
-            ('A', TestContent.Electrician(TestContent.StaticBolt), P), ('B', TestContent.Emberwarden, P), Foe('c'));
+            ('A', TestContent.Electrician(TestContent.StaticCharge), P), ('B', TestContent.Emberwarden, P), Foe('c'));
 
-        Assert.True(battle.Use('A', TestContent.StaticBolt, 'B').IsAccepted);
-        Assert.True(battle.UnitOf('B').HasCondition("static_bolt"));
+        Assert.True(battle.Use('A', TestContent.StaticCharge, 'B').IsAccepted);
+        Assert.True(battle.UnitOf('B').HasCondition("static_charge"));
         battle.EndTurn('A');
         battle.Use('B', TestContent.RecurveBow.Abilities[0], 'c');
 
         Assert.True(battle.UnitOf('c').HasCondition(Charged));
-        Assert.False(battle.UnitOf('B').HasCondition("static_bolt"));
+        Assert.False(battle.UnitOf('B').HasCondition("static_charge"));
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
-    public void StaticBolt_IsUsedUpByAMiss_AndLastsUntilTheEndOfTheCastersNextTurn()
+    public void StaticCharge_AlsoChargesWithAMeleeBlow()
+    {
+        var battle = Started(["A.Bc"], new FixedDiceRoller(20, 1, 1, 15, 3),
+            ('A', TestContent.Electrician(TestContent.StaticCharge), P), ('B', TestContent.Dummy(hp: 30), P), Foe('c'));
+        battle.Use('A', TestContent.StaticCharge, 'B');
+        battle.EndTurn('A');
+
+        Assert.True(battle.Use('B', TestContent.Strike, 'c').IsAccepted);
+
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+        Assert.False(battle.UnitOf('B').HasCondition("static_charge"));
+    }
+
+    [Fact]
+    public void StaticCharge_IsUsedUpByAMiss_AndLastsUntilTheEndOfTheCastersNextTurn()
     {
         var missed = Started(["A.B...c"], new FixedDiceRoller(20, 1, 1, 2),
-            ('A', TestContent.Electrician(TestContent.StaticBolt), P), ('B', TestContent.Emberwarden, P), Foe('c'));
-        missed.Use('A', TestContent.StaticBolt, 'B');
+            ('A', TestContent.Electrician(TestContent.StaticCharge), P), ('B', TestContent.Emberwarden, P), Foe('c'));
+        missed.Use('A', TestContent.StaticCharge, 'B');
         missed.EndTurn('A');
         missed.Use('B', TestContent.RecurveBow.Abilities[0], 'c');
 
-        Assert.False(missed.UnitOf('B').HasCondition("static_bolt"));
+        Assert.False(missed.UnitOf('B').HasCondition("static_charge"));
         Assert.False(missed.UnitOf('c').HasCondition(Charged));
 
         var unused = Started(["A.B...c"], new FixedDiceRoller(20, 1, 1),
-            ('A', TestContent.Electrician(TestContent.StaticBolt), P), ('B', TestContent.Emberwarden, P), Foe('c'));
-        unused.Use('A', TestContent.StaticBolt, 'B');
+            ('A', TestContent.Electrician(TestContent.StaticCharge), P), ('B', TestContent.Emberwarden, P), Foe('c'));
+        unused.Use('A', TestContent.StaticCharge, 'B');
         unused.EndTurn('A');
         unused.EndTurn('B');
         unused.EndTurn('c');
-        Assert.True(unused.UnitOf('B').HasCondition("static_bolt"));
+        Assert.True(unused.UnitOf('B').HasCondition("static_charge"));
         unused.EndTurn('A');
-        Assert.False(unused.UnitOf('B').HasCondition("static_bolt"));
+        Assert.False(unused.UnitOf('B').HasCondition("static_charge"));
     }
 
-    // ---- Repel
+    // ---- Jolt and Draw
 
     [Fact]
-    public void Repel_ChargedTarget_SlidesTheMeleeAttackerTwoAway_TheAttackIsLost_AndTheChargeIsSpent()
+    public void Jolt_DrawsTheReactorsCharge_TheAttackIsLost_AndTheAttackerTakes1d4PlusMightElectric()
     {
-        var battle = Started(["...cA."], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Repel), P), Foe('c'));
+        var battle = Started(["...cA."], new FixedDiceRoller(20, 1, 3),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Jolt), P), Foe('c'));
         battle.Use('A', TestContent.ChargeField(0), 'A'); // only A: no roll on oneself
         battle.EndTurn('A');
 
@@ -276,33 +291,53 @@ public sealed class ElectricSpellTests
         Assert.True(result.IsAccepted);
         Assert.Contains(result.Events.OfType<ReactionUsed>(), r => r.Reactor == Id('A') && r.Trigger == ReactionTrigger.MeleeAttack);
         Assert.Empty(result.Events.OfType<AttackRolled>());
-        Assert.Empty(result.Events.OfType<DamageDealt>());
-        Assert.Equal(new GridPos(1, 0), battle.UnitOf('c').Position);
+        Assert.Equal(
+            [(Id('c'), 5, DamageType.Electric)],
+            result.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount, d.Type)));
+        Assert.Equal(new GridPos(3, 0), battle.UnitOf('c').Position);
         Assert.False(battle.UnitOf('A').HasCondition(Charged));
+        Assert.False(battle.UnitOf('c').HasCondition("scorched")); // it wasn't Charged: nothing to ground
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
-    public void Repel_AChargedAttacker_LosesItsCharge_AndTakes1d4PlusMightElectric()
+    public void Jolt_AnAttackerStillCharged_IsGrounded_ItLosesChargedAndIsScorched()
     {
         var battle = Started(["...cA."], new FixedDiceRoller(20, 1, 20, 3),
-            ('A', TestContent.Electrician(TestContent.ChargeField(1), TestContent.Repel), P), Foe('c'));
+            ('A', TestContent.Electrician(TestContent.ChargeField(1), TestContent.Jolt), P), Foe('c'));
         battle.Use('A', TestContent.ChargeField(1), 'A'); // A, and c on a roll
         battle.EndTurn('A');
 
-        var result = battle.Use('c', TestContent.Strike, 'A');
+        var result = battle.Use('c', TestContent.Strike, 'A'); // Jolt draws A's own charge first
 
         Assert.Equal(
             [(Id('c'), 5, DamageType.Electric)],
             result.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount, d.Type)));
+        Assert.False(battle.UnitOf('A').HasCondition(Charged));
         Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('c').HasCondition("scorched"));
     }
 
     [Fact]
-    public void Repel_IsNotOffered_WithoutCharged_OrAgainstARangedAttack()
+    public void Jolt_CanDrawTheAttackersOwnCharge_ThenItIsNotGrounded()
+    {
+        var battle = Started(["...cA."], new FixedDiceRoller(20, 1, 20, 3),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Jolt), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        battle.EndTurn('A');
+
+        var result = battle.Use('c', TestContent.Strike, 'A');
+
+        Assert.Single(result.Events.OfType<ReactionUsed>());
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.False(battle.UnitOf('c').HasCondition("scorched"));
+    }
+
+    [Fact]
+    public void Jolt_IsNotOffered_WithNoChargeWithin2_OrAgainstARangedAttack()
     {
         var ranged = Started(["c...A."], new FixedDiceRoller(20, 1, 2),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Repel), P), Foe('c'));
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Jolt), P), Foe('c'));
         ranged.Use('A', TestContent.ChargeField(0), 'A');
         ranged.EndTurn('A');
         var shot = ranged.Use('c', TestContent.Bow, 'A');
@@ -311,12 +346,30 @@ public sealed class ElectricSpellTests
         Assert.True(ranged.UnitOf('A').HasCondition(Charged));
 
         var uncharged = Started(["...cA."], new FixedDiceRoller(20, 1, 2),
-            ('A', TestContent.Electrician(TestContent.Repel), P), Foe('c'));
+            ('A', TestContent.Electrician(TestContent.Jolt), P), Foe('c'));
         uncharged.EndTurn('A');
         var blow = uncharged.Use('c', TestContent.Strike, 'A');
 
         Assert.Empty(blow.Events.OfType<ReactionUsed>());
         Assert.Single(blow.Events.OfType<AttackRolled>());
+    }
+
+    [Fact]
+    public void Draw_SuggestsYourOwnCharge_ThenTheNearestAllys_ThenTheNearestEnemys_AllWithin2()
+    {
+        var battle = Started(["B.A.c", "....."], new FixedDiceRoller(20, 1, 1, 20, 20),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0)), P), ('B', TestContent.Dummy(hp: 30), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        battle.Use('A', TestContent.ChargeField(0), 'B');
+        var a = battle.UnitOf('A');
+
+        Assert.Equal([Id('B'), Id('c')], new ChargeCost(1).Sources(battle.State, a).Select(u => u.Id));
+        Assert.Equal(Id('B'), new ChargeCost(1).Plan(a, battle.State).SpentConditions.Single().Unit);
+        Assert.Equal(2, new ChargeCost(1, Draw: 2).Plan(a, battle.State).SpentConditions.Count);
+        Assert.Equal(
+            ValidationReason.NoChargeToSpend, new ChargeCost(1, Draw: 3).Plan(a, battle.State).Reason);
+        Assert.Equal( // picked first: the enemy's charge
+            Id('c'), new ChargeCost(1).Plan(a, battle.State, [battle.UnitOf('c').Position]).SpentConditions.Single().Unit);
     }
 
     // ---- Conduit Line
@@ -385,5 +438,289 @@ public sealed class ElectricSpellTests
             ((UseAbilityCommand)new CasterBrain().ChooseNext(new AiContext(chain.Engine))) is var cast
                 ? (cast.Ability, cast.Target)
                 : default);
+    }
+
+    // ---- Shock and Forked Spark
+
+    [Fact]
+    public void Shock_InMelee_Deals1d8PlusMight_AndChargesTheTarget()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 5),
+            ('A', TestContent.Electrician(TestContent.Shock), P), Foe('c'));
+
+        var result = battle.Use('A', TestContent.Shock, 'c');
+
+        Assert.Equal(7, result.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+    }
+
+    [Fact]
+    public void ForkedSpark_RollsAgainstTwoEnemiesSeparately_AndChargesEach()
+    {
+        var battle = Started(["A.c.d"], new FixedDiceRoller(20, 1, 1, 15, 3, 15, 4),
+            ('A', TestContent.Electrician(TestContent.ForkedSpark), P), Foe('c'), Foe('d'));
+
+        var result = UsePair(battle, TestContent.ForkedSpark, 'c', 'd');
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(2, result.Events.OfType<AttackRolled>().Count());
+        Assert.Equal([(Id('c'), 5), (Id('d'), 6)], result.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount)));
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('d').HasCondition(Charged));
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void ForkedSpark_NeedsTheTwoEnemiesWithin3OfEachOther()
+    {
+        var battle = Started(["A.c...d"], new FixedDiceRoller(20, 1, 1),
+            ('A', TestContent.Electrician(TestContent.ForkedSpark), P), Foe('c'), Foe('d'));
+
+        var result = UsePair(battle, TestContent.ForkedSpark, 'c', 'd');
+
+        Assert.Equal(ValidationReason.TargetsTooFar, result.Reason);
+    }
+
+    // ---- Arc Step
+
+    [Fact]
+    public void ArcStep_TeleportsBesideAChargedUnit_SpendingItsCharge_WithNoOpportunityAttack()
+    {
+        var battle = Started(["A...c.", "b....."], new FixedDiceRoller(20, 1, 1, 20),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ArcStep), P), Foe('b'), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+
+        var result = battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), TestContent.ArcStep.Id, battle.UnitOf('c').Position, new GridPos(5, 0)));
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(new GridPos(5, 0), battle.UnitOf('A').Position);
+        Assert.Single(result.Events.OfType<UnitTeleported>());
+        Assert.Empty(result.Events.OfType<OpportunityAttackMade>());
+        Assert.Empty(result.Events.OfType<AttackRolled>());
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.False(battle.UnitOf('c').HasCondition("scorched")); // spent, not grounded
+    }
+
+    [Fact]
+    public void ArcStep_LandsOnlyNextToItsTarget_AndNeedsItCharged()
+    {
+        var battle = Started(["A...c."], new FixedDiceRoller(20, 1, 20),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.ArcStep), P), Foe('c'));
+        var cell = battle.UnitOf('c').Position;
+
+        Assert.False(battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), TestContent.ArcStep.Id, cell, new GridPos(5, 0))).IsAccepted); // not Charged yet
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        Assert.Equal(
+            ValidationReason.InvalidDestination,
+            battle.Engine.Execute(new UseAbilityCommand(Id('A'), TestContent.ArcStep.Id, cell, new GridPos(2, 0))).Reason);
+    }
+
+    // ---- Thunderbolt and grounding
+
+    [Fact]
+    public void Thunderbolt_OnAHit_GroundsItsChargedTarget_ChargedEnds_AndAHeatingEffectFollows()
+    {
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 20, 15, 1, 1, 1),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Thunderbolt), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+
+        var result = battle.Use('A', TestContent.Thunderbolt, 'c');
+
+        Assert.Equal(5, result.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('c').HasCondition("scorched"));
+    }
+
+    [Fact]
+    public void Thunderbolt_OnAGraze_DoesntGround()
+    {
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 20, 11, 1, 1, 1),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Thunderbolt), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+
+        var result = battle.Use('A', TestContent.Thunderbolt, 'c');
+
+        Assert.Equal(RollOutcome.Graze, result.Events.OfType<AttackRolled>().Single().Outcome);
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+        Assert.False(battle.UnitOf('c').HasCondition("scorched"));
+    }
+
+    // ---- Electrify
+
+    [Fact]
+    public void Electrify_AUnitWalkingIn_IsShockedOnce_ForItsDamageAndCharged()
+    {
+        var battle = Started(["A.....c", "......."], new FixedDiceRoller(20, 1, 4),
+            ('A', TestContent.Electrician(TestContent.Electrify), P), Foe('c'));
+        Assert.True(battle.Use('A', TestContent.Electrify, new GridPos(4, 0)).IsAccepted);
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(3, 1), AreaEffect.Electrified));
+        battle.EndTurn('A');
+
+        var walk = battle.Move('c', new GridPos(2, 0)); // across three electrified columns
+
+        Assert.Equal([(Id('c'), 4, DamageType.Electric)], walk.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount, d.Type)));
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+        Assert.Equal(new GridPos(2, 0), battle.UnitOf('c').Position);
+    }
+
+    [Fact]
+    public void Electrify_SpreadsThroughConnectedWetCells_ShocksOncePerUnit_UntilTheNextRoundEnds()
+    {
+        var battle = Started(["A.....", "...,,,", "....,c"], new FixedDiceRoller(20, 1, 3),
+            ('A', TestContent.Electrician(TestContent.Electrify), P), Foe('c'));
+        battle.Use('A', TestContent.Electrify, new GridPos(3, 0));
+
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(5, 1), AreaEffect.Electrified)); // wet, connected
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(4, 2), AreaEffect.Electrified));
+        Assert.False(battle.State.AreaEffects.Has(new GridPos(5, 0), AreaEffect.Electrified)); // dry, outside
+        Assert.False(battle.State.AreaEffects.Has(new GridPos(5, 2), AreaEffect.Electrified)); // dry: the unit's cell
+
+        var c = battle.UnitOf('c');
+        battle.EndTurn('A');
+        Assert.Equal(30, c.Hp); // its cell is dry
+        battle.Move('c', new GridPos(4, 2));
+        Assert.Equal(27, c.Hp);
+        battle.EndTurn('c');
+        battle.EndTurn('A');
+        Assert.Equal(27, c.Hp); // starting its turn there: the same Electrify shocks it only once
+        battle.EndTurn('c'); // the second round end since the cast
+        Assert.False(battle.State.AreaEffects.Has(new GridPos(4, 2), AreaEffect.Electrified));
+    }
+
+    // ---- Ball Lightning
+
+    [Fact]
+    public void BallLightning_AtTheRoundsEnd_StrikesTheNearestChargedEnemy_GroundingIt_AndIsGoneAfterTwo()
+    {
+        var battle = Started(["A....c.d"], new FixedDiceRoller(20, 1, 1, 20, 15, 3),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.BallLightning), P), Foe('c'), Foe('d'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        Assert.True(battle.Use('A', TestContent.BallLightning, new GridPos(4, 0)).IsAccepted);
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        var end = battle.EndTurn('d');
+
+        Assert.Equal(Id('c'), end.Events.OfType<OrbStruck>().Single().Target);
+        Assert.Equal([(Id('c'), 5)], end.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount)));
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('c').HasCondition("scorched"));
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(4, 0), AreaEffect.BallLightning));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        var second = battle.EndTurn('d');
+        Assert.Empty(second.Events.OfType<OrbStruck>()); // no Charged or Wet enemy within 3 now
+        Assert.False(battle.State.AreaEffects.Has(new GridPos(4, 0), AreaEffect.BallLightning));
+    }
+
+    [Fact]
+    public void BallLightning_NeedsAnEmptyCell()
+    {
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Electrician(TestContent.BallLightning), P), Foe('c'));
+
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Use('A', TestContent.BallLightning, 'c').Reason);
+    }
+
+    // ---- Grid Collapse
+
+    [Fact]
+    public void GridCollapse_StrikesOnlyTheChargedOrWetEnemies_AndGroundsThem()
+    {
+        var battle = Started(["c.A.d", "..B.."], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 15, 1, 1),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.GridCollapse), P), Foe('c'), Foe('d'),
+            ('B', TestContent.Dummy(hp: 30), P));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        battle.Use('A', TestContent.ChargeField(0), 'B'); // a Charged ally isn't struck
+        battle.EndTurn('A');
+        battle.EndTurn('B'); // initiative ties: the player side first
+        battle.EndTurn('c');
+        battle.EndTurn('d');
+
+        var result = battle.Use('A', TestContent.GridCollapse, 'A');
+
+        Assert.Equal([(Id('c'), 4)], result.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount)));
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('B').HasCondition(Charged));
+    }
+
+    // ---- Superconductor
+
+    [Fact]
+    public void Superconductor_YourLightningJumpsThroughTheAllyHarmlessly_AndTheJumpLeavingItDeals1d6More()
+    {
+        var battle = Started(["A..cBd"], new FixedDiceRoller(20, 1, 1, 1, 20, 15, 1, 1, 15, 1, 1),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Superconductor, TestContent.ArcDischarge), P),
+            Foe('c'), ('B', TestContent.Dummy(hp: 30), P), Foe('d'));
+        battle.Use('A', TestContent.ChargeField(0), 'd');
+        battle.Use('A', TestContent.Superconductor, 'B');
+        battle.EndTurn('A');
+        battle.EndTurn('B'); // initiative ties: the player side first
+        battle.EndTurn('c');
+        battle.EndTurn('d');
+
+        var result = battle.Use('A', TestContent.ArcDischarge, 'c');
+
+        Assert.Equal(
+            [(Id('c'), Id('B')), (Id('B'), Id('d'))],
+            result.Events.OfType<LightningJumped>().Select(j => (j.From, j.To)));
+        Assert.Equal([(Id('c'), 4), (Id('d'), 4)], result.Events.OfType<DamageDealt>().Select(d => (d.Target, d.Amount)));
+        Assert.True(battle.UnitOf('B').HasCondition("superconductor"));
+        Assert.False(battle.UnitOf('d').HasCondition(Charged));
+    }
+
+    // ---- Paralyze and Stunned
+
+    [Fact]
+    public void Paralyze_OnAHit_StunsAndGrounds_AndTheTargetStartsItsNextTurnWithOneTokenLess()
+    {
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 20, 15),
+            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.Paralyze), P), Foe('c'));
+        var full = battle.UnitOf('A').Resources.Tokens;
+        battle.Use('A', TestContent.ChargeField(2), 'A'); // A, and c on a roll
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        var result = battle.Use('A', TestContent.Paralyze, 'c'); // draws A's own charge
+
+        Assert.True(result.IsAccepted);
+        Assert.True(battle.UnitOf('c').HasCondition("stunned"));
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.True(battle.UnitOf('c').HasCondition("scorched"));
+        Assert.False(battle.UnitOf('A').HasCondition(Charged));
+        battle.EndTurn('A');
+        Assert.Equal(full - 1, battle.UnitOf('c').Resources.Tokens);
+        Assert.False(battle.UnitOf('c').HasCondition("stunned"));
+    }
+
+    [Fact]
+    public void Paralyze_OnAMiss_TheTargetKeepsItsCharge_ButTheDrawnChargeIsSpent()
+    {
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 20, 2),
+            ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.Paralyze), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(2), 'A');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        battle.Use('A', TestContent.Paralyze, 'c');
+
+        Assert.True(battle.UnitOf('c').HasCondition(Charged));
+        Assert.False(battle.UnitOf('c').HasCondition("stunned"));
+        Assert.False(battle.UnitOf('A').HasCondition(Charged));
+        Assert.Equal(7, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void Paralyze_CantDrawItsTargetsOwnCharge()
+    {
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 20),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0), TestContent.Paralyze), P), Foe('c'));
+        battle.Use('A', TestContent.ChargeField(0), 'c');
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        Assert.Equal(ValidationReason.NoChargeToSpend, battle.Use('A', TestContent.Paralyze, 'c').Reason);
     }
 }

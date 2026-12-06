@@ -153,7 +153,7 @@ public sealed class InventoryTests
 
         Assert.True(Equip(battle, "javelin").IsAccepted); // a swap is one equip
 
-        Assert.Equal(new TurnResources(0, 2, 0), battle.UnitOf('F').Resources);
+        Assert.Equal(new TurnResources(0, 2, 0) { TurnTokens = 3 }, battle.UnitOf('F').Resources);
         Assert.True(Unequip(battle, EquipmentSlot.RightHand).IsAccepted);
         Assert.True(Equip(battle, "longsword").IsAccepted);
         Assert.Equal(ValidationReason.NoTokensLeft, Unequip(battle, EquipmentSlot.RightHand).Reason);
@@ -175,7 +175,7 @@ public sealed class InventoryTests
         engine.Execute(new EquipItemCommand(Id('F'), "javelin"));
         var second = engine.Execute(new EquipItemCommand(Id('F'), "longsword"));
 
-        Assert.Equal(new TurnResources(0, 1, 0), engine.State.GetUnit(Id('F')).Resources);
+        Assert.Equal(new TurnResources(0, 1, 0) { TurnTokens = 3 }, engine.State.GetUnit(Id('F')).Resources);
         Assert.Equal(ValidationReason.NoTokensLeft, second.Reason);
     }
 
@@ -307,7 +307,7 @@ public sealed class InventoryTests
     }
 
     [Fact]
-    public void ThermiteArrow_OnHit_DealsNormalDamage_ThenHeatsTheTarget()
+    public void ThermiteArrow_OnHit_DealsNormalDamage_ThenScorchesTheTarget()
     {
         // d20 15 hits; 1d6 = 3 + Might 2 = 5.
         var battle = EmberwardenVsDummy(["F...c"], rolls: [15, 3]);
@@ -316,47 +316,42 @@ public sealed class InventoryTests
         var result = Use(battle, Shoot, new GridPos(4, 0));
 
         Assert.Equal(5, Assert.Single(result.Events.OfType<DamageDealt>()).Amount);
-        var heat = Assert.Single(result.Events.OfType<ResourceChanged>(), e => e.Unit == Id('c'));
-        Assert.Equal((PoolKind.Thermal, 3), (heat.Pool, heat.Delta));
-        Assert.Equal(3, battle.UnitOf('c').Thermal.Value);
-        Assert.Equal(0, battle.UnitOf('F').Thermal.Value);
+        Assert.Contains(result.Events, e => e is ConditionApplied { Unit.Value: "c", ConditionId: "scorched" });
+        Assert.False(battle.UnitOf('F').HasPool(PoolKind.Heat)); // a heating effect gives the shooter no Heat
         Assert.Equal(9, battle.UnitOf('F').EquippedAmmunition?.Quantity);
     }
 
     [Fact]
-    public void ThermiteArrow_OnMiss_ChangesNoThermal_ButIsSpent()
+    public void ThermiteArrow_OnMiss_HeatsNothing_ButIsSpent()
     {
         var battle = EmberwardenVsDummy(["F...c"], rolls: [2]);
         Equip(battle, "thermite_arrow");
 
         var result = Use(battle, Shoot, new GridPos(4, 0));
 
-        Assert.DoesNotContain(result.Events, e => e is ResourceChanged { Pool: PoolKind.Thermal });
-        Assert.Equal(0, battle.UnitOf('c').Thermal.Value);
+        Assert.DoesNotContain(result.Events, e => e is ConditionApplied);
+        Assert.Empty(battle.UnitOf('c').Conditions);
         Assert.Equal(9, battle.UnitOf('F').EquippedAmmunition?.Quantity);
     }
 
     [Fact]
-    public void ThermiteArrow_PastTheLimit_Overloads()
+    public void ThermiteArrow_OnAScorchedTarget_Overloads()
     {
-        // Three hits (d20 15, 1d6 1): thermal 3 → decays to 2 → 5 → decays to 4 → +3 passes +6: overload, 1d4 = 2.
+        // Two hits (d20 15, 1d6 1): Scorched, then an overload into Overheated, 1d4 = 2.
         var emberwarden = TestContent.Emberwarden with { Attributes = new Attributes(2, 2, 2, 2) };
-        var dice = new FixedDiceRoller(20, 1, 15, 1, 15, 1, 15, 1, 2);
+        var dice = new FixedDiceRoller(20, 1, 15, 1, 15, 1, 2);
         var battle = Started(["F...c"], dice, ('F', emberwarden, P), ('c', TestContent.Dummy(hp: 30), E));
         Equip(battle, "thermite_arrow");
-        for (var shot = 0; shot < 2; shot++)
-        {
-            Use(battle, Shoot, new GridPos(4, 0));
-            battle.EndTurn('F');
-            battle.EndTurn('c');
-        }
+        Use(battle, Shoot, new GridPos(4, 0));
+        battle.EndTurn('F');
+        battle.EndTurn('c');
 
         var result = Use(battle, Shoot, new GridPos(4, 0));
 
-        Assert.Contains(result.Events, e => e is ResourceChanged { Cause: ResourceChangeCause.Overload });
+        Assert.Contains(result.Events, e => e is ConditionRemoved { ConditionId: "scorched" });
         var applied = Assert.Single(result.Events.OfType<ConditionApplied>());
         Assert.Equal(("overheated", 2), (applied.ConditionId, applied.Turns)); // Intellect never lengthens it
-        Assert.Equal(0, battle.UnitOf('c').Thermal.Value);
+        Assert.Equal(30 - 3 - 3 - 2, battle.UnitOf('c').Hp);
         Assert.Equal(0, dice.Remaining);
     }
 

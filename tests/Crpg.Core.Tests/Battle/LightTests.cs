@@ -14,7 +14,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The Light school (Rulebook §15) and its conditions (Dazzled, Veiled, Blind, Luminous Aura; §7) and darkness (§4.9).
+/// The light spells of the Waves school (Rulebook §15), their conditions (Dazzled, Veiled; §7) and darkness (§4.9).
 /// 'A' is the test mage (Might 2, Intellect 0, 10 mana, Defense 12); other letters are 30 HP dummies (Defense 12, Strike
 /// and Bow). <see cref="Charge"/> is a lab spell (no roll, no mana) that makes a unit Charged. Initiative rolls come first,
 /// one per unit in argument order (A rolls 20).
@@ -28,23 +28,23 @@ public sealed class LightTests
     private const string Veiled = "veiled";
 
     private static readonly AbilityDefinition Charge = TestContent.WithArea(new RadiusArea(0), TestContent.Spell(
-        "charge", SpellSchool.Electric, Delivery.Ranged, 0, 8, TargetRule.Cell, "1d1", new ManaCost(0), 0,
+        "charge", SpellSchool.Electric, Delivery.Ranged, 0, 8, TargetRule.Cell, "1d1", new ManaCost(0),
         new ApplyConditionEffect(Charged))) with { Attack = AttackAttribute.None, RequiresLineOfSight = false };
 
     private static readonly AbilityDefinition Dazzle = TestContent.Spell(
-        "dazzle", SpellSchool.Electric, Delivery.Ranged, 0, 8, TargetRule.AnyUnit, "1d1", new ManaCost(0), 0,
+        "dazzle", SpellSchool.Electric, Delivery.Ranged, 0, 8, TargetRule.AnyUnit, "1d1", new ManaCost(0),
         new ApplyConditionEffect(Dazzled)) with { Attack = AttackAttribute.None, RequiresLineOfSight = false };
 
     private static readonly AbilityDefinition Flare = TestContent.WithIntellect(TestContent.WithArea(new RadiusArea(1),
         TestContent.Spell(
-            "flare", SpellSchool.Light, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "1d1", new ManaCost(1), 0,
+            "flare", SpellSchool.Waves, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "1d1", new ManaCost(1),
             new FlareEffect(1), new ApplyConditionEffect(Dazzled))))
         is var flare ? flare with { Spell = flare.Spell! with { TargetCondition = Charged, SpendsTargetCondition = true } }
         : null!;
 
     private static readonly AbilityDefinition SearingBeam = TestContent.WithIntellect(TestContent.WithTokens(2,
         TestContent.Spell(
-            "searing_beam", SpellSchool.Light, Delivery.Ranged, 2, 8, TargetRule.Enemy, "1d8", new ChargedAndManaCost(2), 0,
+            "searing_beam", SpellSchool.Waves, Delivery.Ranged, 2, 8, TargetRule.Enemy, "1d8", new ChargeCost(2),
             new DamageEffect(DiceExpression.Parse("1d8"))
             {
                 BoostCondition = Dazzled,
@@ -52,35 +52,22 @@ public sealed class LightTests
             },
             new ApplyConditionEffect(Dazzled)))) with { DamageType = DamageType.Luminous };
 
-    private static readonly AbilityDefinition Overglow = TestContent.WithIntellect(TestContent.RequireTargetCondition(
-        Charged, TestContent.Spell(
-            "overglow", SpellSchool.Light, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d1", new ManaCost(1), 0,
-            new RemoveConditionEffect(Charged), new ApplyConditionEffect("blinded"))));
-
-    private static readonly AbilityDefinition LuminousAura = TestContent.Spell(
-        "luminous_aura", SpellSchool.Light, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ChargedAndManaCost(2), 0,
-        new ApplyConditionEffect("luminous_aura")) with { Attack = AttackAttribute.None };
-
     private static readonly AbilityDefinition Mirage = TestContent.Spell(
-        "mirage", SpellSchool.Light, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ChargedAndManaCost(1), 0,
+        "mirage", SpellSchool.Waves, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ChargeCost(1),
         new MirageEffect()) with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
     private static readonly AbilityDefinition BendLight = TestContent.WithTokens(2, TestContent.Spell(
-        "bend_light", SpellSchool.Light, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1", new ManaCost(2), 0,
+        "bend_light", SpellSchool.Waves, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1", new ManaCost(2),
         new ApplyConditionEffect(Veiled)))
         is var bend ? bend with { Attack = AttackAttribute.None, Spell = bend.Spell! with { CasterCondition = Charged } }
         : null!;
 
     private static readonly AbilityDefinition Shroud = TestContent.WithTokens(3, TestContent.WithArea(new RadiusArea(1),
         TestContent.Spell(
-            "shroud", SpellSchool.Light, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d1", new ManaCost(3), 0,
+            "shroud", SpellSchool.Waves, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d1", new ManaCost(3),
             new DarknessEffect())))
         is var shroud ? shroud with { Attack = AttackAttribute.None, Spell = shroud.Spell! with { CasterCondition = Charged } }
         : null!;
-
-    private static readonly AbilityDefinition Eclipse = TestContent.WithArea(new RadiusArea(2), TestContent.Spell(
-        "eclipse", SpellSchool.Light, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ManaCost(1), 0,
-        new EclipseEffect([Dazzled, "luminous_aura"]))) with { Attack = AttackAttribute.None };
 
     /// <summary>A lab version of <paramref name="spell"/> costing 1 token.</summary>
     private static AbilityDefinition OneToken(AbilityDefinition spell) => spell with { Tokens = 1 };
@@ -223,70 +210,6 @@ public sealed class LightTests
         Assert.False(engine.State.AreaEffects.Has(new GridPos(4, 0), AreaEffect.Darkness));
     }
 
-    // ---- Overglow and Blind
-
-    [Fact]
-    public void Overglow_OnAHit_SpendsTheCharged_AndBlindsForOneTurn()
-    {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15), Caster(Charge, Overglow), Foe('c'));
-        battle.Use('A', Charge, 'c');
-
-        battle.Use('A', Overglow, 'c');
-        battle.EndTurn('A');
-
-        Assert.False(battle.UnitOf('c').HasCondition(Charged));
-        Assert.Equal(ValidationReason.Blinded, battle.Use('c', TestContent.Bow, 'A').Reason);
-        battle.EndTurn('c');
-        Assert.False(battle.UnitOf('c').HasCondition("blinded"));
-    }
-
-    [Fact]
-    public void Overglow_OnAGraze_KeepsTheCharged_AndDoesNothing()
-    {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 10), Caster(Charge, Overglow), Foe('c'));
-        battle.Use('A', Charge, 'c');
-
-        battle.Use('A', Overglow, 'c'); // 10 vs Defense 12: a Graze
-
-        Assert.True(battle.UnitOf('c').HasCondition(Charged));
-        Assert.False(battle.UnitOf('c').HasCondition("blinded"));
-    }
-
-    // ---- Luminous Aura
-
-    [Fact]
-    public void LuminousAura_DazzlesAnEnemyWithinTwoBeforeItsAttack()
-    {
-        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 13, 4), Caster(Charge, LuminousAura), Foe('c'));
-        battle.Use('A', Charge, 'A');
-        Assert.True(battle.Use('A', LuminousAura, 'A').IsAccepted);
-        Assert.False(battle.UnitOf('A').HasCondition(Charged));
-        battle.EndTurn('A');
-
-        var result = battle.Use('c', TestContent.Strike, 'A');
-
-        var events = result.Events.ToList();
-        var dazzled = events.FindIndex(e => e is ConditionApplied { ConditionId: Dazzled });
-        var roll = events.FindIndex(e => e is AttackRolled);
-        Assert.InRange(dazzled, 0, roll);
-        Assert.Equal(RollOutcome.Graze, result.Events.OfType<AttackRolled>().Single().Outcome); // 13 − 2 vs 12
-    }
-
-    [Fact]
-    public void LuminousAura_LightsDarknessWithinTwo_AndEndsVeiledThere()
-    {
-        var engine = Dark(["Ab..c"], new FixedDiceRoller(20, 1, 1), [new GridPos(2, 0), new GridPos(3, 0)],
-            Caster(Charge, LuminousAura, OneToken(BendLight)), Friend('b'), Foe('c'));
-        Cast(engine, 'A', OneToken(BendLight), new GridPos(1, 0));
-        Assert.True(engine.State.GetUnit(Id('b')).HasCondition(Veiled));
-
-        Cast(engine, 'A', LuminousAura, new GridPos(0, 0)); // Bend Light's Charged pays
-
-        Assert.False(engine.State.GetUnit(Id('b')).HasCondition(Veiled));
-        Assert.False(engine.State.IsDark(new GridPos(2, 0)));
-        Assert.True(engine.State.IsDark(new GridPos(3, 0)));
-    }
-
     // ---- Mirage
 
     [Fact]
@@ -367,33 +290,5 @@ public sealed class LightTests
         Assert.True(battle.UnitOf('A').HasCondition(Charged));
         battle.EndTurn('A');
         Assert.True(battle.Engine.Validate(new UseAbilityCommand(Id('c'), TestContent.Bow.Id, new GridPos(0, 0))).IsValid);
-    }
-
-    // ---- Eclipse
-
-    [Fact]
-    public void Eclipse_EndsDazzledAndLuminousAura_PutsOutFires_AndChargesTheCaster()
-    {
-        var battle = Started(["Ab*..", ".c..."], new FixedDiceRoller(20, 1, 1), Caster(Dazzle, Eclipse), Friend('b'), Foe('c'));
-        battle.Use('A', Dazzle, 'b');
-        battle.Use('A', Dazzle, 'c');
-
-        var result = battle.Use('A', Eclipse, 'A');
-
-        Assert.True(result.IsAccepted);
-        Assert.False(battle.UnitOf('b').HasCondition(Dazzled));
-        Assert.False(battle.UnitOf('c').HasCondition(Dazzled));
-        Assert.False(battle.State.Ground.Has(new GridPos(2, 0), GroundState.Burning));
-        Assert.True(battle.UnitOf('A').HasCondition(Charged));
-    }
-
-    [Fact]
-    public void Eclipse_WithNothingToAbsorb_DoesNotCharge()
-    {
-        var battle = Started(["Ab.....c"], new FixedDiceRoller(20, 1, 1), Caster(Eclipse), Friend('b'), Foe('c'));
-
-        Assert.True(battle.Use('A', Eclipse, 'A').IsAccepted);
-
-        Assert.False(battle.UnitOf('A').HasCondition(Charged));
     }
 }

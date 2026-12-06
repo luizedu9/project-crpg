@@ -1,26 +1,32 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/gravitic_pull.png" id="icon_gravitic_pull"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/PullEffectResource.cs" id="e_pull"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/PullEffectResource.cs" id="s_pull"]
+[ext_resource type="Texture2D" uid="uid://bg27b0qrs3qdr" path="res://assets/placeholder/spells/gravity/gravitic_pull.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_pull")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_pull")
+Cells = 3
+GrazeCells = 1
+CollisionDamage = "2d6"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_gravitic_pull")
+script = ExtResource("s_spell")
 Id = "gravitic_pull"
 Name = "Gravitic Pull"
-Description = "3 kinetic and 1 mana. Pull a unit 2–6 away up to 3 cells straight toward you (Graze: 1), stopping beside you. Stopped early by anything else, it takes 1d6 + Might (split with a unit it hits)."
-School = 5
-Tokens = 2
-MinRange = 2
-MaxRange = 6
-Delivery = 1
-TargetRule = 3
-CostMana = 1
-CostKinetic = 3
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+Description = "5 kinetic and 3 mana. Each enemy within 2 of a cell 3–8 away is pulled up to 3 cells straight toward you (Graze: 1), nearest first, stopping beside you. Stopped early by anything else, it takes 2d6 + Might (split with a unit it hits)."
+Tier = 7
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+CostKinetic = 5
+AreaShape = 1
+AreaSize = 2
+EnemiesOnly = true
 VisualId = "gravitic_pull"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -39,14 +39,14 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// Cells <paramref name="unit"/> can walk to this turn with its current Stride action's points and its tokens
-    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (objects count as walls; rubble costs double, a
+    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (objects count as walls; Press's heavy ground costs double, a
     /// walk stops on oil — unless the unit ignores ground states; Rulebook §4.9).
     /// </summary>
     internal ReachableArea Reachable(Unit unit)
     {
         var resources = unit.Resources;
         var stride = unit.StridePerToken;
-        var multiplier = unit.RubbleMultiplier(_state.Rules.Terrain.RubbleCostMultiplier); // Rubble Immunity
+        var multiplier = _state.Rules.Terrain.HeavyGroundCostMultiplier;
         return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier).FindReachable(
                 unit.Position,
                 StrideSteps.Budget(resources, stride),
@@ -57,11 +57,12 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// Darkness (Rulebook §4.9): a unit outside it can't target a unit inside it beyond melee reach. Area spells target a
-    /// cell and still reach inside; a unit inside sees out.
+    /// Darkness (Rulebook §4.9): a unit outside it can't target a unit inside it beyond melee reach — an area aimed at a
+    /// unit too (Blinding Flash), except Flare (§15). Areas aimed at a cell still reach inside; a unit inside sees out.
     /// </summary>
     private bool HiddenInDarkness(Unit unit, AbilityDefinition ability, GridPos target) =>
-        ability.Spell?.Area is null && Octagonal.Distance(unit.Position, target) > 1
+        (ability.Spell?.Area is null || ability.TargetRule is not (TargetRule.Cell or TargetRule.Self))
+        && !FlaresIntoDarkness(ability, target) && Octagonal.Distance(unit.Position, target) > 1
         && _state.UnitAt(target) is { } held && held.Id != unit.Id
         && _state.IsDark(target) && !_state.IsDark(unit.Position);
 
@@ -77,7 +78,8 @@ internal sealed class CommandValidator
 
     /// <summary>Flare (Rulebook §15) needs no line of sight to a target standing in darkness.</summary>
     private bool FlaresIntoDarkness(AbilityDefinition ability, GridPos target) =>
-        ability.Spell?.Effects.Any(e => e is Magic.FlareEffect) == true && _state.IsDark(target);
+        ability.Spell?.Effects.Any(e => e is Magic.FlareEffect { SeesIntoDarkness: true }) == true
+        && _state.IsDark(target);
 
     /// <summary>
     /// Levitated (Rulebook §7): a melee attack — a melee weapon, unarmed or natural attack, or a melee spell aimed at a
@@ -275,64 +277,77 @@ internal sealed class CommandValidator
 
         var target = use.Target;
         var reason = ability.IsReaction ? ValidationReason.ReactionOnly
-            : unit.Resources.Tokens < unit.TokenCost(ability) ? ValidationReason.NoTokensLeft
+            : (ability.IsAttack ? unit.Resources.Tokens : unit.Resources.FreeTokens) < unit.TokenCost(ability, _state)
+                ? ValidationReason.NoTokensLeft // Haste's restored tokens pay only Strides and weapon attacks (§10)
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
-            : ability.Delivery == Delivery.Ranged && !Conditions.ConditionRules.AllowsRangedAttacks(unit.Conditions)
+            : ability.IsSpell && Magic.Waves.IsSilenced(_state, unit) ? ValidationReason.Silenced // Rulebook §15
+            : ability.Delivery == Delivery.Ranged && ability.Spell is not { Sound: true } // sound: cast while Blind (§15)
+                && !Conditions.ConditionRules.AllowsRangedAttacks(unit.Conditions)
                 ? ValidationReason.Blinded
             : !_state.Map.Contains(target) ? ValidationReason.OutsideMap
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !FlaresIntoDarkness(ability, target)
-                && !LineOfSight.HasLineOfSight(_state.MapFor(ability.Delivery), unit.Position, target)
+                && !LineOfSight.HasLineOfSight(_state.MapFor(ability), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
             : Veiled(unit, ability, target) ? ValidationReason.TargetVeiled
             : LevitatedMelee(unit, ability, target) ? ValidationReason.Levitated
-            : ability.Spell is { } wall && wall.Effects.OfType<Magic.WallEffect>().FirstOrDefault() is { } raised
-                && Magic.WallShape.FreeCells(_state, unit.Position, target, raised.OneCell).Count == 0
-                ? ValidationReason.InvalidTarget
-            : ability.Spell is { } condense && condense.Effects.Any(e => e is Magic.CondenseEffect or Magic.DrawWaterEffect)
-                && !Magic.Water.IsDry(_state, target) ? ValidationReason.InvalidTarget
-            : ability.Spell is { } boil && boil.Effects.Any(e => e is Magic.BoilEffect) && !_state.IsWet(target)
-                ? ValidationReason.InvalidTarget
-            : ability.Spell is { } quicklime && quicklime.Effects.Any(e => e is Magic.QuicklimeEffect)
-                && !(_state.UnitAt(target) is { } limed && limed.Faction != unit.Faction) && !_state.IsWet(target)
-                ? ValidationReason.InvalidTarget // Quicklime: an enemy, or a wet cell (Rulebook §17)
-            : ability.Spell is { } fracture && fracture.Effects.OfType<Magic.FractureEffect>().FirstOrDefault() is { } f
-                && !(_state.UnitAt(target) is { IsObject: true } struck && f.Objects.Contains(struck.Definition.Id))
-                ? ValidationReason.InvalidTarget
-            : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect)
+            : ability.Spell is { } ball && ball.Effects.Any(e => e is Magic.BallLightningEffect)
+                && (_state.UnitAt(target) is not null || !_state.Map.IsWalkable(target)
+                    || _state.AreaEffects.Has(target, Terrain.AreaEffect.BallLightning))
+                ? ValidationReason.InvalidTarget // Ball Lightning: an empty cell with no orb (Rulebook §14)
+            : ability.Spell is { } distill && distill.Effects.Any(e => e is Magic.DistillEffect)
+                && Magic.Chemistry.Source(_state, unit, target) == Magic.Chemistry.DistillSource.None
+                ? ValidationReason.InvalidTarget // Distill: a Poisoned unit, your cloud or water (Rulebook §16)
+            : ability.Spell is { } refill
+                && refill.Effects.Where(e => e is Magic.GainComponentEffect or Magic.DistillEffect)
+                    .Any(e => !Magic.Chemistry.CanGain(
+                        unit, e is Magic.GainComponentEffect g ? g.Component : Magic.PoolKind.Solvent))
+                ? ValidationReason.NoEffect // Refine, Crystallize, Distill with that component full (Rulebook §16)
+            : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect or Magic.WeaponStrikeEffect)
                 && OpportunityAttacks.MeleeWeaponAttack(unit, _state.Rules) is null ? ValidationReason.NoMeleeAttack
+            : ability.Spell is { } juggernaut && juggernaut.Effects.OfType<Magic.ChargeEffect>().FirstOrDefault() is { } charge
+                && Magic.SpellMoves.ChargePath(_state, unit, target, charge.Cells) is null
+                ? ValidationReason.InvalidDestination // Juggernaut (Rulebook §10)
+            : ability.Spell is { ChoosesUnits: true }
+                && Magic.CellChoices.ChosenUnits(_state, unit, ability, target, use.Chosen ?? []).Count == 0
+                && use.Chosen is not { Count: > 0 }
+                ? ValidationReason.NoEffect // Levitate, Drop: no enemy to affect and none chosen (Rulebook §11)
             : ability.Spell is { TargetCondition: not null } required && _state.UnitAt(target) is { } held
                 && !Magic.Lightning.MeetsTargetCondition(required, held) ? ValidationReason.TargetLacksCondition
-            : ability.Spell is { } transfer && transfer.Effects.Any(e => e is Magic.ThermalTransferEffect)
-                && unit.Thermal.Value == 0 ? ValidationReason.NoThermalToMove
+            : ability.Spell is { } siphon && siphon.Effects.Any(e => e is Magic.SiphonHeatEffect)
+                && !CanSiphon(target) ? ValidationReason.InvalidTarget // Siphon Heat (Rulebook §12)
             : ability.Aid == AidKind.Stabilize && _state.UnitAt(target) is { IsStabilized: true }
                 ? ValidationReason.AlreadyStabilized // Rulebook §3.3
             : ability.Aid == AidKind.Administer && CommandExecutor.BiggestSalve(unit) is null ? ValidationReason.NoSalve
             : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
                 && second != ValidationReason.None ? second
                 : ChosenCellsReason(unit, ability, spell, use) is var chosen && chosen != ValidationReason.None ? chosen
-                : spell.Cost.Plan(unit, _state).Reason
+                : Magic.Transmutation.Reason(_state, unit, ability, spell, target, use.Option, use.Chosen ?? []) is var
+                    transmuted && transmuted != ValidationReason.None ? transmuted // Rulebook §17
+                : spell.PlanCost(unit, _state, [], _state.UnitAt(target), Magic.Waves.AreaUnits(_state, ability, unit, target))
+                    .Reason
             : use.Chosen is { Count: > 0 } ? ValidationReason.InvalidChosenCell
+            : use.Option is not null ? ValidationReason.InvalidOption
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
 
     /// <summary>
-    /// A spell with a second target (Conduit Line, Rulebook §14; Shift Mass, §11): it must be given, inside the map,
+    /// A spell with a second target (Conduit Line, Forked Spark; Rulebook §14): it must be given, inside the map,
     /// another unit than the first, in range, matching the target rule, in the caster's sight, with the spell's target
-    /// condition, within its pair range of the first (Shift Mass) and, for lightning, in sight of the first. <see cref="ValidationReason.None"/> for other spells.
+    /// condition, within its pair range of the first (Forked Spark) and, for lightning, in sight of the first. <see cref="ValidationReason.None"/> for other spells.
     /// </summary>
     private ValidationReason SecondTargetReason(
         Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
     {
-        if (spell.Effects.OfType<Magic.GroundSlideEffect>().FirstOrDefault() is { } slide)
+        if (Magic.SpellMoves.PicksDestination(spell))
         {
-            // Ground Slide (Rulebook §16): the destination, 1–3 cells in a straight line from the target, clear on the way
+            // Swing, Launch (Rulebook §10): the destination picked for the target
             return use.SecondTarget is not { } to ? ValidationReason.SecondTargetMissing
                 : _state.UnitAt(use.Target) is not { } carried
-                    || Magic.GroundSlide.Path(_state, carried, to, slide.Cells) is null
+                    || Magic.SpellMoves.Path(_state, unit, spell, carried, to) is null
                     ? ValidationReason.InvalidDestination
                 : ValidationReason.None;
         }
@@ -364,7 +379,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// The cells a spell lets its caster pick (<see cref="Magic.CellChoices"/>: Flashpoint's wet cells to boil, Rulebook
-    /// §12.3; Condense's and Draw Water's dry cells next to the target, §13): at most <see cref="Magic.CellChoices.Max"/>,
+    /// §12; Wind's clouds, §13; a Draw's Charged units, §9.7; Transmutation's cells, §17): at most <see cref="Magic.CellChoices.Max"/>,
     /// distinct, each one of <see cref="Magic.CellChoices.Cells"/>. None given is always fine; a spell without a choice
     /// takes none.
     /// </summary>
@@ -376,7 +391,7 @@ internal sealed class CommandValidator
             return ValidationReason.None;
         }
 
-        var cells = Magic.CellChoices.Cells(_state, unit, ability, use.Target);
+        var cells = Magic.CellChoices.Cells(_state, unit, ability, use.Target, use.Option);
         return chosen.Count > Magic.CellChoices.Max(_state, unit, spell) || chosen.Distinct().Count() != chosen.Count
             || chosen.Any(c => !cells.Contains(c))
             ? ValidationReason.InvalidChosenCell
@@ -478,6 +493,11 @@ internal sealed class CommandValidator
             return actor;
         }
 
+        if (equip.Component is { } component && !Unit.Components.Contains(component))
+        {
+            return ValidationResult.Fail(ValidationReason.InvalidTarget); // only a component can be raised (§8.9)
+        }
+
         var inventory = unit.Inventory;
         if (inventory.FindInBag(equip.ItemId) is not { } stack)
         {
@@ -525,23 +545,37 @@ internal sealed class CommandValidator
             : rouse != use.Target.HasValue ? ValidationReason.InvalidTarget
             : rouse && !_state.Units.Any(u => u.Id == use.Target && u.IsUnconscious && u.Faction == unit.Faction)
                 ? ValidationReason.InvalidTarget
-            : PaysCosts && unit.Resources.Tokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
+            : PaysCosts && unit.Resources.FreeTokens < item.Cost.Tokens ? ValidationReason.NoTokensLeft
             : !rouse && !item.Effects.Any(e => WouldChange(unit, e)) ? ValidationReason.NoEffect
             : ValidationReason.None;
         return new ValidationResult(reason);
     }
 
-    /// <summary>Whether the effect would change anything on the user now (a shard at full mana, a salve at full HP).</summary>
+    /// <summary>
+    /// Whether the effect would change anything on the user now (a shard at full mana, a salve at full HP, a Kinetic Tonic
+    /// for a unit without the Kinetic pool, Rulebook §9.2).
+    /// </summary>
     private static bool WouldChange(Unit unit, ConsumableEffect effect) => effect switch
     {
         RestoreManaEffect => unit.Mana.Value < unit.Mana.Max,
         HealEffect => unit.Hp < unit.MaxHp,
-        GainKineticEffect => unit.Kinetic.Value < unit.Kinetic.Max,
-        TemperEffect => unit.Thermal.Value != 0,
+        GainKineticEffect => unit.HasPool(Magic.PoolKind.Kinetic) && unit.Kinetic.Value < unit.Kinetic.Max,
+        TemperEffect => unit.HasPool(Magic.PoolKind.Heat) && unit.Heat.Value < unit.Heat.Max,
         GainConditionEffect gain => !unit.HasCondition(gain.ConditionId),
         RouseEffect => false,
         _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "Unknown consumable effect."),
     };
+
+    /// <summary>
+    /// Siphon Heat's cell (Rulebook §12): a Scorched or Overheated unit (not an object) stands on it, or it burns.
+    /// </summary>
+    private bool CanSiphon(GridPos cell)
+    {
+        var conditions = _state.Rules.Conditions;
+        return _state.UnitAt(cell) is { IsObject: false } unit
+            && (unit.HasCondition(conditions.Scorched.Id) || unit.HasCondition(conditions.Overheated.Id))
+            || _state.Ground.Has(cell, Terrain.GroundState.Burning);
+    }
 
     /// <summary>A playstyle consumable's effect (Rulebook §8.4): used only in combat.</summary>
     private static bool IsCombatOnly(ConsumableEffect effect) =>
@@ -549,7 +583,7 @@ internal sealed class CommandValidator
 
     /// <summary>Whether the unit can pay <c>RulesConfig.EquipTokenCost</c> now (free while exploring).</summary>
     private ValidationReason EquipCostReason(Unit unit) =>
-        PaysCosts && unit.Resources.Tokens < _state.Rules.EquipTokenCost ? ValidationReason.NoTokensLeft
+        PaysCosts && unit.Resources.FreeTokens < _state.Rules.EquipTokenCost ? ValidationReason.NoTokensLeft
             : ValidationReason.None;
 
     private bool MatchesTargetRule(Unit user, TargetRule rule, GridPos target)

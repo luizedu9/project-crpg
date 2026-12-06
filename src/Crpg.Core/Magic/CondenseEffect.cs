@@ -1,8 +1,7 @@
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Condense (Rulebook §13): the clicked cell — dry, walkable, no object; a unit may stand there — and up to
-/// <paramref name="MaxCells"/> dry cells next to it picked by the caster become wet. A cell effect: the spell never
-/// resolves against the unit on it.
+/// Condense (Rulebook §13), on an area: a board effect — every dry cell of it (walkable, no object; a unit may stand
+/// there) becomes wet, soaking the units on it. No roll; the spell's <see cref="GainHeatEffect"/> goes to the caster.
 /// </summary>
-public sealed record CondenseEffect(int MaxCells = 2) : SpellEffect, ICellChoice;
+public sealed record CondenseEffect : SpellEffect;

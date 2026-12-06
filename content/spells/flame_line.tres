@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/BurnCellsEffectResource.cs" id="e_burn"]
+[ext_resource type="Texture2D" uid="uid://bo68sthqp2ud0" path="res://assets/placeholder/spells/thermal/flame_line.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_burn")
+Rounds = 2
+BurnsNow = true
+MaxBurns = 2
+
+[resource]
+script = ExtResource("1_spell")
+Id = "flame_line"
+Name = "Flame Line"
+Description = "3 Heat and 2 mana, no roll. A line of 4 cells burns for 2 round ends; units standing there burn at once (1d4 Fire and a heating effect). A unit burns from the same line at most twice."
+DamageType = 1
+AttackAttribute = 2
+CostTokens = 2
+MaxRange = 4
+TargetRule = 4
+CostMana = 2
+CostHeat = 3
+AreaShape = 3
+AreaSize = 4
+Tier = 4
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
+VisualId = "flame_line"
+Icon = ExtResource("icon")

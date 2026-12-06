@@ -9,6 +9,7 @@ Id = "hurl"
 Name = "Hurl"
 Description = "Hurl the javelin. It is lost, hit or miss."
 Delivery = 1
+CostTokens = 2
 MinRange = 2
 MaxRange = 6
 Damage = "1d6"

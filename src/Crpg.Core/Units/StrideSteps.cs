@@ -18,7 +18,7 @@ public static class StrideSteps
     /// </summary>
     /// <remarks>
     /// With <paramref name="map"/>, ground states count (Rulebook §4.9) unless <paramref name="ignoreGround"/>: entering
-    /// rubble costs <paramref name="rubbleMultiplier"/> times the step; entering oil ends the Stride action (its points
+    /// oil ends the Stride action (its points
     /// are lost) and the walk stops there.
     /// </remarks>
     public static StrideWalk Walk(
@@ -28,12 +28,14 @@ public static class StrideSteps
         int? kineticDistance = null,
         GridMap? map = null,
         bool ignoreGround = false,
-        int rubbleMultiplier = 2)
+        int heavyMultiplier = 2)
     {
         ArgumentNullException.ThrowIfNull(cells);
         var points = resources.MovePoints;
         var spellPoints = resources.SpellMovePoints;
         var tokens = resources.Tokens;
+        var restored = resources.Restored;
+        var hasted = resources.StrideRestored;
         var parity = resources.DiagonalParity;
         var cost = 0;
         var strides = 0;
@@ -46,7 +48,7 @@ public static class StrideSteps
 
         void EndOfStride()
         {
-            if (striding && !gained && kineticDistance is { } far && Octagonal.Distance(origin, ownEnd) >= far)
+            if (striding && !gained && !hasted && kineticDistance is { } far && Octagonal.Distance(origin, ownEnd) >= far)
             {
                 gains++;
                 gained = true;
@@ -57,7 +59,7 @@ public static class StrideSteps
         {
             var diagonal = Octagonal.IsDiagonal(cells[i - 1], cells[i]);
             var step = diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
-            step = map?.EnterCost(cells[i], step, ignoreGround, rubbleMultiplier) ?? step;
+            step = map?.EnterCost(cells[i], step, heavyMultiplier) ?? step;
             if (step > points)
             {
                 if (tokens == 0 || step > stride)
@@ -67,6 +69,8 @@ public static class StrideSteps
 
                 EndOfStride();
                 tokens--;
+                hasted = restored > 0; // a restored token pays first; that Stride gives no kinetic (Haste, Rulebook §10)
+                restored -= hasted ? 1 : 0;
                 strides++;
                 points = stride;
                 spellPoints = resources.StrideBonus;
@@ -105,6 +109,8 @@ public static class StrideSteps
             MovePoints = points,
             SpellMovePoints = spellPoints,
             Tokens = tokens,
+            Restored = restored,
+            StrideRestored = hasted,
             DiagonalParity = parity,
         };
         return new StrideWalk(reached, cost, strides, gains, after);
@@ -113,20 +119,20 @@ public static class StrideSteps
     /// <summary>Whether the whole of <paramref name="cells"/> can be walked now (ground states on <paramref name="map"/> included).</summary>
     public static bool Fits(
         TurnResources resources, int stride, IReadOnlyList<GridPos> cells, GridMap? map = null, bool ignoreGround = false,
-        int rubbleMultiplier = 2) =>
-        Walk(resources, stride, cells, null, map, ignoreGround, rubbleMultiplier).Reached == cells.Count - 1;
+        int heavyMultiplier = 2) =>
+        Walk(resources, stride, cells, null, map, ignoreGround, heavyMultiplier).Reached == cells.Count - 1;
 
     /// <summary>
     /// <see cref="Walk"/> for <paramref name="unit"/> now: its resources, Stride per token and whether it ignores ground
     /// states, on <paramref name="map"/> (the battle's derived map).
     /// </summary>
     public static StrideWalk For(
-        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int rubbleMultiplier = 2, int? kineticDistance = null)
+        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int heavyMultiplier = 2, int? kineticDistance = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
         return Walk(
             unit.Resources, unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
-            unit.RubbleMultiplier(rubbleMultiplier));
+            heavyMultiplier);
     }
 
     /// <summary>The most movement points the unit could still spend this turn (an upper bound for path searches).</summary>

@@ -2,28 +2,35 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="3_effect"]
-[ext_resource type="Script" uid="uid://cjdpscwbfw48y" path="res://game/Data/RemoveConditionEffectResource.cs" id="4_effect"]
-[ext_resource type="Texture2D" uid="uid://cg1cg1clnwgjp" path="res://assets/placeholder/abilities/shatter.png" id="icon_shatter"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" uid="uid://cjdpscwbfw48y" path="res://game/Data/RemoveConditionEffectResource.cs" id="e_remove"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
+[ext_resource type="Texture2D" uid="uid://kkt8f3dxpgpa" path="res://assets/placeholder/spells/thermal/shatter.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_3"]
-script = ExtResource("3_effect")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
 Damage = "3d6"
 
-[sub_resource type="Resource" id="Resource_4"]
-script = ExtResource("4_effect")
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_remove")
 ConditionId = "frostbite"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_gainheat")
+Hit = 2
 
 [resource]
 script = ExtResource("1_spell")
 Id = "shatter"
 Name = "Shatter"
+Description = "Break an adjacent Frostbitten enemy (2 mana): 3d6 + Might Ice; on a Hit, Frostbite ends and you gain 2 Heat."
 DamageType = 2
 AttackAttribute = 1
-Description = "Break an adjacent Frostbitten enemy (2 mana): 3d6 + Might Ice; on a Hit, Frostbite ends."
-School = 1
+CostTokens = 2
 CostMana = 2
 TargetCondition = "frostbite"
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_3"), SubResource("Resource_4")])
+Tier = 3
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
 VisualId = "shatter"
-Icon = ExtResource("icon_shatter")
+Icon = ExtResource("icon")

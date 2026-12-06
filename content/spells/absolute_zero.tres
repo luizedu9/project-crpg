@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/ChillingEffectResource.cs" id="e_chilling"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
+[ext_resource type="Texture2D" uid="uid://c8dibnkoxmng8" path="res://assets/placeholder/spells/thermal/absolute_zero.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
+Damage = "2d8"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_chilling")
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_gainheat")
+Hit = 2
+Graze = 1
+
+[resource]
+script = ExtResource("1_spell")
+Id = "absolute_zero"
+Name = "Absolute Zero"
+Description = "4 mana. An enemy 1–4 away takes 2d8 + Might Ice and a chilling effect (Graze: half damage); a Chilled or Wet target goes straight to Frostbite. Gain 2 Heat (Graze: 1)."
+DamageType = 2
+AttackAttribute = 1
+CostTokens = 2
+MinRange = 1
+MaxRange = 4
+CostMana = 4
+Tier = 5
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+VisualId = "absolute_zero"
+Icon = ExtResource("icon")

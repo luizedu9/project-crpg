@@ -15,14 +15,11 @@ public partial class EncounterResource : Resource
     /// </summary>
     [Export] public PackedScene Map { get; set; } = null!;
 
-    /// <summary>Cells that start wet (Flow, Rulebook §4.9); each must be walkable.</summary>
+    /// <summary>Cells that start wet (Rulebook §4.9); each must be walkable.</summary>
     [Export] public Godot.Collections.Array<Vector2I> Water { get; set; } = [];
 
     /// <summary>Cells that start oiled (Rulebook §4.9); each must be walkable.</summary>
     [Export] public Godot.Collections.Array<Vector2I> Oil { get; set; } = [];
-
-    /// <summary>Cells that start as rubble (Rulebook §4.9); each must be walkable.</summary>
-    [Export] public Godot.Collections.Array<Vector2I> Rubble { get; set; } = [];
 
     /// <summary>
     /// True: the party starts out of combat and explores until enemies see it (Rulebook §18); false: a plain battle.
@@ -43,4 +40,10 @@ public partial class EncounterResource : Resource
 
     /// <summary>Campaign maps: clearing this map completes the campaign (the boss's lair).</summary>
     [Export] public bool CompletesCampaign { get; set; }
+
+    /// <summary>
+    /// The level every hero starts this encounter at (Rulebook §3.4), 1–12; 1 by default. A test bed for tiered spells:
+    /// a saved game keeps its own levels.
+    /// </summary>
+    [Export(PropertyHint.Range, "1,12")] public int HeroLevel { get; set; } = 1;
 }

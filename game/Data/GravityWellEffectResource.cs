@@ -18,7 +18,7 @@ public partial class GravityWellEffectResource : SpellEffectResource
     [Export] public int GrazeCells { get; set; } = 1;
 
     /// <summary>Damage dice to a unit moved at least 1 cell (<c>1d8</c>; + Might, half on a Graze).</summary>
-    [Export] public string Damage { get; set; } = "1d8";
+    [Export] public string Damage { get; set; } = "2d6";
 
     /// <inheritdoc />
     public override SpellEffect ToEffect() =>

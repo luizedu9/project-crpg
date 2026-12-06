@@ -1,0 +1,365 @@
+using Crpg.Core.Abilities;
+using Crpg.Core.Battle;
+using Crpg.Core.Battle.Commands;
+using Crpg.Core.Battle.Events;
+using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
+using Crpg.Core.Grid;
+using Crpg.Core.Magic;
+using Crpg.Core.Terrain;
+using Crpg.Core.Tests.Grid;
+using Crpg.Core.Units;
+using static Crpg.Core.Tests.Battle.TestBattle;
+
+namespace Crpg.Core.Tests.Battle;
+
+/// <summary>
+/// The Transmutation school (Rulebook §17) and Unstable going off (§7). 'A' is the test mage (Might 2, Intellect 0,
+/// 10 mana, Defense 12, 20 HP, 3 of each component) knowing the spells given; other letters are 30 HP dummies (Defense
+/// 12). <see cref="Mark"/> is a lab spell giving a unit conditions. In maps <c>,</c> is water, <c>&amp;</c> oil,
+/// <c>=</c> ice, <c>+</c> Toxic Cloud. Initiative rolls come first, one per unit in argument order.
+/// </summary>
+public sealed class TransmutationTests
+{
+    private const Faction P = Faction.Player;
+    private const Faction E = Faction.Enemy;
+
+    private static readonly AbilityDefinition Transmute = TestContent.Spell(
+        "transmute", SpellSchool.Transmutation, Delivery.Ranged, 1, 8, TargetRule.Cell, "1d1", new ManaCost(2),
+        new TransmuteEffect()) with { Attack = AttackAttribute.None, Tokens = 2 };
+
+    private static readonly AbilityDefinition Transpose = TestContent.Spell(
+        "transpose", SpellSchool.Transmutation, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d1",
+        new ComponentCost(0, 1, 0, 2), new TransposeEffect()) with { Attack = AttackAttribute.None, Tokens = 2 };
+
+    private static readonly AbilityDefinition Fixation = Chemical(TestContent.WithIntellect(TestContent.WithTokens(3,
+        TestContent.WithArea(new RadiusArea(2), TestContent.Spell(
+            "fixation", SpellSchool.Transmutation, Delivery.Ranged, 2, 8, TargetRule.Cell, "2d6", new ManaCost(3),
+            new FixationEffect(DiceExpression.Parse("2d6")))))));
+
+    private static readonly AbilityDefinition Exchange = TestContent.WithIntellect(TestContent.WithTokens(3,
+        TestContent.WithArea(new RadiusArea(2), TestContent.Spell(
+            "exchange", SpellSchool.Transmutation, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d1",
+            new ComponentCost(0, 1, 0, 3), new ExchangeEffect()))));
+
+    private static readonly AbilityDefinition HalfLife = EnemiesOnly(TestContent.WithIntellect(TestContent.WithTokens(3,
+        TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
+            "half_life", SpellSchool.Transmutation, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d1",
+            new ComponentCost(1, 0, 0, 3), new ApplyConditionEffect("unstable"))))));
+
+    private static readonly AbilityDefinition Equivalence = TestContent.Spell(
+        "equivalence", SpellSchool.Transmutation, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
+        new ComponentCost(0, 1, 0, 2), new EquivalenceEffect())
+        with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
+
+    private static readonly AbilityDefinition Solidify = TestContent.Spell(
+        "solidify", SpellSchool.Transmutation, Delivery.Ranged, 1, 8, TargetRule.Cell, "1d1",
+        new ComponentCost(0, 0, 2, 4), new SolidifyEffect("stone_wall", "Stone Wall"))
+        with { Attack = AttackAttribute.None, Tokens = 3 };
+
+    private static readonly AbilityDefinition Permute = TestContent.Spell(
+        "permute", SpellSchool.Transmutation, Delivery.Ranged, 0, 8, TargetRule.SelfOrAlly, "1d1", new ManaCost(3),
+        new PermuteEffect()) with { Attack = AttackAttribute.None, Tokens = 2, RequiresLineOfSight = false };
+
+    private static readonly AbilityDefinition Fission = EnemiesOnly(Chemical(TestContent.WithIntellect(
+        TestContent.WithTokens(3, TestContent.WithArea(new RadiusArea(3), TestContent.Spell(
+            "fission", SpellSchool.Transmutation, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
+            new ComponentCost(1, 1, 0, 5), new DamageEffect(DiceExpression.Parse("2d6")),
+            new FissionEffect(DiceExpression.Parse("1d6"))))))));
+
+    private static readonly AbilityDefinition AcidFlask = Chemical(TestContent.WithIntellect(TestContent.WithTokens(2,
+        TestContent.Spell(
+            "acid_flask", SpellSchool.Chemistry, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+            new ComponentCost(1, 0, 0, 1), new DamageEffect(DiceExpression.Parse("1d6")),
+            new ApplyConditionEffect("corroded")))));
+
+    /// <summary>Lab spell: free, no roll, no token; spends 2 Precipitate and makes the caster Wet.</summary>
+    private static readonly AbilityDefinition Drain = TestContent.Spell(
+        "drain", SpellSchool.Chemistry, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ComponentCost(0, 0, 2, 0),
+        new ApplyConditionEffect("wet")) with { Attack = AttackAttribute.None, Tokens = 0 };
+
+    /// <summary>Lab spell: free, no roll, no sight, any unit within 9 gains <paramref name="conditions"/>.</summary>
+    private static AbilityDefinition Mark(params string[] conditions) => TestContent.Spell(
+        "mark_" + string.Join("_", conditions), SpellSchool.Electric, Delivery.Ranged, 0, 9, TargetRule.AnyUnit, "1d1",
+        new ManaCost(0), conditions.Select(c => (SpellEffect)new ApplyConditionEffect(c)).ToArray())
+        with { Attack = AttackAttribute.None, RequiresLineOfSight = false, Tokens = 0 };
+
+    private static AbilityDefinition Chemical(AbilityDefinition spell) => spell with { DamageType = DamageType.Chemical };
+
+    private static AbilityDefinition EnemiesOnly(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { EnemiesOnly = true } };
+
+    private static UnitDefinition Mage(params AbilityDefinition[] spells) => TestContent.Arcwright() with { Spells = spells };
+
+    private static (char, UnitDefinition, Faction) Caster(params AbilityDefinition[] spells) => ('A', Mage(spells), P);
+
+    private static (char, UnitDefinition, Faction) Foe(char marker) => (marker, TestContent.Dummy(hp: 30), E);
+
+    private static (char, UnitDefinition, Faction) Friend(char marker) => (marker, TestContent.Dummy(hp: 30), P);
+
+    private static bool Has(TestBattle battle, int x, int y, GroundState state) =>
+        battle.State.Ground.Has(new GridPos(x, y), state);
+
+    private static int Left(TestBattle battle, char marker, PoolKind component) => battle.UnitOf(marker).Pool(component).Value;
+
+    private static UseAbilityCommand Cast(
+        AbilityDefinition spell, GridPos target, string? option = null, params GridPos[] chosen) =>
+        new(Id('A'), spell.Id, target, Chosen: chosen, Option: option);
+
+    // ---- Transmute
+
+    [Fact]
+    public void Transmute_WaterToOil_ChangesTheConnectedWaterWithinThree_ButNotBeyond()
+    {
+        var battle = Started(["A.,,,,,.", "......z."], new FixedDiceRoller(20, 1), Caster(Transmute), Foe('z'));
+
+        var result = battle.Engine.Execute(Cast(Transmute, new GridPos(2, 0), "water_oil"));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.DoesNotContain(result.Events, e => e is AttackRolled);
+        foreach (var x in new[] { 2, 3, 4, 5 })
+        {
+            Assert.True(Has(battle, x, 0, GroundState.Oil), $"oil at {x}");
+            Assert.False(Has(battle, x, 0, GroundState.Water), $"no water at {x}");
+        }
+
+        Assert.True(Has(battle, 6, 0, GroundState.Water)); // 4 away from the target
+        Assert.Contains(result.Events, e => e is GroundChanged { Cause: GroundChangeCause.Transmuted, State: GroundState.Oil });
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+    }
+
+    [Fact]
+    public void Transmute_OffersTheCellsConversions_AndNeedsAStateThere()
+    {
+        var battle = Started(["A.,,=.", "....z."], new FixedDiceRoller(20, 1), Caster(Transmute), Foe('z'));
+
+        var options = battle.Engine.GetSpellOptions(Id('A'), Transmute.Id, new GridPos(2, 0));
+
+        Assert.Equal(["water_oil", "water_ice"], options.Select(o => o.Id));
+        Assert.Equal(ValidationReason.InvalidOption,
+            battle.Engine.Validate(Cast(Transmute, new GridPos(2, 0), "oil_water")).Reason);
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Engine.Validate(Cast(Transmute, new GridPos(1, 0))).Reason);
+
+        battle.Engine.Execute(Cast(Transmute, new GridPos(4, 0))); // ice: its only choice, ice → water
+        Assert.True(Has(battle, 4, 0, GroundState.Water));
+        Assert.False(Has(battle, 4, 0, GroundState.Ice));
+    }
+
+    [Fact]
+    public void Transmute_ToxicCloudToSteam_ChangesTheWholeConnectedCloud()
+    {
+        var battle = Started(["A.++++++", "......z."], new FixedDiceRoller(20, 1), Caster(Transmute), Foe('z'));
+
+        var result = battle.Engine.Execute(Cast(Transmute, new GridPos(2, 0), "toxic_steam"));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Empty(battle.State.AreaEffects.CellsWith(AreaEffect.ToxicCloud));
+        Assert.Equal(6, battle.State.AreaEffects.CellsWith(AreaEffect.Steam).Count);
+    }
+
+    // ---- Transpose
+
+    [Fact]
+    public void Transpose_MovesAsManyFieldCellsAsPicked_NearestTheTargetFirst()
+    {
+        var battle = Started(["A.&&&...", "......z."], new FixedDiceRoller(20, 1), Caster(Transpose), Foe('z'));
+        var target = new GridPos(2, 0);
+
+        Assert.Equal(ValidationReason.NothingChosen, battle.Engine.Validate(Cast(Transpose, target)).Reason);
+        Assert.Equal(ValidationReason.NotConnected,
+            battle.Engine.Validate(Cast(Transpose, target, null, new GridPos(1, 1), new GridPos(4, 1))).Reason);
+        Assert.Equal(ValidationReason.InvalidChosenCell,
+            battle.Engine.Validate(Cast(Transpose, target, null, new GridPos(4, 0))).Reason); // already oiled
+
+        var result = battle.Engine.Execute(Cast(Transpose, target, null, new GridPos(2, 1), new GridPos(3, 1)));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.True(Has(battle, 2, 1, GroundState.Oil) && Has(battle, 3, 1, GroundState.Oil));
+        Assert.False(Has(battle, 2, 0, GroundState.Oil) || Has(battle, 3, 0, GroundState.Oil));
+        Assert.True(Has(battle, 4, 0, GroundState.Oil)); // the field's farthest cell stays
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Solvent));
+    }
+
+    // ---- Fixation
+
+    [Fact]
+    public void Fixation_TearsTheStatesOut_EnemyOnAHitTakes2d6PlusMight_AndGainsPrecipitate()
+    {
+        var corrode = Mark("corroded");
+        // the area around (3,2): c (enemy) and b (ally) corroded, oil at (2,1)
+        var battle = Started(["A.....", "..&c..", "...b..", "......"], new FixedDiceRoller(20, 1, 1, 15, 3, 4),
+            Caster(corrode, Drain, Fixation), Foe('c'), Friend('b'));
+        battle.Use('A', corrode, 'c');
+        battle.Use('A', corrode, 'b');
+        battle.Use('A', Drain, 'A'); // Precipitate 3 → 1
+
+        var result = battle.Engine.Execute(Cast(Fixation, new GridPos(3, 2)));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Single(result.Events.OfType<AttackRolled>()); // the ally isn't rolled against
+        Assert.False(battle.UnitOf('c').HasCondition("corroded"));
+        Assert.Equal(21, battle.UnitOf('c').Hp); // 3 + 4 + Might 2
+        Assert.False(battle.UnitOf('b').HasCondition("corroded"));
+        Assert.Equal(30, battle.UnitOf('b').Hp);
+        Assert.False(Has(battle, 2, 1, GroundState.Oil));
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Precipitate)); // 3 removed: +1
+    }
+
+    [Fact]
+    public void Fixation_OnAMiss_TheEnemyKeepsItsState_AndWithNoStateTheCastIsRefused()
+    {
+        var corrode = Mark("corroded");
+        var battle = Started(["A.....", "...c..", "......"], new FixedDiceRoller(20, 1, 1),
+            Caster(corrode, Fixation), Foe('c'));
+        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(Cast(Fixation, new GridPos(3, 1))).Reason);
+        battle.Use('A', corrode, 'c');
+
+        battle.Engine.Execute(Cast(Fixation, new GridPos(3, 1)));
+
+        Assert.True(battle.UnitOf('c').HasCondition("corroded"));
+        Assert.Equal(30, battle.UnitOf('c').Hp);
+    }
+
+    // ---- Exchange
+
+    [Fact]
+    public void Exchange_TheConditionLeavesItsHolder_AndThePickedEnemyGainsItOnAHit_WithItsTurnsLeft()
+    {
+        var corrode = Mark("corroded");
+        var battle = Started(["A.....", "..bc..", "......"], new FixedDiceRoller(20, 1, 1, 15),
+            Caster(corrode, Exchange), Friend('b'), Foe('c'));
+        battle.Use('A', corrode, 'b');
+        var turns = battle.UnitOf('b').Conditions.Single(c => c.Definition.Id == "corroded").TurnsLeft;
+        var center = new GridPos(3, 1);
+        Assert.Contains(battle.Engine.GetSpellOptions(Id('A'), Exchange.Id, center), o => o.Id == "corroded");
+
+        var result = battle.Engine.Execute(Cast(Exchange, center, "corroded", new GridPos(3, 1)));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.False(battle.UnitOf('b').HasCondition("corroded"));
+        var gained = battle.UnitOf('c').Conditions.Single(c => c.Definition.Id == "corroded");
+        Assert.Equal(turns, gained.TurnsLeft);
+        Assert.Equal(Id('c'), gained.Clock);
+    }
+
+    // ---- Half-Life and Unstable
+
+    [Fact]
+    public void HalfLife_MakesEachEnemyInTheAreaUnstable_ButNotAllies()
+    {
+        var battle = Started(["A.....", "...cb.", "......"], new FixedDiceRoller(20, 1, 1, 15),
+            Caster(HalfLife), Foe('c'), Friend('b'));
+
+        var result = battle.Use('A', HalfLife, new GridPos(3, 1));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.True(battle.UnitOf('c').HasCondition("unstable"));
+        Assert.False(battle.UnitOf('b').HasCondition("unstable"));
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Catalyst));
+    }
+
+    [Fact]
+    public void Unstable_GoesOffAtTheEndOfItsBearersNextTurn_3d6PlusTheCastersMight_And1d6Around()
+    {
+        var unstable = Mark("unstable");
+        var battle = Started(["A.....", "...cd.", "......"], new FixedDiceRoller(20, 10, 1, 2, 3, 4, 5),
+            Caster(unstable), Foe('c'), Foe('d'));
+        battle.Use('A', unstable, 'c');
+        battle.EndTurn('A');
+        Assert.Equal(30, battle.UnitOf('c').Hp);
+
+        var result = battle.EndTurn('c');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.False(battle.UnitOf('c').HasCondition("unstable"));
+        Assert.Equal(19, battle.UnitOf('c').Hp); // 2 + 3 + 4 + the caster's Might 2
+        Assert.Equal(25, battle.UnitOf('d').Hp); // 5, no Might
+        Assert.Equal(20, battle.UnitOf('A').Hp); // not within 1
+    }
+
+    // ---- Equivalence
+
+    [Fact]
+    public void Equivalence_SendsTheConditionAndHalfTheDamageBackToTheAttacker()
+    {
+        var battle = Started(["Ab....z"], new FixedDiceRoller(1, 1, 20, 15, 4),
+            Caster(Equivalence), Friend('b'), ('z', Mage(AcidFlask), E));
+
+        var result = battle.Use('z', AcidFlask, 'b');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Contains(result.Events, e => e is ReactionUsed { Ability.Value: "equivalence" });
+        Assert.Equal(27, battle.UnitOf('b').Hp); // 4 + Might 2 = 6: 3 to b
+        Assert.False(battle.UnitOf('b').HasCondition("corroded"));
+        Assert.Equal(17, battle.UnitOf('z').Hp); // 3 back to the attacker
+        Assert.True(battle.UnitOf('z').HasCondition("corroded"));
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Solvent));
+    }
+
+    // ---- Solidify
+
+    [Fact]
+    public void Solidify_TurnsConnectedCellsIntoWallSectionsOfThreeCells()
+    {
+        var battle = Started(["A.,,,,&..", "........z"], new FixedDiceRoller(20, 1), Caster(Solidify), Foe('z'));
+        var target = new GridPos(2, 0);
+        Assert.Equal(ValidationReason.InvalidTarget, battle.Engine.Validate(Cast(Solidify, new GridPos(1, 0))).Reason);
+        Assert.Equal(ValidationReason.NotConnected,
+            battle.Engine.Validate(Cast(Solidify, target, null, new GridPos(4, 0))).Reason);
+
+        var result = battle.Engine.Execute(Cast(Solidify, target, null,
+            new GridPos(3, 0), new GridPos(4, 0), new GridPos(5, 0), new GridPos(6, 0)));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        var first = battle.State.UnitAt(target)!;
+        var second = battle.State.UnitAt(new GridPos(6, 0))!;
+        Assert.True(first.IsObject && second.IsObject);
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal(30, first.Hp);
+        Assert.Equal(20, second.Hp); // 2 cells: its share
+        Assert.Same(first, battle.State.UnitAt(new GridPos(4, 0)));
+        Assert.False(Has(battle, 2, 0, GroundState.Water) || Has(battle, 6, 0, GroundState.Oil));
+        Assert.Equal(1, Left(battle, 'A', PoolKind.Precipitate));
+    }
+
+    // ---- Permute
+
+    [Fact]
+    public void Permute_TheAlliesSwapPlacesInACycle()
+    {
+        var battle = Started(["A.b.d", "....z"], new FixedDiceRoller(20, 1, 1, 1),
+            Caster(Permute), Friend('b'), Friend('d'), Foe('z'));
+        Assert.Equal(ValidationReason.NothingChosen, battle.Engine.Validate(Cast(Permute, new GridPos(0, 0))).Reason);
+
+        var result = battle.Engine.Execute(Cast(Permute, new GridPos(0, 0), null, new GridPos(2, 0), new GridPos(4, 0)));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(2, 0), battle.UnitOf('A').Position);
+        Assert.Equal(new GridPos(4, 0), battle.UnitOf('b').Position);
+        Assert.Equal(new GridPos(0, 0), battle.UnitOf('d').Position);
+        Assert.Equal(3, result.Events.OfType<UnitTeleported>().Count());
+    }
+
+    // ---- Fission
+
+    [Fact]
+    public void Fission_Adds1d6PerChemicalStateUpTo2d6_ThenConsumesEveryChemicalStateInTheArea()
+    {
+        var mark = Mark("poisoned", "corroded");
+        var poison = Mark("poisoned");
+        var battle = Started(["A........", "....cb...", "....&...."], new FixedDiceRoller(20, 1, 1, 15, 1, 1, 1, 1),
+            Caster(mark, poison, Fission), Foe('c'), Friend('b'));
+        battle.Use('A', mark, 'c');
+        battle.Use('A', poison, 'b');
+
+        var result = battle.Use('A', Fission, new GridPos(4, 1));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(24, battle.UnitOf('c').Hp); // 2d6 + 2d6 (Poisoned, Corroded) = 4 + Might 2
+        Assert.Empty(battle.UnitOf('c').Conditions);
+        Assert.False(battle.UnitOf('b').HasCondition("poisoned"));
+        Assert.Equal(30, battle.UnitOf('b').Hp);
+        Assert.False(Has(battle, 4, 2, GroundState.Oil));
+    }
+}

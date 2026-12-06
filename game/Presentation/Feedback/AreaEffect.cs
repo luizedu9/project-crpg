@@ -8,7 +8,7 @@ public enum AreaMotion
     /// <summary>Motes circle the centre (fields, auras).</summary>
     Orbit,
 
-    /// <summary>Motes rise from the ground (light, steam, smoke).</summary>
+    /// <summary>Motes rise from the ground (light, steam, toxic clouds).</summary>
     Rise,
 
     /// <summary>Motes fall onto the area (pressure, rain, impacts).</summary>

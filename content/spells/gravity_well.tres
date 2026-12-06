@@ -1,28 +1,37 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/gravity_well.png" id="icon_gravity_well"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/GravityWellEffectResource.cs" id="e_well"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/GravityWellEffectResource.cs" id="s_well"]
+[ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
+[ext_resource type="Texture2D" uid="uid://be1vwkjmacsjn" path="res://assets/placeholder/spells/gravity/gravity_well.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_well")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_well")
+Cells = 2
+GrazeCells = 1
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_zone")
+Zone = 7
+Rounds = 2
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_gravity_well")
+script = ExtResource("s_spell")
 Id = "gravity_well"
 Name = "Gravity Well"
-Description = "6 kinetic and 3 mana. Everyone within 3 of a cell 3–8 away (allies too, a roll each) slides up to 2 cells toward its center (Graze: 1), farthest first, stopping before anything in the way. Each unit moved takes 1d8 + Might Physical (half on a Graze). No collision damage."
-School = 5
-Tokens = 3
+Description = "7 kinetic and 4 mana. A well within 3 of a cell 3–8 away for 2 round ends. Now, each unit there (allies too, a roll each) slides up to 2 cells toward its centre (Graze: 1), farthest first, and takes 2d6 + Might Physical if it moved (half on a Graze). At each round end every unit inside slides 1 cell toward the centre (no roll, no damage)."
+Tier = 8
+CostTokens = 3
 MinRange = 3
 MaxRange = 8
-Delivery = 1
 TargetRule = 4
-CostMana = 3
-CostKinetic = 6
+CostMana = 4
+CostKinetic = 7
 AreaShape = 1
 AreaSize = 3
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
 VisualId = "gravity_well"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

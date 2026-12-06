@@ -19,8 +19,8 @@ public sealed record AttributeRules
     /// <summary>Max mana per point of Intellect.</summary>
     public int ManaPerIntellect { get; init; } = 2;
 
-    /// <summary>Thermal range widened on both sides per point of Resilience.</summary>
-    public int ThermalPerResilience { get; init; } = 1;
+    /// <summary>Max Heat per point of Resilience (Rulebook §9.5: <c>7 + Resilience</c>).</summary>
+    public int HeatPerResilience { get; init; } = 1;
 
     /// <summary>Max kinetic per point of Might.</summary>
     public int KineticPerMight { get; init; } = 1;

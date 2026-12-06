@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="s_gain_heat"]
+[ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
+[ext_resource type="Texture2D" uid="uid://bncx5nyx1uu5k" path="res://assets/placeholder/spells/atmosphere/downpour.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_zone")
+Zone = 8
+Rounds = 3
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_gain_heat")
+Hit = 3
+
+[resource]
+script = ExtResource("s_spell")
+Id = "downpour"
+Name = "Downpour"
+AttackAttribute = 2
+Description = "3 mana. Rain within 3 of a cell 3–8 away for 3 round ends: now and at each round end, dry cells become wet, burning cells go out and every unit inside becomes Wet. You gain 3 Heat. No roll."
+Tier = 8
+CostTokens = 2
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+AreaShape = 1
+AreaSize = 3
+VisualId = "downpour"
+School = 3
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

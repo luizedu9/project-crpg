@@ -14,12 +14,13 @@ public sealed class Unit
     private readonly RulesConfig _rules;
     private readonly IReadOnlyList<GridPos>? _objectCells;
     private readonly Dictionary<string, int> _stock = [];
-    private readonly int _thermalMin;
-    private readonly int _thermalMax;
+    private readonly int _heatMax;
+    private readonly int _baseMaxHp;
+    private readonly int _baseMaxMana;
 
     /// <summary>
     /// Creates a unit at <paramref name="position"/>. An object may span <paramref name="cells"/> (its
-    /// <paramref name="position"/> is the first); it starts at its own thermal.
+    /// <paramref name="position"/> is the first).
     /// </summary>
     internal Unit(
         UnitId id,
@@ -33,16 +34,16 @@ public sealed class Unit
         var magic = rules.Magic;
         _attributeRules = rules.Attributes;
         _rules = rules;
-        MaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
-        var maxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
-        var thermal = a.Resilience * _attributeRules.ThermalPerResilience;
-        var start = definition.BattleObject?.StartThermal ?? 0;
+        _baseMaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
+        _baseMaxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
+        var maxMana = _baseMaxMana;
         Mana = ResourcePool.Create(0, maxMana, maxMana);
         Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
-        Thermal = ResourcePool.Create(
-            Math.Min(magic.ThermalMin - thermal, start), Math.Max(magic.ThermalMax + thermal, start), start);
-        _thermalMin = magic.ThermalMin - thermal;
-        _thermalMax = magic.ThermalMax + thermal;
+        _heatMax = magic.HeatMax + (a.Resilience * _attributeRules.HeatPerResilience);
+        Heat = ResourcePool.Create(0, _heatMax, 0);
+        Catalyst = ResourcePool.Create(0, magic.ComponentMax, magic.ComponentMax);
+        Solvent = ResourcePool.Create(0, magic.ComponentMax, magic.ComponentMax);
+        Precipitate = ResourcePool.Create(0, magic.ComponentMax, magic.ComponentMax);
         _objectCells = definition.IsObject ? cells ?? [position] : null;
         Id = id;
         Definition = definition;
@@ -96,10 +97,10 @@ public sealed class Unit
     /// <summary>Current cell (the single source of truth for the unit's location).</summary>
     public GridPos Position { get; internal set; }
 
-    /// <summary>Every cell the unit occupies: its position, or all the cells of an object (a Cryo Barrier).</summary>
+    /// <summary>Every cell the unit occupies: its position, or all the cells of an object (a Stone Wall).</summary>
     public IReadOnlyList<GridPos> Cells => _objectCells ?? [Position];
 
-    /// <summary>True for objects (no turns, no side; Rulebook §12.4).</summary>
+    /// <summary>True for objects (no turns, no side; Rulebook §12).</summary>
     public bool IsObject => Definition.IsObject;
 
     /// <summary>
@@ -162,12 +163,34 @@ public sealed class Unit
     /// <summary>Kinetic pool (Rulebook §9.3); starts at 0.</summary>
     public ResourcePool Kinetic { get; internal set; }
 
-    /// <summary>Thermal pool (Rulebook §9.5); negative = cold, positive = hot; starts at 0.</summary>
-    public ResourcePool Thermal { get; internal set; }
+    /// <summary>
+    /// Heat pool (Rulebook §9.5): <c>0 … 7 + Resilience</c> (+ worn gear); cold spells gain it, fire spells spend it; starts
+    /// at 0 and never decays. Only meaningful with <see cref="HasPool"/>.
+    /// </summary>
+    public ResourcePool Heat { get; internal set; }
+
+    /// <summary>Catalyst (Rulebook §9.8): <c>0 … 3</c> (+ gear); starts full. Only meaningful with <see cref="HasPool"/>.</summary>
+    public ResourcePool Catalyst { get; internal set; }
+
+    /// <summary>Solvent (Rulebook §9.8): <c>0 … 3</c> (+ gear); starts full. Only meaningful with <see cref="HasPool"/>.</summary>
+    public ResourcePool Solvent { get; internal set; }
+
+    /// <summary>Precipitate (Rulebook §9.8): <c>0 … 3</c> (+ gear); starts full. Only meaningful with <see cref="HasPool"/>.</summary>
+    public ResourcePool Precipitate { get; internal set; }
 
     /// <summary>
-    /// Applies the equipped gear's pool changes (Rulebook §8.9): the Thermal limit is 6 + Resilience + worn gear; a lower
-    /// limit clamps Thermal, with no overload. Called after every equipment change; objects keep their own range.
+    /// The component whose maximum worn gear raises (<c>GearBonuses.ComponentMax</c>: Alembic Bracers, chosen when equipped,
+    /// Rulebook §8.9); Precipitate until a choice is made.
+    /// </summary>
+    public PoolKind BoostedComponent { get; internal set; } = PoolKind.Precipitate;
+
+    /// <summary>The three component pools, in order: Catalyst, Solvent, Precipitate (Rulebook §9.8).</summary>
+    public static IReadOnlyList<PoolKind> Components { get; } = [PoolKind.Catalyst, PoolKind.Solvent, PoolKind.Precipitate];
+
+    /// <summary>
+    /// Applies the equipped gear's pool changes (Rulebook §8.9): the Heat maximum is 7 + Resilience + worn gear, the
+    /// <see cref="BoostedComponent"/>'s 3 + worn gear; a lower maximum lowers the pool to it. Called after every equipment
+    /// change.
     /// </summary>
     internal void RefreshGear()
     {
@@ -176,8 +199,21 @@ public sealed class Unit
             return;
         }
 
-        var bonus = Inventory.Gear.ThermalLimit;
-        Thermal = ResourcePool.Create(_thermalMin - bonus, _thermalMax + bonus, Thermal.Value);
+        Heat = ResourcePool.Create(0, _heatMax + Inventory.Gear.HeatMax, Heat.Value);
+        foreach (var component in Components)
+        {
+            var max = _rules.Magic.ComponentMax + (component == BoostedComponent ? Inventory.Gear.ComponentMax : 0);
+            SetPool(component, ResourcePool.Create(0, max, Pool(component).Value));
+        }
+    }
+
+    /// <summary>Fills the three components to their maximum (the start of a combat and its end, Rulebook §9.8).</summary>
+    internal void RefillComponents()
+    {
+        foreach (var component in Components)
+        {
+            SetPool(component, Pool(component).WithValue(Pool(component).Max));
+        }
     }
 
     /// <summary>Conditions on the unit now (e.g. Overheated), in the order they were first applied.</summary>
@@ -189,18 +225,15 @@ public sealed class Unit
     /// <summary>Whether the unit ignores ground states now (Buoyant, Levitated; Rulebook §4.1). Objects always do.</summary>
     public bool IgnoresGroundStates => IsObject || ConditionRules.IgnoresGroundStates(_conditions);
 
-    /// <summary>
-    /// What entering rubble multiplies this unit's step cost by: <paramref name="multiplier"/>
-    /// (<c>TerrainRules.RubbleCostMultiplier</c>), or 1 with Rubble Immunity (Rulebook §4.9).
-    /// </summary>
-    public int RubbleMultiplier(int multiplier) => Definition.RubbleImmunity ? 1 : multiplier;
-
     /// <summary>The pool of <paramref name="kind"/>.</summary>
     public ResourcePool Pool(PoolKind kind) => kind switch
     {
         PoolKind.Mana => Mana,
         PoolKind.Kinetic => Kinetic,
-        PoolKind.Thermal => Thermal,
+        PoolKind.Heat => Heat,
+        PoolKind.Catalyst => Catalyst,
+        PoolKind.Solvent => Solvent,
+        PoolKind.Precipitate => Precipitate,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown pool."),
     };
 
@@ -211,7 +244,10 @@ public sealed class Unit
         {
             case PoolKind.Mana: Mana = pool; break;
             case PoolKind.Kinetic: Kinetic = pool; break;
-            case PoolKind.Thermal: Thermal = pool; break;
+            case PoolKind.Heat: Heat = pool; break;
+            case PoolKind.Catalyst: Catalyst = pool; break;
+            case PoolKind.Solvent: Solvent = pool; break;
+            case PoolKind.Precipitate: Precipitate = pool; break;
             default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown pool.");
         }
     }
@@ -255,8 +291,50 @@ public sealed class Unit
     /// </summary>
     public int Defense => Definition.Defense + Inventory.Gear.Defense;
 
-    /// <summary>Max HP: base + Resilience (Rulebook §3).</summary>
-    public int MaxHp { get; }
+    /// <summary>
+    /// Max HP: base + 3 × Resilience, + <see cref="LevelRules.HpPerLevel"/> for each level after the first
+    /// (Rulebook §3.2, §3.4).
+    /// </summary>
+    public int MaxHp => MaxHpAt(Level);
+
+    /// <summary>
+    /// Max Mana: base + 2 × Intellect, + <see cref="LevelRules.ManaPerLevel"/> for each level after the first
+    /// (Rulebook §3.2, §3.4). The <see cref="Mana"/> pool's maximum follows it.
+    /// </summary>
+    public int MaxMana => _baseMaxMana + ((Level - 1) * _rules.Levels.ManaPerLevel);
+
+    /// <summary>The max HP this unit has at <paramref name="level"/>.</summary>
+    internal int MaxHpAt(int level) => _baseMaxHp + ((level - 1) * _rules.Levels.HpPerLevel);
+
+    /// <summary>
+    /// One level's growth on the current values, after <see cref="Xp"/> has reached it (Rulebook §3.4): HP rises by
+    /// <see cref="LevelRules.HpPerLevel"/> (not at 0 HP: a Downed or Unconscious hero stays down), and the Mana pool's
+    /// maximum and value by <see cref="LevelRules.ManaPerLevel"/>.
+    /// </summary>
+    internal void GrowOneLevel()
+    {
+        if (Hp > 0)
+        {
+            Hp += _rules.Levels.HpPerLevel;
+        }
+
+        var mana = _rules.Levels.ManaPerLevel;
+        Mana = ResourcePool.Create(Mana.Min, Mana.Max + mana, Mana.Value + mana);
+    }
+
+    /// <summary>
+    /// Whether the unit has the pool of <paramref name="kind"/> (Rulebook §9.2): Kinetic only when it knows a Kinetic
+    /// or Gravity spell; Heat only when it knows a Thermal or Atmosphere spell; the three components only
+    /// when it knows a Chemistry spell (Transmutation too, in phase 7); Mana always.
+    /// </summary>
+    public bool HasPool(PoolKind kind) => kind switch
+    {
+        PoolKind.Kinetic => KnownSpells.Any(s => s.Spell?.School is SpellSchool.Kinetic or SpellSchool.Gravity),
+        PoolKind.Heat => KnownSpells.Any(s => s.Spell?.School is SpellSchool.Thermal or SpellSchool.Atmosphere),
+        PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate =>
+            KnownSpells.Any(s => s.Spell?.School is SpellSchool.Chemistry or SpellSchool.Transmutation),
+        _ => true,
+    };
 
     /// <summary>The unit's attributes.</summary>
     public Attributes Attributes => Definition.Attributes;
@@ -288,7 +366,7 @@ public sealed class Unit
 
     /// <summary>
     /// Current Defense against an attack (Rulebook §2.2; one value, melee or ranged): base, + the highest bonus — a
-    /// condition's (Stoneskin) or <paramref name="reactionBonus"/> (Deflect, Bulwark, Cryo Shell) — since bonuses don't
+    /// condition's (Hardened) or <paramref name="reactionBonus"/> (Deflect) — since bonuses don't
     /// stack, + every penalty (Corroded).
     /// </summary>
     public int CurrentDefense(int reactionBonus = 0) =>
@@ -303,16 +381,28 @@ public sealed class Unit
     public int StridePerToken => ConditionRules.ModifyStride(_conditions, Stride) + Resources.StrideBonus;
 
     /// <summary>
-    /// Action tokens <paramref name="ability"/> costs now (Rulebook §5.2): a weapon, unarmed or natural attack costs
-    /// <c>RulesConfig.BasicAttackTokens</c> the first time this turn and <c>ExtraAttackTokens</c> after; a spell its
-    /// own <see cref="AbilityDefinition.Tokens"/>; a reaction none.
+    /// Action tokens <paramref name="ability"/> costs now (Rulebook §5.2): its own <see cref="AbilityDefinition.Tokens"/>
+    /// (`◆ ◆` for every attack); a reaction none.
     /// </summary>
     public int TokenCost(AbilityDefinition ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
         return ability.IsReaction ? 0
-            : ability.IsAttack ? Resources.WeaponAttacks == 0 ? _rules.BasicAttackTokens : _rules.ExtraAttackTokens
             : ability.Tokens;
+    }
+
+    /// <summary>
+    /// Like <see cref="TokenCost(AbilityDefinition)"/>, reading the battle: a spell with
+    /// <see cref="SpellDefinition.CheapTokens"/> costs its cheaper tokens while the discount holds (Crystallize near ice,
+    /// Rulebook §16).
+    /// </summary>
+    public int TokenCost(AbilityDefinition ability, Battle.IReadOnlyBattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(state);
+        return ability.Spell?.CheapTokens is { } cheap && !ability.IsReaction && Discounts.Applies(state, this, cheap.When)
+            ? Math.Min(cheap.Tokens, ability.Tokens)
+            : TokenCost(ability);
     }
 
     /// <summary>
@@ -320,8 +410,26 @@ public sealed class Unit
     /// (Rulebook §8.1; not objects), then known spells, then a hero's aid abilities (Stabilize, Administer; Rulebook §3.3).
     /// </summary>
     public IReadOnlyList<AbilityDefinition> Abilities =>
-        (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Unarmed).Concat(Definition.KnownSpells)
+        (EquippedWeapon?.Abilities ?? []).Concat(Definition.InnateAbilities).Concat(Unarmed).Concat(KnownSpells)
             .Concat(Aid).ToList();
+
+    /// <summary>
+    /// The spells it knows now (Rulebook §9.1): a hero, its definition's spells of the tiers its level teaches (a spell
+    /// with no tier always); any other unit, every spell its profile lists, whatever the tier.
+    /// </summary>
+    public IReadOnlyList<AbilityDefinition> KnownSpells
+    {
+        get
+        {
+            if (!IsHero)
+            {
+                return Definition.KnownSpells;
+            }
+
+            var highest = _rules.Levels.HighestTier(Level);
+            return Definition.KnownSpells.Where(s => (s.Spell?.Tier ?? 0) <= highest).ToList();
+        }
+    }
 
     /// <summary>True for a hero: a player-faction character (not an object). Only heroes go Downed (Rulebook §3.3).</summary>
     public bool IsHero => Faction == Faction.Player && !IsObject;

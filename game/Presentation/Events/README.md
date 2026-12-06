@@ -19,8 +19,7 @@
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
 - `EventPlayer CreateDefault(Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites, IEventPresenter<DiceRolled>? dice = null)`
-  — registers every presenter below, and `dice` (the HUD's `DiceTray`) for `DiceRolled` (ignored when null); `BattleStarted` and `TurnEnded` have no board animation (ignored here, shown by the HUD); `RoundStarted` and
-  `BattleEnded` flush the round-end summary.
+  — registers every presenter below, and `dice` (the HUD's `DiceTray`) for `DiceRolled` (ignored when null); `BattleStarted`, `RoundStarted`, `TurnEnded` and `BattleEnded` have no board animation (ignored here, shown by the HUD).
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
 - `TurnStartedPresenter.cs` — `TurnStartedPresenter(UnitViewRegistry units)`: active unit `ActiveTurn`, others `Idle`.
@@ -32,7 +31,7 @@
   or miss reaction (+ "Miss").
 - `DamageDealtPresenter.cs` — `DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floating damage, health bar.
 - `UnitDefeatedPresenter.cs` — `UnitDefeatedPresenter(UnitViewRegistry units)`: death animation.
-- `LevelReachedPresenter.cs` — `LevelReachedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Level N!" over the hero (Rulebook §3.4). `ExperienceGained` is ignored (the log and the unit sheet tell it).
+- `LevelReachedPresenter.cs` — `LevelReachedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Level N!" over the hero and updates its health bar to the new HP and max HP (Rulebook §3.4). `ExperienceGained` is ignored (the log and the unit sheet tell it).
 - `UnitDownedPresenter.cs` — `UnitDownedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Downed · Bleeding N", empties the health bar, `PlayDownedAsync` (Rulebook §3.3).
 - `BleedingChangedPresenter.cs` — `BleedingChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Bleeding N".
 - `UnitStabilizedPresenter.cs` — `UnitStabilizedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Stabilized".
@@ -45,15 +44,10 @@
 - `ItemConsumedPresenter.cs` — `ItemConsumedPresenter(UnitViewRegistry units)`: empty hand when the weapon is used up (thrown); arrows show nothing.
 - `UnitPushedPresenter.cs` — `UnitPushedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`:
   slides the unit (no walk cycle), floats "Pushed N", hit reaction when it stopped early.
-- `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, MagicRules magic, RoundEndSummary roundEnd)`:
-  thermal changes update the unit's temperature tint; `Cost`/`Transfer`/`Consequence`/`Item` changes float text ("−2 heat", "−4 kin", "−2 mana");
-  round-end changes (`Ambient`) go to `roundEnd`.
-- `RoundEndSummary.cs` — class `RoundEndSummary`: `static bool IsRoundEnd(ResourceChanged)`, `Add(ResourceChanged)` (net thermal and
-  kinetic per unit), `Flush(UnitViewRegistry, FeedbackLayer)` — floats each non-zero net ("−1 heat"; "−2 kin" one line higher),
-  skipping hidden views, then clears. PROJECT_SPEC §5.
-- `RoundEndSummaryPresenter.cs` — `RoundEndSummaryPresenter(RoundEndSummary summary, UnitViewRegistry units, FeedbackLayer feedback)`:
-  presents `RoundStarted` and `BattleEnded` by flushing the summary.
-- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated!" and shows its badge (`UnitView.SetCondition`, with the stacks); Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
+- `ResourceChangedPresenter.cs` — `ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`:
+  `Cost` / `Item` changes and Heat gains float text ("−2 Heat", "+3 Heat", "−4 kin", "−2 mana"); kinetic from walking
+  and the resets after combat float nothing (the HUD bars show the numbers).
+- `ConditionAppliedPresenter.cs` — `ConditionAppliedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Scorched!" / "Overheated!" and shows its badge (`UnitView.SetCondition`, with the stacks); Charged also shows the unit's Charged mark (`UnitView.SetCharged`).
 - `OpportunityAttackMadePresenter.cs` — `OpportunityAttackMadePresenter(UnitViewRegistry units, FeedbackLayer feedback)`:
   floats "Opportunity attack!" over the reacting unit; its swing plays on the following `AbilityUsed`.
 - `ReactionUsedPresenter.cs` — `ReactionUsedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)`:
@@ -62,17 +56,22 @@
   over the target; the miss plays on the following `AttackRolled`.
 - `DamageAbsorbedPresenter.cs` — `DamageAbsorbedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Absorbed N".
 - `MovePointsGainedPresenter.cs` — `MovePointsGainedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Surge +2".
+- `TokensRestoredPresenter.cs` — `TokensRestoredPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Haste +2 ◆".
 - `ConditionRemovedPresenter.cs` — `ConditionRemovedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Overheated ends"; hides its badge (`UnitView.ClearCondition`) and the Charged / Wet mark when Charged / Wet ends.
+- `UnitTeleportedPresenter.cs` — `UnitTeleportedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`: Arc Step — the `lightning` bolt from the old cell to the new, then the unit snaps there.
+- `OrbStruckPresenter.cs` — `OrbStruckPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)`: Ball Lightning — the `lightning` bolt from the orb's cell to its target.
 - `LightningJumpedPresenter.cs` — `LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: a
   lightning bolt (`VisualId` `lightning`) from the unit the chain left to the enemy it jumps to.
-- `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state, MagicRules magic)`:
-  spawns the object's view on its cells (`BoardView.SpawnObject`), tinted by its thermal.
+- `ShotRicochetedPresenter.cs` — `ShotRicochetedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: Ricochet's
+  bounce (`VisualId` `ricochet`, for now the Fling effect) from the first enemy hit to the next.
+- `ObjectCreatedPresenter.cs` — `ObjectCreatedPresenter(BoardView board, IReadOnlyBattleState state)`:
+  spawns the object's view on its cells (`BoardView.SpawnObject`).
 - `GroundChangedPresenter.cs` — `GroundChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)`:
   applies the change to the board's ground tiles; floats "Fire!" where oil ignites.
 - `AreaEffectChangedPresenter.cs` — `AreaEffectChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)`:
-  shows / clears steam, smoke or darkness; floats its name on the first new cell.
-- `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!";
-  the fade plays on the following `UnitDefeated`.
+  shows / clears steam, Toxic Cloud or darkness; floats its name on the first new cell.
+- `ObjectMeltedPresenter.cs` — `ObjectMeltedPresenter(UnitViewRegistry units, FeedbackLayer feedback)`: floats "Melts!"
+  over an object that goes away when the combat ends; the fade plays on the following `UnitDefeated`.
 
 ### `UnitsWalkedPresenter.cs` — `UnitsWalkedPresenter(UnitViewRegistry, GridLayout) : IEventPresenter<UnitsWalked>`
 Every walker of a world tick (party and patrols) plays its path at the same time (a repeated cell is a step spent

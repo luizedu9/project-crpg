@@ -35,7 +35,7 @@ ability and which melee / ranged rules (Overheated, Frostbite, AI choices) apply
 `Miss`, `Graze`, `Hit`, `Critical` — lowest first, so a downgrade is one step down (Rulebook §2.2).
 
 ### `AbilityCost.cs` — `enum AbilityCost`
-`Tokens` (action tokens: a spell its `Tokens`, a weapon attack 1 then 2 — `Unit.TokenCost`), `Reaction` (reaction spells: offered at their trigger, never used with a command; Rulebook §5.2).
+`Tokens` (action tokens: the ability's own `Tokens` — `Unit.TokenCost`), `Reaction` (reaction spells: offered at their trigger, never used with a command; Rulebook §5.2).
 
 ### `AbilityDefinition.cs` — `sealed record AbilityDefinition(...)`
 Fields as in PROJECT_SPEC §4.2: `Id, Name, Description, Source, Delivery, MinRange, MaxRange, RequiresLineOfSight, TargetRule, Damage, DamageType, Cost, VisualId, ConsumesWeapon = false, SpellDefinition? Spell = null, AmmoType? Ammunition = null`.
@@ -47,7 +47,7 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 - `bool DealsDamage` — a weapon / innate attack, or a spell with a damage, Momentum Strike, push or slide effect
   (what Overheated / Frostbite downgrade, Rulebook §7).
 - `bool IsSpell` — `Source == Spell`; `Spell` holds school, energy cost and effects (`Magic/`). For spells `Damage` is only the previewed dice.
-- `int Tokens` (init, 1) — action tokens a spell or aid ability costs (1–3); weapon attacks ignore it.
+- `int Tokens` (init, 1) — action tokens it costs (1–3; every weapon, unarmed and natural attack 2), from content's `CostTokens`.
 - `bool IsPhysicalProjectile` — ranged and spends ammunition or throws its weapon (Shoot, Fling, Hurl): what Accelerate
   Shot and Deflect act on. `bool IsReaction` — `Cost == Reaction`.
 
@@ -56,11 +56,11 @@ No attack bonus: attack rolls use the user's Finesse and damage adds its Might (
 - `ExplorationRules Exploration` — vision, joining and following outside combat (`Exploration/`).
 - `AttackDieSides` (20), `InitiativeDieSides` (20), `AutomaticMissRoll` (1), `CriticalRoll` (20),
   `CriticalDiceMultiplier` (2), `MinimumDamageOnHit` (1), `GrazeBand` (4), `TokensPerTurn` (3),
-  `BasicAttackTokens` (1), `ExtraAttackTokens` (2), `BaseDefense` (10, Rulebook §3.2: before armor, natural armor and shield), `EquipTokenCost` (1), `RangedMinRange` (2), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
+  `BaseDefense` (10, Rulebook §3.2: before armor, natural armor and shield), `EquipTokenCost` (1), `RangedMinRange` (2), `Magic` (`MagicRules.Default`), `Conditions` (`ConditionCatalog.Default`).
 - Criticals roll the damage dice `CriticalDiceMultiplier` times as often and add the bonus once (`1d8` + Might 3 → `2d8+3`).
 - `Attributes` (`AttributeRules.Default`, `Units/`). `Elite` (`EliteRules.Default`, `Units/`; Rulebook §19). `Levels` (`LevelRules.Default`, `Units/`; Rulebook §3.4).
 - `AbilityDefinition UnarmedStrike` — the Strike of an empty-handed character (Rulebook §8.1, §8.2): id `unarmed`, "Strike",
-  innate, melee 1, `1d4` Physical, Finesse, tokens; `Unit.Abilities` adds it (no weapon equipped; not for objects).
+  innate, melee 1, `1d4` Physical, Finesse, `Tokens` 2; `Unit.Abilities` adds it (no weapon equipped; not for objects).
 - `int DownedBleeding` (3) — a hero's Bleeding when it goes Downed; `int GetUpHp` (1) — HP Downed heroes
   get up with after a won combat, and Unconscious ones with a Rousing Draught (Rulebook §3.3).
 - `AbilityDefinition Stabilize` (`◆`, id `stabilize`) and `Administer` (`◆ ◆`, id `administer`) — aid abilities, range
@@ -80,10 +80,10 @@ The d20 part of an attack; shared by weapon attacks and the spell attack roll. `
 - `RollOutcome Judge(int natural, int total, int defense, RulesConfig rules)` — natural 20 Critical, natural 1 Miss, Hit at
   `defense` or more, Graze within `GrazeBand` below, else Miss (also re-judges after Deflect).
 - `int RollDamage(DiceExpression damage, int damageBonus, bool critical, IDiceRoller dice, RulesConfig rules, DiceExpression? extraDice = null, ICollection<DieResult>? faces = null)`
-  (also an overload with `IReadOnlyList<DiceExpression> extraDice`: ammunition, then Accelerate Shot) — `faces` collects every die rolled
+  (also an overload with `IReadOnlyList<DiceExpression> extraDice`: ammunition, then Accelerated or Launched) — `faces` collects every die rolled
   — dice (then `extraDice`) + Might; critical: all dice × `CriticalDiceMultiplier`, bonuses once; at least `MinimumDamageOnHit`.
 - `int Graze(int damage, RollOutcome outcome)` — halved on a graze, rounded up, at least 1; `int Reduce(int amount, RollOutcome
-  outcome)` — a reduced effect (thermal shift, slide) on a graze: half, toward zero.
+  outcome)` — a reduced effect (a slide) on a graze: half, toward zero.
 - `double HitChance(int attackBonus, int targetDefense, RulesConfig rules, bool downgraded = false)` / `double GrazeChance(...)` —
   the share of the 20 naturals that Hit (or Crit) / Graze; `downgraded`: each outcome one tier lower (Overheated, Frostbite).
 - `int MinDamage(DiceExpression damage, int damageBonus, RulesConfig rules, DiceExpression? extraDice = null)` / `int MaxDamage(...)` — non-critical damage range, at least `MinimumDamageOnHit`.

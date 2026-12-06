@@ -1,7 +1,7 @@
 # src/Crpg.Core/Terrain
 
-**Purpose:** What lies on and fills the battlefield's cells (Rulebook §4.1, §4.9): ground states (water, ice, rubble,
-oil, burning) and area effects (steam, smoke, darkness), held as two timed layers, and their rule numbers.
+**Purpose:** What lies on and fills the battlefield's cells (Rulebook §4.1, §4.9): ground states (water, ice,
+oil, burning) and area effects (steam, Toxic Cloud, darkness), held as two timed layers, and their rule numbers.
 **Depends on:** `Crpg.Core.Grid` (`GridPos`), `Crpg.Core.Dice` (`DiceExpression`)
 **Used by:** `Crpg.Core.Abilities` (`RulesConfig.Terrain`), `Crpg.Core.Battle` (state, `TerrainEffects`, events),
 `Crpg.Core.Magic` (water, heat), `game/Presentation/Board` (`GroundLayer`), `game/UI`
@@ -10,11 +10,13 @@ oil, burning) and area effects (steam, smoke, darkness), held as two timed layer
 ## Files
 
 ### `GroundState.cs` — `enum GroundState`
-`Water`, `Ice`, `Rubble`, `Oil`, `Burning`. A cell can hold several (wet and oiled); ice replaces water.
+`Water`, `Ice`, `Oil`, `Burning`. A cell can hold several (wet and oiled); ice replaces water.
 
 ### `AreaEffect.cs` — `enum AreaEffect`
-`Steam` (blocks ranged lines; Blind inside), `Smoke` (blocks all sight; no Blind), `Darkness` (one-way: outside can't
-target inside at range).
+`Steam` (blocks ranged lines; Blind inside), `ToxicCloud` (doesn't block sight; Poisoned on entering or starting a turn inside, Rulebook §16), `Darkness` (one-way: outside can't
+target inside at range), `Lighten`, `Press`, `GravityWell` (gravity zones, `Magic/Gravity`; Rulebook §11), `Downpour`, `HeatWave`, `Tempest`
+(weather zones, `Magic/Weather`; Rulebook §13), `Hush` (a weather zone of silence: no spells inside, `Magic/Waves`;
+Rulebook §15).
 
 ### `TerrainLayer.cs` — `sealed class TerrainLayer<TKind>` (`GroundState` or `AreaEffect`)
 Which cells hold each kind, with the round ends left (null = until removed). Public reads: `Has(cell, kind)`,
@@ -24,5 +26,5 @@ battle's derived map caches on it). Internal: `Add(cell, kind, rounds = null)` (
 and rounds left) and `Reset()` (empties it) for saved games (PROJECT_SPEC §4.11).
 
 ### `TerrainRules.cs` — `sealed record TerrainRules` (`RulesConfig.Terrain`)
-`SteamRounds`, `SmokeRounds`, `DarknessRounds`, `IceRounds`, `BurningRounds` (2 each), `BurningDamage` (`1d4` Fire),
-`BurningHeat` (2), `RubbleCostMultiplier` (2), `BurningLightRadius` (1); `static Default`.
+`SteamRounds`, `IceRounds`, `BurningRounds` (2 each), `DarknessRounds` (3, Shroud), `ToxicCloudRounds` (3), `BurningDamage` (`1d4` Fire), `TempestDamage` (`1d6` Physical),
+`BurningHeat` (2), `HeavyGroundCostMultiplier` (2, Press), `BurningLightRadius` (1); `static Default`.

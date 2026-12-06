@@ -17,8 +17,15 @@
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
-[ext_resource type="Resource" uid="uid://cvsdd1bj4y3xv" path="res://content/spells/absorb_impact.tres" id="k_absorb"]
-[ext_resource type="Resource" uid="uid://2rlmfy22blq4" path="res://content/spells/accelerate_shot.tres" id="k_accelerate"]
+[ext_resource type="Resource" uid="uid://cvsdd1bj4y3xv" path="res://content/spells/brace.tres" id="k_brace"]
+[ext_resource type="Resource" uid="uid://2rlmfy22blq4" path="res://content/spells/accelerate.tres" id="k_accelerate"]
+[ext_resource type="Resource" path="res://content/spells/swing.tres" id="k_swing"]
+[ext_resource type="Resource" path="res://content/spells/sweep.tres" id="k_sweep"]
+[ext_resource type="Resource" path="res://content/spells/ricochet.tres" id="k_ricochet"]
+[ext_resource type="Resource" path="res://content/spells/launch.tres" id="k_launch"]
+[ext_resource type="Resource" path="res://content/spells/shockwave.tres" id="k_shockwave"]
+[ext_resource type="Resource" path="res://content/spells/juggernaut.tres" id="k_juggernaut"]
+[ext_resource type="Resource" path="res://content/spells/haste.tres" id="k_haste"]
 [ext_resource type="Resource" uid="uid://pjvemoygm8qt" path="res://content/spells/arrest.tres" id="k_arrest"]
 [ext_resource type="Resource" uid="uid://detmb7nhyfecn" path="res://content/spells/deflect.tres" id="k_deflect"]
 [ext_resource type="Resource" uid="uid://bl182k1wbkln8" path="res://content/spells/surge.tres" id="k_surge"]
@@ -27,7 +34,7 @@
 [ext_resource type="Resource" path="res://content/spells/lighten.tres" id="g_lighten"]
 [ext_resource type="Resource" path="res://content/spells/gravitic_pull.tres" id="g_gravitic_pull"]
 [ext_resource type="Resource" path="res://content/spells/crush.tres" id="g_crush"]
-[ext_resource type="Resource" path="res://content/spells/shift_mass.tres" id="g_shift_mass"]
+[ext_resource type="Resource" path="res://content/spells/press.tres" id="g_press"]
 [ext_resource type="Resource" path="res://content/spells/levitate.tres" id="g_levitate"]
 [ext_resource type="Resource" path="res://content/spells/drop.tres" id="g_drop"]
 [ext_resource type="Resource" path="res://content/spells/gravity_well.tres" id="g_gravity_well"]
@@ -108,7 +115,7 @@ Might = 2
 Finesse = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_chain_shirt"), SubResource("ItemStack_buckler"), SubResource("ItemStack_momentum_greaves"), SubResource("ItemStack_kinetic_tonic")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_absorb"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_shift_mass"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_brace"), ExtResource("k_swing"), ExtResource("k_sweep"), ExtResource("k_ricochet"), ExtResource("k_launch"), ExtResource("k_shockwave"), ExtResource("k_juggernaut"), ExtResource("k_haste"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_press"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
 MaxMana = 10
 Gold = 50
 VisualScene = ExtResource("9_visual")

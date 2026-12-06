@@ -1,25 +1,31 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/drop.png" id="icon_drop"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" path="res://game/Data/DropEffectResource.cs" id="e_drop"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/DropEffectResource.cs" id="s_drop"]
+[ext_resource type="Texture2D" uid="uid://pb04f34fhrov" path="res://assets/placeholder/spells/gravity/drop.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_drop")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_drop")
+Damage = "3d6"
+HeavyDamage = "5d6"
+Shockwave = "1d6"
+Reach = 8
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_drop")
+script = ExtResource("s_spell")
 Id = "drop"
 Name = "Drop"
-Description = "1 mana. A Levitated unit 1–8 away falls, an automatic Hit: 2d6 + Might Physical (4d6 + Might if Heavy), and Levitated ends. Each enemy within 1 of where it lands is rolled against for 1d6 Physical."
-School = 5
-MinRange = 1
-MaxRange = 8
-Delivery = 1
-TargetRule = 3
-CostMana = 1
-TargetCondition = "levitated"
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+Description = "2 kinetic and 2 mana. The Levitated units you choose within 8 that you see fall, an automatic Hit: 3d6 + Might Physical (5d6 + Might if Heavy), and Levitated ends. Each enemy within 1 of a landing is rolled against for 1d6 Physical. None chosen: every Levitated enemy."
+Tier = 8
+CostTokens = 2
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostMana = 2
+CostKinetic = 2
+ChoosesUnits = true
 VisualId = "drop"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

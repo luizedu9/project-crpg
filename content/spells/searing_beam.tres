@@ -1,36 +1,42 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/searing_beam.png" id="icon_searing_beam"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/HeatingEffectResource.cs" id="s_heating"]
+[ext_resource type="Texture2D" uid="uid://c8yxy6feam0gg" path="res://assets/placeholder/spells/waves/searing_beam.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_damage")
-Damage = "1d8"
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "2d6"
 BoostCondition = "dazzled"
-BoostedDamage = "2d8"
+BoostedDamage = "3d6"
 
-[sub_resource type="Resource" id="Resource_1"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
 ConditionId = "dazzled"
 
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_heating")
+
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_searing_beam")
+script = ExtResource("s_spell")
 Id = "searing_beam"
 Name = "Searing Beam"
-Description = "2 mana and one Charged (yours or a unit's within 2). An enemy 2–8 away: 1d8 + Might Luminous (2d8 + Might if it was already Dazzled), and it becomes Dazzled."
-School = 6
 DamageType = 5
 AttackAttribute = 1
-Tokens = 2
-MinRange = 2
+Description = "3 mana and one Charged (within 2 of you or on the line). A line of 8 cells: each unit on it, allies included, is rolled against: 2d6 + Might Luminous (3d6 + Might if already Dazzled), Dazzled and a heating effect (Graze: half damage only)."
+Tier = 7
+CostTokens = 3
+MinRange = 1
 MaxRange = 8
-Delivery = 1
-TargetRule = 0
-CostMana = 2
-CostCharged = true
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1")])
+TargetRule = 4
+CostMana = 3
+CostDraw = 1
+AreaShape = 3
+AreaSize = 8
 VisualId = "searing_beam"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+Icon = ExtResource("icon")

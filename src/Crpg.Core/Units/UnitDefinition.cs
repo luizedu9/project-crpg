@@ -35,8 +35,8 @@ public sealed record UnitDefinition(
     IReadOnlyList<AbilityDefinition>? Spells = null)
 {
     /// <summary>
-    /// Set for objects (a Cryo Barrier, Rulebook §12.4): no turns, no side, attacks on it always hit, it may span
-    /// several cells and it melts when warm. Null for creatures.
+    /// Set for objects (Solidify's Stone Wall, Rulebook §17): no turns, no side, attacks on it always hit, it may span
+    /// several cells. Null for creatures.
     /// </summary>
     public BattleObject? BattleObject { get; init; }
 
@@ -45,12 +45,6 @@ public sealed record UnitDefinition(
     /// type after the outcome, never below 0. Empty = none.
     /// </summary>
     public IReadOnlyDictionary<DamageType, int> Resistances { get; init; } = new Dictionary<DamageType, int>();
-
-    /// <summary>
-    /// Rubble Immunity (Rulebook §4.9, an unlockable passive): rubble costs this unit no extra movement. Nobody starts
-    /// with it yet (advancement isn't covered, Rulebook §20).
-    /// </summary>
-    public bool RubbleImmunity { get; init; }
 
     /// <summary>
     /// Never acts (the Training Construct, Rulebook §19): no unarmed Strike, so no Opportunity Attacks; it only takes hits.

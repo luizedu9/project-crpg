@@ -15,12 +15,6 @@ public sealed class AttributeTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    /// <summary>Thermal limits ±3, no decay: two bolts on the same target overload it.</summary>
-    private static readonly RulesConfig Tight = RulesConfig.Default with
-    {
-        Magic = MagicRules.Default with { ThermalMin = -3, ThermalMax = 3, ThermalDecayPerTurn = 0 },
-    };
-
     [Fact]
     public void DerivedNumbers_ComeFromBaseValuesAndAttributes()
     {
@@ -33,7 +27,7 @@ public sealed class AttributeTests
         Assert.Equal(16, emberwarden.Hp);
         Assert.Equal(10, emberwarden.Mana.Max);
         Assert.Equal(10, emberwarden.Kinetic.Max);
-        Assert.Equal((-7, 7), (emberwarden.Thermal.Min, emberwarden.Thermal.Max));
+        Assert.Equal(8, emberwarden.Heat.Max); // 7 + Resilience 1
         Assert.Equal(11, emberwarden.Defense);
         Assert.Equal(11, emberwarden.CurrentDefense()); // no attribute adds to Defense (Rulebook §2.2)
         Assert.Equal(11, emberwarden.CurrentDefense());
@@ -101,7 +95,7 @@ public sealed class AttributeTests
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10, 3),
             ('A', TestContent.Arcwright(attributes: new Attributes(1, 2, 3, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c'); // Thermal Bolt: Intellect (Rulebook §12.1)
+        var result = battle.Use('A', TestContent.LabBolt, 'c'); // Thermal Bolt: Intellect (Rulebook §12)
 
         Assert.Equal(13, Assert.Single(result.Events.OfType<AttackRolled>()).Total); // 10 + Intellect 3, not Finesse 2
         Assert.Contains(result.Events, e => e is DamageDealt { Amount: 4 }); // 1d6 = 3 + Might 1
@@ -119,9 +113,9 @@ public sealed class AttributeTests
     [Fact]
     public void Frostbite_LeavesTheHoldersFireSpellsAlone()
     {
-        // A grasps enemy mage B twice (limit −3): Frostbite. B steps back; its Thermal Bolt deals Fire, so it still hits.
-        // (the second 1: A's unarmed opportunity attack as B steps back misses)
-        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 1, 15, 4), Tight,
+        // A grasps enemy mage B twice: Chilled, then an overload (1d4 = 1) into Frostbite. B steps back; its bolt deals
+        // Fire, so it still hits. (the second 1: A's unarmed opportunity attack as B steps back misses)
+        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 1, 15, 4),
             ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
         battle.Use('A', TestContent.IceGrasp, 'B');
         battle.EndTurn('A');
@@ -131,7 +125,7 @@ public sealed class AttributeTests
         Assert.True(battle.UnitOf('B').HasCondition("frostbite"));
         battle.Move('B', new GridPos(2, 0));
 
-        var bolt = battle.Use('B', TestContent.ThermalBolt, 'A');
+        var bolt = battle.Use('B', TestContent.LabBolt, 'A');
 
         Assert.Equal(RollOutcome.Hit, bolt.Events.OfType<AttackRolled>().Single().Outcome);
         Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 6 }); // 1d6 = 4 + Might 2
@@ -140,17 +134,18 @@ public sealed class AttributeTests
     [Fact]
     public void Overheated_DowngradesTheHoldersFireSpells()
     {
-        // A heats enemy mage B twice (limit +3): Overheated. B's Thermal Bolt (Fire) is one tier lower: a Hit grazes.
-        var battle = Started(["A..B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
+        // A heats enemy mage B twice: Scorched, then an overload (1d4 = 1) into Overheated. B's bolt (Fire) is one tier
+        // lower: a Hit grazes.
+        var battle = Started(["A..B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4),
             ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
-        battle.Use('A', TestContent.ThermalBolt, 'B');
+        battle.Use('A', TestContent.LabBolt, 'B');
         battle.EndTurn('A');
         battle.EndTurn('B');
-        battle.Use('A', TestContent.ThermalBolt, 'B');
+        battle.Use('A', TestContent.LabBolt, 'B');
         battle.EndTurn('A');
         Assert.True(battle.UnitOf('B').HasCondition("overheated"));
 
-        var bolt = battle.Use('B', TestContent.ThermalBolt, 'A'); // 15 + Intellect 0 vs 12: a Hit, downgraded
+        var bolt = battle.Use('B', TestContent.LabBolt, 'A'); // 15 + Intellect 0 vs 12: a Hit, downgraded
 
         Assert.Equal(RollOutcome.Graze, bolt.Events.OfType<AttackRolled>().Single().Outcome);
         Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 3 }); // 1d6 = 4 + Might 2 = 6 → 3
@@ -159,13 +154,12 @@ public sealed class AttributeTests
     [Fact]
     public void Intellect_DoesNotLengthenConditions()
     {
-        var rules = Tight with { Magic = Tight.Magic with { ThermalMax = 1 } };
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1), rules,
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3),
             ('A', TestContent.Arcwright(attributes: new Attributes(2, 0, 3, 0)), P), ('c', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
-        Assert.Contains(result.Events, e => e is ConditionApplied { ConditionId: "overheated", Turns: 2 }); // Rulebook §3.1
+        Assert.Contains(result.Events, e => e is ConditionApplied { ConditionId: "scorched", Turns: 2 }); // Rulebook §3.1
     }
 
     [Fact]

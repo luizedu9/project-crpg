@@ -10,27 +10,22 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Thermal overload (Overheated / Frostbite) and the generic condition rules (Rulebook §9.5, §7).</summary>
+/// <summary>Temperature overloads (Overheated / Frostbite) and the generic condition rules (Rulebook §9.6, §7).</summary>
 public sealed class ConditionTests
 {
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    /// <summary>Limits ±3 and no thermal decay: a second bolt on the same target (2 → 4) passes the limit.</summary>
-    private static readonly RulesConfig Tight = RulesConfig.Default with
-    {
-        Magic = MagicRules.Default with { ThermalMin = -5, ThermalMax = 5, ThermalDecayPerTurn = 0 },
-    };
-
     /// <summary>
-    /// Lab mage 'A' (no thermal consequence on itself) acts first against dummy 'c' (Strike + Bow, 30 HP).
-    /// <paramref name="rolls"/> follow initiative.
+    /// Lab mage 'A' acts first against dummy 'c' (Strike + Bow, 30 HP). <paramref name="rolls"/> follow initiative.
     /// </summary>
     private static TestBattle Duel(string[] rows, params int[] rolls) =>
-        Started(rows, new FixedDiceRoller([20, 1, .. rolls]), Tight,
+        Started(rows, new FixedDiceRoller([20, 1, .. rolls]),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
 
-    /// <summary>Two hitting bolts (d20 15, damage die 3) with c passing its turn in between; the second overloads.</summary>
+    /// <summary>
+    /// Two hitting bolts (d20 15, damage die 3) with c passing its turn in between: the first scorches, the second overloads.
+    /// </summary>
     private static (TestBattle Battle, CommandResult Second) Overload(AbilityDefinition bolt, string[] rows, int overloadRoll)
     {
         var battle = Duel(rows, 15, 3, 15, 3, overloadRoll);
@@ -41,20 +36,19 @@ public sealed class ConditionTests
     }
 
     [Fact]
-    public void ThermalBolt_PastTheMaximum_ResetsTo0_Overheats_AndDeals1d4()
+    public void Bolt_OnAScorchedTarget_Overloads_IntoOverheated_AndDeals1d4()
     {
-        var (battle, result) = Overload(TestContent.ThermalBolt, ["A...c"], 3);
+        var (battle, result) = Overload(TestContent.LabBolt, ["A...c"], 3);
 
         var target = battle.UnitOf('c');
-        Assert.Equal(0, target.Thermal.Value);
+        Assert.False(target.HasCondition("scorched"));
         Assert.True(target.HasCondition("overheated"));
         Assert.Equal(30 - 5 - 5 - 3, target.Hp);
         Assert.Equal(
             [
                 "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
                 "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 20, Adjusted = 0 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 3, After = 5, Cause = Transfer, Delta = 2 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 5, After = 0, Cause = Overload, Delta = -5 }",
+                "ConditionRemoved { Unit = c, ConditionId = scorched, Name = Scorched }",
                 "ConditionApplied { Unit = c, ConditionId = overheated, Name = Overheated, Turns = 2, Clock = c, Stacks = 1 }",
                 "DiceRolled c OverloadDamage [d4 3] +0 = 3 Fire",
                 "DamageDealt { Target = c, Amount = 3, Type = Fire, HpAfter = 17, Adjusted = 0 }",
@@ -63,9 +57,9 @@ public sealed class ConditionTests
     }
 
     [Fact]
-    public void IceGrasp_PastTheMinimum_GivesFrostbite()
+    public void IceGrasp_OnAChilledTarget_GivesFrostbite()
     {
-        // Ice Grasp is melee (touch) and rolls 1d8: one damage die per hit; −3 twice passes −5.
+        // Ice Grasp is melee (touch) and rolls 1d8: one damage die per hit; the second chilling effect overloads.
         var battle = Duel(["Ac"], 15, 3, 15, 3, 1);
         battle.Use('A', TestContent.IceGrasp, 'c');
         battle.EndTurn('A');
@@ -74,22 +68,7 @@ public sealed class ConditionTests
 
         Assert.True(battle.UnitOf('c').HasCondition("frostbite"));
         Assert.False(battle.UnitOf('c').HasCondition("overheated"));
-        Assert.Equal(0, battle.UnitOf('c').Thermal.Value);
-    }
-
-    [Fact]
-    public void ReachingTheLimit_IsNotPassingIt()
-    {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3), Tight with
-            {
-                Magic = Tight.Magic with { ThermalMax = 3 },
-            },
-            ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
-
-        battle.Use('A', TestContent.ThermalBolt, 'c');
-
-        Assert.Equal(3, battle.UnitOf('c').Thermal.Value);
-        Assert.Empty(battle.UnitOf('c').Conditions);
+        Assert.False(battle.UnitOf('c').HasCondition("chilled"));
     }
 
     [Fact]
@@ -127,12 +106,12 @@ public sealed class ConditionTests
     [Fact]
     public void Overheated_LeavesPhysicalAttacksAlone()
     {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 6), Tight,
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 6),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
-        battle.Use('A', TestContent.ThermalBolt, 'c'); // overload (d4 = 1)
+        battle.Use('A', TestContent.LabBolt, 'c'); // overload (d4 = 1)
         battle.EndTurn('A');
 
         var bow = battle.Engine.PreviewAbility(Id('c'), TestContent.Bow.Id, battle.UnitOf('A').Position);
@@ -145,12 +124,12 @@ public sealed class ConditionTests
     [Fact]
     public void Overheated_MeleeHit_DealsFullDamage()
     {
-        var battle = Started(["A.c."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4), Tight,
+        var battle = Started(["A.c."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
         battle.EndTurn('A');
         battle.Move('c', new GridPos(1, 0)); // bolts are ranged (2+): the fight starts 2 cells apart
 
@@ -163,7 +142,7 @@ public sealed class ConditionTests
     [Fact]
     public void Condition_LastsTwoOfTheUnitsOwnFutureTurns()
     {
-        var (battle, _) = Overload(TestContent.ThermalBolt, ["A...c"], 1);
+        var (battle, _) = Overload(TestContent.LabBolt, ["A...c"], 1);
         battle.EndTurn('A');
 
         var first = battle.EndTurn('c');
@@ -184,13 +163,13 @@ public sealed class ConditionTests
     [Fact]
     public void OverloadDamage_CanDefeat()
     {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 4), Tight,
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 4),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 14), E));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c'); // 14 - 5 - 5 - 4 = 0
+        var result = battle.Use('A', TestContent.LabBolt, 'c'); // 14 - 5 - 5 - 4 = 0
 
         Assert.Contains(new UnitDefeated(Id('c')), result.Events);
         Assert.Contains(new BattleEnded(P), result.Events);
@@ -199,19 +178,21 @@ public sealed class ConditionTests
     [Fact]
     public void ReapplyingACondition_RefreshesIt_WithoutStacking()
     {
-        // Max 1: every Thermal Bolt (+2) on a target at 0 passes the limit.
-        var rules = Tight with { Magic = Tight.Magic with { ThermalMax = 1 } };
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1, 15, 3, 1), rules,
-            ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 60), E));
-        battle.Use('A', TestContent.ThermalBolt, 'c'); // overheated (2)
+        // two free heating effects (no roll) overheat c; a turn later two more overheat it again
+        var scald = TestContent.Scald with { Tokens = 0 };
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 1, 1),
+            ('A', TestContent.Thermalist(scald), P), ('c', TestContent.Dummy(hp: 60), E));
+        battle.Use('A', scald, 'c');
+        battle.Use('A', scald, 'c'); // overheated (2)
         battle.EndTurn('A');
         battle.EndTurn('c'); // 1 left
         Assert.Equal(1, battle.UnitOf('c').Conditions[0].TurnsLeft);
+        battle.Use('A', scald, 'c'); // scorched
 
-        var again = battle.Use('A', TestContent.ThermalBolt, 'c'); // overheated again → refreshed
+        var again = battle.Use('A', scald, 'c'); // overheated again → refreshed
 
         var condition = Assert.Single(battle.UnitOf('c').Conditions);
-        Assert.Equal(2, condition.TurnsLeft);
+        Assert.Equal(("overheated", 2), (condition.Definition.Id, condition.TurnsLeft));
         Assert.Contains(again.Events, e => e is ConditionApplied);
     }
 
@@ -223,7 +204,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(23, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and Overglow's 1-turn one)
+        Assert.Equal(33, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
         Assert.Contains("corruption", ids);
         Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
         Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);
@@ -244,9 +225,9 @@ public sealed class ConditionTests
     public void DefenseAndAttackConditions_BonusesDontStack_PenaltiesDo()
     {
         var c = ConditionCatalog.Default;
-        var held = Holding(c.Stoneskin, c.Stoneskin, c.Corroded, c.Corroded);
+        var held = Holding(c.Hardened, c.Hardened, c.Corroded, c.Corroded);
 
-        Assert.Equal(2, ConditionRules.DefenseBonus(held)); // two Stoneskins: +2, once
+        Assert.Equal(2, ConditionRules.DefenseBonus(held)); // two Hardened: +2, once
         Assert.Equal(-4, ConditionRules.DefensePenalty(held)); // penalties add up
         Assert.Equal(-2, ConditionRules.AttackRollBonus(Holding(c.Dazzled)));
     }
@@ -274,14 +255,11 @@ public sealed class ConditionTests
     [Fact]
     public void AConditionCausedByAnEnemy_CountsTheBearersTurns()
     {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3, 1), Tight with
-            {
-                Magic = Tight.Magic with { ThermalMax = 1 },
-            },
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3),
             ('A', TestContent.LabArcwright(), P), ('c', TestContent.Dummy(hp: 30), E));
-        var bolt = battle.Use('A', TestContent.ThermalBolt, 'c'); // overload: Overheated, on c's clock
+        var bolt = battle.Use('A', TestContent.LabBolt, 'c'); // Scorched, on c's clock
 
-        Assert.Contains(bolt.Events, e => e is ConditionApplied { ConditionId: "overheated", Clock.Value: "c" });
+        Assert.Contains(bolt.Events, e => e is ConditionApplied { ConditionId: "scorched", Clock.Value: "c" });
         battle.EndTurn('A'); // the caster's turn doesn't count it down
         Assert.Equal(2, battle.UnitOf('c').Conditions.Single().TurnsLeft);
         battle.EndTurn('c');

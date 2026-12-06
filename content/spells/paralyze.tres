@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://d4lued5aecheb" path="res://assets/placeholder/spells/electric/paralyze.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
+ConditionId = "stunned"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "paralyze"
+Name = "Paralyze"
+DamageType = 3
+AttackAttribute = 1
+Description = "3 mana, the target's Charged and Draw 1. A Charged enemy: on a Hit it is Stunned (one fewer action token next turn) and grounded. On a Graze or Miss it keeps its Charged; the drawn charge is spent anyway."
+Tier = 5
+CostTokens = 3
+MinRange = 2
+MaxRange = 6
+CostMana = 3
+CostDraw = 1
+TargetCondition = "charged"
+Grounds = true
+VisualId = "paralyze"
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -8,7 +8,7 @@ public static class TestMap
     /// <summary>
     /// <c>.</c> floor, <c>#</c> wall (not walkable, blocks sight), <c>~</c> chasm (not walkable, see-through),
     /// <c>|</c> glass (walkable, blocks sight), <c>,</c> wet floor; ground states and area effects on floor (Rulebook §4.9):
-    /// <c>%</c> rubble, <c>&amp;</c> oil, <c>*</c> burning, <c>=</c> ice, <c>+</c> smoke, <c>!</c> darkness — each
+    /// <c>&amp;</c> oil, <c>*</c> burning, <c>=</c> ice, <c>+</c> Toxic Cloud, <c>!</c> darkness — each
     /// recorded as a marker of its character; any letter is floor recorded as a marker.
     /// </summary>
     public static ParsedMap Parse(params string[] rows)
@@ -41,7 +41,7 @@ public static class TestMap
     }
 
     /// <summary>Marker characters that are floor with something on it.</summary>
-    public const string Floors = ",%&*=+!";
+    public const string Floors = ",&*=+!";
 
     /// <summary>An open map of the given size with no obstacles.</summary>
     public static GridMap Open(int width, int height) =>

@@ -4,6 +4,7 @@ using Crpg.Core.Battle.Events;
 using Crpg.Core.Battle.Validation;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Items;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using static Crpg.Core.Tests.Battle.TestBattle;
@@ -11,8 +12,9 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The M18 Kinetic spells (Rulebook §10). 'K' is a kineticist: the test mage (Might 2, Finesse 0, 10 mana,
-/// Defense 12, 20 HP) with a Longsword (1d8). It earns kinetic by walking first. 'c' is a dummy (Defense 12, Strike 1d6+2).
+/// The Kinetic spells that don't move anyone (Rulebook §10; the movers are in <c>KineticMoveTests</c>). 'K' is a
+/// kineticist: the test mage (Might 2, Finesse 0, 10 mana, Defense 12, 20 HP) with a Longsword (1d8). It earns kinetic by
+/// walking first, or casts a lab version that costs none. 'c' is a dummy (Defense 12, Strike 1d6+2).
 /// </summary>
 public sealed class KineticSpellTests
 {
@@ -141,50 +143,218 @@ public sealed class KineticSpellTests
         Assert.True(battle.UnitOf('c').CanReact);
     }
 
-    // ---- Accelerate Shot
+    // ---- Accelerate
 
-    /// <summary>Arcwright 'M' (Accelerate Shot) walks 4 cells (4 kinetic, 2 after its turn's decay) beside the Emberwarden 'S'.</summary>
-    private static TestBattle EmberwardenWithAccelerator(ReactionPolicy policy, params int[] rolls)
+    /// <summary>Kineticist 'M' walks 4 cells (2 kinetic) and accelerates the Emberwarden 'S' (initiative M 20, S 10, c 1).</summary>
+    private static TestBattle EmberwardenAccelerated(params int[] rolls)
     {
-        var battle = StartedWith(["M....S...c"], new FixedDiceRoller([20, 10, 1, .. rolls]), policy,
-            ('M', TestContent.Kineticist(TestContent.AccelerateShot), P), ('S', TestContent.Emberwarden, P),
+        var battle = Started(["M....S...c"], new FixedDiceRoller([20, 10, 1, .. rolls]),
+            ('M', TestContent.Kineticist(TestContent.Accelerate), P), ('S', TestContent.Emberwarden, P),
             ('c', TestContent.Dummy(hp: 30), E));
         battle.Move('M', new GridPos(4, 0));
+        var cast = battle.Use('M', TestContent.Accelerate, 'S');
+        Assert.True(cast.IsAccepted, cast.Reason.ToString());
+        Assert.Contains(cast.Events, e => e is ConditionApplied { Unit.Value: "S", ConditionId: "accelerated" });
+        Assert.Equal((0, 9), (battle.UnitOf('M').Kinetic.Value, battle.UnitOf('M').Mana.Value));
         battle.EndTurn('M');
-        Assert.Equal(2, battle.UnitOf('M').Kinetic.Value);
         return battle;
     }
 
     [Fact]
-    public void AccelerateShot_GivesAnAllysArrowPlusTwoToHitAndOneD4()
+    public void Accelerate_GivesAnAllysNextShot_PlusTwoToHitAndOneD4_ThenEnds()
     {
-        var battle = EmberwardenWithAccelerator(AlwaysReact, 7, 3, 2); // 7 + 4 + 2 = 13 vs 12; 3 + 2 + Might 2
+        var battle = EmberwardenAccelerated(7, 3, 2); // 7 + 4 + 2 = 13 vs 12; 3 + 2 + Might 2
 
         var result = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
 
-        var used = result.Events.OfType<ReactionUsed>().Single();
-        Assert.Equal((Id('M'), ReactionTrigger.ProjectileAttack, Id('S')), (used.Reactor, used.Trigger, used.Source));
+        Assert.Contains(new ConditionRemoved(Id('S'), "accelerated", "Accelerated"), result.Events);
         var roll = result.Events.OfType<DiceRolled>().First(d => d.Purpose == RollPurpose.Attack);
         Assert.Equal(4 + 2, roll.Modifier);
         Assert.True(result.Events.OfType<AttackRolled>().Single().Hit);
         Assert.Equal(7, result.Events.OfType<DamageDealt>().Single().Amount);
-        var arcwright = battle.UnitOf('M');
-        Assert.False(arcwright.HasReaction);
-        Assert.Equal((0, 9), (arcwright.Kinetic.Value, arcwright.Mana.Value));
+        Assert.False(battle.UnitOf('S').HasCondition("accelerated"));
     }
 
     [Fact]
-    public void AccelerateShot_IsAskedBeforeTheRoll_AndDecliningKeepsTheReaction()
+    public void Accelerated_UnusedByTheEndOfTheBearersNextTurn_Ends()
     {
-        var battle = EmberwardenWithAccelerator(AskEveryReaction, 3);
+        var battle = EmberwardenAccelerated();
 
-        var shot = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'c');
-        var rest = battle.React(false);
+        var end = battle.EndTurn('S');
 
-        Assert.Equal(ReactionTrigger.ProjectileAttack, shot.Pending?.Trigger);
-        Assert.Empty(shot.Events.OfType<DiceRolled>());
-        Assert.Equal(RollOutcome.Miss, rest.Events.OfType<AttackRolled>().Single().Outcome); // 3 + 4 = 7 vs 12
-        Assert.True(battle.UnitOf('M').HasReaction);
+        Assert.Contains(new ConditionRemoved(Id('S'), "accelerated", "Accelerated"), end.Events);
+    }
+
+    // ---- Brace
+
+    [Fact]
+    public void Braced_ReducesMeleeDamage_AndTurnsItIntoKinetic()
+    {
+        var battle = Started(["Kc"], new FixedDiceRoller(20, 1, 15, 5, 4), // hit, 5 + 2 = 7, absorb 4
+            ('K', TestContent.Kineticist(TestContent.Brace), P), ('c', TestContent.Dummy(), E));
+        Assert.True(battle.Use('K', TestContent.Brace, 'K').IsAccepted);
+        battle.EndTurn('K');
+
+        var result = battle.Use('c', TestContent.Strike, 'K');
+
+        Assert.Contains(new DamageAbsorbed(Id('K'), 7, 4), result.Events);
+        Assert.Equal(3, result.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.Empty(result.Events.OfType<ReactionUsed>());
+        var k = battle.UnitOf('K');
+        Assert.Equal((17, 4, 9), (k.Hp, k.Kinetic.Value, k.Mana.Value));
+        Assert.True(k.HasReaction);
+    }
+
+    [Fact]
+    public void Braced_IgnoresRangedHits()
+    {
+        var battle = Started(["K.c"], new FixedDiceRoller(20, 1, 15, 3),
+            ('K', TestContent.Kineticist(TestContent.Brace), P), ('c', TestContent.Dummy(), E));
+        battle.Use('K', TestContent.Brace, 'K');
+        battle.EndTurn('K');
+
+        var result = battle.Use('c', TestContent.Bow, 'K');
+
+        Assert.Empty(result.Events.OfType<DamageAbsorbed>());
+        Assert.Equal(17, battle.UnitOf('K').Hp);
+    }
+
+    [Fact]
+    public void Braced_EndsWhenItsBearersNextTurnStarts()
+    {
+        var battle = Started(["K.c"], new FixedDiceRoller(20, 1),
+            ('K', TestContent.Kineticist(TestContent.Brace), P), ('c', TestContent.Dummy(), E));
+        battle.Use('K', TestContent.Brace, 'K');
+        Assert.Empty(battle.EndTurn('K').Events.OfType<ConditionRemoved>());
+
+        var next = battle.EndTurn('c');
+
+        var started = next.Events.ToList().IndexOf(new TurnStarted(Id('K')));
+        var ended = next.Events.ToList().IndexOf(new ConditionRemoved(Id('K'), "braced", "Braced"));
+        Assert.True(started >= 0 && ended == started + 1);
+        Assert.False(battle.UnitOf('K').HasCondition("braced"));
+    }
+
+    // ---- Haste
+
+    [Fact]
+    public void Haste_CastFirst_RestoresOnlyItsOwnToken()
+    {
+        var battle = Started(["K.c"], new FixedDiceRoller(20, 1),
+            ('K', TestContent.Kineticist(TestContent.LabHaste), P), ('c', TestContent.Dummy(), E));
+
+        var result = battle.Use('K', TestContent.LabHaste, 'K');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Contains(new TokensRestored(Id('K'), 1, 3), result.Events);
+        var k = battle.UnitOf('K');
+        Assert.Equal((3, 1, 2), (k.Resources.Tokens, k.Resources.Restored, k.Resources.FreeTokens));
+        Assert.Equal(7, k.Mana.Value);
+    }
+
+    [Fact]
+    public void HasteTokens_PayOnlyStridesAndWeaponAttacks_WhichGiveNoKinetic()
+    {
+        // K walks 2 (+2 kinetic, 2 tokens left), casts Haste (1 left, 2 come back: 3, of them 2 restored)
+        var battle = Started(["K..c"], new FixedDiceRoller(15, 4, 15, 4),
+            ('K', TestContent.Kineticist(TestContent.LabHaste, TestContent.Surge), P), ('c', TestContent.Dummy(), E));
+        battle.Move('K', new GridPos(2, 0));
+        Assert.Contains(new TokensRestored(Id('K'), 2, 3), battle.Use('K', TestContent.LabHaste, 'K').Events);
+
+        Assert.True(battle.Use('K', TestContent.Surge, 'K').IsAccepted); // the one free token
+        Assert.Equal(ValidationReason.NoTokensLeft, battle.Use('K', TestContent.Surge, 'K').Reason);
+
+        var k = battle.UnitOf('K');
+        var hit = battle.Use('K', TestContent.Longsword.Abilities[0], 'c'); // both restored tokens: a Hit, no kinetic
+        Assert.True(hit.IsAccepted, hit.Reason.ToString());
+        Assert.Contains(hit.Events, e => e is DamageDealt);
+        Assert.Equal((0, 0, 0), (k.Resources.Tokens, k.Resources.Restored, k.Kinetic.Value));
+    }
+
+    [Fact]
+    public void AHasteToken_PaysAStride_WhichGivesNoKinetic()
+    {
+        // K walks 2 (+2 kinetic), casts Haste (3 tokens, 2 restored), then walks 5 on a restored token
+        var battle = Started(["K.......c"], new FixedDiceRoller(15, 4),
+            ('K', TestContent.Kineticist(TestContent.LabHaste), P), ('c', TestContent.Dummy(), E));
+        battle.Move('K', new GridPos(2, 0));
+        battle.Use('K', TestContent.LabHaste, 'K');
+        var kinetic = battle.UnitOf('K').Kinetic.Value;
+
+        Assert.True(battle.Move('K', new GridPos(7, 0)).IsAccepted);
+        var k = battle.UnitOf('K');
+        Assert.Equal((2, 1, kinetic), (k.Resources.Tokens, k.Resources.Restored, k.Kinetic.Value));
+    }
+
+    // ---- Sweep
+
+    [Fact]
+    public void Sweep_StrikesEveryEnemyWithin1_WithTheWeapon_OneRollEach_NotAllies()
+    {
+        // K (1,0); enemies c (0,0) and d (1,1); ally A (2,0). c: hit, d8 5 + 2; d: hit, d8 4 + 2
+        var battle = Started(["cKA", ".d."], new FixedDiceRoller(5, 20, 3, 1, 15, 5, 15, 4),
+            ('c', TestContent.Dummy(), E), ('K', TestContent.Kineticist(TestContent.FreeKinetic(TestContent.Sweep)), P),
+            ('A', TestContent.Dummy(), P), ('d', TestContent.Dummy(), E));
+
+        var result = battle.Use('K', TestContent.Sweep, 'K');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(2, result.Events.OfType<AttackRolled>().Count());
+        Assert.Equal((3, 4, 10), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp, battle.UnitOf('A').Hp));
+        Assert.Equal(0, battle.UnitOf('K').Kinetic.Value); // the blows give no kinetic
+        Assert.Equal(8, battle.UnitOf('K').Mana.Value);
+    }
+
+    [Fact]
+    public void Sweep_NeedsAMeleeWeapon()
+    {
+        var battle = Started(["Kc"], new FixedDiceRoller(20, 1),
+            ('K', TestContent.Electrician(TestContent.FreeKinetic(TestContent.Sweep)), P), ('c', TestContent.Dummy(), E));
+
+        Assert.Equal(ValidationReason.NoMeleeAttack, battle.Use('K', TestContent.Sweep, 'K').Reason);
+    }
+
+    // ---- Ricochet
+
+    /// <summary>
+    /// 'K' (Scraps loaded, a lab Ricochet) shoots c (5, 0); d (7, 0) is 2 from it, e (12, 0) too far — initiative K 20, c 5,
+    /// d 3, e 1.
+    /// </summary>
+    private static TestBattle Ricocheter(string row, params int[] rolls) =>
+        Started([row], new FixedDiceRoller([20, 5, 3, 1, .. rolls]),
+            ('K', TestContent.Flinger(new ItemStack(TestContent.Scraps, 10)) with
+            {
+                Spells = [TestContent.FreeKinetic(TestContent.Ricochet)],
+            }, P),
+            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E), ('e', TestContent.Dummy(hp: 30), E));
+
+    [Fact]
+    public void Ricochet_OnAHit_BouncesToTheNearestOtherEnemyWithin3_ForANewRoll()
+    {
+        var battle = Ricocheter("K....c.d....e", 15, 3, 15, 4); // c: 3 + 2; d: 4 + 2
+
+        var result = battle.Use('K', TestContent.Ricochet, 'c');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Contains(new ShotRicocheted(Id('c'), Id('d')), result.Events);
+        Assert.Equal(2, result.Events.OfType<AttackRolled>().Count());
+        Assert.Equal((25, 24, 30), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp, battle.UnitOf('e').Hp));
+        Assert.Single(result.Events.OfType<ItemConsumed>()); // one shot
+        Assert.Equal(8, battle.UnitOf('K').Mana.Value);
+    }
+
+    [Fact]
+    public void Ricochet_DoesNotBounce_OnAGraze_OrPastAWall()
+    {
+        var grazed = Ricocheter("K....c.d....e", 11, 4); // 11 vs 12: a Graze
+        var walled = Ricocheter("K....c#d....e", 15, 3);
+
+        var graze = grazed.Use('K', TestContent.Ricochet, 'c');
+        var wall = walled.Use('K', TestContent.Ricochet, 'c');
+
+        Assert.Empty(graze.Events.OfType<ShotRicocheted>());
+        Assert.Empty(wall.Events.OfType<ShotRicocheted>());
+        Assert.Equal(30, walled.UnitOf('d').Hp);
     }
 
     // ---- Deflect
@@ -249,35 +419,6 @@ public sealed class KineticSpellTests
 
         Assert.Empty(result.Events.OfType<ReactionUsed>());
         Assert.True(battle.UnitOf('K').HasReaction);
-    }
-
-    // ---- Absorb Impact
-
-    [Fact]
-    public void AbsorbImpact_ReducesMeleeDamage_AndTurnsItIntoKinetic()
-    {
-        var battle = Started(["cK"], new FixedDiceRoller(20, 1, 15, 5, 4), // hit, 5 + 2 = 7, absorb 4
-            ('c', TestContent.Dummy(), E), ('K', TestContent.Kineticist(TestContent.AbsorbImpact), P));
-
-        var result = battle.Use('c', TestContent.Strike, 'K');
-
-        Assert.Contains(new DamageAbsorbed(Id('K'), 7, 4), result.Events);
-        Assert.Equal(3, result.Events.OfType<DamageDealt>().Single().Amount);
-        var k = battle.UnitOf('K');
-        Assert.Equal((17, 4, 9), (k.Hp, k.Kinetic.Value, k.Mana.Value));
-        Assert.False(k.HasReaction);
-    }
-
-    [Fact]
-    public void AbsorbImpact_IgnoresRangedHits()
-    {
-        var battle = Started(["c.K"], new FixedDiceRoller(20, 1, 15, 3),
-            ('c', TestContent.Dummy(), E), ('K', TestContent.Kineticist(TestContent.AbsorbImpact), P));
-
-        var result = battle.Use('c', TestContent.Bow, 'K');
-
-        Assert.Empty(result.Events.OfType<ReactionUsed>());
-        Assert.Equal(17, battle.UnitOf('K').Hp);
     }
 
     // ---- Content rules (setup)

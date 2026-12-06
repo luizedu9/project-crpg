@@ -53,13 +53,13 @@ public sealed record AbilityDefinition(
 
     /// <summary>
     /// A physical projectile (Rulebook §6): a ranged attack that spends ammunition (Shoot, Fling) or throws its weapon
-    /// (the Javelin's Hurl). Accelerate Shot and Deflect act on these; spell missiles like Thermal Bolt are not physical.
+    /// (the Javelin's Hurl). Accelerated and Deflect act on these; spell missiles like Fire Bolt are not physical.
     /// </summary>
     public bool IsPhysicalProjectile => Delivery == Delivery.Ranged && (Ammunition is not null || ConsumesWeapon);
 
     /// <summary>
-    /// Action tokens a spell or an aid ability costs (Rulebook §5.2, the school tables): 1, 2 or 3. Weapon attacks ignore
-    /// it (their cost depends on the turn: <c>Unit.TokenCost</c>).
+    /// Action tokens it costs (Rulebook §5.2): a weapon, unarmed or natural attack 2, a spell its school table's 1–3, an
+    /// aid its own. Content sets it as <c>CostTokens</c> on the ability, spell or consumable; reactions ignore it.
     /// </summary>
     public int Tokens { get; init; } = 1;
 

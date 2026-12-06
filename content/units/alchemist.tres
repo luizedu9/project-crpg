@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="UnitResource" format=3]
+
+[ext_resource type="PackedScene" path="res://content/visuals/alchemist_visual.tscn" id="9_visual"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/portraits/alchemist.png" id="20_portrait"]
+[ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="5_unit"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="20_spell"]
+[ext_resource type="Resource" path="res://content/weapons/longsword.tres" id="80_item"]
+[ext_resource type="Resource" uid="uid://fae0b6ylpfck" path="res://content/consumables/mana_shard_minor.tres" id="90_crystal"]
+[ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
+[ext_resource type="Resource" path="res://content/consumables/rousing_draught.tres" id="99_tonic"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
+[ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
+[ext_resource type="Resource" path="res://content/spells/acid_flask.tres" id="c_acid_flask"]
+[ext_resource type="Resource" path="res://content/spells/purge.tres" id="c_purge"]
+[ext_resource type="Resource" path="res://content/spells/tincture.tres" id="c_tincture"]
+[ext_resource type="Resource" path="res://content/spells/oil_slick.tres" id="c_oil_slick"]
+[ext_resource type="Resource" path="res://content/spells/venom_coating.tres" id="c_venom_coating"]
+[ext_resource type="Resource" path="res://content/spells/mineral_crust.tres" id="c_mineral_crust"]
+[ext_resource type="Resource" path="res://content/spells/dissolve.tres" id="c_dissolve"]
+[ext_resource type="Resource" path="res://content/spells/crystallize.tres" id="c_crystallize"]
+[ext_resource type="Resource" path="res://content/spells/reactive_salve.tres" id="c_reactive_salve"]
+[ext_resource type="Resource" path="res://content/spells/quicklime.tres" id="c_quicklime"]
+[ext_resource type="Resource" path="res://content/spells/distill.tres" id="c_distill"]
+[ext_resource type="Resource" path="res://content/spells/refine.tres" id="c_refine"]
+[ext_resource type="Resource" path="res://content/spells/toxic_cloud.tres" id="c_toxic_cloud"]
+[ext_resource type="Resource" path="res://content/spells/chain_reaction.tres" id="c_chain_reaction"]
+[ext_resource type="Resource" path="res://content/spells/panacea.tres" id="c_panacea"]
+[ext_resource type="Resource" path="res://content/spells/transmute.tres" id="t_transmute"]
+[ext_resource type="Resource" path="res://content/spells/transpose.tres" id="t_transpose"]
+[ext_resource type="Resource" path="res://content/spells/fixation.tres" id="t_fixation"]
+[ext_resource type="Resource" path="res://content/spells/exchange.tres" id="t_exchange"]
+[ext_resource type="Resource" path="res://content/spells/half_life.tres" id="t_half_life"]
+[ext_resource type="Resource" path="res://content/spells/equivalence.tres" id="t_equivalence"]
+[ext_resource type="Resource" path="res://content/spells/solidify.tres" id="t_solidify"]
+[ext_resource type="Resource" path="res://content/spells/permute.tres" id="t_permute"]
+[ext_resource type="Resource" path="res://content/spells/fission.tres" id="t_fission"]
+[ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
+[ext_resource type="Resource" path="res://content/gear/alembic_bracers.tres" id="g_alembic_bracers"]
+[ext_resource type="Resource" path="res://content/gear/tower_shield.tres" id="g_tower_shield"]
+[ext_resource type="Resource" path="res://content/consumables/hardening_draught.tres" id="g_hardening_draught"]
+
+[sub_resource type="Resource" id="ItemStack_0"]
+script = ExtResource("90_stack")
+Item = ExtResource("80_item")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_crystal0"]
+script = ExtResource("90_stack")
+Item = ExtResource("90_crystal")
+
+[sub_resource type="Resource" id="ItemStack_potion0"]
+script = ExtResource("90_stack")
+Item = ExtResource("95_potion")
+
+[sub_resource type="Resource" id="ItemStack_potion1"]
+script = ExtResource("90_stack")
+Item = ExtResource("96_potion")
+
+[sub_resource type="Resource" id="ItemStack_potion2"]
+script = ExtResource("90_stack")
+Item = ExtResource("97_potion")
+
+[sub_resource type="Resource" id="ItemStack_tonic"]
+script = ExtResource("90_stack")
+Item = ExtResource("99_tonic")
+
+[sub_resource type="Resource" id="ItemStack_leather_jerkin"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_leather_jerkin")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_alembic_bracers"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_alembic_bracers")
+Equipped = true
+
+[sub_resource type="Resource" id="ItemStack_tower_shield"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_tower_shield")
+
+[sub_resource type="Resource" id="ItemStack_hardening_draught"]
+script = ExtResource("90_stack")
+Item = ExtResource("g_hardening_draught")
+Quantity = 2
+
+[resource]
+script = ExtResource("5_unit")
+Id = "alchemist"
+Name = "Alchemist"
+Stride = 4
+MaxHp = 20
+Might = 1
+Finesse = 1
+Intellect = 3
+Resilience = 3
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_alembic_bracers"), SubResource("ItemStack_tower_shield"), SubResource("ItemStack_hardening_draught")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("c_acid_flask"), ExtResource("c_purge"), ExtResource("c_tincture"), ExtResource("c_oil_slick"), ExtResource("c_venom_coating"), ExtResource("c_mineral_crust"), ExtResource("c_dissolve"), ExtResource("c_crystallize"), ExtResource("c_reactive_salve"), ExtResource("c_quicklime"), ExtResource("c_distill"), ExtResource("c_refine"), ExtResource("c_toxic_cloud"), ExtResource("c_chain_reaction"), ExtResource("c_panacea"), ExtResource("t_transmute"), ExtResource("t_transpose"), ExtResource("t_fixation"), ExtResource("t_exchange"), ExtResource("t_half_life"), ExtResource("t_equivalence"), ExtResource("t_solidify"), ExtResource("t_permute"), ExtResource("t_fission")])
+MaxMana = 8
+Gold = 50
+VisualScene = ExtResource("9_visual")
+Portrait = ExtResource("20_portrait")

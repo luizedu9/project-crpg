@@ -20,8 +20,8 @@
 - `const string TerrainNodeName` (`"Terrain"`), `const string PropsNodeName` (`"Props"`)
 - `[Export] Node2D UnitsRoot`, `[Export] PackedScene UnitViewScene`, `[Export] Camera2D Camera`,
   `[Export] HighlightLayer Highlights`, `[Export] FeedbackLayer Feedback`,
-  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (object content id → visual; `cryo_barrier` →
-  `CryoBarrierVisual.tscn`, `stone_pillar` / `stone_wall` → `StoneObjectVisual.tscn`)
+  `[Export] Dictionary<string, PackedScene> ObjectVisuals` (object content id → visual; `stone_pillar` / `stone_wall` →
+  `StoneObjectVisual.tscn`)
 - `TileMapLayer Terrain`, `TileMapLayer? Props` (null if the map has none) — after `LoadMap`; `GridLayout Layout` — after `Initialize`; `UnitViewRegistry Units`
 - `void LoadMap(PackedScene mapScene)` — instances the map as the bottom child; throws if it has no `Terrain` layer; `Props` is optional.
 - `void Initialize(GridMap map)` — builds `Layout`, adds the `Ground` layer above the map and the `Vision` layer above it,
@@ -30,14 +30,16 @@
   — one `UnitView` per unit at its cell, with its visual scene (null = default), its equipped weapon's sprite and its facing;
   the dead (a campaign map returned to) and ambushers lying hidden start hidden; Downed and Unconscious heroes start lying; units carrying conditions (a combat loaded from a save, PROJECT_SPEC §4.11)
   show their badges (Charged and Wet marks too); living objects left from an earlier
-  fight (Stone Pillars) come through `SpawnObject` with their object visual.
-- `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, float heat, int? maxHp = null)` — the
-  view of an object raised mid-battle (Cryo Barrier) at its first cell, covering `cells`.
+  fight (Solidify's Stone Walls) come through `SpawnObject` with their object visual.
+- `UnitView SpawnObject(UnitId id, string contentId, string name, IReadOnlyList<GridPos> cells, int hp, int? maxHp = null)` — the
+  view of an object raised mid-battle (Stone Wall) at its first cell, covering `cells`.
 
 ### `GroundLayer.cs` — `partial class GroundLayer : Node2D`
 Placeholder visuals for ground states and area effects (Rulebook §4.9), drawn by code right above the map (under the
-highlights): water (blue, ripples), ice (pale cyan, cracks), rubble (brown stones), oil (dark sheen), burning
-(flickering orange), steam (white puffs), smoke (grey puffs), darkness (dark veil); colors exported.
+highlights): water (blue, ripples), ice (pale cyan, cracks), oil (dark sheen), burning
+(flickering orange), steam (white puffs), Toxic Cloud (green puffs, `ToxicCloudColor`), darkness (dark veil), Lighten (`LightenColor`), Press (`PressColor`) and
+Gravity Well (`WellColor`) zones, Downpour (falling streaks, `DownpourColor`), Heat Wave (shimmer, `HeatWaveColor`),
+Tempest (`TempestColor`), Hush (pale violet rings, `HushColor`); colors exported.
 - `void Initialize(GridLayout layout)`; `void SetAll(IReadOnlyBattleState state)` — shows exactly the state's layers;
   `ChangeGround(GroundState, added, removed)`, `ChangeEffect(AreaEffect, added, removed)`.
 
@@ -56,10 +58,6 @@ minimum range of 2+ keeps its inner border.
 - `void ShowSightLine(GridPos? from, GridPos? to, GridPos? blocker = null)` — line from the attacker to the hovered cell
   (nulls hide; `Clear` too); with a blocker it is red and stops where it enters that cell. The caller decides when
   (ranged abilities that need LOS).
-- `void ShowWaterSources(IReadOnlyList<GridPos> cells)` — outlines the wet cells a selected Flow water spell would draw
-  from (`WaterSourceOutline`; hidden by `ShowReachable` / `Clear`).
-- `void ShowStoneSources(IReadOnlyList<GridPos> cells)` — outlines the plain ground cells a selected Matter spell would
-  take stone from (`HighlightStyles.StoneSourceOutline`; Rulebook §16), updated while the player picks them.
 - `void ShowPicked(IReadOnlyList<GridPos> cells)` — outlines the cells the player picked inside an area (Flashpoint's wet
   cells, `PickedOutline`; hidden by `ShowReachable` / `Clear`).
 - `void ShowPath(IReadOnlyList<GridPos> path, IReadOnlyList<GridPos>? provoking = null)` — empty hides; `provoking`
@@ -67,7 +65,7 @@ minimum range of 2+ keeps its inner border.
 
 ### `HighlightStyles.cs` — `[GlobalClass] partial class HighlightStyles : Resource`
 Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableBorder`, `PathColor`, `PathShadowColor` (dark outline under the path and sight line), `PathCellFill` (tint of the path cells, doubled on the destination), `RangeBorder`,
-`TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `WaterSourceOutline`, `PickedOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
+`TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `PickedOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
 WASD pan, middle-mouse drag, wheel zoom, optional edge pan.

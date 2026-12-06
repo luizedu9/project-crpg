@@ -52,12 +52,11 @@ public sealed class AiContext
             return cached.Area;
         }
 
-        var rubble = self.RubbleMultiplier(State.Rules.Terrain.RubbleCostMultiplier);
         var ground = State.Ground;
         Func<GridPos, int>? hazard = self.IgnoresGroundStates
             ? null
             : cell => ground.Has(cell, Terrain.GroundState.Burning) ? AiTactics.BurningPenalty : 0;
-        var area = new Pathfinder(State.Map, self.IgnoresGroundStates, rubble, hazard).FindReachable(
+        var area = new Pathfinder(State.Map, self.IgnoresGroundStates, State.Rules.Terrain.HeavyGroundCostMultiplier, hazard).FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/FixationEffectResource.cs" id="s_fixation"]
+[ext_resource type="Texture2D" uid="uid://de3vl5i3jk8h1" path="res://assets/placeholder/spells/transmutation/fixation.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_fixation")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "fixation"
+Name = "Fixation"
+DamageType = 4
+AttackAttribute = 1
+Description = "3 mana. Radius 2, 2–8 away: remove the chemical states you pick (none picked: all) — Corroded or Unstable on units, oiled cells, Toxic Clouds (a whole cloud counts once). An enemy is rolled against: on a Hit it loses them and takes 2d6 + Might Chemical; on a Graze or Miss it keeps them. Gain 1 Precipitate per 2 removed (at most 2)."
+Tier = 6
+CostTokens = 3
+MinRange = 2
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+AreaShape = 1
+AreaSize = 2
+VisualId = "fixation"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

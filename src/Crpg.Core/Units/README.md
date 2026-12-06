@@ -14,11 +14,10 @@ Battle identity; the only way other layers refer to units.
 `Player`, `Enemy`, `Neutral` (objects: anyone may target them; no turns; ignored for victory). Declaration
 order is the initiative tie-break (Player first).
 
-### `BattleObject.cs` — `sealed record BattleObject(int StartThermal = 0, int? MeltThermal = null, int ThermalPerRound = 0)`
+### `BattleObject.cs` — `sealed record BattleObject`
 What makes a unit an object (Rulebook §4.8): no turns or side; occupies its cells, blocks movement and sight, is hit
-automatically. Init `GroundState? Leaves` (its cells' terrain when it is destroyed or melts: Cryo Barrier → water,
-stone → rubble), `bool LastsAfterCombat` (stone stays; a Cryo Barrier melts). The thermal part is the Cryo Barrier's
-temperature (Rulebook §12.4; `MeltThermal` null = never melts).
+automatically; no conditions, no temperature. Init `GroundState? Leaves` (its cells' terrain when it is destroyed;
+null = bare ground, as Solidify's stone), `bool LastsAfterCombat` (stone stays; otherwise it goes away when the combat ends, `ObjectMelted`).
 
 ### `TurnResources.cs` — `readonly record struct TurnResources(int MovePoints, int Tokens, int DiagonalParity)`
 Rulebook §5.2, §4.3: the points left in the current Stride action, the action tokens left, the diagonal parity.
@@ -28,20 +27,24 @@ Rulebook §5.2, §4.3: the points left in the current Stride action, the action 
 - `GridPos StrideOrigin`, `bool StrideGained` (init) — where the current Stride action began and whether it already gave
   its kinetic (Rulebook §9.4).
 - `int StrideBonus` (init) — extra points every Stride action gets this turn (Surge). `int WeaponAttacks` (init) — weapon,
-  unarmed and natural attacks made this turn (the first costs `BasicAttackTokens`, later ones `ExtraAttackTokens`).
+  unarmed and natural attacks made this turn (each costs its own `Tokens`, 2).
+- Haste (Rulebook §10): `int TurnTokens` (init; the tokens the turn began with, after Stunned), `int Restored` (init; the
+  part of `Tokens` Haste gave back — spent first by Strides (`StrideSteps`) and weapon attacks, never by spells, items or
+  equipping), `bool StrideRestored` / `bool AttackRestored` (init; the current Stride / last attack was paid with one: no
+  kinetic), `int FreeTokens` — `Tokens − Restored`.
 
 ### `StrideSteps.cs` — static class `StrideSteps` (Rulebook §4.3)
 Walking with tokens: steps are paid from the current Stride action; when the next step costs more than what is left, a
 new Stride action starts (one token, a fresh `stride` points) and the old points are lost. Shared by validation,
 execution, reachability, the UI and the AI.
 - `StrideWalk Walk(TurnResources resources, int stride, IReadOnlyList<GridPos> cells, int? kineticDistance = null,
-  GridMap? map = null, bool ignoreGround = false, int rubbleMultiplier = 2)` — walks
+  GridMap? map = null, bool ignoreGround = false, int heavyMultiplier = 2)` — walks
   the path (the unit's cell first), stopping before the first step it can't pay; with `kineticDistance`, counts the Stride
   actions that end (a new one starts, or the walk stops) at least that far from where they began, once each, measured to
-  the last cell reached with the unit's own points (Surge's give none). With `map`: rubble multiplies the step's cost;
+  the last cell reached with the unit's own points (Surge's give none). With `map`: Press's heavy ground multiplies the step's cost;
   entering oil ends the Stride (points lost) and the walk stops there (Rulebook §4.9).
-- `StrideWalk For(Unit unit, GridMap map, cells, rubbleMultiplier = 2, kineticDistance = null)` — the unit's walk now.
-- `bool Fits(resources, stride, cells, map = null, ignoreGround = false, rubbleMultiplier = 2)` — the whole path can be walked now. `int Budget(resources, stride)` — points left +
+- `StrideWalk For(Unit unit, GridMap map, cells, heavyMultiplier = 2, kineticDistance = null)` — the unit's walk now.
+- `bool Fits(resources, stride, cells, map = null, ignoreGround = false, heavyMultiplier = 2)` — the whole path can be walked now. `int Budget(resources, stride)` — points left +
   tokens × stride (an upper bound for path searches).
 
 ### `StrideWalk.cs` — `sealed record StrideWalk(int Reached, int Cost, int StridesStarted, int KineticStrides, TurnResources After)`
@@ -54,7 +57,7 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `AttributeRules.cs` — `sealed record AttributeRules` (`RulesConfig.Attributes`)
 `Max` 4, `Points` 8 (checked on content), `HpPerResilience` 3, `ManaPerIntellect` 2,
-`ThermalPerResilience` 1, `KineticPerMight` 1, `StridePerFinesse` 1 (Stride = base + Finesse, Rulebook §3.2); `static Default`. Attributes never change condition durations (Rulebook §3.1).
+`HeatPerResilience` 1, `KineticPerMight` 1, `StridePerFinesse` 1 (Stride = base + Finesse, Rulebook §3.2); `static Default`. Attributes never change condition durations (Rulebook §3.1).
 
 ### `UnitDefinition.cs` — `sealed record UnitDefinition(string Id, string Name, int MaxHp, int Defense, int Stride, Attributes Attributes, IReadOnlyList<ItemStack> Items, IReadOnlyList<AbilityDefinition> InnateAbilities, IReadOnlyDictionary<EquipmentSlot, string>? Equipment = null, int MaxMana = 0, IReadOnlyList<AbilityDefinition>? Spells = null)`
 - `MaxHp`, `Defense`, `MaxMana` are **base** values; the unit's numbers add its attributes. `Defense` is the unarmored
@@ -65,7 +68,6 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
   (`StartingEquipment` resolves it). `static Carry(params ItemDefinition[])` — each item once.
 - `MaxMana` (base mana, ≥ 0), `Spells` / `KnownSpells` (never null).
 - `int FlatDamageBonus` (init) — added to every damage roll that adds Might (an Elite's +1, Rulebook §19); 0 by default.
-- `bool RubbleImmunity` (init) — Rulebook §4.9's unlockable passive: rubble costs it no extra movement (no hero has it yet).
 - `bool NeverActs` (init) — the Training Construct (Rulebook §19): no unarmed Strike, so no Opportunity Attacks.
 - `int XpReward` (init) — XP every hero gains when this enemy is defeated (Rulebook §3.4; 0 = none).
 - `int Gold` (init) — gold at the start (Rulebook §8.7; heroes 50). `IReadOnlyList<ShopOffer> Shop` (init; empty = not a
@@ -84,7 +86,9 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 
 ### `LevelRules.cs` — `sealed record LevelRules` (`RulesConfig.Levels`, Rulebook §3.4)
 `IReadOnlyList<int> Thresholds` (total XP for levels 1–12: 0, 300, 900 … 100,000), `int MaxLevel` (12),
-`int LevelFor(int xp)`, `int? XpForNextLevel(int level)` (null at the top); `static Default`.
+`int LevelFor(int xp)`, `int? XpForNextLevel(int level)` (null at the top), `int HpPerLevel` (3), `int ManaPerLevel` (1) —
+gained at each level after the first; `IReadOnlyList<int> TierLevels` (the level of each spell tier, Rulebook §9.1: 1, 2,
+3, 5, 6, 7, 9, 11), `int HighestTier(int level)` (0 below them all); `static Default`.
 
 ### `Unit.cs` — class `Unit` (runtime state; read-only outside Core)
 - `int Xp` (internal set; the engine adds defeated enemies' rewards to every hero), `int Level`, `int? XpForNextLevel`
@@ -102,19 +106,25 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
 - `bool IsNeutralCharacter` (Neutral and not an object: vendors, townsfolk — never fight, never targets; Rulebook §18),
   `bool IsVendor` (a neutral character with a `Shop`), `int StockOf(itemId)` (what is left; 0 when not sold),
   internal `SellOne(itemId)` (−1; returns what is left).
-- `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience), `bool IsAlive` (standing: HP above 0)
+- `int Hp` (floor 0), `int MaxHp` (base + 3 × Resilience + `HpPerLevel` per level after the first), `int MaxMana` (base +
+  2 × Intellect + `ManaPerLevel` per level after the first; the Mana pool's maximum), `bool IsAlive` (standing: HP above 0);
+  internal `MaxHpAt(level)`, `GrowOneLevel()` — a level's growth on the current values (Rulebook §3.4): HP + `HpPerLevel`
+  unless at 0 HP, the Mana pool's max and value + `ManaPerLevel`.
+- `bool HasPool(PoolKind)` — Rulebook §9.2: Kinetic only when it knows a Kinetic or Gravity spell, Heat only when it
+  knows a Thermal or Atmosphere spell, Catalyst / Solvent / Precipitate only when it knows a Chemistry or Transmutation spell; Mana always.
 - Rulebook §3.3: `bool IsHero` (player faction, not an object), `bool IsDowned`, `bool IsUnconscious`, `int Bleeding`,
   `bool IsStabilized` (set by the engine); `bool IsPresent` — standing or Downed: takes turns, is hit by attacks and
   areas; `bool IsOnBoard` — present or Unconscious: occupies its cell; `int ForcedMovement(int cells)` — 0 while Downed, else `ConditionRules.ModifyForcedMovement`.
 - `Attributes Attributes`; `int AttackBonusFor(AbilityDefinition)` (its attack attribute: Finesse, Intellect or 0), `int DamageBonus` (Might + `FlatDamageBonus`; healing adds Might only)
 - `int Stride` — base + Finesse + gear's Stride (heavy gear −1), never below 0 (Rulebook §3.2, §8.8).
 - `int Defense` (base, shown in the UI: the definition's + equipped armor and shield, Rulebook §8.8); `int CurrentDefense(int reactionBonus = 0)` — current Defense, one value
-  for melee and ranged: base + the highest bonus (a condition's — Stoneskin — or `reactionBonus`: Deflect, Bulwark, Cryo
+  for melee and ranged: base + the highest bonus (a condition's — Hardened — or `reactionBonus`: Deflect, Cryo
   Shell) + every penalty (Corroded) (Rulebook §2.2)
 - `TurnResources Resources` — `None` outside its turn.
 - `int StridePerToken` — points one Stride action gives now: `Stride` after conditions (`ConditionRules.ModifyStride`) + Surge's bonus.
-- `int TokenCost(AbilityDefinition ability)` — tokens it costs now (Rulebook §5.2): 0 for a reaction, a spell its `Tokens`,
-  a weapon / unarmed / natural attack `BasicAttackTokens` the first time this turn, `ExtraAttackTokens` after.
+- `int TokenCost(AbilityDefinition ability)` — tokens it costs now (Rulebook §5.2): 0 for a reaction, otherwise the
+  ability's own `Tokens`;
+  `TokenCost(ability, state)` — the same, with a spell's `CheapTokens` while its discount applies (Crystallize).
 - `bool HasReaction` — the reaction (Rulebook §6.2): true at battle start, spent by an opportunity attack or a reaction
   spell (declining keeps it), refreshed at the start of the unit's own turn. `bool CanReact` — has it and no condition
   forbids reacting (Arrested).
@@ -124,11 +134,13 @@ Rulebook §3 `int Total`, `IReadOnlyList<int> Values`.
   (`RulesConfig.UnarmedStrike`, Rulebook §8.1; only with no weapon equipped; not for objects, `NeverActs` units or a
   unit with an ability of that id), then known spells, then a hero's aid abilities (`RulesConfig.Stabilize`,
   `Administer`; not for `NeverActs` units).
-- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Thermal` (±(6 + Resilience + gear's `ThermalLimit`), starts 0; an object starts at its `StartThermal`); internal
-  `RefreshGear()` — re-applies the gear's Thermal limit after an equipment change (a lower limit clamps, no overload); `ResourcePool Pool(PoolKind)`; internal `SetPool`.
-- `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no rubble cost, oil, soaking or burning from cells.
-- `int RubbleMultiplier(int multiplier)` — what rubble multiplies its steps by: `multiplier`, or 1 with Rubble Immunity
-  (`StrideSteps.For`, the validator's and the AI's path searches use it).
+- `IReadOnlyList<AbilityDefinition> KnownSpells` — Rulebook §9.1: a hero, its definition's spells whose `Tier` its level
+  teaches (no tier: always); any other unit, all of them. Abilities, reactions, the Kinetic pool and the AI use it.
+- `ResourcePool Mana` (base + 2 × Intellect, starts full), `Kinetic` (8 + Might, starts 0), `Heat` (0…7 + Resilience + gear's `HeatMax`, starts 0; Rulebook §9.5); internal
+  `RefreshGear()` — re-applies the gear's Heat maximum and component maxima (3, + `ComponentMax` on `BoostedComponent`)
+  after an equipment change (a lower maximum clamps); `Catalyst` / `Solvent` / `Precipitate` (created full),
+  `PoolKind BoostedComponent`, `static Components`, `RefillComponents()`; `ResourcePool Pool(PoolKind)`; internal `SetPool`.
+- `bool IgnoresGroundStates` — Buoyant or Levitated now (objects always): no oil, soaking or burning from cells.
 - `IReadOnlyList<ActiveCondition> Conditions`, `bool HasCondition(string id)`; internal `SetCondition` (add or replace by id), `RemoveCondition`, `Stock` (vendor stock by item id) and
   `Restore(conditions, stock)` (a saved game's, PROJECT_SPEC §4.11).
 - `AbilityDefinition? FindAbility(AbilityId id)` — among usable abilities.

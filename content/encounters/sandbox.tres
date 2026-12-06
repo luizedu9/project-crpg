@@ -6,7 +6,7 @@
 [ext_resource type="Resource" uid="uid://blhwy7ph3dsdq" path="res://content/units/vanguard.tres" id="u_vanguard"]
 [ext_resource type="Resource" uid="uid://bcndug0fmft4f" path="res://content/units/emberwarden.tres" id="u_emberwarden"]
 [ext_resource type="Resource" uid="uid://dl5l65rutoyot" path="res://content/units/arcwright.tres" id="u_arcwright"]
-[ext_resource type="Resource" path="res://content/units/stonewright.tres" id="u_stonewright"]
+[ext_resource type="Resource" path="res://content/units/alchemist.tres" id="u_alchemist"]
 [ext_resource type="Resource" path="res://content/units/training_construct.tres" id="u_training_construct"]
 [ext_resource type="Resource" uid="uid://bog7tb0dbjw2g" path="res://content/units/ash_kin_marauder.tres" id="u_ash_kin_marauder"]
 [ext_resource type="Resource" uid="uid://n2m5u6e7ndsx" path="res://content/units/ash_kin_skirmisher.tres" id="u_ash_kin_skirmisher"]
@@ -27,7 +27,7 @@ Cell = Vector2i(2, 4)
 
 [sub_resource type="Resource" id="Spawn_2"]
 script = ExtResource("2_spawn")
-Unit = ExtResource("u_stonewright")
+Unit = ExtResource("u_alchemist")
 Cell = Vector2i(3, 5)
 
 [sub_resource type="Resource" id="Spawn_3"]
@@ -86,8 +86,8 @@ Cell = Vector2i(17, 11)
 [resource]
 script = ExtResource("3_encounter")
 Name = "Sandbox"
+HeroLevel = 11
 Map = ExtResource("1_map")
 Water = Array[Vector2i]([Vector2i(4, 7), Vector2i(5, 7), Vector2i(4, 8), Vector2i(5, 8), Vector2i(9, 1), Vector2i(9, 2), Vector2i(9, 3), Vector2i(9, 4), Vector2i(14, 9), Vector2i(15, 9), Vector2i(14, 10), Vector2i(15, 10)])
 Oil = Array[Vector2i]([Vector2i(14, 6), Vector2i(15, 6), Vector2i(14, 7), Vector2i(15, 7)])
-Rubble = Array[Vector2i]([Vector2i(4, 6), Vector2i(5, 6)])
 Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_0"), SubResource("Spawn_1"), SubResource("Spawn_2"), SubResource("Spawn_3"), SubResource("Spawn_4"), SubResource("Spawn_5"), SubResource("Spawn_6"), SubResource("Spawn_7"), SubResource("Spawn_8"), SubResource("Spawn_9"), SubResource("Spawn_10"), SubResource("Spawn_11")])

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/CloudEffect.cs" id="1_effect"]
+
+[node name="HeatWaveEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(1, 0.6, 0.25, 1)
+AccentColor = Color(1, 0.9, 0.6, 1)
+Radius = 3
+Shimmer = true
+Opacity = 0.12
+Density = 0.6
+Seconds = 1.3

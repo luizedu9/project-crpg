@@ -7,8 +7,8 @@ namespace Crpg.Game.Presentation.Board;
 
 /// <summary>
 /// Placeholder visuals for ground states and area effects (Rulebook §4.9), drawn by code over the terrain and under the
-/// highlights: water (blue with ripples), ice (pale cyan with cracks), rubble (brown stones), oil (dark sheen), burning
-/// (flickering orange), steam (white puffs), smoke (grey puffs), darkness (a dark veil). Shows what it is given (the
+/// highlights: water (blue with ripples), ice (pale cyan with cracks), oil (dark sheen), burning
+/// (flickering orange), steam (white puffs), Toxic Clouds (green puffs), darkness (a dark veil). Shows what it is given (the
 /// start state, then battle events); decides nothing.
 /// </summary>
 public partial class GroundLayer : Node2D
@@ -31,9 +31,6 @@ public partial class GroundLayer : Node2D
     /// <summary>Ice fill.</summary>
     [Export] public Color IceColor { get; set; } = new(0.75f, 0.92f, 1f, 0.6f);
 
-    /// <summary>Rubble stones.</summary>
-    [Export] public Color RubbleColor { get; set; } = new(0.45f, 0.36f, 0.28f, 0.85f);
-
     /// <summary>Oil sheen.</summary>
     [Export] public Color OilColor { get; set; } = new(0.12f, 0.08f, 0.16f, 0.6f);
 
@@ -43,11 +40,38 @@ public partial class GroundLayer : Node2D
     /// <summary>Steam puff color.</summary>
     [Export] public Color SteamColor { get; set; } = new(0.92f, 0.94f, 0.96f, 0.7f);
 
-    /// <summary>Smoke puff color.</summary>
-    [Export] public Color SmokeColor { get; set; } = new(0.35f, 0.35f, 0.38f, 0.75f);
+    /// <summary>Toxic Cloud puff color (sickly green).</summary>
+    [Export] public Color ToxicCloudColor { get; set; } = new(0.55f, 0.8f, 0.25f, 0.6f);
 
     /// <summary>Darkness veil.</summary>
     [Export] public Color DarknessColor { get; set; } = new(0.02f, 0.02f, 0.06f, 0.65f);
+
+    /// <summary>Electrified cell sparks (Electrify, Rulebook §14).</summary>
+    [Export] public Color ElectrifiedColor { get; set; } = new(0.55f, 0.8f, 1f, 0.85f);
+
+    /// <summary>Ball Lightning orb (Rulebook §14).</summary>
+    [Export] public Color OrbColor { get; set; } = new(0.75f, 0.9f, 1f, 0.9f);
+
+    /// <summary>Lighten's zone (Rulebook §11): pale violet motes rising.</summary>
+    [Export] public Color LightenColor { get; set; } = new(0.8f, 0.7f, 1f, 0.35f);
+
+    /// <summary>Press's heavy ground: a dark violet tint.</summary>
+    [Export] public Color PressColor { get; set; } = new(0.3f, 0.15f, 0.45f, 0.35f);
+
+    /// <summary>A Gravity Well: violet rings.</summary>
+    [Export] public Color WellColor { get; set; } = new(0.6f, 0.35f, 0.9f, 0.5f);
+
+    /// <summary>Downpour (Rulebook §13): falling blue streaks.</summary>
+    [Export] public Color DownpourColor { get; set; } = new(0.45f, 0.65f, 1f, 0.55f);
+
+    /// <summary>Heat Wave: a shimmering orange tint.</summary>
+    [Export] public Color HeatWaveColor { get; set; } = new(1f, 0.55f, 0.15f, 0.25f);
+
+    /// <summary>Tempest: dark grey swirls.</summary>
+    [Export] public Color TempestColor { get; set; } = new(0.35f, 0.4f, 0.5f, 0.45f);
+
+    /// <summary>Hush (Rulebook §15): a pale violet tint with slowly fading rings.</summary>
+    [Export] public Color HushColor { get; set; } = new(0.75f, 0.7f, 0.95f, 0.4f);
 
     /// <summary>Uses <paramref name="layout"/> to place cells.</summary>
     public void Initialize(GridLayout layout) => _layout = layout;
@@ -126,16 +150,6 @@ public partial class GroundLayer : Node2D
             DrawLine(center + new Vector2(size.X * 0.1f, 0), center + new Vector2(size.X * 0.3f, size.Y * 0.25f), Colors.White, 1.5f);
         }
 
-        foreach (var cell in _ground[GroundState.Rubble])
-        {
-            var center = _layout.CellCenter(cell);
-            for (var i = 0; i < 5; i++)
-            {
-                var offset = new Vector2(((i * 37) % 7) - 3, ((i * 53) % 7) - 3) * size.X * 0.1f;
-                DrawCircle(center + offset, size.X * (0.07f + (i % 2 * 0.03f)), RubbleColor);
-            }
-        }
-
         foreach (var cell in _ground[GroundState.Oil])
         {
             var center = _layout.CellCenter(cell);
@@ -153,11 +167,91 @@ public partial class GroundLayer : Node2D
         }
 
         Puffs(_effects[AreaEffect.Steam], SteamColor, 0.4f);
-        Puffs(_effects[AreaEffect.Smoke], SmokeColor, 0.25f);
+        Puffs(_effects[AreaEffect.ToxicCloud], ToxicCloudColor, 0.3f);
         foreach (var cell in _effects[AreaEffect.Darkness])
         {
             var center = _layout.CellCenter(cell);
             DrawRect(new Rect2(center - (size / 2f), size), DarknessColor);
+        }
+
+        foreach (var cell in _effects[AreaEffect.Electrified])
+        {
+            // a zigzag that flickers across the cell
+            var center = _layout.CellCenter(cell);
+            var phase = Mathf.Sin((_time * 12f) + (cell.X * 5) + (cell.Y * 3));
+            var a = center + new Vector2(-size.X * 0.35f, -size.Y * 0.2f * phase);
+            var b = center + new Vector2(-size.X * 0.1f, size.Y * 0.2f * phase);
+            var c = center + new Vector2(size.X * 0.1f, -size.Y * 0.2f * phase);
+            var d = center + new Vector2(size.X * 0.35f, size.Y * 0.2f * phase);
+            DrawPolyline([a, b, c, d], ElectrifiedColor with { A = ElectrifiedColor.A * (0.5f + (0.5f * Mathf.Abs(phase))) }, 1.5f);
+        }
+
+        foreach (var cell in _effects[AreaEffect.Press])
+        {
+            var center = _layout.CellCenter(cell);
+            DrawRect(new Rect2(center - (size / 2f), size), PressColor);
+        }
+
+        foreach (var cell in _effects[AreaEffect.Lighten])
+        {
+            var center = _layout.CellCenter(cell);
+            var rise = ((_time * 0.6f) + (cell.X * 0.37f) + (cell.Y * 0.21f)) % 1f;
+            DrawCircle(center + new Vector2(0, size.Y * (0.3f - (0.6f * rise))), size.X * 0.08f,
+                LightenColor with { A = LightenColor.A * (1f - rise) });
+            DrawRect(new Rect2(center - (size / 2f), size), LightenColor with { A = LightenColor.A * 0.4f });
+        }
+
+        foreach (var cell in _effects[AreaEffect.GravityWell])
+        {
+            var center = _layout.CellCenter(cell);
+            var shrink = 1f - (((_time * 0.8f) + (cell.X * 0.13f)) % 1f);
+            DrawArc(center, size.X * 0.4f * shrink, 0, Mathf.Tau, 16, WellColor, 1.5f);
+        }
+
+        foreach (var cell in _effects[AreaEffect.HeatWave])
+        {
+            var center = _layout.CellCenter(cell);
+            var shimmer = 0.6f + (0.4f * Mathf.Sin((_time * 3f) + cell.X + (cell.Y * 0.7f)));
+            DrawRect(new Rect2(center - (size / 2f), size), HeatWaveColor with { A = HeatWaveColor.A * shimmer });
+        }
+
+        foreach (var cell in _effects[AreaEffect.Downpour])
+        {
+            // two streaks falling through the cell
+            var center = _layout.CellCenter(cell);
+            for (var i = 0; i < 2; i++)
+            {
+                var fall = ((_time * 1.5f) + (cell.X * 0.31f) + (cell.Y * 0.17f) + (i * 0.5f)) % 1f;
+                var top = center + new Vector2(size.X * (i == 0 ? -0.2f : 0.2f), size.Y * (-0.45f + (0.7f * fall)));
+                DrawLine(top, top + new Vector2(-size.X * 0.05f, size.Y * 0.2f), DownpourColor, 1.5f);
+            }
+        }
+
+        foreach (var cell in _effects[AreaEffect.Tempest])
+        {
+            var center = _layout.CellCenter(cell);
+            var spin = (_time * 4f) + cell.X + cell.Y;
+            DrawRect(new Rect2(center - (size / 2f), size), TempestColor with { A = TempestColor.A * 0.5f });
+            DrawArc(center, size.X * 0.3f, spin, spin + 2f, 8, TempestColor, 1.5f);
+        }
+
+        foreach (var cell in _effects[AreaEffect.Hush])
+        {
+            var center = _layout.CellCenter(cell);
+            var ring = ((_time * 0.5f) + (cell.X * 0.23f) + (cell.Y * 0.37f)) % 1f;
+            DrawRect(new Rect2(center - (size / 2f), size), HushColor with { A = HushColor.A * 0.4f });
+            DrawArc(center, size.X * (0.1f + (0.3f * ring)), 0f, Mathf.Tau, 16, HushColor with
+            {
+                A = HushColor.A * (1f - ring),
+            }, 1.5f);
+        }
+
+        foreach (var cell in _effects[AreaEffect.BallLightning])
+        {
+            var center = _layout.CellCenter(cell);
+            var pulse = 1f + (0.15f * Mathf.Sin(_time * 6f));
+            DrawCircle(center, size.X * 0.22f * pulse, OrbColor with { A = 0.35f });
+            DrawCircle(center, size.X * 0.12f * pulse, OrbColor);
         }
     }
 

@@ -10,4 +10,4 @@ Color = Color(0.624, 0.784, 1, 1)
 AccentColor = Color(1, 1, 1, 1)
 Flow = 0
 Streaks = true
-Rate = 50.0
+Rate = 60.0

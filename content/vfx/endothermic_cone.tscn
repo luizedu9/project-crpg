@@ -9,3 +9,5 @@ Motion = 3
 Color = Color(0.498, 0.816, 1, 1)
 AccentColor = Color(1, 1, 1, 1)
 Length = 3
+Streaks = true
+Rate = 180.0

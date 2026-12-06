@@ -37,21 +37,21 @@ public sealed class CasterBrainTests
     [Fact]
     public void OutOfMana_AwayFromEnemies_WalksUpToThem_OnceThenStrikesUnarmed()
     {
-        var battle = ArcwrightVsDummy(["A.......c"], maxMana: 0, 1); // the Strike misses (natural 1)
+        var battle = ArcwrightVsDummy(["A....c"], maxMana: 0, 1); // the Strike misses (natural 1)
 
         var events = AiDriver.PlayTurn(battle.Engine, _ => Brain, () => { });
 
         Assert.Single(events.OfType<Crpg.Core.Battle.Events.UnitMoved>());
-        Assert.Equal(new GridPos(7, 0), battle.UnitOf('A').Position); // two Strides: right beside it
-        Assert.Single(events.OfType<Crpg.Core.Battle.Events.AttackRolled>()); // its last token: Strike (Rulebook §8.1)
+        Assert.Equal(new GridPos(4, 0), battle.UnitOf('A').Position); // one Stride: right beside it
+        Assert.Single(events.OfType<Crpg.Core.Battle.Events.AttackRolled>()); // its last two tokens: Strike (Rulebook §8.1)
     }
 
     [Fact]
-    public void EnemyAtRange_CastsThermalBolt()
+    public void EnemyAtRange_CastsItsBolt()
     {
         var battle = ArcwrightVsDummy(["A...c"]);
 
-        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(4, 0)), Decide(battle));
+        Assert.Equal(new UseAbilityCommand(Id('A'), TestContent.LabBolt.Id, new GridPos(4, 0)), Decide(battle));
     }
 
     [Fact]
@@ -75,19 +75,18 @@ public sealed class CasterBrainTests
     [Fact]
     public void HotTarget_IsPreferredOverTheWeakest()
     {
-        // Turn 1: Thermal Bolt on c (+3, decays to +2). Turn 2: another bolt on c pushes it further the way it leans, which
-        // outweighs d having less HP.
+        // Turn 1: a bolt scorches c. Turn 2: another bolt on c would overload it, which outweighs d having less HP.
         var battle = Started(["A...c", ".....", "....d"], new FixedDiceRoller(20, 1, 1, 15, 3),
             ('A', TestContent.Arcwright(), E), ('c', TestContent.Dummy(hp: 30), P), ('d', TestContent.Dummy(hp: 10), P));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
         battle.EndTurn('A');
         battle.EndTurn('c');
         battle.EndTurn('d');
 
         var second = Assert.IsType<UseAbilityCommand>(Decide(battle));
 
-        Assert.Equal(2, battle.UnitOf('c').Thermal.Value);
-        Assert.Equal((TestContent.ThermalBolt.Id, battle.UnitOf('c').Position), (second.Ability, second.Target));
+        Assert.True(battle.UnitOf('c').HasCondition("scorched"));
+        Assert.Equal((TestContent.LabBolt.Id, battle.UnitOf('c').Position), (second.Ability, second.Target));
     }
 
     [Fact]

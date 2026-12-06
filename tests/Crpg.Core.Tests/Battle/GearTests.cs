@@ -15,7 +15,7 @@ namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
 /// Armor, shields and worn gear (Rulebook §8.8, §8.9) and the playstyle consumables (Rulebook §8.4). 'A' is a hero with
-/// no attributes (Defense 10, Stride 6, Kinetic max 8, Thermal limit 6) and acts first; 'c' is a 30 HP dummy.
+/// no attributes (Defense 10, Stride 6, Kinetic max 8, Heat max 7) and acts first; 'c' is a 30 HP dummy.
 /// </summary>
 public sealed class GearTests
 {
@@ -29,15 +29,14 @@ public sealed class GearTests
         Gear("tower_shield", EquipmentSlot.LeftHand, new() { Defense = 2, Stride = -1 });
 
     private static readonly GearDefinition Greaves = Gear("momentum_greaves", EquipmentSlot.Feet, new() { KineticPerStride = 1 });
-    private static readonly GearDefinition Torc = Gear("salamander_torc", EquipmentSlot.Neck, new() { ThermalLimit = 2 });
+    private static readonly GearDefinition Torc = Gear("salamander_torc", EquipmentSlot.Neck, new() { HeatMax = 2 });
     private static readonly GearDefinition Circlet = Gear("conductors_circlet", EquipmentSlot.Head, new() { JumpRange = 1 });
-    private static readonly GearDefinition Gauntlets = Gear("masons_gauntlets", EquipmentSlot.Hands, new() { StoneDiscount = 1 });
 
     private static readonly ConsumableDefinition KineticTonic = Consumable("kinetic_tonic", new GainKineticEffect(3));
-    private static readonly ConsumableDefinition TemperingDraught = Consumable("tempering_draught", new TemperEffect(4));
+    private static readonly ConsumableDefinition TemperingDraught = Consumable("tempering_draught", new TemperEffect(3));
     private static readonly ConsumableDefinition StaticPhial = Consumable("static_phial", new GainConditionEffect("charged"));
-    private static readonly ConsumableDefinition StoneskinDraught =
-        Consumable("stoneskin_draught", new GainConditionEffect("stoneskin"));
+    private static readonly ConsumableDefinition HardeningDraught =
+        Consumable("hardening_draught", new GainConditionEffect("hardened"));
 
     private static GearDefinition Gear(string id, EquipmentSlot slot, GearBonuses bonuses) =>
         new(id, id, [slot]) { Bonuses = bonuses };
@@ -110,11 +109,11 @@ public sealed class GearTests
     [Fact]
     public void ConditionBonuses_AddOnTopOfArmor()
     {
-        var battle = Battle(Hero([new ItemStack(ChainShirt), new ItemStack(StoneskinDraught)], ChainShirt));
+        var battle = Battle(Hero([new ItemStack(ChainShirt), new ItemStack(HardeningDraught)], ChainShirt));
 
-        Assert.True(UseItem(battle, "stoneskin_draught").IsAccepted);
+        Assert.True(UseItem(battle, "hardening_draught").IsAccepted);
 
-        Assert.Equal(17, battle.UnitOf('A').CurrentDefense()); // 10 + 5 armor + 2 Stoneskin
+        Assert.Equal(17, battle.UnitOf('A').CurrentDefense()); // 10 + 5 armor + 2 Hardened
     }
 
     // ---- Worn gear (Rulebook §8.9)
@@ -122,8 +121,8 @@ public sealed class GearTests
     [Fact]
     public void MomentumGreaves_ALongStrideGivesThreeKinetic()
     {
-        var withGreaves = Battle(Hero(Greaves));
-        var without = Battle(Hero());
+        var withGreaves = Battle(TestContent.WithKineticPool(Hero(Greaves)));
+        var without = Battle(TestContent.WithKineticPool(Hero()));
 
         Assert.True(withGreaves.Move('A', new GridPos(3, 0)).IsAccepted);
         Assert.True(without.Move('A', new GridPos(3, 0)).IsAccepted);
@@ -133,30 +132,25 @@ public sealed class GearTests
     }
 
     [Fact]
-    public void SalamanderTorc_RaisesTheThermalLimit_AndTakingItOffClampsWithoutOverload()
+    public void SalamanderTorc_RaisesTheHeatMaximum_AndTakingItOffLowersHeatToIt()
     {
-        // Ice Grasp warms its caster by 3 even on a Miss (natural 1s); Thermal decays 1 at the end of each own turn.
-        var caster = TestContent.Arcwright() with { Items = [new ItemStack(Torc)], Equipment = new Dictionary<EquipmentSlot, string> { [EquipmentSlot.Neck] = Torc.Id } };
-        var battle = Started(["Ac"], new FixedDiceRoller([20, 1, 1, 1, 1]),
-            ('A', caster, P), ('c', TestContent.Dummy(hp: 30), E));
-        Assert.Equal((-8, 8), (battle.UnitOf('A').Thermal.Min, battle.UnitOf('A').Thermal.Max));
-        for (var turn = 0; turn < 2; turn++)
+        var stoke = TestContent.Stoke(5);
+        var caster = TestContent.Arcwright() with
         {
-            Assert.True(battle.Use('A', TestContent.IceGrasp, 'c').IsAccepted);
-            battle.EndTurn('A');
-            battle.EndTurn('c');
-        }
-
-        Assert.True(battle.Use('A', TestContent.IceGrasp, 'c').IsAccepted);
-        Assert.Equal(7, battle.UnitOf('A').Thermal.Value); // past 6, safe under the torc
-        Assert.Equal(20, battle.UnitOf('A').Hp);
+            Spells = [stoke],
+            Items = [new ItemStack(Torc)],
+            Equipment = new Dictionary<EquipmentSlot, string> { [EquipmentSlot.Neck] = Torc.Id },
+        };
+        var battle = Started(["Ac"], new FixedDiceRoller([20, 1]), ('A', caster, P), ('c', TestContent.Dummy(hp: 30), E));
+        Assert.Equal(9, battle.UnitOf('A').Heat.Max);
+        battle.Use('A', stoke, 'A');
+        battle.Use('A', stoke, 'A');
+        Assert.Equal(9, battle.UnitOf('A').Heat.Value); // past 7, under the torc
 
         var result = battle.Engine.Execute(new UnequipItemCommand(Id('A'), EquipmentSlot.Neck));
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal((6, 6), (battle.UnitOf('A').Thermal.Value, battle.UnitOf('A').Thermal.Max));
-        Assert.Equal(20, battle.UnitOf('A').Hp);
-        Assert.Empty(battle.UnitOf('A').Conditions);
+        Assert.Equal((7, 7), (battle.UnitOf('A').Heat.Value, battle.UnitOf('A').Heat.Max));
     }
 
     [Fact]
@@ -166,45 +160,24 @@ public sealed class GearTests
 
         Assert.Equal(spell.JumpRange + 1, Lightning.JumpRange(spell, Battle(Hero(Circlet)).UnitOf('A')));
         Assert.Equal(spell.JumpRange, Lightning.JumpRange(spell, Battle(Hero()).UnitOf('A')));
-        Assert.Equal(0, Lightning.JumpRange(TestContent.ThermalBolt.Spell!, Battle(Hero(Circlet)).UnitOf('A')));
-    }
-
-    [Fact]
-    public void MasonsGauntlets_StoneCostsOneLess_AtLeastOne()
-    {
-        var mason = Battle(Hero(Gauntlets)).UnitOf('A');
-        var plain = Battle(Hero()).UnitOf('A');
-
-        Assert.Equal(1, new StoneAndManaCost(2, 1).StoneFor(mason));
-        Assert.Equal(4, new StoneAndManaCost(5, 3).StoneFor(mason));
-        Assert.Equal(1, new StoneAndManaCost(1, 1).StoneFor(mason));
-        Assert.Equal(2, new StoneAndManaCost(2, 1).StoneFor(plain));
-    }
-
-    [Fact]
-    public void MasonsGauntlets_StoneskinTakesOneCell()
-    {
-        var mason = TestContent.Arcwright() with
-        {
-            Items = [new ItemStack(Gauntlets)],
-            Equipment = new Dictionary<EquipmentSlot, string> { [EquipmentSlot.Hands] = Gauntlets.Id },
-            Spells = [TestContent.Stoneskin],
-        };
-        var battle = Started(["....", ".A..", "...c"], new FixedDiceRoller([20, 1]),
-            ('A', mason, P), ('c', TestContent.Dummy(hp: 30), E));
-
-        var result = battle.Use('A', TestContent.Stoneskin, 'A');
-
-        Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Single(battle.State.Ground.CellsWith(GroundState.Rubble));
+        Assert.Equal(0, Lightning.JumpRange(TestContent.LabBolt.Spell!, Battle(Hero(Circlet)).UnitOf('A')));
     }
 
     // ---- Playstyle consumables (Rulebook §8.4)
 
     [Fact]
+    public void KineticTonic_IsRefused_WithoutTheKineticPool()
+    {
+        var battle = Battle(Hero([new ItemStack(KineticTonic)])); // knows no Kinetic or Gravity spell (Rulebook §9.2)
+
+        Assert.Equal(ValidationReason.NoEffect,
+            battle.Engine.Validate(new UseItemCommand(Id('A'), "kinetic_tonic")).Reason);
+    }
+
+    [Fact]
     public void KineticTonic_GainsThree_ReachingTheMaximumCharges_AndNotAtTheMaximum()
     {
-        var battle = Battle(Hero([new ItemStack(KineticTonic, 4)]));
+        var battle = Battle(TestContent.WithKineticPool(Hero([new ItemStack(KineticTonic, 4)])));
 
         Assert.True(UseItem(battle, "kinetic_tonic").IsAccepted);
         Assert.Equal(3, battle.UnitOf('A').Kinetic.Value);
@@ -221,18 +194,26 @@ public sealed class GearTests
     }
 
     [Fact]
-    public void TemperingDraught_MovesThermalTowardZero_NotPastIt()
+    public void TemperingDraught_GainsThreeHeat_UpToTheMaximum()
     {
-        var caster = TestContent.Arcwright() with { Items = [new ItemStack(TemperingDraught, 2)] };
-        var battle = Started(["Ac"], new FixedDiceRoller([20, 1, 1]), ('A', caster, P), ('c', TestContent.Dummy(hp: 30), E));
-        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "tempering_draught")).Reason);
-        Assert.True(battle.Use('A', TestContent.IceGrasp, 'c').IsAccepted);
-        Assert.Equal(3, battle.UnitOf('A').Thermal.Value);
+        var stoke = TestContent.Stoke(5);
+        var caster = TestContent.Arcwright() with { Spells = [stoke], Items = [new ItemStack(TemperingDraught, 2)] };
+        var battle = Started(["Ac"], new FixedDiceRoller([20, 1]), ('A', caster, P), ('c', TestContent.Dummy(hp: 30), E));
+        battle.Use('A', stoke, 'A');
 
         Assert.True(UseItem(battle, "tempering_draught").IsAccepted);
 
-        Assert.Equal(0, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(7, battle.UnitOf('A').Heat.Value); // 5 + 3, capped at 7
         Assert.Equal(new ItemStack(TemperingDraught, 1), Assert.Single(battle.UnitOf('A').Inventory.Bag));
+        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "tempering_draught")).Reason);
+    }
+
+    [Fact]
+    public void TemperingDraught_DoesNothing_WithoutTheHeatPool()
+    {
+        var battle = Battle(Hero([new ItemStack(TemperingDraught)]));
+
+        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "tempering_draught")).Reason);
     }
 
     [Fact]
@@ -247,17 +228,17 @@ public sealed class GearTests
     }
 
     [Fact]
-    public void StoneskinDraught_GivesStoneskin_OnItsOwnClock()
+    public void HardeningDraught_GivesHardened_OnItsOwnClock()
     {
-        var battle = Battle(Hero([new ItemStack(StoneskinDraught, 2)]));
+        var battle = Battle(Hero([new ItemStack(HardeningDraught, 2)]));
 
-        Assert.True(UseItem(battle, "stoneskin_draught").IsAccepted);
+        Assert.True(UseItem(battle, "hardening_draught").IsAccepted);
 
-        var stoneskin = Assert.Single(battle.UnitOf('A').Conditions);
-        Assert.Equal("stoneskin", stoneskin.Definition.Id);
-        Assert.Equal(Id('A'), stoneskin.Clock);
+        var hardened = Assert.Single(battle.UnitOf('A').Conditions);
+        Assert.Equal("hardened", hardened.Definition.Id);
+        Assert.Equal(Id('A'), hardened.Clock);
         Assert.Equal(12, battle.UnitOf('A').CurrentDefense());
-        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "stoneskin_draught")).Reason);
+        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new UseItemCommand(Id('A'), "hardening_draught")).Reason);
     }
 
     [Fact]

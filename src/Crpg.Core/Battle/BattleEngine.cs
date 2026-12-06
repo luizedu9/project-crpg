@@ -168,20 +168,30 @@ public sealed class BattleEngine
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         return definition.Spell?.Area is { } area
-            && (target != user.Position || definition.TargetRule == TargetRule.Self) // Tremor: around its caster
-            ? area.Cells(_state.MapFor(definition.Delivery), user.Position, target) // melee areas ignore steam
+            && (target != user.Position || definition.TargetRule == TargetRule.Self) // Resonant Pulse: around its caster
+            ? area.Cells(_state.MapFor(definition), user.Position, target) // melee areas ignore steam, sound walls
             : [];
     }
 
     /// <summary>
     /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now
-    /// (<see cref="CellChoices.Cells"/>: Flashpoint's wet cells of its area, Condense's and Draw Water's dry cells next
-    /// to the target), row then column; empty for spells that pick none.
+    /// (<see cref="CellChoices.Cells"/>: Flashpoint's wet cells of its area, Wind's clouds,
+    /// a Draw's Charged units, Transmutation's cells), row then column; empty for spells that pick none.
     /// </summary>
-    public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target)
+    public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target, string? option = null)
     {
         var user = _state.GetUnit(unit);
-        return CellChoices.Cells(_state, user, RequireAbility(user, ability), target);
+        return CellChoices.Cells(_state, user, RequireAbility(user, ability), target, option);
+    }
+
+    /// <summary>
+    /// The named choices <paramref name="unit"/>'s spell offers at <paramref name="target"/> (<see cref="SpellOptions"/>:
+    /// Transmute's conversions, Transpose's field, Exchange's conditions; Rulebook §17); empty for other spells.
+    /// </summary>
+    public IReadOnlyList<SpellOption> GetSpellOptions(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        return SpellOptions.For(_state, user, RequireAbility(user, ability), target);
     }
 
     /// <summary>How many cells <paramref name="unit"/> may pick for that spell now (<see cref="CellChoices.Max"/>); 0 = none.</summary>
@@ -221,11 +231,11 @@ public sealed class BattleEngine
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         var cells = AbilityTargeting.RangeCells(_state.Map, definition, user.Position);
-        var blinded = definition.Delivery == Delivery.Ranged
+        var blinded = definition.Delivery == Delivery.Ranged && definition.Spell is not { Sound: true }
             && !Conditions.ConditionRules.AllowsRangedAttacks(user.Conditions); // Blind in steam: sees nothing to shoot
         var visible = blinded ? [] : cells
             .Where(c => !definition.RequiresLineOfSight
-                || LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, c))
+                || LineOfSight.HasLineOfSight(_state.MapFor(definition), user.Position, c))
             .ToList();
         var blocked = cells.Except(visible).ToList();
         var affordable = definition.Spell?.Cost.Plan(user, _state).IsAffordable ?? true;
@@ -243,10 +253,10 @@ public sealed class BattleEngine
         var area = GetTargetingArea(unit, ability);
         var cells = area.VisibleCells.Concat(area.BlockedCells);
         var user = _state.GetUnit(unit);
-        if (RequireAbility(user, ability).Spell?.Effects.OfType<GroundSlideEffect>().FirstOrDefault() is { } slide)
+        if (RequireAbility(user, ability).Spell is { } spell && SpellMoves.PicksDestination(spell))
         {
-            // Ground Slide (Rulebook §16): the destinations around the first target, not the spell's range
-            cells = _state.UnitAt(first) is { } carried ? GroundSlide.Destinations(_state, carried, slide.Cells) : [];
+            // Swing, Launch (Rulebook §10): the destinations of the first target, not the spell's range
+            cells = _state.UnitAt(first) is { } carried ? SpellMoves.Destinations(_state, user, spell, carried) : [];
             var destinations = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
             return new TargetingArea(destinations, [], destinations);
         }
@@ -271,35 +281,22 @@ public sealed class BattleEngine
     public static IReadOnlyList<GridPos> GetConduitLineCells(GridPos first, GridPos second) => Lightning.ConduitLineCells(first, second);
 
     /// <summary>
-    /// The cells a wall spell (Cryo Barrier, Stone Wall, Stone Pillar; Rulebook §12.4, §16) cast by
-    /// <paramref name="unit"/> at <paramref name="target"/> would fill now (occupied and blocked cells skipped); empty for
-    /// other abilities or a cell it can't be raised from.
-    /// </summary>
-    public IReadOnlyList<GridPos> GetWallCells(UnitId unit, AbilityId ability, GridPos target)
-    {
-        var user = _state.GetUnit(unit);
-        return RequireAbility(user, ability).Spell?.Effects.OfType<WallEffect>().FirstOrDefault() is { } wall
-            ? WallShape.FreeCells(_state, user.Position, target, wall.OneCell)
-            : [];
-    }
-
-    /// <summary>
     /// The units an area spell (Rulebook §4.7) would resolve if <paramref name="unit"/> cast it at
     /// <paramref name="target"/> now, each with its odds (Rulebook §2.2, §2.4), and the damage range; no units for a
-    /// spell without an area. Freeze reaches only the units on the wet cells it freezes; Tremor spares its caster.
+    /// spell without an area.
     /// </summary>
     public AreaPreview PreviewArea(UnitId unit, AbilityId ability, GridPos target)
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
         var spell = definition.Spell;
-        var freezes = spell?.Effects.Any(e => e is FreezeEffect) == true;
         var units = GetAreaCells(unit, ability, target)
             .Select(_state.UnitAt)
             .OfType<Unit>()
             .Distinct()
-            .Where(u => !freezes || (_state.IsWet(u.Position) && !u.IgnoresGroundStates))
             .Where(u => spell?.SparesCaster != true || u.Id != user.Id)
+            .Where(u => spell?.EnemiesOnly != true || u.Faction != user.Faction)
+            .Where(u => spell?.AlliesOnly != true || u.Faction == user.Faction)
             .Select(u =>
             {
                 var (hit, graze) = Odds(_state.Rules, user, u, definition, inArea: true);
@@ -367,8 +364,8 @@ public sealed class BattleEngine
     public CostPlan? PreviewCost(UnitId unit, AbilityId ability) => PreviewCost(unit, ability, []);
 
     /// <summary>
-    /// The same with the cells the caster picked so far (<paramref name="chosen"/>): a Matter stone cost takes them
-    /// first, then the suggested ones (Rulebook §16).
+    /// The same with the cells the caster picked so far (<paramref name="chosen"/>): a Draw takes the picked Charged units
+    /// first, then the suggested ones (Rulebook §9.7).
     /// </summary>
     public CostPlan? PreviewCost(UnitId unit, AbilityId ability, IReadOnlyList<GridPos> chosen)
     {

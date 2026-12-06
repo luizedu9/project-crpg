@@ -9,7 +9,7 @@ internal static class SnapshotWriter
     /// <summary>The state as plain data; throws while a command waits on a reaction or a spell resolves.</summary>
     internal static BattleSnapshot Capture(BattleState state)
     {
-        if (state.Pending is not null || state.PendingGroup is not null || state.ThermalOverflow is not null)
+        if (state.Pending is not null || state.PendingGroup is not null)
         {
             throw new InvalidOperationException("A battle can't be saved while a command is under way.");
         }
@@ -30,7 +30,29 @@ internal static class SnapshotWriter
             state.Ground.Entries.Select(e => new TerrainSnapshot<Terrain.GroundState>(e.Cell, e.Kind, e.Rounds)).ToList(),
             state.AreaEffects.Entries.Select(e => new TerrainSnapshot<Terrain.AreaEffect>(e.Cell, e.Kind, e.Rounds))
                 .ToList(),
-            state.Units.Select(Unit).ToList());
+            state.Units.Select(Unit).ToList(),
+            state.FireLines.GroupBy(f => f.Value).OrderBy(g => g.Key.Line)
+                .Select(g => new FireLineSnapshot(
+                    g.Key.Line,
+                    g.Key.MaxBurns,
+                    g.Select(f => f.Key).OrderBy(c => c.Y).ThenBy(c => c.X).ToList(),
+                    state.LineBurns.Where(b => b.Key.Line == g.Key.Line)
+                        .ToDictionary(b => b.Key.Unit.Value, b => b.Value)))
+                .ToList(),
+            state.ElectricFields.GroupBy(f => f.Value.Field).OrderBy(g => g.Key)
+                .Select(g => new ElectricFieldSnapshot(
+                    g.Key,
+                    g.First().Value.Damage.ToString(),
+                    g.Select(f => f.Key).OrderBy(c => c.Y).ThenBy(c => c.X).ToList(),
+                    state.FieldShocks.Where(s => s.Field == g.Key).Select(s => s.Unit.Value)
+                        .Order(StringComparer.Ordinal).ToList()))
+                .ToList(),
+            state.Orbs.OrderBy(o => o.Key.Y).ThenBy(o => o.Key.X)
+                .Select(o => new OrbSnapshot(o.Key, o.Value.Caster.Value, o.Value.Spell.Value))
+                .ToList(),
+            state.Wells.OrderBy(w => w.Key.Y).ThenBy(w => w.Key.X)
+                .Select(w => new WellSnapshot(w.Key, w.Value))
+                .ToList());
     }
 
     private static UnitSnapshot Unit(Unit unit) => new(
@@ -42,9 +64,9 @@ internal static class SnapshotWriter
         unit.HasReaction,
         unit.Mana,
         unit.Kinetic,
-        unit.Thermal,
+        unit.Heat,
         unit.Conditions.Select(c => new ConditionSnapshot(
-            c.Definition.Id, c.TurnsLeft, c.AppliedThisTurn, c.Clock.Value, c.Stacks)).ToList(),
+            c.Definition.Id, c.TurnsLeft, c.AppliedThisTurn, c.Clock.Value, c.Stacks, c.SourceMight)).ToList(),
         unit.Inventory.Bag.Select(Stack).ToList(),
         unit.Inventory.Equipment.OrderBy(e => e.Key)
             .Select(e => new EquippedSnapshot(e.Key, e.Value.Id, e.Value.Quantity)).ToList(),
@@ -58,10 +80,13 @@ internal static class SnapshotWriter
         unit.Bleeding,
         unit.IsStabilized,
         unit.Definition.BattleObject is { } o
-            ? new ObjectSnapshot(unit.Definition.Id, unit.Definition.Name, unit.Definition.MaxHp, o.StartThermal,
-                o.MeltThermal, o.ThermalPerRound, o.Leaves, o.LastsAfterCombat, [.. unit.Cells])
+            ? new ObjectSnapshot(
+                unit.Definition.Id, unit.Definition.Name, unit.Definition.MaxHp, o.Leaves, o.LastsAfterCombat,
+                [.. unit.Cells])
             : null,
-        unit.Xp);
+        unit.Xp,
+        [.. Units.Unit.Components.Select(unit.Pool)],
+        unit.BoostedComponent);
 
     private static StackSnapshot Stack(Items.ItemStack stack) => new(stack.Id, stack.Quantity);
 }

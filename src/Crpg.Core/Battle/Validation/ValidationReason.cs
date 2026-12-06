@@ -81,12 +81,6 @@ public enum ValidationReason
     /// <summary>The target stands in darkness and the user, outside it, is beyond melee reach (Rulebook §4.9).</summary>
     TargetInDarkness,
 
-    /// <summary>Too few wet cells near the caster for a Flow water cost (Rulebook §4.9).</summary>
-    NotEnoughWater,
-
-    /// <summary>Too few plain ground cells within 1 of the caster for a Matter stone cost (Rulebook §16).</summary>
-    NotEnoughStone,
-
     /// <summary>No Charged unit — the caster or one within 2 — for a Light cost to spend (Rulebook §15).</summary>
     NoChargeToSpend,
 
@@ -94,18 +88,15 @@ public enum ValidationReason
     TargetVeiled,
 
     /// <summary>
-    /// Ground Slide's destination (Rulebook §16) isn't 1–3 cells in a straight line from its target, or a wall, edge,
-    /// blocked corner or unit is in the way.
+    /// The destination picked for a moved unit (Swing, Launch, Juggernaut — Rulebook §10; Arc Step, §14) isn't one it can
+    /// reach (<c>Magic.SpellMoves.Destinations</c>), or something is in the way.
     /// </summary>
     InvalidDestination,
-
-    /// <summary>The caster hasn't the cold a spell's thermal cost asks (Cryo Barrier pays 4 cold: needs thermal ≤ −4).</summary>
-    TooWarm,
 
     /// <summary>The item can't be used (it is not a consumable).</summary>
     NotUsable,
 
-    /// <summary>Using the item would change nothing (a Mana Shard at full mana).</summary>
+    /// <summary>Using the item or spell would change nothing (a Mana Shard at full mana).</summary>
     NoEffect,
 
     /// <summary>A reaction is pending: only its <c>ReactCommand</c> is accepted (Rulebook §6.1).</summary>
@@ -123,14 +114,8 @@ public enum ValidationReason
     /// <summary>The spell strikes with a melee weapon or innate attack the unit doesn't have (Momentum Strike).</summary>
     NoMeleeAttack,
 
-    /// <summary>The caster hasn't the heat a spell's thermal cost asks (Cauterize pays 2 heat: needs thermal ≥ +2).</summary>
-    TooCold,
-
     /// <summary>The target lacks the condition the spell needs (Detonate: Overheated; Shatter: Frostbite).</summary>
     TargetLacksCondition,
-
-    /// <summary>Thermal Transfer at thermal 0: no heat or cold to move.</summary>
-    NoThermalToMove,
 
     /// <summary>A spell that takes two targets (Conduit Line) was given only the first.</summary>
     SecondTargetMissing,
@@ -138,7 +123,7 @@ public enum ValidationReason
     /// <summary>A two-target spell's targets can't see each other (a wall between them).</summary>
     TargetsOutOfSight,
 
-    /// <summary>A two-target spell's targets are farther apart than its pair range (Shift Mass: 6, Rulebook §11).</summary>
+    /// <summary>A two-target spell's targets are farther apart than its pair range (Forked Spark: 3, Rulebook §14).</summary>
     TargetsTooFar,
 
     /// <summary>A melee attack by or at a Levitated unit (Rulebook §7).</summary>
@@ -146,7 +131,7 @@ public enum ValidationReason
 
     /// <summary>
     /// Chosen cells the spell can't take: too many, repeated, outside its area, not wet, or a spell that picks none
-    /// (Flashpoint, Rulebook §12.3).
+    /// (Flashpoint, Rulebook §12).
     /// </summary>
     InvalidChosenCell,
 
@@ -164,11 +149,8 @@ public enum ValidationReason
     /// <summary>Only a living party member can lead or use the inventory outside combat.</summary>
     NotInParty,
 
-    /// <summary>A Chemistry spell whose Reagents aren't all in the caster's bag (Rulebook §8.5).</summary>
-    NotEnoughReagents,
-
-    /// <summary>Refine with fewer rubble cells within 1 of the caster than it takes (Rulebook §17).</summary>
-    NotEnoughRubble,
+    /// <summary>A Chemistry spell whose components the caster lacks (Rulebook §9.8).</summary>
+    NotEnoughComponents,
 
     /// <summary>A collect command for a drop that isn't on the ground (never dropped, or already collected; Rulebook §8.6).</summary>
     NoSuchDrop,
@@ -199,4 +181,16 @@ public enum ValidationReason
 
     /// <summary>Administer with no Vitality Salve in the user's own bag (Rulebook §3.3).</summary>
     NoSalve,
+
+    /// <summary>A spell by a Silenced unit or one inside a Hush (Rulebook §15).</summary>
+    Silenced,
+
+    /// <summary>A spell option the spell doesn't offer at that target, or one for a spell without options (Rulebook §17).</summary>
+    InvalidOption,
+
+    /// <summary>Transpose's or Solidify's cells don't form one connected group (Rulebook §17).</summary>
+    NotConnected,
+
+    /// <summary>Transpose or Permute with no cell chosen: the target is fine, the cells still have to be picked (§17).</summary>
+    NothingChosen,
 }

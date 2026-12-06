@@ -1,29 +1,43 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/crush.png" id="icon_crush"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/ShatterBonusEffectResource.cs" id="s_shatter"]
+[ext_resource type="Texture2D" uid="uid://ba10aflit0ht2" path="res://assets/placeholder/spells/gravity/crush.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_damage")
-Damage = "2d6"
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_shatter")
+Bonus = "1d6"
+Condition = "frostbite"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_damage")
+Damage = "3d6"
 BoostCondition = "heavy"
-BoostedDamage = "3d6"
+BoostedDamage = "4d6"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_condition")
+ConditionId = "pinned"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_crush")
+script = ExtResource("s_spell")
 Id = "crush"
 Name = "Crush"
-Description = "4 kinetic and 2 mana. Crush an enemy 2–6 away: 2d6 + Might Physical, or 3d6 + Might against a Heavy target."
-School = 5
-Tokens = 2
+Description = "5 kinetic and 4 mana. Each enemy within 1 of a cell 2–6 away: 3d6 + Might Physical (4d6 + Might if Heavy) and Pinned. A Frostbitten enemy takes +1d6 and its Frostbite ends: it shatters. Graze: half damage."
+Tier = 7
+CostTokens = 3
 MinRange = 2
 MaxRange = 6
-Delivery = 1
-TargetRule = 0
-CostMana = 2
-CostKinetic = 4
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+TargetRule = 4
+CostMana = 4
+CostKinetic = 5
+AreaShape = 1
+AreaSize = 1
+EnemiesOnly = true
 VisualId = "crush"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+Icon = ExtResource("icon")

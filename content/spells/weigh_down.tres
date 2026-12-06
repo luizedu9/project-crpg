@@ -1,27 +1,35 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/abilities/weigh_down.png" id="icon_weigh_down"]
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Texture2D" uid="uid://b0ialhslv2y5v" path="res://assets/placeholder/spells/gravity/weigh_down.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("e_condition")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
 ConditionId = "heavy"
 
 [resource]
-script = ExtResource("1_spell")
-Icon = ExtResource("icon_weigh_down")
+script = ExtResource("s_spell")
 Id = "weigh_down"
 Name = "Weigh Down"
-Description = "3 kinetic and 1 mana. A unit 1–6 away becomes Heavy (an enemy is rolled against with Intellect): Stride halved, shoves and pulls on it halved, collisions it takes part in deal double dice. Removes Buoyant."
-School = 5
-AttackAttribute = 1
-MinRange = 1
+Description = "4 kinetic and 2 mana. Each enemy within 1 of a cell 2–6 away: 2d6 + Might Physical and Heavy (Stride halved, shoves on it halved, its collisions double their dice). Graze: half damage."
+Tier = 6
+CostTokens = 3
+MinRange = 2
 MaxRange = 6
-Delivery = 1
-TargetRule = 3
-CostMana = 1
-CostKinetic = 3
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
+TargetRule = 4
+CostMana = 2
+CostKinetic = 4
+AreaShape = 1
+AreaSize = 1
+EnemiesOnly = true
 VisualId = "weigh_down"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/LightningEffect.cs" id="1_effect"]
+
+[node name="ForkedSparkEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.38, 0.66, 1, 1)
+Width = 2.5
+Flickers = 4
+Jitter = 14.0

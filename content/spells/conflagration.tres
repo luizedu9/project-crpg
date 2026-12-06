@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/HeatingEffectResource.cs" id="e_heating"]
+[ext_resource type="Texture2D" uid="uid://vuc7yenje116" path="res://assets/placeholder/spells/thermal/conflagration.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
+Damage = "1d6"
+AddsMight = false
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_heating")
+
+[resource]
+script = ExtResource("1_spell")
+Id = "conflagration"
+Name = "Conflagration"
+Description = "4 Heat and 3 mana, no roll. Every Scorched enemy within 3 of the cell takes 1d6 Fire (no Might) and a heating effect, which overloads it."
+DamageType = 1
+AttackAttribute = 2
+CostTokens = 3
+MinRange = 2
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+CostHeat = 4
+AreaShape = 1
+AreaSize = 3
+EnemiesOnly = true
+AreaCondition = "scorched"
+Tier = 5
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+VisualId = "conflagration"
+Icon = ExtResource("icon")

@@ -30,15 +30,34 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
     /// <summary>Weapon, unarmed and natural attacks made this turn (the first costs less, Rulebook §5.2).</summary>
     public int WeaponAttacks { get; init; }
 
+    /// <summary>The tokens the turn began with (after Stunned): Haste restores only tokens spent since (Rulebook §10).</summary>
+    public int TurnTokens { get; init; }
+
+    /// <summary>
+    /// The part of <see cref="Tokens"/> that Haste restored (Rulebook §10): it pays only for Stride actions and weapon
+    /// attacks, which spend it first; the Strides and attacks it pays give no kinetic.
+    /// </summary>
+    public int Restored { get; init; }
+
+    /// <summary>Whether the current Stride action was paid with a restored token (it gives no kinetic).</summary>
+    public bool StrideRestored { get; init; }
+
+    /// <summary>Whether the last weapon attack this turn was paid with a restored token (its hit gives no kinetic).</summary>
+    public bool AttackRestored { get; init; }
+
+    /// <summary>Tokens left for anything but Strides and weapon attacks: <see cref="Tokens"/> − <see cref="Restored"/>.</summary>
+    public int FreeTokens => Tokens - Restored;
+
     /// <summary>No resources (outside the unit's turn).</summary>
     public static TurnResources None => default;
 
     /// <summary>Fresh resources at turn start: <paramref name="tokens"/> tokens, no Stride under way, parity 0.</summary>
-    public static TurnResources ForTurnStart(int tokens) => new(0, tokens, DiagonalParity: 0);
+    public static TurnResources ForTurnStart(int tokens) => new(0, tokens, DiagonalParity: 0) { TurnTokens = tokens };
 
     /// <summary>
     /// After an action other than walking: the current Stride action ends, so its unused points are lost
     /// (Rulebook §4.3).
     /// </summary>
-    public TurnResources EndStride() => this with { MovePoints = 0, SpellMovePoints = 0, StrideGained = false };
+    public TurnResources EndStride() =>
+        this with { MovePoints = 0, SpellMovePoints = 0, StrideGained = false, StrideRestored = false };
 }

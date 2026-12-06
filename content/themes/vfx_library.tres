@@ -1,159 +1,207 @@
 [gd_resource type="Resource" script_class="VfxLibrary" format=3]
 
-[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ImpactEffect.tscn" id="1_4i1p1"]
-[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ProjectileView.tscn" id="2_jj1fc"]
-[ext_resource type="Script" path="res://game/Presentation/Feedback/VfxLibrary.cs" id="3_a14yf"]
-[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/LightningEffect.tscn" id="6_lightning"]
-[ext_resource type="PackedScene" path="res://content/vfx/absorb_impact.tscn" id="s_absorb_impact"]
-[ext_resource type="PackedScene" path="res://content/vfx/accelerate_shot.tscn" id="s_accelerate_shot"]
-[ext_resource type="PackedScene" path="res://content/vfx/acid_flask.tscn" id="s_acid_flask"]
-[ext_resource type="PackedScene" path="res://content/vfx/anchor.tscn" id="s_anchor"]
-[ext_resource type="PackedScene" path="res://content/vfx/arc_discharge.tscn" id="s_arc_discharge"]
-[ext_resource type="PackedScene" path="res://content/vfx/arrest.tscn" id="s_arrest"]
-[ext_resource type="PackedScene" path="res://content/vfx/bend_light.tscn" id="s_bend_light"]
-[ext_resource type="PackedScene" path="res://content/vfx/boil.tscn" id="s_boil"]
-[ext_resource type="PackedScene" path="res://content/vfx/bulwark.tscn" id="s_bulwark"]
-[ext_resource type="PackedScene" path="res://content/vfx/cauterize.tscn" id="s_cauterize"]
-[ext_resource type="PackedScene" path="res://content/vfx/condense.tscn" id="s_condense"]
-[ext_resource type="PackedScene" path="res://content/vfx/conduit_line.tscn" id="s_conduit_line"]
-[ext_resource type="PackedScene" path="res://content/vfx/crush.tscn" id="s_crush"]
-[ext_resource type="PackedScene" path="res://content/vfx/cryo_barrier.tscn" id="s_cryo_barrier"]
-[ext_resource type="PackedScene" path="res://content/vfx/cryo_shell.tscn" id="s_cryo_shell"]
-[ext_resource type="PackedScene" path="res://content/vfx/cryo_snap.tscn" id="s_cryo_snap"]
-[ext_resource type="PackedScene" path="res://content/vfx/deflect.tscn" id="s_deflect"]
-[ext_resource type="PackedScene" path="res://content/vfx/detonate.tscn" id="s_detonate"]
-[ext_resource type="PackedScene" path="res://content/vfx/dissolve.tscn" id="s_dissolve"]
-[ext_resource type="PackedScene" path="res://content/vfx/draw_water.tscn" id="s_draw_water"]
-[ext_resource type="PackedScene" path="res://content/vfx/drop.tscn" id="s_drop"]
-[ext_resource type="PackedScene" path="res://content/vfx/eclipse.tscn" id="s_eclipse"]
-[ext_resource type="PackedScene" path="res://content/vfx/endothermic_cone.tscn" id="s_endothermic_cone"]
-[ext_resource type="PackedScene" path="res://content/vfx/flare.tscn" id="s_flare"]
-[ext_resource type="PackedScene" path="res://content/vfx/flashpoint.tscn" id="s_flashpoint"]
-[ext_resource type="PackedScene" path="res://content/vfx/fling.tscn" id="s_fling"]
-[ext_resource type="PackedScene" path="res://content/vfx/fracture.tscn" id="s_fracture"]
-[ext_resource type="PackedScene" path="res://content/vfx/freeze.tscn" id="s_freeze"]
-[ext_resource type="PackedScene" path="res://content/vfx/gravitic_pull.tscn" id="s_gravitic_pull"]
-[ext_resource type="PackedScene" path="res://content/vfx/gravity_well.tscn" id="s_gravity_well"]
-[ext_resource type="PackedScene" path="res://content/vfx/ground_slide.tscn" id="s_ground_slide"]
-[ext_resource type="PackedScene" path="res://content/vfx/gust.tscn" id="s_gust"]
-[ext_resource type="PackedScene" path="res://content/vfx/ice_grasp.tscn" id="s_ice_grasp"]
-[ext_resource type="PackedScene" path="res://content/vfx/levitate.tscn" id="s_levitate"]
-[ext_resource type="PackedScene" path="res://content/vfx/lighten.tscn" id="s_lighten"]
-[ext_resource type="PackedScene" path="res://content/vfx/luminous_aura.tscn" id="s_luminous_aura"]
-[ext_resource type="PackedScene" path="res://content/vfx/magnetic_aura.tscn" id="s_magnetic_aura"]
-[ext_resource type="PackedScene" path="res://content/vfx/mirage.tscn" id="s_mirage"]
-[ext_resource type="PackedScene" path="res://content/vfx/momentum_strike.tscn" id="s_momentum_strike"]
-[ext_resource type="PackedScene" path="res://content/vfx/neutralize.tscn" id="s_neutralize"]
-[ext_resource type="PackedScene" path="res://content/vfx/oil_slick.tscn" id="s_oil_slick"]
-[ext_resource type="PackedScene" path="res://content/vfx/overglow.tscn" id="s_overglow"]
-[ext_resource type="PackedScene" path="res://content/vfx/piezo_spike.tscn" id="s_piezo_spike"]
-[ext_resource type="PackedScene" path="res://content/vfx/pin.tscn" id="s_pin"]
-[ext_resource type="PackedScene" path="res://content/vfx/purge.tscn" id="s_purge"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ImpactEffect.tscn" id="1_impact"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/ProjectileView.tscn" id="2_projectile"]
+[ext_resource type="Script" path="res://game/Presentation/Feedback/VfxLibrary.cs" id="3_library"]
+[ext_resource type="PackedScene" path="res://game/Presentation/Feedback/LightningEffect.tscn" id="4_lightning"]
 [ext_resource type="PackedScene" path="res://content/vfx/push.tscn" id="s_push"]
-[ext_resource type="PackedScene" path="res://content/vfx/quench.tscn" id="s_quench"]
-[ext_resource type="PackedScene" path="res://content/vfx/quicklime.tscn" id="s_quicklime"]
-[ext_resource type="PackedScene" path="res://content/vfx/refine.tscn" id="s_refine"]
-[ext_resource type="PackedScene" path="res://content/vfx/repel.tscn" id="s_repel"]
-[ext_resource type="PackedScene" path="res://content/vfx/searing_beam.tscn" id="s_searing_beam"]
-[ext_resource type="PackedScene" path="res://content/vfx/shatter.tscn" id="s_shatter"]
-[ext_resource type="PackedScene" path="res://content/vfx/shift_mass.tscn" id="s_shift_mass"]
-[ext_resource type="PackedScene" path="res://content/vfx/shroud.tscn" id="s_shroud"]
-[ext_resource type="PackedScene" path="res://content/vfx/slipstream.tscn" id="s_slipstream"]
-[ext_resource type="PackedScene" path="res://content/vfx/smoke_pot.tscn" id="s_smoke_pot"]
-[ext_resource type="PackedScene" path="res://content/vfx/spark.tscn" id="s_spark"]
-[ext_resource type="PackedScene" path="res://content/vfx/static_bolt.tscn" id="s_static_bolt"]
-[ext_resource type="PackedScene" path="res://content/vfx/stone_pillar.tscn" id="s_stone_pillar"]
-[ext_resource type="PackedScene" path="res://content/vfx/stone_shard.tscn" id="s_stone_shard"]
-[ext_resource type="PackedScene" path="res://content/vfx/stone_wall.tscn" id="s_stone_wall"]
-[ext_resource type="PackedScene" path="res://content/vfx/stoneskin.tscn" id="s_stoneskin"]
 [ext_resource type="PackedScene" path="res://content/vfx/surge.tscn" id="s_surge"]
-[ext_resource type="PackedScene" path="res://content/vfx/thermal_bolt.tscn" id="s_thermal_bolt"]
-[ext_resource type="PackedScene" path="res://content/vfx/thermal_tip.tscn" id="s_thermal_tip"]
-[ext_resource type="PackedScene" path="res://content/vfx/thermal_transfer.tscn" id="s_thermal_transfer"]
-[ext_resource type="PackedScene" path="res://content/vfx/tidal_wave.tscn" id="s_tidal_wave"]
-[ext_resource type="PackedScene" path="res://content/vfx/tincture.tscn" id="s_tincture"]
-[ext_resource type="PackedScene" path="res://content/vfx/tremor.tscn" id="s_tremor"]
-[ext_resource type="PackedScene" path="res://content/vfx/venom_coating.tscn" id="s_venom_coating"]
-[ext_resource type="PackedScene" path="res://content/vfx/water_lash.tscn" id="s_water_lash"]
+[ext_resource type="PackedScene" path="res://content/vfx/momentum_strike.tscn" id="s_momentum_strike"]
+[ext_resource type="PackedScene" path="res://content/vfx/fling.tscn" id="s_fling"]
+[ext_resource type="PackedScene" path="res://content/vfx/arrest.tscn" id="s_arrest"]
+[ext_resource type="PackedScene" path="res://content/vfx/deflect.tscn" id="s_deflect"]
+[ext_resource type="PackedScene" path="res://content/vfx/accelerate.tscn" id="s_accelerate"]
+[ext_resource type="PackedScene" path="res://content/vfx/brace.tscn" id="s_brace"]
+[ext_resource type="PackedScene" path="res://content/vfx/swing.tscn" id="s_swing"]
+[ext_resource type="PackedScene" path="res://content/vfx/sweep.tscn" id="s_sweep"]
+[ext_resource type="PackedScene" path="res://content/vfx/ricochet.tscn" id="s_ricochet"]
+[ext_resource type="PackedScene" path="res://content/vfx/launch.tscn" id="s_launch"]
+[ext_resource type="PackedScene" path="res://content/vfx/shockwave.tscn" id="s_shockwave"]
+[ext_resource type="PackedScene" path="res://content/vfx/juggernaut.tscn" id="s_juggernaut"]
+[ext_resource type="PackedScene" path="res://content/vfx/haste.tscn" id="s_haste"]
 [ext_resource type="PackedScene" path="res://content/vfx/weigh_down.tscn" id="s_weigh_down"]
+[ext_resource type="PackedScene" path="res://content/vfx/lighten.tscn" id="s_lighten"]
+[ext_resource type="PackedScene" path="res://content/vfx/anchor.tscn" id="s_anchor"]
+[ext_resource type="PackedScene" path="res://content/vfx/gravitic_pull.tscn" id="s_gravitic_pull"]
+[ext_resource type="PackedScene" path="res://content/vfx/press.tscn" id="s_press"]
+[ext_resource type="PackedScene" path="res://content/vfx/crush.tscn" id="s_crush"]
+[ext_resource type="PackedScene" path="res://content/vfx/levitate.tscn" id="s_levitate"]
+[ext_resource type="PackedScene" path="res://content/vfx/drop.tscn" id="s_drop"]
+[ext_resource type="PackedScene" path="res://content/vfx/gravity_well.tscn" id="s_gravity_well"]
+[ext_resource type="PackedScene" path="res://content/vfx/ice_grasp.tscn" id="s_ice_grasp"]
+[ext_resource type="PackedScene" path="res://content/vfx/frost_tip.tscn" id="s_frost_tip"]
+[ext_resource type="PackedScene" path="res://content/vfx/fire_bolt.tscn" id="s_fire_bolt"]
+[ext_resource type="PackedScene" path="res://content/vfx/kindle.tscn" id="s_kindle"]
+[ext_resource type="PackedScene" path="res://content/vfx/siphon_heat.tscn" id="s_siphon_heat"]
+[ext_resource type="PackedScene" path="res://content/vfx/cryo_snap.tscn" id="s_cryo_snap"]
+[ext_resource type="PackedScene" path="res://content/vfx/shatter.tscn" id="s_shatter"]
+[ext_resource type="PackedScene" path="res://content/vfx/detonate.tscn" id="s_detonate"]
+[ext_resource type="PackedScene" path="res://content/vfx/searing_weapon.tscn" id="s_searing_weapon"]
+[ext_resource type="PackedScene" path="res://content/vfx/endothermic_cone.tscn" id="s_endothermic_cone"]
+[ext_resource type="PackedScene" path="res://content/vfx/flashpoint.tscn" id="s_flashpoint"]
+[ext_resource type="PackedScene" path="res://content/vfx/flame_line.tscn" id="s_flame_line"]
+[ext_resource type="PackedScene" path="res://content/vfx/inferno.tscn" id="s_inferno"]
+[ext_resource type="PackedScene" path="res://content/vfx/absolute_zero.tscn" id="s_absolute_zero"]
+[ext_resource type="PackedScene" path="res://content/vfx/conflagration.tscn" id="s_conflagration"]
+[ext_resource type="PackedScene" path="res://content/vfx/condense.tscn" id="s_condense"]
+[ext_resource type="PackedScene" path="res://content/vfx/vaporize.tscn" id="s_vaporize"]
+[ext_resource type="PackedScene" path="res://content/vfx/slipstream.tscn" id="s_slipstream"]
+[ext_resource type="PackedScene" path="res://content/vfx/rime.tscn" id="s_rime"]
+[ext_resource type="PackedScene" path="res://content/vfx/wind.tscn" id="s_wind"]
+[ext_resource type="PackedScene" path="res://content/vfx/quench.tscn" id="s_quench"]
+[ext_resource type="PackedScene" path="res://content/vfx/downpour.tscn" id="s_downpour"]
+[ext_resource type="PackedScene" path="res://content/vfx/heat_wave.tscn" id="s_heat_wave"]
+[ext_resource type="PackedScene" path="res://content/vfx/tempest.tscn" id="s_tempest"]
+[ext_resource type="PackedScene" path="res://content/vfx/spark.tscn" id="s_spark"]
+[ext_resource type="PackedScene" path="res://content/vfx/shock.tscn" id="s_shock"]
+[ext_resource type="PackedScene" path="res://content/vfx/static_charge.tscn" id="s_static_charge"]
+[ext_resource type="PackedScene" path="res://content/vfx/forked_spark.tscn" id="s_forked_spark"]
+[ext_resource type="PackedScene" path="res://content/vfx/arc_step.tscn" id="s_arc_step"]
+[ext_resource type="PackedScene" path="res://content/vfx/jolt.tscn" id="s_jolt"]
+[ext_resource type="PackedScene" path="res://content/vfx/arc_discharge.tscn" id="s_arc_discharge"]
+[ext_resource type="PackedScene" path="res://content/vfx/thunderbolt.tscn" id="s_thunderbolt"]
+[ext_resource type="PackedScene" path="res://content/vfx/electrify.tscn" id="s_electrify"]
+[ext_resource type="PackedScene" path="res://content/vfx/conduit_line.tscn" id="s_conduit_line"]
+[ext_resource type="PackedScene" path="res://content/vfx/magnetic_aura.tscn" id="s_magnetic_aura"]
+[ext_resource type="PackedScene" path="res://content/vfx/ball_lightning.tscn" id="s_ball_lightning"]
+[ext_resource type="PackedScene" path="res://content/vfx/grid_collapse.tscn" id="s_grid_collapse"]
+[ext_resource type="PackedScene" path="res://content/vfx/superconductor.tscn" id="s_superconductor"]
+[ext_resource type="PackedScene" path="res://content/vfx/paralyze.tscn" id="s_paralyze"]
+[ext_resource type="PackedScene" path="res://content/vfx/flare.tscn" id="s_flare"]
+[ext_resource type="PackedScene" path="res://content/vfx/bend_light.tscn" id="s_bend_light"]
+[ext_resource type="PackedScene" path="res://content/vfx/resonant_pulse.tscn" id="s_resonant_pulse"]
+[ext_resource type="PackedScene" path="res://content/vfx/searing_beam.tscn" id="s_searing_beam"]
+[ext_resource type="PackedScene" path="res://content/vfx/thunderclap.tscn" id="s_thunderclap"]
+[ext_resource type="PackedScene" path="res://content/vfx/mirage.tscn" id="s_mirage"]
+[ext_resource type="PackedScene" path="res://content/vfx/shroud.tscn" id="s_shroud"]
+[ext_resource type="PackedScene" path="res://content/vfx/hush.tscn" id="s_hush"]
+[ext_resource type="PackedScene" path="res://content/vfx/blinding_flash.tscn" id="s_blinding_flash"]
+[ext_resource type="PackedScene" path="res://content/vfx/acid_flask.tscn" id="s_acid_flask"]
+[ext_resource type="PackedScene" path="res://content/vfx/purge.tscn" id="s_purge"]
+[ext_resource type="PackedScene" path="res://content/vfx/tincture.tscn" id="s_tincture"]
+[ext_resource type="PackedScene" path="res://content/vfx/oil_slick.tscn" id="s_oil_slick"]
+[ext_resource type="PackedScene" path="res://content/vfx/venom_coating.tscn" id="s_venom_coating"]
+[ext_resource type="PackedScene" path="res://content/vfx/mineral_crust.tscn" id="s_mineral_crust"]
+[ext_resource type="PackedScene" path="res://content/vfx/dissolve.tscn" id="s_dissolve"]
+[ext_resource type="PackedScene" path="res://content/vfx/crystallize.tscn" id="s_crystallize"]
+[ext_resource type="PackedScene" path="res://content/vfx/reactive_salve.tscn" id="s_reactive_salve"]
+[ext_resource type="PackedScene" path="res://content/vfx/quicklime.tscn" id="s_quicklime"]
+[ext_resource type="PackedScene" path="res://content/vfx/distill.tscn" id="s_distill"]
+[ext_resource type="PackedScene" path="res://content/vfx/refine.tscn" id="s_refine"]
+[ext_resource type="PackedScene" path="res://content/vfx/toxic_cloud.tscn" id="s_toxic_cloud"]
+[ext_resource type="PackedScene" path="res://content/vfx/chain_reaction.tscn" id="s_chain_reaction"]
+[ext_resource type="PackedScene" path="res://content/vfx/panacea.tscn" id="s_panacea"]
+[ext_resource type="PackedScene" path="res://content/vfx/transmute.tscn" id="s_transmute"]
+[ext_resource type="PackedScene" path="res://content/vfx/transpose.tscn" id="s_transpose"]
+[ext_resource type="PackedScene" path="res://content/vfx/fixation.tscn" id="s_fixation"]
+[ext_resource type="PackedScene" path="res://content/vfx/exchange.tscn" id="s_exchange"]
+[ext_resource type="PackedScene" path="res://content/vfx/half_life.tscn" id="s_half_life"]
+[ext_resource type="PackedScene" path="res://content/vfx/equivalence.tscn" id="s_equivalence"]
+[ext_resource type="PackedScene" path="res://content/vfx/solidify.tscn" id="s_solidify"]
+[ext_resource type="PackedScene" path="res://content/vfx/permute.tscn" id="s_permute"]
+[ext_resource type="PackedScene" path="res://content/vfx/fission.tscn" id="s_fission"]
 
 [resource]
-script = ExtResource("3_a14yf")
+script = ExtResource("3_library")
 Effects = Dictionary[String, PackedScene]({
-"arrow": ExtResource("2_jj1fc"),
-"javelin": ExtResource("2_jj1fc"),
-"lightning": ExtResource("6_lightning"),
-"absorb_impact": ExtResource("s_absorb_impact"),
-"accelerate_shot": ExtResource("s_accelerate_shot"),
-"acid_flask": ExtResource("s_acid_flask"),
-"anchor": ExtResource("s_anchor"),
-"arc_discharge": ExtResource("s_arc_discharge"),
-"arrest": ExtResource("s_arrest"),
-"bend_light": ExtResource("s_bend_light"),
-"boil": ExtResource("s_boil"),
-"bulwark": ExtResource("s_bulwark"),
-"cauterize": ExtResource("s_cauterize"),
-"condense": ExtResource("s_condense"),
-"conduit_line": ExtResource("s_conduit_line"),
-"crush": ExtResource("s_crush"),
-"cryo_barrier": ExtResource("s_cryo_barrier"),
-"cryo_shell": ExtResource("s_cryo_shell"),
-"cryo_snap": ExtResource("s_cryo_snap"),
-"deflect": ExtResource("s_deflect"),
-"detonate": ExtResource("s_detonate"),
-"dissolve": ExtResource("s_dissolve"),
-"draw_water": ExtResource("s_draw_water"),
-"drop": ExtResource("s_drop"),
-"eclipse": ExtResource("s_eclipse"),
-"endothermic_cone": ExtResource("s_endothermic_cone"),
-"flare": ExtResource("s_flare"),
-"flashpoint": ExtResource("s_flashpoint"),
-"fling": ExtResource("s_fling"),
-"fracture": ExtResource("s_fracture"),
-"freeze": ExtResource("s_freeze"),
-"gravitic_pull": ExtResource("s_gravitic_pull"),
-"gravity_well": ExtResource("s_gravity_well"),
-"ground_slide": ExtResource("s_ground_slide"),
-"gust": ExtResource("s_gust"),
-"ice_grasp": ExtResource("s_ice_grasp"),
-"levitate": ExtResource("s_levitate"),
-"lighten": ExtResource("s_lighten"),
-"luminous_aura": ExtResource("s_luminous_aura"),
-"magnetic_aura": ExtResource("s_magnetic_aura"),
-"mirage": ExtResource("s_mirage"),
-"momentum_strike": ExtResource("s_momentum_strike"),
-"neutralize": ExtResource("s_neutralize"),
-"oil_slick": ExtResource("s_oil_slick"),
-"overglow": ExtResource("s_overglow"),
-"piezo_spike": ExtResource("s_piezo_spike"),
-"pin": ExtResource("s_pin"),
-"purge": ExtResource("s_purge"),
+"arrow": ExtResource("2_projectile"),
+"javelin": ExtResource("2_projectile"),
+"lightning": ExtResource("4_lightning"),
 "push": ExtResource("s_push"),
-"quench": ExtResource("s_quench"),
-"quicklime": ExtResource("s_quicklime"),
-"refine": ExtResource("s_refine"),
-"repel": ExtResource("s_repel"),
-"searing_beam": ExtResource("s_searing_beam"),
-"shatter": ExtResource("s_shatter"),
-"shift_mass": ExtResource("s_shift_mass"),
-"shroud": ExtResource("s_shroud"),
-"slipstream": ExtResource("s_slipstream"),
-"smoke_pot": ExtResource("s_smoke_pot"),
-"spark": ExtResource("s_spark"),
-"static_bolt": ExtResource("s_static_bolt"),
-"stone_pillar": ExtResource("s_stone_pillar"),
-"stone_shard": ExtResource("s_stone_shard"),
-"stone_wall": ExtResource("s_stone_wall"),
-"stoneskin": ExtResource("s_stoneskin"),
 "surge": ExtResource("s_surge"),
-"thermal_bolt": ExtResource("s_thermal_bolt"),
-"thermal_tip": ExtResource("s_thermal_tip"),
-"thermal_transfer": ExtResource("s_thermal_transfer"),
-"tidal_wave": ExtResource("s_tidal_wave"),
+"momentum_strike": ExtResource("s_momentum_strike"),
+"fling": ExtResource("s_fling"),
+"arrest": ExtResource("s_arrest"),
+"deflect": ExtResource("s_deflect"),
+"accelerate": ExtResource("s_accelerate"),
+"brace": ExtResource("s_brace"),
+"swing": ExtResource("s_swing"),
+"sweep": ExtResource("s_sweep"),
+"ricochet": ExtResource("s_ricochet"),
+"launch": ExtResource("s_launch"),
+"shockwave": ExtResource("s_shockwave"),
+"juggernaut": ExtResource("s_juggernaut"),
+"haste": ExtResource("s_haste"),
+"weigh_down": ExtResource("s_weigh_down"),
+"lighten": ExtResource("s_lighten"),
+"anchor": ExtResource("s_anchor"),
+"gravitic_pull": ExtResource("s_gravitic_pull"),
+"press": ExtResource("s_press"),
+"crush": ExtResource("s_crush"),
+"levitate": ExtResource("s_levitate"),
+"drop": ExtResource("s_drop"),
+"gravity_well": ExtResource("s_gravity_well"),
+"ice_grasp": ExtResource("s_ice_grasp"),
+"frost_tip": ExtResource("s_frost_tip"),
+"fire_bolt": ExtResource("s_fire_bolt"),
+"kindle": ExtResource("s_kindle"),
+"siphon_heat": ExtResource("s_siphon_heat"),
+"cryo_snap": ExtResource("s_cryo_snap"),
+"shatter": ExtResource("s_shatter"),
+"detonate": ExtResource("s_detonate"),
+"searing_weapon": ExtResource("s_searing_weapon"),
+"endothermic_cone": ExtResource("s_endothermic_cone"),
+"flashpoint": ExtResource("s_flashpoint"),
+"flame_line": ExtResource("s_flame_line"),
+"inferno": ExtResource("s_inferno"),
+"absolute_zero": ExtResource("s_absolute_zero"),
+"conflagration": ExtResource("s_conflagration"),
+"condense": ExtResource("s_condense"),
+"vaporize": ExtResource("s_vaporize"),
+"slipstream": ExtResource("s_slipstream"),
+"rime": ExtResource("s_rime"),
+"wind": ExtResource("s_wind"),
+"quench": ExtResource("s_quench"),
+"downpour": ExtResource("s_downpour"),
+"heat_wave": ExtResource("s_heat_wave"),
+"tempest": ExtResource("s_tempest"),
+"spark": ExtResource("s_spark"),
+"shock": ExtResource("s_shock"),
+"static_charge": ExtResource("s_static_charge"),
+"forked_spark": ExtResource("s_forked_spark"),
+"arc_step": ExtResource("s_arc_step"),
+"jolt": ExtResource("s_jolt"),
+"arc_discharge": ExtResource("s_arc_discharge"),
+"thunderbolt": ExtResource("s_thunderbolt"),
+"electrify": ExtResource("s_electrify"),
+"conduit_line": ExtResource("s_conduit_line"),
+"magnetic_aura": ExtResource("s_magnetic_aura"),
+"ball_lightning": ExtResource("s_ball_lightning"),
+"grid_collapse": ExtResource("s_grid_collapse"),
+"superconductor": ExtResource("s_superconductor"),
+"paralyze": ExtResource("s_paralyze"),
+"flare": ExtResource("s_flare"),
+"bend_light": ExtResource("s_bend_light"),
+"resonant_pulse": ExtResource("s_resonant_pulse"),
+"searing_beam": ExtResource("s_searing_beam"),
+"thunderclap": ExtResource("s_thunderclap"),
+"mirage": ExtResource("s_mirage"),
+"shroud": ExtResource("s_shroud"),
+"hush": ExtResource("s_hush"),
+"blinding_flash": ExtResource("s_blinding_flash"),
+"acid_flask": ExtResource("s_acid_flask"),
+"purge": ExtResource("s_purge"),
 "tincture": ExtResource("s_tincture"),
-"tremor": ExtResource("s_tremor"),
+"oil_slick": ExtResource("s_oil_slick"),
 "venom_coating": ExtResource("s_venom_coating"),
-"water_lash": ExtResource("s_water_lash"),
-"weigh_down": ExtResource("s_weigh_down")
+"mineral_crust": ExtResource("s_mineral_crust"),
+"dissolve": ExtResource("s_dissolve"),
+"crystallize": ExtResource("s_crystallize"),
+"reactive_salve": ExtResource("s_reactive_salve"),
+"quicklime": ExtResource("s_quicklime"),
+"distill": ExtResource("s_distill"),
+"refine": ExtResource("s_refine"),
+"toxic_cloud": ExtResource("s_toxic_cloud"),
+"chain_reaction": ExtResource("s_chain_reaction"),
+"panacea": ExtResource("s_panacea"),
+"transmute": ExtResource("s_transmute"),
+"transpose": ExtResource("s_transpose"),
+"fixation": ExtResource("s_fixation"),
+"exchange": ExtResource("s_exchange"),
+"half_life": ExtResource("s_half_life"),
+"equivalence": ExtResource("s_equivalence"),
+"solidify": ExtResource("s_solidify"),
+"permute": ExtResource("s_permute"),
+"fission": ExtResource("s_fission")
 })
-DefaultEffect = ExtResource("1_4i1p1")
+DefaultEffect = ExtResource("1_impact")

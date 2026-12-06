@@ -38,7 +38,7 @@ public sealed class SnapshotTests
                 .ToList(),
             Water: parsed.All(','),
             Mode: mode,
-            Ground: parsed.All('&').Select(c => (c, GroundState.Oil)).ToList(),
+            Ground: [.. parsed.All('&').Select(c => (c, GroundState.Oil))],
             AreaEffects: parsed.All('!').Select(c => (c, AreaEffect.Darkness)).ToList(),
             Campaign: campaign);
     }
@@ -73,13 +73,14 @@ public sealed class SnapshotTests
     [Fact]
     public void MidCombat_TheTurnWallGroundAndConditions_AreRestored_AndPlayGoesOnTheSame()
     {
-        string[] rows = ["!....", ".,A..", ".....", "&...c"];
+        string[] rows = ["!..&.", ".,A&.", "...&.", "&...c"];
         var setup = Setup(rows, BattleMode.Battle, false,
-            ('A', TestContent.WallArcwright(), P, Facing.East), ('c', TestContent.Dummy(hp: 30), E, Facing.West));
+            ('A', TestContent.Arcwright() with { Spells = [TestContent.LabWall()] }, P, Facing.East), ('c', TestContent.Dummy(hp: 30), E, Facing.West));
         var engine = new BattleEngine(setup, new FixedDiceRoller(20, 1), AlwaysReact);
         engine.Start();
         Play(engine,
-            new UseAbilityCommand(Id('A'), TestContent.LabCryoBarrier().Id, new GridPos(3, 1)),
+            new UseAbilityCommand(Id('A'), TestContent.LabWall().Id, new GridPos(3, 1),
+                Chosen: [new GridPos(3, 2), new GridPos(3, 0)]),
             new EndTurnCommand(Id('A')),
             new EndTurnCommand(Id('c')),
             new MoveCommand(Id('A'), new GridPos(1, 1))); // into the water: Wet
@@ -94,6 +95,31 @@ public sealed class SnapshotTests
         Assert.Equal(
             Play(engine, new EndTurnCommand(Id('A')), new EndTurnCommand(Id('c'))),
             Play(restored, new EndTurnCommand(Id('A')), new EndTurnCommand(Id('c'))));
+        Assert.Equal(SnapshotJson.Write(engine.Capture()), SnapshotJson.Write(restored.Capture()));
+    }
+
+    [Fact]
+    public void ElectrifiedCellsAndBallLightning_AreRestored_AndShockTheSame()
+    {
+        string[] rows = ["A.....c", "......."];
+        var setup = Setup(rows, BattleMode.Battle, false,
+            ('A', TestContent.Arcwright() with { Spells = [TestContent.Electrify, TestContent.BallLightning] }, P, Facing.East),
+            ('c', TestContent.Dummy(hp: 30), E, Facing.West));
+        var engine = new BattleEngine(setup, new FixedDiceRoller(20, 1, 4), AlwaysReact);
+        engine.Start();
+        Play(engine,
+            new UseAbilityCommand(Id('A'), TestContent.Electrify.Id, new GridPos(3, 0)),
+            new EndTurnCommand(Id('A')),
+            new EndTurnCommand(Id('c')),
+            new UseAbilityCommand(Id('A'), TestContent.BallLightning.Id, new GridPos(5, 1)));
+
+        var restored = RoundTrip(engine, setup, new FixedDiceRoller(4));
+
+        Assert.True(restored.State.AreaEffects.Has(new GridPos(3, 1), AreaEffect.Electrified));
+        Assert.True(restored.State.AreaEffects.Has(new GridPos(5, 1), AreaEffect.BallLightning));
+        var walk = new ICommand[] { new EndTurnCommand(Id('A')), new MoveCommand(Id('c'), new GridPos(1, 0)) };
+        Assert.Equal(Play(engine, walk), Play(restored, walk)); // shocked once, by the same field
+        Assert.Equal(26, restored.State.GetUnit(Id('c')).Hp);
         Assert.Equal(SnapshotJson.Write(engine.Capture()), SnapshotJson.Write(restored.Capture()));
     }
 

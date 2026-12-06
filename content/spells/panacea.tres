@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/HealingEffectResource.cs" id="s_heal"]
+[ext_resource type="Script" path="res://game/Data/RemoveConditionEffectResource.cs" id="s_remove"]
+[ext_resource type="Texture2D" uid="uid://dmcajdnkqcdes" path="res://assets/placeholder/spells/chemistry/panacea.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_heal")
+Amount = "1d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_remove")
+ConditionId = "poisoned"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_remove")
+ConditionId = "corroded"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "panacea"
+Name = "Panacea"
+AttackAttribute = 2
+Description = "2 Precipitate and 3 mana. You and each ally within 2 heal 1d6 + Might; Poisoned and Corroded end."
+Tier = 5
+CostTokens = 3
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostMana = 3
+CostPrecipitate = 2
+AreaShape = 1
+AreaSize = 2
+AlliesOnly = true
+VisualId = "panacea"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+Icon = ExtResource("icon")

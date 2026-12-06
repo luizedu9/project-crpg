@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://c1l50xnuqgslw" path="res://assets/placeholder/spells/kinetic/ricochet.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/BounceEffectResource.cs" id="e_bounce"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_damage")
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("e_bounce")
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "ricochet"
+Name = "Ricochet"
+Description = "Spend 3 kinetic, 2 mana and your loaded shot at an enemy: 1d6 + Might Physical plus the shot's bonus. On a Hit it bounces to another enemy within 3 of the first that it can see: a new roll, 1d6 + Might."
+CostTokens = 2
+MinRange = 2
+MaxRange = 6
+CostMana = 2
+CostKinetic = 3
+UsesAmmunition = true
+AmmoType = 1
+Tier = 4
+VisualId = "ricochet"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1")])

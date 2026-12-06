@@ -79,7 +79,10 @@ public partial class BattleController : Node
         var saved = campaign && visit is null ? Campaign.SavedState(Campaign.EncounterPath) : null; // a loaded game's
         var toggles = visit?.Toggles ?? (saved is null ? new ReactionToggles() : ReactionToggles.From(saved.ReactionsOff));
         var setup = new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode,
-            Ground: content.Ground, Campaign: campaign);
+            Ground: content.Ground, Campaign: campaign)
+        {
+            HeroLevel = encounter.HeroLevel,
+        };
         var engine = visit?.Engine ?? NewEngine(setup, saved, toggles, overrides, playersAreAi, encounter.Name);
         _engine = engine;
         var opening = new List<IBattleEvent>();

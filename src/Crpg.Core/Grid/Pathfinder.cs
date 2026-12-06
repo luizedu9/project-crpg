@@ -3,7 +3,7 @@ namespace Crpg.Core.Grid;
 /// <summary>
 /// Cheapest paths on a <see cref="GridMap"/> using Dijkstra over (cell, diagonal parity), with the
 /// corner-cutting rule and blocked (occupied) cells (Rulebook §4.2, §4.3). Ground states on the map (Rulebook §4.9):
-/// entering rubble costs double, and a path never continues past an oiled cell (it may end there) — unless the walker
+/// entering Press's heavy ground costs double, and a path never continues past an oiled cell (it may end there) — unless the walker
 /// ignores ground states (Buoyant, Levitated).
 /// </summary>
 public sealed class Pathfinder
@@ -14,20 +14,20 @@ public sealed class Pathfinder
 
     private readonly GridMap _map;
     private readonly bool _ignoreGround;
-    private readonly int _rubbleMultiplier;
+    private readonly int _heavyMultiplier;
     private readonly Func<GridPos, int>? _extraCost;
 
     /// <summary>
-    /// Creates a pathfinder for <paramref name="map"/>; <paramref name="ignoreGround"/> skips rubble and oil;
-    /// <paramref name="rubbleMultiplier"/> is the rubble cost factor (<c>TerrainRules.RubbleCostMultiplier</c>);
+    /// Creates a pathfinder for <paramref name="map"/>; <paramref name="ignoreGround"/> skips oil;
+    /// <paramref name="heavyMultiplier"/> is the heavy-ground cost factor (<c>TerrainRules.HeavyGroundCostMultiplier</c>);
     /// <paramref name="extraCost"/> (optional) is added to the cost of entering each cell — the AI's hazard steering, so
     /// its costs are then no longer movement points.
     /// </summary>
-    public Pathfinder(GridMap map, bool ignoreGround = false, int rubbleMultiplier = 2, Func<GridPos, int>? extraCost = null)
+    public Pathfinder(GridMap map, bool ignoreGround = false, int heavyMultiplier = 2, Func<GridPos, int>? extraCost = null)
     {
         _map = map ?? throw new ArgumentNullException(nameof(map));
         _ignoreGround = ignoreGround;
-        _rubbleMultiplier = rubbleMultiplier;
+        _heavyMultiplier = heavyMultiplier;
         _extraCost = extraCost;
     }
 
@@ -129,5 +129,5 @@ public sealed class Pathfinder
     }
 
     private int Enter(GridPos target, int cost) =>
-        _map.EnterCost(target, cost, _ignoreGround, _rubbleMultiplier) + (_extraCost?.Invoke(target) ?? 0);
+        _map.EnterCost(target, cost, _heavyMultiplier) + (_extraCost?.Invoke(target) ?? 0);
 }

@@ -53,6 +53,13 @@ public partial class UnitView : Node2D
     /// <summary>Updates the health bar.</summary>
     public void SetHealth(int hp) => HealthBar.SetHealth(hp, _maxHp);
 
+    /// <summary>Updates the health bar with a new max HP (a level reached, Rulebook §3.4).</summary>
+    public void SetHealth(int hp, int maxHp)
+    {
+        _maxHp = maxHp;
+        SetHealth(hp);
+    }
+
     /// <summary>Shows or hides the Charged mark under the unit (Rulebook §14).</summary>
     public void SetCharged(bool charged)
     {

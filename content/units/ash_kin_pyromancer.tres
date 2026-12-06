@@ -2,23 +2,17 @@
 
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="1_unit"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="2_spell"]
-[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/thermal_bolt.tres" id="3_fire"]
-[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="4_ice"]
 [ext_resource type="PackedScene" path="res://content/visuals/ash_kin_pyromancer_visual.tscn" id="5_visual"]
 [ext_resource type="Texture2D" uid="uid://baki2sbw2jegt" path="res://assets/placeholder/portraits/ash_kin_pyromancer.png" id="20_portrait"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" uid="uid://dp731w3igpquh" path="res://content/consumables/mana_shard_standard.tres" id="92_crystal"]
-[ext_resource type="Resource" uid="uid://db80rwx4qo4ji" path="res://content/spells/cauterize.tres" id="t_cauterize"]
-[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="t_cryo_snap"]
-[ext_resource type="Resource" uid="uid://dgeutldne0e7g" path="res://content/spells/endothermic_cone.tres" id="t_endothermic_cone"]
-[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="t_detonate"]
-[ext_resource type="Resource" uid="uid://bjbwmb42o8c6" path="res://content/spells/flashpoint.tres" id="t_flashpoint"]
-[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/thermal_tip.tres" id="t_thermal_tip"]
-[ext_resource type="Resource" uid="uid://bbei7l8q21n55" path="res://content/spells/cryo_shell.tres" id="t_cryo_shell"]
-[ext_resource type="Resource" uid="uid://wsw0fexig50q" path="res://content/spells/shatter.tres" id="t_shatter"]
-[ext_resource type="Resource" uid="uid://djw42oebgjgrw" path="res://content/spells/thermal_transfer.tres" id="t_thermal_transfer"]
-[ext_resource type="Resource" uid="uid://dvr0ee0atx2ry" path="res://content/spells/cryo_barrier.tres" id="t_cryo_barrier"]
 [ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="g_spellweave_robe"]
+[ext_resource type="Resource" uid="uid://cl0xrph4ay8qm" path="res://content/spells/ice_grasp.tres" id="sp_ice_grasp"]
+[ext_resource type="Resource" uid="uid://2fmvrjb15hwn" path="res://content/spells/frost_tip.tres" id="sp_frost_tip"]
+[ext_resource type="Resource" uid="uid://dm3isx82b3e5t" path="res://content/spells/fire_bolt.tres" id="sp_fire_bolt"]
+[ext_resource type="Resource" path="res://content/spells/kindle.tres" id="sp_kindle"]
+[ext_resource type="Resource" uid="uid://dwlr52r4g7e4k" path="res://content/spells/cryo_snap.tres" id="sp_cryo_snap"]
+[ext_resource type="Resource" uid="uid://bmrsdujj26m2q" path="res://content/spells/detonate.tres" id="sp_detonate"]
 
 [sub_resource type="Resource" id="ItemStack_crystal1"]
 script = ExtResource("90_stack")
@@ -41,7 +35,7 @@ Finesse = 3
 Intellect = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_crystal1"), SubResource("ItemStack_spellweave_robe")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("3_fire"), ExtResource("4_ice"), ExtResource("t_thermal_transfer"), ExtResource("t_thermal_tip"), ExtResource("t_detonate"), ExtResource("t_cauterize"), ExtResource("t_cryo_shell"), ExtResource("t_shatter"), ExtResource("t_cryo_snap"), ExtResource("t_flashpoint"), ExtResource("t_endothermic_cone"), ExtResource("t_cryo_barrier")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("sp_ice_grasp"), ExtResource("sp_frost_tip"), ExtResource("sp_fire_bolt"), ExtResource("sp_kindle"), ExtResource("sp_cryo_snap"), ExtResource("sp_detonate")])
 MaxMana = 2
 VisualScene = ExtResource("5_visual")
 Portrait = ExtResource("20_portrait")

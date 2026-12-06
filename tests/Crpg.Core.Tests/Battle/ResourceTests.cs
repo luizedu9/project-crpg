@@ -15,12 +15,6 @@ public sealed class ResourceTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    /// <summary>No thermal decay, thermal limited to ±2 — makes limits reachable in one cast.</summary>
-    private static readonly RulesConfig TightThermal = RulesConfig.Default with
-    {
-        Magic = MagicRules.Default with { ThermalMin = -2, ThermalMax = 2, ThermalDecayPerTurn = 0 },
-    };
-
     private static TestBattle ArcwrightVsDummy(string[] rows, IDiceRoller dice, RulesConfig? rules = null, int maxMana = 10) =>
         Started(rows, dice, rules, ('A', TestContent.Arcwright(maxMana: maxMana), P), ('c', TestContent.Dummy(hp: 30), E));
 
@@ -33,7 +27,7 @@ public sealed class ResourceTests
         var arcwright = battle.UnitOf('A');
         Assert.Equal(new ResourcePool(0, 10, 10), arcwright.Mana);
         Assert.Equal(new ResourcePool(0, 10, 0), arcwright.Kinetic); // 8 + Might 2
-        Assert.Equal(new ResourcePool(-6, 6, 0), arcwright.Thermal);
+        Assert.Equal(new ResourcePool(0, 7, 0), arcwright.Heat); // 7 + Resilience 0
         Assert.Equal(0, battle.UnitOf('c').Mana.Value);
         Assert.Equal(0, battle.UnitOf('c').Mana.Max);
     }
@@ -105,7 +99,7 @@ public sealed class ResourceTests
     public void WeaponMeleeHitsAndGrazes_GiveKinetic(int roll, int kinetic)
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1, roll, 3),
-            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.WithKineticPool(TestContent.Dummy()), P), ('c', TestContent.Dummy(hp: 30), E));
 
         battle.Use('A', TestContent.Strike, 'c');
 
@@ -118,11 +112,37 @@ public sealed class ResourceTests
     public void WeaponRangedHitsAndGrazes_GiveKinetic(int roll, int kinetic)
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, roll, 3),
-            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 30), E));
+            ('A', TestContent.WithKineticPool(TestContent.Dummy()), P), ('c', TestContent.Dummy(hp: 30), E));
 
         battle.Use('A', TestContent.Bow, 'c');
 
         Assert.Equal(kinetic, battle.UnitOf('A').Kinetic.Value);
+    }
+
+    [Fact]
+    public void AUnitWithoutAKineticSpell_HasNoKineticPool_AndGainsNothing()
+    {
+        // No Kinetic or Gravity spell: no pool (Rulebook §9.2), so a Hit and a long Stride gain nothing and Friction
+        // can't make it Charged.
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3),
+            ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(hp: 30), E));
+
+        var hit = battle.Use('A', TestContent.Bow, 'c');
+
+        Assert.False(battle.UnitOf('A').HasPool(PoolKind.Kinetic));
+        Assert.True(battle.UnitOf('A').HasPool(PoolKind.Mana));
+        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
+        Assert.DoesNotContain(hit.Events, e => e is ResourceChanged { Pool: PoolKind.Kinetic });
+    }
+
+    [Fact]
+    public void KnowingAKineticSpell_GivesTheKineticPool()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.WithKineticPool(TestContent.Dummy()), P), ('c', TestContent.Dummy(), E));
+
+        Assert.True(battle.UnitOf('A').HasPool(PoolKind.Kinetic));
+        Assert.False(battle.UnitOf('c').HasPool(PoolKind.Kinetic));
     }
 
     [Fact]
@@ -151,24 +171,22 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void EndOfTurn_MovesThermalTowardZero_OnlyForThatUnit()
+    public void EndOfTurn_ChangesNoPool_HeatStays()
     {
-        var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // Thermal Bolt misses
-        battle.Use('A', TestContent.ThermalBolt, 'c');
-        Assert.Equal(-3, battle.UnitOf('A').Thermal.Value);
+        var battle = ArcwrightVsDummy(["Ac"], new FixedDiceRoller(20, 1, 15, 3)); // Ice Grasp hits: 3 Heat
+        battle.Use('A', TestContent.IceGrasp, 'c');
 
         var end = battle.EndTurn('A');
 
-        Assert.Equal(-2, battle.UnitOf('A').Thermal.Value);
-        Assert.DoesNotContain(end.Events, e => e is ResourceChanged { Pool: PoolKind.Mana });
-        Assert.DoesNotContain(end.Events, e => e is ResourceChanged r && r.Unit == Id('c'));
+        Assert.Equal(3, battle.UnitOf('A').Heat.Value);
+        Assert.DoesNotContain(end.Events, e => e is ResourceChanged);
     }
 
     [Fact]
     public void Mana_DoesNotRegenerate()
     {
-        var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // Thermal Bolt misses, 2 mana paid
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // the bolt misses, 2 mana paid
+        battle.Use('A', TestContent.LabBolt, 'c');
 
         var end = battle.EndTurn('A');
         battle.EndTurn('c');
@@ -178,11 +196,11 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void ThermalSpell_CostsOnlyMana()
+    public void AManaSpell_CostsOnlyMana()
     {
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         var cost = Assert.Single(result.Events.OfType<ResourceChanged>(), e => e.Cause == ResourceChangeCause.Cost);
         Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Mana, 10, 8, ResourceChangeCause.Cost), cost);
@@ -220,7 +238,7 @@ public sealed class ResourceTests
     {
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 15, 3), maxMana: 1);
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c'); // 2 Mana, only 1: 2 × Corruption 1 = 2 HP
+        var result = battle.Use('A', TestContent.LabBolt, 'c'); // 2 Mana, only 1: 2 × Corruption 1 = 2 HP
 
         Assert.True(result.IsAccepted);
         var a = battle.UnitOf('A');
@@ -237,10 +255,10 @@ public sealed class ResourceTests
     {
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2, 2), maxMana: 0); // two misses
 
-        battle.Use('A', TestContent.ThermalBolt, 'c'); // 2 HP
+        battle.Use('A', TestContent.LabBolt, 'c'); // 2 HP
         battle.EndTurn('A');
         battle.EndTurn('c');
-        var second = battle.Use('A', TestContent.ThermalBolt, 'c'); // 2 × 2 = 4 HP
+        var second = battle.Use('A', TestContent.LabBolt, 'c'); // 2 × 2 = 4 HP
 
         Assert.Contains(new HpSpent(Id('A'), 4, 20 - 2 - 4), second.Events);
         var corruption = battle.UnitOf('A').Conditions.Single(c => c.Definition.Id == "corruption");
@@ -254,7 +272,7 @@ public sealed class ResourceTests
         var battle = Started(["A..c"], dice,
             ('A', TestContent.Arcwright(maxMana: 0) with { MaxHp = 2 }, P), ('c', TestContent.Dummy(hp: 30), E));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c'); // 2 HP of 2
+        var result = battle.Use('A', TestContent.LabBolt, 'c'); // 2 HP of 2
 
         Assert.Equal(ValidationReason.NotEnoughResources, result.Reason);
         Assert.Equal(2, battle.UnitOf('A').Hp);
@@ -268,7 +286,7 @@ public sealed class ResourceTests
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1), maxMana: 0);
         var context = new Crpg.Core.AI.AiContext(battle.Engine);
 
-        var cast = new Crpg.Core.Battle.Commands.UseAbilityCommand(Id('A'), TestContent.ThermalBolt.Id, new GridPos(3, 0));
+        var cast = new Crpg.Core.Battle.Commands.UseAbilityCommand(Id('A'), TestContent.LabBolt.Id, new GridPos(3, 0));
 
         Assert.True(battle.Engine.Validate(cast).IsValid); // the player may
         Assert.Equal(ValidationReason.NotEnoughResources, context.Validate(cast).Reason);
@@ -278,9 +296,9 @@ public sealed class ResourceTests
     public void Setup_RejectsSpellsWhoseCostBreaksTheSchoolRule()
     {
         var kineticForMana = TestContent.Push with { Spell = TestContent.Push.Spell! with { Cost = new ManaCost(2) } };
-        var thermalForKinetic = TestContent.ThermalBolt with
+        var thermalForKinetic = TestContent.LabBolt with
         {
-            Spell = TestContent.ThermalBolt.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 2, 2) },
+            Spell = TestContent.LabBolt.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 2, 2) },
         };
 
         foreach (var spell in new[] { kineticForMana, thermalForKinetic })
@@ -318,40 +336,12 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void Consequence_ShiftsTheCastersThermal_AfterTheSpell_HitOrMiss()
-    {
-        var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2)); // miss
-
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
-
-        Assert.IsType<AttackRolled>(result.Events[^2]);
-        Assert.Equal(new ResourceChanged(Id('A'), PoolKind.Thermal, 0, -3, ResourceChangeCause.Consequence), result.Events[^1]);
-    }
-
-    [Fact]
-    public void Consequence_NeverBlocks_AndPastTheLimitOverloadsTheCaster_WithoutIntellectBonus()
-    {
-        // Limits ±2: Thermal Bolt's −3 takes the caster past −2 — it is cast anyway, then the caster overloads: thermal 0,
-        // Frostbite for 2 turns (its own Intellect 2 doesn't lengthen it), 1d4 = 3 damage.
-        var arcwright = TestContent.Arcwright(attributes: new Attributes(2, 0, 2, 0));
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 2, 3), TightThermal,
-            ('A', arcwright, P), ('c', TestContent.Dummy(hp: 30), E));
-
-        var second = battle.Use('A', TestContent.ThermalBolt, 'c');
-
-        Assert.True(second.IsAccepted);
-        Assert.Contains(new ResourceChanged(Id('A'), PoolKind.Thermal, -2, 0, ResourceChangeCause.Overload), second.Events);
-        Assert.Contains(new ConditionApplied(Id('A'), "frostbite", "Frostbite", 2, Id('A')), second.Events);
-        Assert.Equal(20 - 3, battle.UnitOf('A').Hp);
-    }
-
-    [Fact]
     public void Spell_PaysItsTokens_ASecondCastNeedsMoreThanAreLeft()
     {
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1, 2));
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         Assert.Equal(ValidationReason.NoTokensLeft, result.Reason);
         Assert.Equal(1, battle.UnitOf('A').Resources.Tokens);
@@ -363,7 +353,7 @@ public sealed class ResourceTests
         var battle = ArcwrightVsDummy(["A..c"], new FixedDiceRoller(20, 1));
         var target = battle.UnitOf('c').Position;
 
-        var fire = battle.Engine.PreviewAbility(Id('A'), TestContent.ThermalBolt.Id, target);
+        var fire = battle.Engine.PreviewAbility(Id('A'), TestContent.LabBolt.Id, target);
         var push = battle.Engine.PreviewAbility(Id('A'), TestContent.Push.Id, new GridPos(1, 0));
 
         Assert.True(fire.IsValid);

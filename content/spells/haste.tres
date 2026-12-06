@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://bnbrbekq7ljsd" path="res://assets/placeholder/spells/kinetic/haste.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/RestoreTokensEffectResource.cs" id="e_restore"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_restore")
+Tokens = 2
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "haste"
+Name = "Haste"
+Description = "Spend 6 kinetic and 3 mana: regain up to 2 action tokens you spent this turn (this one included). They pay only for Stride actions and weapon attacks, which then give no kinetic."
+AttackAttribute = 2
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostTokens = 1
+CostMana = 3
+CostKinetic = 6
+Tier = 5
+VisualId = "haste"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])

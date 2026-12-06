@@ -8,7 +8,7 @@ namespace Crpg.Core.Battle;
 /// spells) each spell is taken by one reactor at most. Answer with <c>ReactCommand</c>.
 /// </summary>
 /// <param name="Offers">The offers in order (reactor by reactor in initiative order, the order they apply in).</param>
-/// <param name="OneEachAbility">True: a spell picked by one reactor can't be picked by another (Accelerate Shot once per shot).</param>
+/// <param name="OneEachAbility">True: a spell picked by one reactor can't be picked by another (one Deflect per shot).</param>
 public sealed record ReactionGroup(IReadOnlyList<PendingReaction> Offers, bool OneEachAbility)
 {
     /// <summary>The reactors in the group, in order of their first offer.</summary>

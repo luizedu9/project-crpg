@@ -15,7 +15,7 @@
 [ext_resource type="Resource" path="res://content/consumables/kinetic_tonic.tres" id="i_kinetic_tonic"]
 [ext_resource type="Resource" path="res://content/consumables/tempering_draught.tres" id="i_tempering_draught"]
 [ext_resource type="Resource" path="res://content/consumables/static_phial.tres" id="i_static_phial"]
-[ext_resource type="Resource" path="res://content/consumables/stoneskin_draught.tres" id="i_stoneskin_draught"]
+[ext_resource type="Resource" path="res://content/consumables/hardening_draught.tres" id="i_hardening_draught"]
 [ext_resource type="Resource" path="res://content/gear/spellweave_robe.tres" id="i_spellweave_robe"]
 [ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="i_leather_jerkin"]
 [ext_resource type="Resource" path="res://content/gear/chain_shirt.tres" id="i_chain_shirt"]
@@ -97,9 +97,9 @@ Item = ExtResource("i_static_phial")
 Price = 15
 Stock = 2
 
-[sub_resource type="Resource" id="Offer_stoneskin_draught"]
+[sub_resource type="Resource" id="Offer_hardening_draught"]
 script = ExtResource("2_offer")
-Item = ExtResource("i_stoneskin_draught")
+Item = ExtResource("i_hardening_draught")
 Price = 15
 Stock = 2
 
@@ -149,7 +149,7 @@ Might = 2
 Finesse = 2
 Intellect = 2
 Resilience = 2
-Shop = Array[ExtResource("2_offer")]([SubResource("Offer_arrow"), SubResource("Offer_thermite_arrow"), SubResource("Offer_scraps"), SubResource("Offer_lead_slug"), SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard"), SubResource("Offer_kinetic_tonic"), SubResource("Offer_tempering_draught"), SubResource("Offer_static_phial"), SubResource("Offer_stoneskin_draught"), SubResource("Offer_spellweave_robe"), SubResource("Offer_leather_jerkin"), SubResource("Offer_chain_shirt"), SubResource("Offer_scale_mail"), SubResource("Offer_buckler"), SubResource("Offer_tower_shield")])
+Shop = Array[ExtResource("2_offer")]([SubResource("Offer_arrow"), SubResource("Offer_thermite_arrow"), SubResource("Offer_scraps"), SubResource("Offer_lead_slug"), SubResource("Offer_vitality_salve_minor"), SubResource("Offer_vitality_salve_standard"), SubResource("Offer_mana_shard_minor"), SubResource("Offer_mana_shard_standard"), SubResource("Offer_kinetic_tonic"), SubResource("Offer_tempering_draught"), SubResource("Offer_static_phial"), SubResource("Offer_hardening_draught"), SubResource("Offer_spellweave_robe"), SubResource("Offer_leather_jerkin"), SubResource("Offer_chain_shirt"), SubResource("Offer_scale_mail"), SubResource("Offer_buckler"), SubResource("Offer_tower_shield")])
 Greeting = "Easy now — I'm no bandit. Sit by the fire a moment. Arrows and shot by the bundle, salves and shards for the road. The village ahead is no place to arrive empty-handed."
 VisualScene = ExtResource("3_visual")
 Portrait = ExtResource("4_portrait")

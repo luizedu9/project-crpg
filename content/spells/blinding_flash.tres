@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/FlareEffectResource.cs" id="s_flare"]
+[ext_resource type="Texture2D" uid="uid://dsdq6a3ud57nn" path="res://assets/placeholder/spells/waves/blinding_flash.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_flare")
+Radius = 3
+Unveils = false
+SeesIntoDarkness = false
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_damage")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_condition")
+ConditionId = "blinded"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "blinding_flash"
+Name = "Blinding Flash"
+DamageType = 5
+AttackAttribute = 1
+Description = "4 mana, the target's Charged and one more Charged (within 2 of you or inside the area); both are spent even on a Miss. A Charged unit 2–8 away (any side) and every unit within 3 of it, allies included, are rolled against: 2d6 + Might Luminous and Blind for 1 turn (no ranged attacks or ranged spells; Graze: half damage only). First, the darkness within 3 of it clears."
+Tier = 8
+CostTokens = 3
+MinRange = 2
+MaxRange = 8
+TargetRule = 3
+CostMana = 4
+CostDraw = 1
+TargetCondition = "charged"
+SpendsTargetCondition = true
+AreaShape = 1
+AreaSize = 3
+VisualId = "blinding_flash"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+Icon = ExtResource("icon")

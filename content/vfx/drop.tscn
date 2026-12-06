@@ -5,10 +5,12 @@
 [node name="DropEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
-Motion = 3
-Color = Color(0.541, 0.361, 1, 1)
-AccentColor = Color(0.91, 0.863, 1, 1)
-Radius = 1
+Motion = 1
+Color = Color(0.353, 0.227, 0.69, 1)
+AccentColor = Color(0.722, 0.612, 1, 1)
+Radius = 0
 Particles = 2
-Rate = 80.0
-Seconds = 0.7
+Rate = 140.0
+ParticleSize = 3.5
+FillAlpha = 0.35
+ImpactSeconds = 0.2

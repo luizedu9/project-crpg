@@ -10,7 +10,7 @@ internal static class RollEvents
 {
     /// <summary>
     /// The d20 against <paramref name="armor"/> (current Defense) with <paramref name="bonus"/> (the ability's attack
-    /// attribute, + Accelerate Shot); records the roll (the caller records <see cref="AttackRolled"/>).
+    /// attribute, + Accelerated); records the roll (the caller records <see cref="AttackRolled"/>).
     /// </summary>
     internal static AttackRoll Attack(
         Unit attacker,
@@ -51,7 +51,7 @@ internal static class RollEvents
         Damage(roller, target, purpose, damage, outcome, extraDice is { } e ? [e] : [], 0, type, dice, rules, events);
 
     /// <summary>
-    /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerate Shot) and a
+    /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerated, Launched) and a
     /// <paramref name="flatBonus"/> added to the roller's Might (Momentum Strike; never doubled).
     /// </summary>
     internal static int Damage(

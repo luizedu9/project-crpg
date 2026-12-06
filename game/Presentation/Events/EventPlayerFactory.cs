@@ -26,7 +26,6 @@ public static class EventPlayerFactory
         var units = board.Units;
         var layout = board.Layout;
         var feedback = board.Feedback;
-        var magic = state.Rules.Magic;
         var player = new EventPlayer(host);
         player.Register(new TurnStartedPresenter(units));
         player.Register(new ItemEquippedPresenter(units, itemSprites));
@@ -46,20 +45,20 @@ public static class EventPlayerFactory
         player.Register(new UnitUnconsciousPresenter(units, feedback));
         player.Register(new UnitGotUpPresenter(units, layout, feedback));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
-        var roundEnd = new RoundEndSummary();
-        var summary = new RoundEndSummaryPresenter(roundEnd, units, feedback);
-        player.Register(new ResourceChangedPresenter(units, feedback, magic, roundEnd));
-        player.Register<RoundStarted>(summary);
-        player.Register<BattleEnded>(summary);
+        player.Register(new ResourceChangedPresenter(units, feedback));
         player.Register(new ConditionAppliedPresenter(units, feedback));
         player.Register(new OpportunityAttackMadePresenter(units, feedback));
         player.Register(new ReactionUsedPresenter(units, feedback, state));
         player.Register(new AttackDeflectedPresenter(units, feedback));
         player.Register(new DamageAbsorbedPresenter(units, feedback));
         player.Register(new MovePointsGainedPresenter(units, feedback));
+        player.Register(new TokensRestoredPresenter(units, feedback));
         player.Register(new ConditionRemovedPresenter(units, feedback));
         player.Register(new LightningJumpedPresenter(units, feedback));
-        player.Register(new ObjectCreatedPresenter(board, state, magic));
+        player.Register(new UnitTeleportedPresenter(units, layout, feedback));
+        player.Register(new OrbStruckPresenter(units, layout, feedback));
+        player.Register(new ShotRicochetedPresenter(units, feedback));
+        player.Register(new ObjectCreatedPresenter(board, state));
         player.Register(new ObjectMeltedPresenter(units, feedback));
         player.Register(new GroundChangedPresenter(board.Ground, layout, feedback));
         player.Register(new AreaEffectChangedPresenter(board.Ground, layout, feedback));
@@ -71,17 +70,16 @@ public static class EventPlayerFactory
         player.Ignore<ExplorationStarted>();
         player.Ignore<SneakChanged>(); // the crouch is redrawn from the state after presenting (Rulebook §18)
         player.Ignore<PartyArrived>(); // the board is built with the party already on its entry (Rulebook §18)
-        player.Ignore<DefenseRaised>(); // the combat log tells it; the roll's Defense shows it
         player.Ignore<ReactionLost>();
         player.Ignore<MovementAnchored>(); // the combat log tells it; the unit doesn't move
         player.Ignore<AttackMiraged>(); // the combat log tells it; the roll that follows shows the outcome
         player.Ignore<InitiativeRolling>(); // the dice tray reads it through EventStarting
         player.Ignore<CombatEnded>();
         player.Ignore<BattleStarted>();
+        player.Ignore<RoundStarted>(); // the turn order and the combat log show the round
+        player.Ignore<BattleEnded>(); // the end screen tells it, after the presentation
         player.Ignore<TurnEnded>();
         player.Ignore<ItemUsed>();
-        player.Ignore<ReagentSpent>(); // the combat log and the inventory tell them (Rulebook §8.5)
-        player.Ignore<ReagentGained>();
         player.Ignore<ItemsDropped>(); // the drop markers show them (Rulebook §8.6), drawn after each presentation
         player.Ignore<DropCollected>(); // the combat log and the loot window tell them
         player.Ignore<ItemBought>(); // the combat log and the shop window tell them (Rulebook §8.7)

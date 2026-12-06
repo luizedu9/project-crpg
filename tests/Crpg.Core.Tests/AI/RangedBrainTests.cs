@@ -76,8 +76,7 @@ public sealed class RangedBrainTests
     public void Ranged_AfterShooting_EndsTurnWithoutRetreating()
     {
         var battle = Emberwarden(["A...c"], 2, 2);
-        battle.Engine.Execute(Decide(battle)); // 1 token
-        battle.Engine.Execute(Decide(battle)); // the second shot: 2 tokens
+        battle.Engine.Execute(Decide(battle)); // the shot: 2 tokens, 1 left
 
         Assert.Equal(new EndTurnCommand(Id('A')), Decide(battle));
     }

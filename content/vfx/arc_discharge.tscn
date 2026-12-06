@@ -6,6 +6,7 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 1
+Color = Color(0.38, 0.66, 1, 1)
 Width = 4.0
-Jitter = 14.0
 Flickers = 4
+Segments = 9

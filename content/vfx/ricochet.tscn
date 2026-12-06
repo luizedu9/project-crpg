@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BoltEffect.cs" id="1_effect"]
+
+[node name="RicochetEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.62, 0.58, 0.52, 1)
+AccentColor = Color(0.92, 0.95, 1, 1)
+Shape = 3
+Size = 5.0
+Speed = 1100.0
+TrailRate = 100.0
+BurstParticles = 18

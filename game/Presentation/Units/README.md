@@ -12,7 +12,6 @@
 - `float TopOffset` — pixels from the cell center up to the top of the figure; `UnitView` puts the HP bar above it.
 - `Task PlayMoveAsync(IReadOnlyList<Vector2> worldPath)` — path starts at the current cell.
 - `Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath)` — forced move (push), ~0.08 s per cell, no walk cycle.
-- `void SetTemperature(float heat)` — thermal tint, −1 (blue) … 0 … +1 (red) (PROJECT_SPEC §5).
 - `Task PlayAbilityAsync(AbilityMotion motion, Vector2 targetWorld, bool withWeapon)` — plays the motion's animation;
   `withWeapon` (a `Weapon`-sourced ability) shows the weapon for the swing
 - `Task PlayHitAsync(bool critical)`, `Task PlayMissAsync()`, `Task PlayDeathAsync()` (hides the unit at the end)
@@ -43,7 +42,7 @@ spell's effect scene; weapon and innate abilities always `Strike`.
 v1 circle with initials; tweens for walk, lunge, hit flash, miss sidestep, death fade. Exports: `Radius`, `PlayerColor`,
 `EnemyColor`, `ActiveRingColor`, `FontSize`, `StepSeconds`, `SlideStepSeconds`, `LungeDistance`, `LungeSeconds`, `HitSeconds`,
 `DeathSeconds`, `CrouchHeight`, `CrouchStepFactor`, `CrouchAlpha`, `CrouchSeconds` (crouched: squashed vertically,
-faint, slower steps). The temperature tint multiplies the fill.
+faint, slower steps).
 
 ### `SpriteUnitVisual.cs` — `partial class SpriteUnitVisual : Node2D, IUnitVisual`
 Sprite-animated visual (v2 art) with up to **8 facings**. `AnimatedSprite2D` whose `SpriteFrames` has `idle`, `walk`,
@@ -63,24 +62,20 @@ east); checked in `_Ready`; non-looping ones return to `idle`.
 - Instances are content: `content/visuals/<unit>_visual.tscn` for vanguard, emberwarden, arcwright, ash_kin_marauder, ash_kin_skirmisher, crag_hound and the other units,
   all using the placeholder sheets (`assets/placeholder/units/<unit>_sheet.png` / `<unit>_frames.tres`, single direction,
   flipped for west; the Stone Colossus has its own stone-golem sheet with 96×72 frames). Units that hold a weapon
-  (Vanguard, Emberwarden, Arcwright, Stonewright, Marauder, Skirmisher) set the `hands` metadata in their
+  (Vanguard, Emberwarden, Arcwright, Alchemist, Marauder, Skirmisher) set the `hands` metadata in their
   `_frames.tres` to the drawn hand, so the weapon sprite sits in it. Casters (heroes, Pyromancer, Volt-Caller,
   Tide-Shaper) also have `cast`, `raise` and `sweep` (3 frames, impact on frame 1); a sheet without them plays `cast`,
   then `attack`. Real art goes in `assets/art/<unit>/` through the sprite builder (`addons/crpg_tools`).
 
-- The temperature tint multiplies the sprite's `SelfModulate` (together with the dimmed look).
 - Crouching (no crouch art yet): the sprite squashes to `CrouchWidth` × `CrouchHeight` with its feet (the first idle
   frame's lowest opaque pixel) kept in place, fades to `CrouchAlpha`, and walks with steps `CrouchStepFactor` longer and
   the walk cycle at `CrouchWalkSpeed`; `CrouchSeconds` to crouch or stand.
 
-### `CryoBarrierVisual.cs` — `partial class CryoBarrierVisual : Node2D, IUnitVisual` (scene `CryoBarrierVisual.tscn`)
-Placeholder Cryo Barrier (Rulebook §12.4): a pale-blue block on each covered cell, more transparent as it warms toward
-its melt point; flashes when hit, fades on defeat; ignores walking, attacks, facing and weapons. `[Export] bool FadesWithHeat`
-(true); `StoneObjectVisual.tscn` uses the same script in grey with it off (Stone Pillar, Stone Wall; Rulebook §16).
+### `ObjectBlockVisual.cs` — `partial class ObjectBlockVisual : Node2D, IUnitVisual` (scene `StoneObjectVisual.tscn`)
+Placeholder raised object (Solidify's Stone Wall; Rulebook §17): a grey block on each covered cell (`[Export]`
+`FillColor`, `EdgeColor`, `Inset`, `HitSeconds`, `DeathSeconds`); flashes when hit, fades on defeat; ignores walking,
+attacks, facing and weapons.
 `void SetCells(IEnumerable<Vector2> offsets, Vector2 cellSize)` — cell centers relative to the view (its first cell).
-
-### `TemperatureTint.cs` — static class `TemperatureTint`
-- `Color Cold`, `Color Hot`; `Color For(float heat)` — white at 0, lerped toward blue/red with |heat|.
 
 ### `FacingDirection.cs` — static class `FacingDirection`
 - `IReadOnlyList<string> All` — `east, south_east, south, south_west, west, north_west, north, north_east`.
@@ -101,8 +96,8 @@ The Wet mark (Rulebook §4.9): a deep blue ring with drops falling around it, dr
 
 ### `ConditionBadges.cs` — `partial class ConditionBadges : Node2D`
 Placeholder condition marks (Rulebook §7): a centered row of chips above the HP bar, one per condition, with a short
-label (`Pi` Pinned, `Cr2` Corruption ×2; unknown ids: the name's initials) tinted red (harmful), green (helpful) or blue
-(Wet, Charged, Levitated); colors, `FontSize`, `ChipHeight`, `Gap` exported. `void Set(string conditionId, string name,
+label (`Pi` Pinned, `Si` Silenced, `Cr2` Corruption ×2; unknown ids: the name's initials) tinted red (harmful), green (helpful) or blue
+(Wet, Charged, Levitated; Lightened shows `Bu`, helpful); colors, `FontSize`, `ChipHeight`, `Gap` exported. `void Set(string conditionId, string name,
 int stacks = 1)` (adds or updates in place), `void Remove(string conditionId)`, `int Count`.
 
 ### `UnitView.cs` — `partial class UnitView : Node2D` (scene `UnitView.tscn`)
@@ -115,7 +110,7 @@ int stacks = 1)` (adds or updates in place), `void Remove(string conditionId)`, 
 - `[Export] float HealthBarGap` — gap between the visual's `TopOffset` and the HP bar.
 - `void Setup(UnitId id, Faction faction, string name, int hp, int maxHp, Vector2 worldPosition, PackedScene? visualScene = null)`
   — `visualScene` (from `UnitResource.VisualScene`) overrides `VisualScene`.
-- `void SetHealth(int hp)`
+- `void SetHealth(int hp)`; `void SetHealth(int hp, int maxHp)` — also a new max HP (a level reached).
 
 ### `UnitViewRegistry.cs` — class `UnitViewRegistry`
 - `IEnumerable<UnitView> All`, `void Add(UnitView view)` (throws on duplicate), `UnitView Get(UnitId id)` (throws if missing), `UnitView? Find(UnitId id)` (null if missing).

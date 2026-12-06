@@ -37,9 +37,9 @@ public static class TestContent
     /// <summary>Arrow: plain ammunition.</summary>
     public static readonly AmmunitionDefinition Arrow = new("arrow", "Arrow", AmmoType.Arrow, []);
 
-    /// <summary>Thermite Arrow: on a hit, target thermal +3 (Rulebook §8).</summary>
+    /// <summary>Thermite Arrow: on a Hit, a heating effect on the target (Rulebook §8).</summary>
     public static readonly AmmunitionDefinition ThermiteArrow =
-        new("thermite_arrow", "Thermite Arrow", AmmoType.Arrow, [new ThermalEffect(3)]);
+        new("thermite_arrow", "Thermite Arrow", AmmoType.Arrow, [new HeatingEffect()]);
 
     /// <summary>Scraps: plain shot for Fling (Rulebook §10).</summary>
     public static readonly AmmunitionDefinition Scraps = new("scraps", "Scraps", AmmoType.Shot, []);
@@ -76,26 +76,32 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition Push = WithTokens(2, Spell(
         "push", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "2d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 1), 0, new PushEffect(4, DiceExpression.Parse("2d6"), 2)));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 1), new PushEffect(4, DiceExpression.Parse("2d6"), 2)));
 
     /// <summary>
-    /// Thermal Bolt (Rulebook §12.1): ranged 2–6, Enemy, 2 mana, 1d6 + Might Fire, target thermal +3 (Graze +1); caster
-    /// thermal −3 afterwards.
+    /// Lab bolt (no Heat cost, so any test caster can cast it): ranged 2–6, Enemy, 2 tokens, 2 mana, Intellect; 1d6 + Might
+    /// Fire and a heating effect. Content Fire Bolt is <see cref="FireBolt"/>.
     /// </summary>
-    public static readonly AbilityDefinition ThermalBolt = WithIntellect(WithTokens(2, Spell(
-        "thermal_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ManaCost(2), -3, new DamageEffect(DiceExpression.Parse("1d6")), new ThermalEffect(3)))) with
+    public static readonly AbilityDefinition LabBolt = WithIntellect(WithTokens(2, Spell(
+        "lab_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("1d6")), new HeatingEffect()))) with
     {
         DamageType = DamageType.Fire,
     };
 
+    /// <summary>Fire Bolt (Rulebook §12): ranged 2–6, Enemy, 1 Heat and 1 mana; 1d8 + Might Fire and a heating effect.</summary>
+    public static readonly AbilityDefinition FireBolt = WithIntellect(WithTokens(2, Spell(
+        "fire_bolt", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d8",
+        new ResourceAndManaCost(EnergyKind.Heat, 1, 1), new DamageEffect(DiceExpression.Parse("1d8")), new HeatingEffect())))
+        with { DamageType = DamageType.Fire };
+
     /// <summary>
-    /// Ice Grasp (Rulebook §12.1): melee touch 1, Enemy, 2 mana, 1d8 + Might Ice, target thermal −3 (Graze −1); caster
-    /// thermal +3 afterwards.
+    /// Ice Grasp (Rulebook §12): melee touch 1, Enemy, 1 mana; 1d8 + Might Ice and a chilling effect; the caster gains 3 Heat
+    /// (Graze 1).
     /// </summary>
     public static readonly AbilityDefinition IceGrasp = WithIntellect(WithTokens(2, Spell(
         "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d8",
-        new ManaCost(2), 3, new DamageEffect(DiceExpression.Parse("1d8")), new ThermalEffect(-3)))) with
+        new ManaCost(1), new DamageEffect(DiceExpression.Parse("1d8")), new ChillingEffect(), new GainHeatEffect(3, 1)))) with
     {
         DamageType = DamageType.Ice,
     };
@@ -105,110 +111,211 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition Fling = WithTokens(2, Spell(
         "fling", SpellSchool.Kinetic, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new DamageEffect(DiceExpression.Parse("1d6")))
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new DamageEffect(DiceExpression.Parse("1d6")))
         with { Ammunition = AmmoType.Shot });
-
-    /// <summary>
-    /// Cryo Barrier (Rulebook §12.4): melee touch, Cell, 4 mana, requires thermal ≤ −4, caster thermal +4 afterwards; raises a 20 HP
-    /// wall at thermal −4 that warms 1 per round and melts at 0.
-    /// </summary>
-    public static readonly AbilityDefinition CryoBarrier = WithTokens(3, Spell(
-        "cryo_barrier", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
-        new ThermalAndManaCost(-4, 4), 0, new WallEffect("cryo_barrier", "Cryo Barrier", 20, -4, 0, 1)));
 
     /// <summary>Surge (Rulebook §10): ◆, self, 2 kinetic and 1 mana; +2 movement points this turn.</summary>
     public static readonly AbilityDefinition Surge = Spell(
         "surge", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new SurgeEffect(2)) with { Cost = AbilityCost.Tokens };
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new SurgeEffect(2)) with { Cost = AbilityCost.Tokens };
 
     /// <summary>Momentum Strike (Rulebook §10): melee 1, Enemy, all kinetic (at least 3) and 1 mana; weapon damage + 1d4 per 3 kinetic.</summary>
     public static readonly AbilityDefinition MomentumStrike = WithTokens(2, Spell(
         "momentum_strike", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
-        new AllKineticAndManaCost(3, 1), 0, new MomentumStrikeEffect(3, DiceExpression.Parse("1d4"))));
+        new AllKineticAndManaCost(3, 1), new MomentumStrikeEffect(3, DiceExpression.Parse("1d4"))));
 
     /// <summary>Arrest (Rulebook §10): melee touch 1, Enemy, 3 kinetic and 1 mana; the target is Arrested.</summary>
     public static readonly AbilityDefinition Arrest = Spell(
         "arrest", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), 0, new ApplyConditionEffect("arrested"));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("arrested"));
 
-    /// <summary>Accelerate Shot (Rulebook §10): reaction, the caster or an ally within 6 in sight; +2 to hit and +1d4 damage.</summary>
-    public static readonly AbilityDefinition AccelerateShot = Spell(
-        "accelerate_shot", SpellSchool.Kinetic, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new AccelerateEffect(2, DiceExpression.Parse("1d4")))
-        with { Cost = AbilityCost.Reaction };
+    /// <summary>Accelerate (Rulebook §10): 1 token, you or an ally within 6, 2 kinetic and 1 mana, no roll; Accelerated.</summary>
+    public static readonly AbilityDefinition Accelerate = Spell(
+        "accelerate", SpellSchool.Kinetic, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new ApplyConditionEffect("accelerated"))
+        with { Attack = AttackAttribute.None };
+
+    /// <summary>Brace (Rulebook §10): 1 token, self, 1 mana; Braced until the start of the caster's next turn.</summary>
+    public static readonly AbilityDefinition Brace = Spell(
+        "brace", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), new ApplyConditionEffect("braced")) with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Swing (Rulebook §10): 2 tokens, melee 1, any other unit, 3 kinetic and 1 mana, Finesse; it moves to the free cell
+    /// beside the caster picked as the second target (collision 1d6 + Might after a slide on oil or ice).
+    /// </summary>
+    public static readonly AbilityDefinition Swing = WithTokens(2, Spell(
+        "swing", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new SwingEffect(DiceExpression.Parse("1d6"))));
+
+    /// <summary>Sweep (Rulebook §10): 3 tokens, every enemy within 1, 4 kinetic and 2 mana; a melee weapon blow on each.</summary>
+    public static readonly AbilityDefinition Sweep = AroundSelf(enemiesOnly: true, WithTokens(3, Spell(
+        "sweep", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new WeaponStrikeEffect())));
+
+    /// <summary>
+    /// Ricochet (Rulebook §10): 2 tokens, ranged 2–6 at an enemy, 3 kinetic, 2 mana and a shot; 1d6 + Might + the shot's
+    /// bonus; on a Hit it bounces to another enemy within 3 of the first for 1d6 + Might.
+    /// </summary>
+    public static readonly AbilityDefinition Ricochet = WithTokens(2, Spell(
+        "ricochet", SpellSchool.Kinetic, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 2), new DamageEffect(DiceExpression.Parse("1d6")),
+        new BounceEffect(3, DiceExpression.Parse("1d6"))) with { Ammunition = AmmoType.Shot });
+
+    /// <summary>
+    /// Launch (Rulebook §10): 2 tokens, melee 1, an ally, 4 kinetic and 2 mana, no roll; it flies up to 5 cells toward the
+    /// second target picked; beside an enemy it lands Launched.
+    /// </summary>
+    public static readonly AbilityDefinition Launch = WithTokens(2, Spell(
+        "launch", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Ally, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new LaunchEffect(5, "launched"))
+        with { Attack = AttackAttribute.None });
+
+    /// <summary>Shockwave (Rulebook §10): 3 tokens, every other unit within 1, 5 kinetic and 2 mana; shoved 2 (Graze 1), collision 2d6.</summary>
+    public static readonly AbilityDefinition Shockwave = AroundSelf(enemiesOnly: false, WithTokens(3, Spell(
+        "shockwave", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 5, 2), new PushEffect(2, DiceExpression.Parse("2d6"), 0))));
+
+    /// <summary>
+    /// Juggernaut (Rulebook §10): 3 tokens, a free cell 1–6 away in a straight line, 6 kinetic and 3 mana; each enemy passed:
+    /// 2d6 + Might and a slide of 1 aside (collision 1d6 + Might).
+    /// </summary>
+    public static readonly AbilityDefinition Juggernaut = WithTokens(3, Spell(
+        "juggernaut", SpellSchool.Kinetic, Delivery.Melee, 1, 6, TargetRule.Cell, "2d6",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 6, 3), new ChargeEffect(6), new DamageEffect(DiceExpression.Parse("2d6")),
+        new SlideEffect(1, DiceExpression.Parse("1d6"), AddsMight: true)) with { RequiresLineOfSight = false });
+
+    /// <summary>
+    /// Haste (Rulebook §10): 1 token, self, 6 kinetic and 3 mana; up to 2 spent tokens come back, for Strides and weapon
+    /// attacks only.
+    /// </summary>
+    public static readonly AbilityDefinition Haste = Spell(
+        "haste", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 6, 3), new RestoreTokensEffect(2)) with { Attack = AttackAttribute.None };
+
+    /// <summary>A lab <see cref="Haste"/> that costs no kinetic.</summary>
+    public static readonly AbilityDefinition LabHaste =
+        Haste with { Spell = Haste.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 0, 3) } };
 
     /// <summary>Deflect (Rulebook §10): reaction, the caster or an adjacent ally hit by a projectile; +4 Defense against it.</summary>
     public static readonly AbilityDefinition Deflect = Spell(
         "deflect", SpellSchool.Kinetic, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), 0, new DeflectEffect(4)) with { Cost = AbilityCost.Reaction };
-
-    /// <summary>Absorb Impact (Rulebook §10): reaction to melee or collision damage, 1 mana; −1d4 damage, + that much kinetic.</summary>
-    public static readonly AbilityDefinition AbsorbImpact = Spell(
-        "absorb_impact", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), 0, new AbsorbEffect(DiceExpression.Parse("1d4"))) with { Cost = AbilityCost.Reaction };
-
-    /// <summary>Thermal Transfer (Rulebook §12.1): touch, any other unit, 1 mana; moves up to 3 of the caster's thermal.</summary>
-    public static readonly AbilityDefinition ThermalTransfer = WithIntellect(WithTokens(2, Spell(
-        "thermal_transfer", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "1d1",
-        new ManaCost(1), 0, new ThermalTransferEffect(3))));
+        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new DeflectEffect(4)) with { Cost = AbilityCost.Reaction };
 
     /// <summary>
-    /// Thermal Tip (Rulebook §12.1): 1 token, self, 1 mana, no roll; the caster gains Thermal Tip (its next physical
-    /// projectile this turn: +2 heat on a Hit, +1 on a Graze) and gets −2.
+    /// Frost Tip (Rulebook §12): 1 token, self, 1 mana, no roll; the caster's next physical projectile: on a Hit a chilling
+    /// effect and 2 Heat, on a Graze 1 Heat.
     /// </summary>
-    public static readonly AbilityDefinition ThermalTip = Spell(
-        "thermal_tip", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), -2, new ApplyConditionEffect("thermal_tip")) with { Attack = AttackAttribute.None };
+    public static readonly AbilityDefinition FrostTip = Spell(
+        "frost_tip", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(1), new ApplyConditionEffect("frost_tip")) with { Attack = AttackAttribute.None };
 
-    /// <summary>Detonate (Rulebook §12.2): ranged 2–6, only an Overheated enemy, 2 mana; 3d6 + Might, ends Overheated.</summary>
-    public static readonly AbilityDefinition Detonate = WithIntellect(RequireTargetCondition("overheated", Spell(
+    /// <summary>
+    /// Kindle (Rulebook §12): 2 tokens, ranged 2–8 at a cell, 1 Heat and 1 mana, Intellect; a heating effect, no damage (an
+    /// enemy there is rolled against; an empty cell is heated without a roll).
+    /// </summary>
+    public static readonly AbilityDefinition Kindle = WithIntellect(WithTokens(2, Spell(
+        "kindle", SpellSchool.Thermal, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d1",
+        new ResourceAndManaCost(EnergyKind.Heat, 1, 1), new HeatingEffect()))) with { DamageType = DamageType.Fire };
+
+    /// <summary>
+    /// Siphon Heat (Rulebook §12): 1 token, a cell 0–4, 1 mana, no roll; ends a unit's Overheated (3 Heat) or Scorched
+    /// (2 Heat), or puts out a burning cell (2 Heat).
+    /// </summary>
+    public static readonly AbilityDefinition SiphonHeat = Spell(
+        "siphon_heat", SpellSchool.Thermal, Delivery.Ranged, 0, 4, TargetRule.Cell, "1d1",
+        new ManaCost(1), new SiphonHeatEffect(2, 3)) with { Attack = AttackAttribute.None };
+
+    /// <summary>Detonate (Rulebook §12): ranged 2–6, only an Overheated enemy, 2 Heat and 2 mana; 3d6 + Might Fire, ends Overheated.</summary>
+    public static readonly AbilityDefinition Detonate = WithIntellect(RequireTargetCondition("overheated", WithTokens(2, Spell(
         "detonate", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "3d6",
-        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("overheated"))));
-
-    /// <summary>Cauterize (Rulebook §12.3): touch, self or ally, 2 heat and 2 mana; heals 1d4 + Might, target +2.</summary>
-    public static readonly AbilityDefinition Cauterize = WithTokens(2, Spell(
-        "cauterize", SpellSchool.Thermal, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new ThermalAndManaCost(2, 2), 0, new HealingEffect(DiceExpression.Parse("1d4")), new ThermalEffect(2)));
+        new ResourceAndManaCost(EnergyKind.Heat, 2, 2), new DamageEffect(DiceExpression.Parse("3d6")),
+        new RemoveConditionEffect("overheated"))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
-    /// Cryo Shell (Rulebook §12.3): reaction when an enemy's melee attack would land on the caster, 2 cold and 1 mana;
-    /// +2 Defense against it, recalculated.
+    /// Shatter (Rulebook §12): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might Ice, ends Frostbite, the caster gains
+    /// 2 Heat on a Hit.
     /// </summary>
-    public static readonly AbilityDefinition CryoShell = Spell(
-        "cryo_shell", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ThermalAndManaCost(-2, 1), 0, new CryoShellEffect(2)) with { Cost = AbilityCost.Reaction };
-
-    /// <summary>Shatter (Rulebook §12.2): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might, ends Frostbite.</summary>
-    public static readonly AbilityDefinition Shatter = WithIntellect(RequireTargetCondition("frostbite", Spell(
+    public static readonly AbilityDefinition Shatter = WithIntellect(RequireTargetCondition("frostbite", WithTokens(2, Spell(
         "shatter", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "3d6",
-        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("frostbite"))));
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("frostbite"),
+        new GainHeatEffect(2))))) with { DamageType = DamageType.Ice };
 
-    /// <summary>Cryo Snap (Rulebook §12.1): reaction after an enemy's melee hit, 1 mana; the attacker −3, the caster +3.</summary>
+    /// <summary>
+    /// Cryo Snap (Rulebook §12): reaction after an enemy's melee attack Hits or Grazes the caster, 1 mana; the attacker
+    /// receives a chilling effect, the caster gains 2 Heat.
+    /// </summary>
     public static readonly AbilityDefinition CryoSnap = Spell(
         "cryo_snap", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), 3, new CryoSnapEffect(-3)) with { Cost = AbilityCost.Reaction };
+        new ManaCost(1), new CryoSnapEffect(2)) with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Flashpoint (Rulebook §12.3): ranged 3–8 at a cell, 4 heat and 4 mana; radius 1: 2d6 + Might Fire and +2 heat to every
-    /// unit hit (a roll per unit); ignites the oil there and boils up to 2 chosen wet cells.
+    /// Searing Weapon (Rulebook §12): 1 token, self, 2 Heat and 1 mana; until the end of the turn its weapon Hits deal +1d4
+    /// Fire and apply a heating effect.
+    /// </summary>
+    public static readonly AbilityDefinition SearingWeapon = Spell(
+        "searing_weapon", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ResourceAndManaCost(EnergyKind.Heat, 2, 1), new ApplyConditionEffect("searing_weapon"))
+        with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Flashpoint (Rulebook §12): ranged 3–8 at a cell, 5 Heat and 3 mana; radius 1: 2d6 + Might Fire and a heating effect on
+    /// every unit hit (a roll per unit); ignites the oil there and boils up to 2 chosen wet cells.
     /// </summary>
     public static readonly AbilityDefinition Flashpoint = WithIntellect(WithTokens(3, WithArea(new RadiusArea(1), Spell(
         "flashpoint", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
-        new ThermalAndManaCost(4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(2),
+        new ResourceAndManaCost(EnergyKind.Heat, 5, 3), new DamageEffect(DiceExpression.Parse("2d6")), new HeatingEffect(),
         new ChosenBoilEffect(2))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
-    /// Endothermic Cone (Rulebook §12.3): melee 1–3 at a cell (the cone's direction), 4 cold and 4 mana; a radius-3 cone: 2d6 + Might
-    /// and −2 to every unit hit.
+    /// Endothermic Cone (Rulebook §12): melee 1–3 at a cell (the cone's direction), 3 mana; a radius-3 cone: 1d6 + Might Ice
+    /// and a chilling effect on every unit hit; the caster gains 1 Heat per unit Hit (at most 4).
     /// </summary>
     public static readonly AbilityDefinition EndothermicCone = WithIntellect(WithTokens(3, WithArea(new ConeArea(3), Spell(
-        "endothermic_cone", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "2d6",
-        new ThermalAndManaCost(-4, 4), 0, new DamageEffect(DiceExpression.Parse("2d6")), new ThermalEffect(-2)))));
+        "endothermic_cone", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "1d6",
+        new ManaCost(3), new DamageEffect(DiceExpression.Parse("1d6")), new ChillingEffect(), new GainHeatEffect(1, 0, 4)))))
+        with { DamageType = DamageType.Ice };
+
+    /// <summary>
+    /// Flame Line (Rulebook §12): 2 tokens, a line of 4 cells toward a cell 1–4 away, 3 Heat and 2 mana, no roll; the cells
+    /// burn for 2 round ends and units on them burn at once; a unit burns from the line at most twice.
+    /// </summary>
+    public static readonly AbilityDefinition FlameLine = WithTokens(2, WithArea(new LineArea(4), Spell(
+        "flame_line", SpellSchool.Thermal, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1",
+        new ResourceAndManaCost(EnergyKind.Heat, 3, 2), new BurnCellsEffect(2, BurnsNow: true, MaxBurns: 2))))
+        with { Attack = AttackAttribute.None, DamageType = DamageType.Fire };
+
+    /// <summary>
+    /// Inferno (Rulebook §12): 3 tokens, ranged 3–8 at a cell, 6 Heat and 4 mana; radius 2: 3d6 + Might Fire and a heating
+    /// effect on every unit hit, then every cell in the area burns for 2 round ends.
+    /// </summary>
+    public static readonly AbilityDefinition Inferno = WithIntellect(WithTokens(3, WithArea(new RadiusArea(2), Spell(
+        "inferno", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "3d6",
+        new ResourceAndManaCost(EnergyKind.Heat, 6, 4), new DamageEffect(DiceExpression.Parse("3d6")), new HeatingEffect(),
+        new BurnCellsEffect(2))))) with { DamageType = DamageType.Fire };
+
+    /// <summary>
+    /// Absolute Zero (Rulebook §12): ranged 1–4 at an enemy, 4 mana; 2d8 + Might Ice and a chilling effect; the caster gains
+    /// 2 Heat (Graze 1).
+    /// </summary>
+    public static readonly AbilityDefinition AbsoluteZero = WithIntellect(WithTokens(2, Spell(
+        "absolute_zero", SpellSchool.Thermal, Delivery.Ranged, 1, 4, TargetRule.Enemy, "2d8",
+        new ManaCost(4), new DamageEffect(DiceExpression.Parse("2d8")), new ChillingEffect(), new GainHeatEffect(2, 1))))
+        with { DamageType = DamageType.Ice };
+
+    /// <summary>
+    /// Conflagration (Rulebook §12): 3 tokens, ranged 2–8 at a cell, 4 Heat and 3 mana, no roll; every Scorched enemy within 3
+    /// takes 1d6 Fire (no Might) and a heating effect, which overloads it.
+    /// </summary>
+    public static readonly AbilityDefinition Conflagration = OnScorchedEnemies(WithTokens(3, WithArea(new RadiusArea(3), Spell(
+        "conflagration", SpellSchool.Thermal, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
+        new ResourceAndManaCost(EnergyKind.Heat, 4, 3), new DamageEffect(DiceExpression.Parse("1d6")) { AddsMight = false },
+        new HeatingEffect())))) with { Attack = AttackAttribute.None, DamageType = DamageType.Fire };
 
     /// <summary>Spark (Rulebook §14): ranged 2–6 at an enemy, 1 mana; 1d6 + Might and the target becomes Charged.</summary>
     public static readonly AbilityDefinition Spark = WithIntellect(Spell(
         "spark", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
-        new ManaCost(1), 0, new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("charged")));
+        new ManaCost(1), new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("charged")));
 
     /// <summary>
     /// Arc Discharge (Rulebook §14): ranged 2–8 at an enemy, 3 mana; 2d6 + Might; on a Hit, up to 3 jumps to a Charged or Wet
@@ -216,33 +323,103 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition ArcDischarge = WithIntellect(WithTokens(2, Lightning(Spell(
         "arc_discharge", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Enemy, "2d6",
-        new ManaCost(3), 0, new DamageEffect(DiceExpression.Parse("2d6"))), jumpRange: 2)));
+        new ManaCost(3), new DamageEffect(DiceExpression.Parse("2d6"))), jumpRange: 2)));
 
     /// <summary>Magnetic Aura (Rulebook §14): 1 token, self, 2 mana; the Magnetic Aura condition.</summary>
     public static readonly AbilityDefinition MagneticAura = Spell(
         "magnetic_aura", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(2), 0, new ApplyConditionEffect("magnetic_aura")) with { Attack = AttackAttribute.None };
-
-    /// <summary>Static Bolt (Rulebook §14): 1 token, self or ally within 0–4, 1 mana, no roll; the Static Bolt condition.</summary>
-    public static readonly AbilityDefinition StaticBolt = Spell(
-        "static_bolt", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), 0, new ApplyConditionEffect("static_bolt")) with { Attack = AttackAttribute.None };
+        new ManaCost(2), new ApplyConditionEffect("magnetic_aura")) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Lab reaction: before you or an ally within 6 fires a physical projectile, 1 mana; +1d1 damage. A second
-    /// before-the-shot reaction beside Accelerate Shot, for reaction-group tests (Rulebook §6.1).
+    /// Static Charge (Rulebook §14): 1 token, self or ally within 0–4, 1 mana, no roll; the Static Charge condition.
     /// </summary>
-    public static readonly AbilityDefinition LabShot = Spell(
-        "lab_shot", SpellSchool.Electric, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), 0, new AccelerateEffect(0, DiceExpression.Parse("1d1"))) with { Cost = AbilityCost.Reaction };
+    public static readonly AbilityDefinition StaticCharge = Spell(
+        "static_charge", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), new ApplyConditionEffect("static_charge")) with { Attack = AttackAttribute.None };
+
+    /// <summary>Shock (Rulebook §14): melee at an enemy, 1 mana; 1d8 + Might and the target becomes Charged.</summary>
+    public static readonly AbilityDefinition Shock = WithIntellect(WithTokens(2, Spell(
+        "shock", SpellSchool.Electric, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d8",
+        new ManaCost(1), new DamageEffect(DiceExpression.Parse("1d8")), new ApplyConditionEffect("charged"))));
 
     /// <summary>
-    /// Repel (Rulebook §14): reaction, 1 mana + the caster's Charged, before an enemy's melee roll; the attacker slides 2 away
-    /// and its attack is lost; a Charged attacker loses it and takes 1d4 + Might Electric.
+    /// Forked Spark (Rulebook §14): ranged 2–6 at two enemies within 3 of each other, 2 mana; 1d6 + Might to each, rolled
+    /// separately, and Charged.
     /// </summary>
-    public static readonly AbilityDefinition Repel = Spell(
-        "repel", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), 0, new RepelEffect(2, DiceExpression.Parse("1d4"))) with
+    public static readonly AbilityDefinition ForkedSpark = WithIntellect(WithTokens(2, Spell(
+        "forked_spark", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d6",
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("charged")))) is var fork
+        ? fork with { Spell = fork.Spell! with { SecondTarget = true, PairRange = 3 } }
+        : null!;
+
+    /// <summary>
+    /// Arc Step (Rulebook §14): 1 token, ranged 1–6 at another Charged unit, 1 mana + its Charged, no roll; the caster
+    /// teleports to a free cell adjacent to it (the second click).
+    /// </summary>
+    public static readonly AbilityDefinition ArcStep = Spell(
+        "arc_step", SpellSchool.Electric, Delivery.Ranged, 1, 6, TargetRule.OtherUnit, "1d1",
+        new ManaCost(1), new ArcStepEffect()) is var step
+        ? step with
+        {
+            Attack = AttackAttribute.None,
+            Spell = step.Spell! with { TargetCondition = "charged", SpendsTargetCondition = true },
+        }
+        : null!;
+
+    /// <summary>Thunderbolt (Rulebook §14): ranged 2–8 at a Charged enemy, 2 mana; 3d6 + Might, grounded on a Hit.</summary>
+    public static readonly AbilityDefinition Thunderbolt = WithIntellect(RequireTargetCondition("charged", WithTokens(2, Spell(
+        "thunderbolt", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Enemy, "3d6",
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("3d6")))))) is var bolt
+        ? bolt with { Spell = bolt.Spell! with { Grounds = true }, DamageType = DamageType.Electric }
+        : null!;
+
+    /// <summary>
+    /// Electrify (Rulebook §14): ranged 2–6 at a cell, 2 mana, no roll; radius 1 (and connected wet cells) electrified, a
+    /// shock of 1d6 Electric and Charged.
+    /// </summary>
+    public static readonly AbilityDefinition Electrify = WithTokens(2, WithArea(new RadiusArea(1), Spell(
+        "electrify", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d6",
+        new ManaCost(2), new ElectrifyEffect(DiceExpression.Parse("1d6"))))) with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Ball Lightning (Rulebook §14): ranged 2–6 at an empty cell, 3 mana; an orb striking the nearest Charged or Wet enemy
+    /// within 3 at each of the next 2 round ends for 1d8 + Might, lightning.
+    /// </summary>
+    public static readonly AbilityDefinition BallLightning = WithIntellect(Lightning(WithTokens(2, Spell(
+        "ball_lightning", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d8",
+        new ManaCost(3), new BallLightningEffect(2, 3, DiceExpression.Parse("1d8"))))));
+
+    /// <summary>
+    /// Grid Collapse (Rulebook §14): 3 tokens, self, radius 6, 4 mana; every Charged or Wet enemy takes 2d6 + Might,
+    /// lightning.
+    /// </summary>
+    public static readonly AbilityDefinition GridCollapse = WithIntellect(Lightning(WithTokens(3, WithArea(new RadiusArea(6),
+        Spell("grid_collapse", SpellSchool.Electric, Delivery.Ranged, 0, 0, TargetRule.Self, "2d6",
+            new ManaCost(4), new DamageEffect(DiceExpression.Parse("2d6"))))))) is var grid
+        ? grid with { Spell = grid.Spell! with { EnemiesOnly = true } }
+        : null!;
+
+    /// <summary>Superconductor (Rulebook §14): 2 tokens, self or ally within 0–4, 3 mana, no roll; Superconductor.</summary>
+    public static readonly AbilityDefinition Superconductor = WithTokens(2, Spell(
+        "superconductor", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(3), new ApplyConditionEffect("superconductor"))) with { Attack = AttackAttribute.None };
+
+    /// <summary>
+    /// Paralyze (Rulebook §14): 3 tokens, ranged 2–6 at a Charged enemy, 3 mana + Draw 1; on a Hit Stunned and grounded.
+    /// </summary>
+    public static readonly AbilityDefinition Paralyze = WithIntellect(RequireTargetCondition("charged", WithTokens(3, Spell(
+        "paralyze", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d1",
+        new ChargeCost(3), new ApplyConditionEffect("stunned"))))) is var paralyze
+        ? paralyze with { Spell = paralyze.Spell! with { Grounds = true } }
+        : null!;
+
+    /// <summary>
+    /// Jolt (Rulebook §14): reaction, 1 mana + Draw 1, before an enemy's melee roll; its attack is lost and it takes 1d4 +
+    /// Might Electric; still Charged, it is grounded.
+    /// </summary>
+    public static readonly AbilityDefinition Jolt = Spell(
+        "jolt", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ChargeCost(1), new JoltEffect(DiceExpression.Parse("1d4"))) with
     {
         Cost = AbilityCost.Reaction,
         Attack = AttackAttribute.None,
@@ -255,7 +432,7 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition ConduitLine = WithIntellect(WithTokens(2, Pair(Lightning(Spell(
         "conduit_line", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "1d8",
-        new ManaCost(2), 0, new DamageEffect(DiceExpression.Parse("1d8")))))));
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("1d8")))))));
 
     /// <summary>
     /// Lab spell: 1 token, free, at any cell within 9 (melee, so adjacent cells count): every unit within
@@ -263,148 +440,48 @@ public static class TestContent
     /// </summary>
     public static AbilityDefinition ChargeField(int radius) => WithArea(new RadiusArea(radius), Spell(
         $"charge_field_{radius}", SpellSchool.Electric, Delivery.Melee, 0, 9, TargetRule.Cell, "1d1",
-        new ManaCost(0), 0, new ApplyConditionEffect("charged"))) with { Cost = AbilityCost.Tokens };
+        new ManaCost(0), new ApplyConditionEffect("charged"))) with { Cost = AbilityCost.Tokens };
 
     /// <summary>
     /// Lab spell: 1 token, free, at any cell within 9 (melee, so adjacent cells count): every unit within
-    /// <paramref name="radius"/> of it becomes Wet (a roll per unit, allies too: Rulebook §2.4). Sets up Flow tests.
+    /// <paramref name="radius"/> of it becomes Wet (a roll per unit, allies too: Rulebook §2.4). Sets up water tests.
     /// </summary>
     public static AbilityDefinition SoakField(int radius) => WithArea(new RadiusArea(radius), Spell(
         $"soak_field_{radius}", SpellSchool.Electric, Delivery.Melee, 0, 9, TargetRule.Cell, "1d1",
-        new ManaCost(0), 0, new ApplyConditionEffect("wet"))) with { Cost = AbilityCost.Tokens };
+        new ManaCost(0), new ApplyConditionEffect("wet"))) with { Cost = AbilityCost.Tokens };
 
     /// <summary>
-    /// Gust (Rulebook §13): melee 1–3 at a cell (the cone's direction), 1 mana, Finesse; cone 3: clears the steam and smoke,
-    /// then every unit hit takes 1d4 + Might and slides 1 cell away from the caster (also on a Graze), collision 1d4
-    /// without Might; the caster −1.
+    /// Slipstream (Rulebook §13): 1 token, on the caster, radius 3, 2 mana (no Heat, so any test caster casts it); the
+    /// caster and its allies there gain Slipstream.
     /// </summary>
-    public static readonly AbilityDefinition Gust = WithArea(new ConeArea(3), Spell(
-        "gust", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d4",
-        new ManaCost(1), -1, new ClearSteamEffect(), new DamageEffect(DiceExpression.Parse("1d4")),
-        new SlideEffect(1, DiceExpression.Parse("1d4"), AddsMight: false)));
-
-    /// <summary>Slipstream (Rulebook §13): 1 token, self or ally within 4, 1 mana; the Slipstream condition; the caster −1.</summary>
-    public static readonly AbilityDefinition Slipstream = Spell(
-        "slipstream", SpellSchool.Flow, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), -1, new ApplyConditionEffect("slipstream")) with { Attack = AttackAttribute.None };
+    public static readonly AbilityDefinition Slipstream = AlliesOnly(WithArea(new RadiusArea(3), Spell(
+        "slipstream", SpellSchool.Atmosphere, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(2), new ApplyConditionEffect("slipstream")))) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Condense (Rulebook §13): a dry walkable cell within 1–2, 2 mana; it and up to 2 picked dry cells beside it become wet;
-    /// the caster +2.
+    /// Condense (Rulebook §13): 1 token, a cell 1–4, radius 1, 2 mana, no roll; every dry cell there becomes wet and the
+    /// caster gains 3 Heat.
     /// </summary>
-    public static readonly AbilityDefinition Condense = Spell(
-        "condense", SpellSchool.Flow, Delivery.Melee, 1, 2, TargetRule.Cell, "1d1", new ManaCost(2), 2, new CondenseEffect());
+    public static readonly AbilityDefinition Condense = WithArea(new RadiusArea(1), Spell(
+        "condense", SpellSchool.Atmosphere, Delivery.Ranged, 1, 4, TargetRule.Cell, "1d1", new ManaCost(2),
+        new CondenseEffect(), new GainHeatEffect(3))) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Water Lash (Rulebook §13): ranged 2–6 at an enemy, 1 water + 2 mana; 1d8 + Might and the target becomes Wet; the water
-    /// lands on its cell, hit or miss.
-    /// </summary>
-    public static readonly AbilityDefinition WaterLash = WithTokens(2, Spell(
-        "water_lash", SpellSchool.Flow, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d8",
-        new WaterAndManaCost(1, 2), 0, new DamageEffect(DiceExpression.Parse("1d8")), new ApplyConditionEffect("wet")));
-
-    /// <summary>
-    /// Tidal Wave (Rulebook §13): melee 1–3 at a cell (the cone's direction), 3 water + 3 mana; cone 3: every unit hit becomes
-    /// Wet and slides 2 away from the caster (collision 1d6 + Might); the water lands on the cone's far edge.
-    /// </summary>
-    public static readonly AbilityDefinition TidalWave = WithTokens(3, WithArea(new ConeArea(3), Spell(
-        "tidal_wave", SpellSchool.Flow, Delivery.Melee, 1, 3, TargetRule.Cell, "1d6", new WaterAndManaCost(3, 3), 0,
-        new ApplyConditionEffect("wet"), new SlideEffect(2, DiceExpression.Parse("1d6"), AddsMight: true))));
-
-    /// <summary>
-    /// Draw Water (Rulebook §13): 1 token, a dry cell 1–4, 1 mana + up to 2 water (at least 1); the water lands there (the
-    /// second on a picked dry cell beside it).
-    /// </summary>
-    public static readonly AbilityDefinition DrawWater = Spell(
-        "draw_water", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1",
-        new WaterAndManaCost(2, 1, UpTo: true), 0, new DrawWaterEffect());
-
-    /// <summary>Boil (Rulebook §13): 1 token, a wet cell 1–4, 1 mana; it boils into steam; the caster −2.</summary>
-    public static readonly AbilityDefinition Boil = Spell(
-        "boil", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1", new ManaCost(1), -2, new BoilEffect())
-        with { Attack = AttackAttribute.None };
-
-    /// <summary>
-    /// Freeze (Rulebook §13): 2 tokens, a cell 1–4, 2 mana, Intellect; radius 1: its wet cells become ice, and each unit on
-    /// one is rolled against and Pinned on a Hit; the caster +2.
-    /// </summary>
-    public static readonly AbilityDefinition Freeze = WithIntellect(WithTokens(2, WithArea(new RadiusArea(1), Spell(
-        "freeze", SpellSchool.Flow, Delivery.Melee, 1, 4, TargetRule.Cell, "1d1", new ManaCost(2), 2,
-        new FreezeEffect(), new ApplyConditionEffect("pinned")))));
-
-    /// <summary>
-    /// Quench (Rulebook §13): reaction, you or an ally within 3 about to be heated by a spell; 1 water + 1 mana; the caster
-    /// +1.
+    /// Quench (Rulebook §13): reaction, you or an ally within 3 about to be heated by a spell; 1 mana. Protects the whole
+    /// group for the rest of that spell; each protected unit becomes Wet, the reactor gains 1 Heat for it.
     /// </summary>
     public static readonly AbilityDefinition Quench = Spell(
-        "quench", SpellSchool.Flow, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
-        new WaterAndManaCost(1, 1), 1, new QuenchEffect()) with { Cost = AbilityCost.Reaction };
-
-    // ---- Matter (Rulebook §16)
-
-    /// <summary>Stone Shard: 2 tokens, ranged 2–6, an enemy, 2 stone + 2 mana; 1d8 + Might Physical.</summary>
-    public static readonly AbilityDefinition StoneShard = WithTokens(2, Spell(
-        "stone_shard", SpellSchool.Matter, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d8",
-        new StoneAndManaCost(2, 2), 0, new DamageEffect(DiceExpression.Parse("1d8"))));
-
-    /// <summary>Piezo Spike: 1 token, melee 1, an enemy, 2 stone + 1 mana; 1d4 + Might Physical and Charged.</summary>
-    public static readonly AbilityDefinition PiezoSpike = Spell(
-        "piezo_spike", SpellSchool.Matter, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d4",
-        new StoneAndManaCost(2, 1), 0, new DamageEffect(DiceExpression.Parse("1d4")), new ApplyConditionEffect("charged"));
-
-    /// <summary>Tremor: 3 tokens, self, radius 1, 4 stone + 3 mana; every other unit 1d6 + Might, and loses its reaction on a Hit.</summary>
-    public static readonly AbilityDefinition Tremor = SparingCaster(WithTokens(3, WithArea(new RadiusArea(1), Spell(
-        "tremor", SpellSchool.Matter, Delivery.Melee, 0, 0, TargetRule.Self, "1d6",
-        new StoneAndManaCost(4, 3), 0, new DamageEffect(DiceExpression.Parse("1d6")), new LoseReactionEffect()))));
-
-    /// <summary><paramref name="spell"/> whose area never affects its caster (Tremor).</summary>
-    public static AbilityDefinition SparingCaster(AbilityDefinition spell) =>
-        spell with { Spell = spell.Spell! with { SparesCaster = true } };
-
-    /// <summary>Pin: 1 token, 1–4, any unit, Intellect, 2 stone + 1 mana; Pinned.</summary>
-    public static readonly AbilityDefinition Pin = WithIntellect(Spell(
-        "pin", SpellSchool.Matter, Delivery.Melee, 1, 4, TargetRule.AnyUnit, "1d1",
-        new StoneAndManaCost(2, 1), 0, new ApplyConditionEffect("pinned")));
-
-    /// <summary>Stoneskin: 1 token, 0–1, self or ally, 2 stone + 1 mana; Stoneskin (+2 Defense).</summary>
-    public static readonly AbilityDefinition Stoneskin = Spell(
-        "stoneskin", SpellSchool.Matter, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new StoneAndManaCost(2, 1), 0, new ApplyConditionEffect("stoneskin")) with { Attack = AttackAttribute.None };
-
-    /// <summary>Ground Slide: 1 token, 0–4, self or ally, 1 stone + 1 mana; carried up to 3 cells in a straight line.</summary>
-    public static readonly AbilityDefinition GroundSlide = Spell(
-        "ground_slide", SpellSchool.Matter, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new StoneAndManaCost(1, 1), 0, new GroundSlideEffect(3)) with { Attack = AttackAttribute.None };
-
-    /// <summary>Stone Pillar: 2 tokens, 1–3, an empty cell, 3 stone + 2 mana; a permanent 12 HP one-cell object.</summary>
-    public static readonly AbilityDefinition StonePillar = WithTokens(2, Spell(
-        "stone_pillar", SpellSchool.Matter, Delivery.Melee, 1, 3, TargetRule.Cell, "1d1",
-        new StoneAndManaCost(3, 2), 0, StoneObject("stone_pillar", "Stone Pillar", 12) with { OneCell = true }))
-        with { Attack = AttackAttribute.None };
-
-    /// <summary>Stone Wall: 3 tokens, an adjacent orthogonal cell, 5 stone + 3 mana; a permanent 30 HP 3-cell object.</summary>
-    public static readonly AbilityDefinition StoneWall = WithTokens(3, Spell(
-        "stone_wall", SpellSchool.Matter, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1",
-        new StoneAndManaCost(5, 3), 0, StoneObject("stone_wall", "Stone Wall", 30)))
-        with { Attack = AttackAttribute.None };
+        "quench", SpellSchool.Atmosphere, Delivery.Melee, 0, 3, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), new QuenchEffect()) with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Fracture: 2 tokens, ranged 2–6, a Stone Pillar, Stone Wall or Cryo Barrier, 2 mana; the object takes 2d6 + Might,
-    /// every unit within 1 of it is rolled against for 2d6 + Might.
+    /// Lab wall for object tests (Rulebook §4.8): Solidify for 4 mana (no components), a cell 1–6 holding water, ice or oil,
+    /// plus up to <paramref name="cells"/> − 1 picked touching ones; all of them one stone object of
+    /// <paramref name="hp"/> HP that leaves bare ground and stays after combat (Rulebook §17).
     /// </summary>
-    public static readonly AbilityDefinition Fracture = WithTokens(2, Spell(
-        "fracture", SpellSchool.Matter, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "2d6", new ManaCost(2), 0,
-        new FractureEffect(
-            DiceExpression.Parse("2d6"), DiceExpression.Parse("2d6"), ["stone_pillar", "stone_wall", "cryo_barrier"])));
-
-    /// <summary>Bulwark: reaction, you or an adjacent ally targeted by a ranged attack, 2 stone + 1 mana; +4 Defense.</summary>
-    public static readonly AbilityDefinition Bulwark = Spell(
-        "bulwark", SpellSchool.Matter, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
-        new StoneAndManaCost(2, 1), 0, new BulwarkEffect(4)) with { Cost = AbilityCost.Reaction };
-
-    /// <summary>A stone object (Rulebook §4.8): no temperature, never melts, leaves rubble, stays after combat.</summary>
-    public static WallEffect StoneObject(string id, string name, int hp) =>
-        new(id, name, hp, 0, null, 0) { Leaves = Terrain.GroundState.Rubble, LastsAfterCombat = true };
+    public static AbilityDefinition LabWall(int hp = 20, int cells = 3) => Spell(
+        "lab_wall", SpellSchool.Transmutation, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d1",
+        new ManaCost(4), new SolidifyEffect("lab_wall", "Lab Wall", hp, cells, cells)) with { Attack = AttackAttribute.None };
 
     /// <summary>An electrician: the test <see cref="Arcwright"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>
     public static UnitDefinition Electrician(params AbilityDefinition[] spells) => Arcwright() with { Spells = spells };
@@ -429,22 +506,22 @@ public static class TestContent
     public static AbilityDefinition Pair(AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { SecondTarget = true, TargetCondition = "charged" } };
 
-    /// <summary>Lab spell: free (no mana, no tokens), the caster's thermal +<paramref name="amount"/> (sets up requirements).</summary>
-    public static AbilityDefinition Warm(int amount) => Spell(
-        $"warm_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(0), amount) with { Cost = AbilityCost.Tokens, Tokens = 0 };
+    /// <summary>Lab spell: free (no mana, no tokens), no roll; the caster gains <paramref name="amount"/> Heat.</summary>
+    public static AbilityDefinition Stoke(int amount) => Spell(
+        $"stoke_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(0), new GainHeatEffect(amount)) with { Tokens = 0, Attack = AttackAttribute.None };
 
-    /// <summary>Lab spell: free (no mana, no tokens), the caster's thermal −<paramref name="amount"/>.</summary>
-    public static AbilityDefinition Chill(int amount) => Spell(
-        $"chill_{amount}", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(0), -amount) with { Tokens = 0 };
+    /// <summary>Lab spell: ◆, free, no roll, at an enemy within 1–6: a heating effect (sets up Scorched and overloads).</summary>
+    public static readonly AbilityDefinition Scald = Spell(
+        "scald", SpellSchool.Thermal, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
+        new ManaCost(0), new HeatingEffect()) with { Attack = AttackAttribute.None };
 
-    /// <summary>Lab spell: ◆, free, ranged 1–6 at an enemy, target thermal +<paramref name="delta"/> (overloads).</summary>
-    public static AbilityDefinition Scald(int delta) => Spell(
-        $"scald_{delta}", SpellSchool.Thermal, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
-        new ManaCost(0), 0, new ThermalEffect(delta)) with { Cost = AbilityCost.Tokens };
+    /// <summary>Lab spell: ◆, free, no roll, at an enemy within 1–6: a chilling effect (sets up Chilled and overloads).</summary>
+    public static readonly AbilityDefinition Frost = Spell(
+        "frost", SpellSchool.Thermal, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
+        new ManaCost(0), new ChillingEffect()) with { Attack = AttackAttribute.None };
 
-    /// <summary>A thermalist: the test <see cref="Arcwright"/> (Might 2, Finesse 0, thermal ±6, 10 mana) knowing <paramref name="spells"/>.</summary>
+    /// <summary>A Thermal caster: the test <see cref="Arcwright"/> (Might 2, Finesse 0, 10 mana, Heat 0–7) knowing <paramref name="spells"/>.</summary>
     public static UnitDefinition Thermalist(params AbilityDefinition[] spells) => Arcwright() with { Spells = spells };
 
     /// <summary>
@@ -460,6 +537,25 @@ public static class TestContent
     /// <summary><paramref name="spell"/> costing <paramref name="tokens"/> action tokens (Rulebook §5.2).</summary>
     public static AbilityDefinition WithTokens(int tokens, AbilityDefinition spell) => spell with { Tokens = tokens };
 
+    /// <summary>
+    /// <paramref name="spell"/> reaching every other unit within 1 of the caster (Shockwave), or only every enemy (Sweep).
+    /// </summary>
+    public static AbilityDefinition AroundSelf(bool enemiesOnly, AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { Area = new RadiusArea(1), SparesCaster = true, EnemiesOnly = enemiesOnly } };
+
+    /// <summary>
+    /// A lab version of a Kinetic <paramref name="spell"/> that costs no kinetic (its mana unchanged), so a test can cast it
+    /// without walking first; costs have their own tests.
+    /// </summary>
+    public static AbilityDefinition FreeKinetic(AbilityDefinition spell) =>
+        spell.Spell!.Cost is ResourceAndManaCost { Kind: EnergyKind.Kinetic } cost
+            ? spell with { Spell = spell.Spell with { Cost = cost with { Amount = 0 } } }
+            : spell;
+
+    /// <summary><paramref name="spell"/> reaching only its caster and the caster's allies in its area (Slipstream).</summary>
+    public static AbilityDefinition AlliesOnly(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { AlliesOnly = true } };
+
     /// <summary><paramref name="spell"/> with an area of effect.</summary>
     public static AbilityDefinition WithArea(SpellArea area, AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { Area = area } };
@@ -469,36 +565,17 @@ public static class TestContent
         spell with { Spell = spell.Spell! with { TargetCondition = condition } };
 
     /// <summary>
-    /// <paramref name="spell"/> paying <paramref name="thermal"/> (+ heat, − cold) and its mana, with no consequence
-    /// (Rulebook §9.5).
+    /// A lab version of a Thermal <paramref name="spell"/> that costs no Heat (its mana unchanged), so a test can cast it
+    /// without gaining Heat first; costs have their own tests.
     /// </summary>
-    public static AbilityDefinition PayThermal(int thermal, AbilityDefinition spell)
-    {
-        var mana = spell.Spell!.Cost switch
-        {
-            ManaCost c => c.Mana,
-            ThermalAndManaCost c => c.Mana,
-            _ => throw new ArgumentException("Only Thermal spells pay thermal.", nameof(spell)),
-        };
-        return spell with { Spell = spell.Spell with { Cost = new ThermalAndManaCost(thermal, mana), CasterThermal = 0 } };
-    }
+    public static AbilityDefinition FreeHeat(AbilityDefinition spell) =>
+        spell.Spell!.Cost is ResourceAndManaCost { Kind: EnergyKind.Heat } cost
+            ? spell with { Spell = spell.Spell with { Cost = cost with { Amount = 0 } } }
+            : spell;
 
-    /// <summary>
-    /// Cryo Barrier for rule tests: mana only (no thermal cost); the wall starts at
-    /// <paramref name="startThermal"/>.
-    /// </summary>
-    public static AbilityDefinition LabCryoBarrier(int startThermal = -4) => CryoBarrier with
-    {
-        Spell = CryoBarrier.Spell! with
-        {
-            Cost = new ManaCost(4),
-            Effects = [new WallEffect("cryo_barrier", "Cryo Barrier", 20, startThermal, 0, 1)],
-        },
-    };
-
-    /// <summary>The test <see cref="Arcwright"/> knowing <paramref name="spells"/> (default Thermal Bolt and a lab Cryo Barrier).</summary>
-    public static UnitDefinition WallArcwright(params AbilityDefinition[] spells) =>
-        Arcwright() with { Spells = spells.Length > 0 ? spells : [ThermalBolt, LabCryoBarrier()] };
+    /// <summary><paramref name="spell"/>'s area reaching only Scorched enemies (Conflagration).</summary>
+    public static AbilityDefinition OnScorchedEnemies(AbilityDefinition spell) =>
+        spell with { Spell = spell.Spell! with { EnemiesOnly = true, AreaCondition = "scorched" } };
 
     /// <summary>
     /// The test <see cref="Arcwright"/> knowing only Fling, carrying <paramref name="items"/> (the first ammunition is
@@ -508,16 +585,15 @@ public static class TestContent
 
     /// <summary>
     /// A caster (20 HP, Defense 12, Stride 6, 10 base mana, Might 2, other attributes 0 — so spells roll a plain d20 and
-    /// deal dice + 2) knowing Push, Thermal Bolt and Ice Grasp, with no weapon.
+    /// deal dice + 2) knowing Push, the lab bolt and Ice Grasp, with no weapon.
     /// </summary>
     public static UnitDefinition Arcwright(int maxMana = 10, Attributes? attributes = null) =>
         new("arcwright", "Arcwright", 20, 12, 6, attributes ?? new Attributes(2, 0, 0, 0), [], [],
-            MaxMana: maxMana, Spells: [Push, ThermalBolt, IceGrasp]);
+            MaxMana: maxMana, Spells: [Push, LabBolt, IceGrasp]);
 
     /// <summary>
-    /// The <see cref="Arcwright"/> with lab versions of its spells (same ids and mana costs): no thermal consequence on the
-    /// caster and a Push that needs no kinetic, so a test can isolate one rule (consequence and kinetic costs have their
-    /// own tests in <c>ResourceTests</c>).
+    /// The <see cref="Arcwright"/> with a Push that needs no kinetic (same id and mana cost), so a test can isolate one rule
+    /// (kinetic costs have their own tests in <c>ResourceTests</c>).
     /// </summary>
     public static UnitDefinition LabArcwright(int maxMana = 10, Attributes? attributes = null) =>
         Arcwright(maxMana, attributes) with
@@ -525,32 +601,35 @@ public static class TestContent
             Spells =
             [
                 Push with { Spell = Push.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 0, 1) } },
-                ThermalBolt with { Spell = ThermalBolt.Spell! with { CasterThermal = 0 } },
-                IceGrasp with { Spell = IceGrasp.Spell! with { CasterThermal = 0 } },
+                LabBolt,
+                IceGrasp,
             ],
         };
 
     /// <summary>
-    /// Ash-Kin Pyromancer: MIG 1 FIN 3 INT 3 RES 1, base 4 HP / Defense 10 / 2 mana; no weapon; Thermal Bolt and Ice Grasp.
+    /// Ash-Kin Pyromancer: MIG 1 FIN 3 INT 3 RES 1, base 4 HP / Defense 10 / 2 mana; no weapon; Ice Grasp, Frost Tip, Fire
+    /// Bolt, Kindle, Cryo Snap and Detonate (Rulebook §19).
     /// </summary>
     public static readonly UnitDefinition AshKinPyromancer =
         new("ash_kin_marauder-thermal-arcwright", "Ash-Kin Pyromancer", 4, 10, 6, new Attributes(1, 3, 3, 1), [], [],
-            MaxMana: 2, Spells: [ThermalBolt, IceGrasp]);
+            MaxMana: 2, Spells: [IceGrasp, FrostTip, FireBolt, Kindle, CryoSnap, Detonate]);
 
-    /// <summary>
-    /// A spell ability; <paramref name="damage"/> is the previewed dice, <paramref name="casterThermal"/> the consequence on
-    /// the caster's thermal.
-    /// </summary>
+    /// <summary>A spell ability; <paramref name="damage"/> is the previewed dice.</summary>
     public static AbilityDefinition Spell(
         string id, SpellSchool school, Delivery delivery, int min, int max, TargetRule rule, string damage,
-        EnergyCost cost, int casterThermal, params SpellEffect[] effects) =>
+        EnergyCost cost, params SpellEffect[] effects) =>
         new(new AbilityId(id), id, "", AbilitySource.Spell, delivery, min, max, true, rule,
             DiceExpression.Parse(damage), DamageType.Physical, AbilityCost.Tokens, id,
-            Spell: new SpellDefinition(school, cost, effects, casterThermal));
+            Spell: new SpellDefinition(school, cost, effects));
 
     /// <summary>A unit carrying <paramref name="weapons"/> (first in hand) with no innate abilities and no attributes.</summary>
     public static UnitDefinition Armed(int hp = 10, int defense = 12, params WeaponDefinition[] weapons) =>
         new("armed", "Armed", hp, defense, 6, default, UnitDefinition.Carry(weapons), []);
+
+    /// <summary>
+    /// <paramref name="unit"/> also knowing Surge, so it has the Kinetic pool and gains Kinetic (Rulebook §9.2).
+    /// </summary>
+    public static UnitDefinition WithKineticPool(UnitDefinition unit) => unit with { Spells = [.. unit.KnownSpells, Surge] };
 
     /// <summary>
     /// A plain unit with innate <paramref name="abilities"/> (default: Strike and Bow) and Finesse
@@ -564,13 +643,13 @@ public static class TestContent
     /// <summary>A melee weapon ability.</summary>
     public static AbilityDefinition Melee(string id, string damage, DamageType type = DamageType.Physical) =>
         new(new AbilityId(id), id, "", AbilitySource.Weapon, Delivery.Melee, 1, 1, true, TargetRule.Enemy,
-            DiceExpression.Parse(damage), type, AbilityCost.Tokens, id);
+            DiceExpression.Parse(damage), type, AbilityCost.Tokens, id) { Tokens = 2 };
 
     /// <summary>A ranged weapon ability.</summary>
     public static AbilityDefinition Ranged(
         string id, int min, int max, string damage, DamageType type = DamageType.Physical) =>
         new(new AbilityId(id), id, "", AbilitySource.Weapon, Delivery.Ranged, min, max, true, TargetRule.Enemy,
-            DiceExpression.Parse(damage), type, AbilityCost.Tokens, "arrow");
+            DiceExpression.Parse(damage), type, AbilityCost.Tokens, "arrow") { Tokens = 2 };
 
     /// <summary>Starting equipment with only <paramref name="weaponId"/> in the right hand.</summary>
     public static IReadOnlyDictionary<EquipmentSlot, string> InHand(string weaponId) =>

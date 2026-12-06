@@ -241,14 +241,17 @@ public sealed class ExplorationTests
     [Fact]
     public void WinningACombat_WithEnemiesLeft_GoesBackToExploring_KeepingHpAndClearingPools()
     {
-        // initiative A 20, g 1; Strike: d20 19 hits, d6 1 → 3 damage defeats g (1 HP)
+        // initiative A 20, g 1; A gains 3 Heat; Strike: d20 19 hits, d6 1 → 3 damage defeats g (1 HP)
+        var stoke = TestContent.Stoke(3);
         var engine = Explore(["A.g..................f"], new FixedDiceRoller(20, 1, 19, 1),
-            ('A', TestContent.Dummy(), P, Facing.East),
+            ('A', TestContent.Dummy() with { Spells = [stoke] }, P, Facing.East),
             ('g', TestContent.Dummy(hp: 1), E, Facing.West),
             ('f', TestContent.Dummy(), E, Facing.East));
         var start = engine.Start();
         Assert.Single(start.OfType<CombatStarted>());
         engine.Execute(new MoveCommand(Id('A'), new GridPos(1, 0)));
+        engine.Execute(new UseAbilityCommand(Id('A'), stoke.Id, new GridPos(1, 0)));
+        Assert.Equal(3, engine.State.GetUnit(Id('A')).Heat.Value);
 
         var result = engine.Execute(new UseAbilityCommand(Id('A'), TestContent.Strike.Id, new GridPos(2, 0)));
 
@@ -259,6 +262,7 @@ public sealed class ExplorationTests
         Assert.Equal(BattlePhase.Exploring, engine.State.Phase);
         Assert.Equal(hero.MaxHp, hero.Hp);
         Assert.Equal(0, hero.Kinetic.Value);
+        Assert.Equal(0, hero.Heat.Value); // Rulebook §9.5: Heat is lost when the combat ends
         Assert.Equal(TurnResources.None, hero.Resources);
         Assert.True(engine.Validate(new WorldTickCommand(Id('A'), new GridPos(5, 0))).IsValid);
     }

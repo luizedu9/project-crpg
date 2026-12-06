@@ -27,17 +27,17 @@ public sealed class AiScoringTests
     private static readonly AbilityDefinition Blast = TestContent.WithIntellect(TestContent.WithTokens(2,
         TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
             "blast", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Cell, "2d6",
-            new ManaCost(0), 0, new DamageEffect(DiceExpression.Parse("2d6"))))));
+            new ManaCost(0), new DamageEffect(DiceExpression.Parse("2d6"))))));
 
     /// <summary>Lab heal: 0–3, an ally, 1 mana, 2d4 + Might.</summary>
     private static readonly AbilityDefinition Mend = TestContent.Spell(
         "mend", SpellSchool.Electric, Delivery.Melee, 0, 3, TargetRule.Ally, "1d1",
-        new ManaCost(1), 0, new HealingEffect(DiceExpression.Parse("2d4")));
+        new ManaCost(1), new HealingEffect(DiceExpression.Parse("2d4")));
 
     /// <summary>Lab self-harm: free, no token, 12 damage to its caster (no roll: Rulebook §2.4).</summary>
     private static readonly AbilityDefinition Hurt = TestContent.Spell(
         "hurt", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(0), 0, new DamageEffect(DiceExpression.Parse("1d1+11"))) with { Tokens = 0 };
+        new ManaCost(0), new DamageEffect(DiceExpression.Parse("1d1+11"))) with { Tokens = 0 };
 
     [Fact]
     public void WeaponAttack_PrefersTheTargetItIsLikelyToHit_OverTheWeakest()
@@ -106,31 +106,40 @@ public sealed class AiScoringTests
 
         var command = Assert.IsType<UseAbilityCommand>(new CasterBrain().ChooseNext(new AiContext(engine)));
 
-        Assert.Equal((TestContent.ThermalBolt.Id, d), (command.Ability, command.Target));
+        Assert.Equal((TestContent.LabBolt.Id, d), (command.Ability, command.Target));
     }
 
     [Fact]
     public void Walk_ToAnEnemy_AvoidsBurningCells()
     {
-        // The straight line to c crosses fire; another cell beside c is as close without it (Rulebook §4.9: 1d4 Fire, +2 heat).
+        // The straight line to c crosses fire; another cell beside c is as close without it (Rulebook §4.9: 1d4 Fire and a heating effect).
         var battle = Started(["......", "A.**.c", "......"], new FixedDiceRoller(20, 1, 1),
             ('A', TestContent.Armed(10, 12, TestContent.Longsword), E), ('c', TestContent.Dummy(hp: 30), P));
 
         var events = AiDriver.PlayTurn(battle.Engine, _ => new MeleeBrain(), () => { });
 
         Assert.DoesNotContain(events, e => e is DamageDealt { Target.Value: "A" });
-        Assert.Equal(0, battle.UnitOf('A').Thermal.Value);
+        Assert.Empty(battle.UnitOf('A').Conditions);
         Assert.Equal(1, Octagonal.Distance(battle.UnitOf('A').Position, battle.UnitOf('c').Position));
     }
 
     [Fact]
     public void MeleeUnit_CastsASpell_WhenItBeatsWalkingUpToSwing()
     {
-        // c overheats itself on its turn; then Detonate (◆, 3d6) is worth more than a Stride and a Longsword swing.
-        var swordsman = TestContent.Armed(10, 12, TestContent.Longsword) with { MaxMana = 4, Spells = [TestContent.Detonate] };
-        var hothead = TestContent.Dummy(hp: 30) with { Spells = [TestContent.Warm(7)] };
+        // c overheats itself on its turn (two heating effects, the overload's 1d4 = 1); then Detonate (3d6) is worth more
+        // than a Stride and a Longsword swing. The swordsman's Detonate costs no Heat here (Heat costs have their own tests).
+        var selfScald = TestContent.Spell(
+            "self_scald", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+            new ManaCost(0), new HeatingEffect()) with { Tokens = 0, Attack = AttackAttribute.None };
+        var swordsman = TestContent.Armed(10, 12, TestContent.Longsword) with
+        {
+            MaxMana = 4,
+            Spells = [TestContent.FreeHeat(TestContent.Detonate)],
+        };
+        var hothead = TestContent.Dummy(hp: 30) with { Spells = [selfScald] };
         var battle = Started(["c.A"], new FixedDiceRoller(20, 1, 1), ('c', hothead, P), ('A', swordsman, E));
-        battle.Use('c', TestContent.Warm(7), 'c');
+        battle.Use('c', selfScald, 'c');
+        battle.Use('c', selfScald, 'c');
         battle.EndTurn('c');
 
         var command = Assert.IsType<UseAbilityCommand>(new MeleeBrain().ChooseNext(new AiContext(battle.Engine)));

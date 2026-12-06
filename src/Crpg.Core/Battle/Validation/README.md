@@ -11,30 +11,32 @@
 `None`, `BattleNotStarted`, `BattleOver`, `UnknownUnit`, `UnitDefeated`, `NotYourTurn`, `OutsideMap`, `AlreadyThere`,
 `NotWalkable`, `Occupied`, `NoTokensLeft`, `Unreachable`, `UnknownAbility`, `OutOfRange`,
 `InvalidTarget`, `NoLineOfSight`, `ItemNotCarried`, `AlreadyEquipped`, `WrongSlot`, `HandBlocked`, `SlotEmpty`,
-`NoAmmunition`, `NotEnoughResources` (spell costs: mana, or kinetic for Kinetic spells — Rulebook §9.2),
-`NotEnoughWater` (too few wet cells within 3 for a Flow water cost — Rulebook §4.9), `Blinded`, `TargetInDarkness` (the target stands in darkness, the user outside beyond melee reach; Rulebook §4.9) (a Blind unit — in
-steam — using a ranged ability; checked right after ammunition), `TooWarm`
-(the caster is warmer than a spell's thermal requirement — Cryo Barrier needs ≤ −4), `NotUsable` (not a consumable),
+`NoAmmunition`, `NotEnoughResources` (spell costs: mana, kinetic for Kinetic spells, Heat for Fire spells — Rulebook §9.2),
+`Blinded`, `TargetInDarkness` (the target stands in darkness, the user outside beyond melee reach — an area aimed at a unit too,
+Blinding Flash, but not Flare; Rulebook §4.9) (a Blind unit — in
+steam — using a ranged ability; checked right after ammunition), `NotUsable` (not a consumable),
 `NoEffect` (using the item would change nothing — a Mana Shard at full mana, a Vitality Salve at full HP),
 `ReactionPending` (only the pending reaction's answer is accepted), `NoReactionPending`, `NotYourReaction` (a
 `ReactCommand` from another unit), `ReactionOnly` (a reaction spell used as a command), `NoMeleeAttack` (Momentum Strike
-without a melee weapon or innate attack), `TooCold` (colder than a spell's "at least" requirement — Cauterize ≥ +2),
-`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `NoThermalToMove`, `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (lightning's two targets
-can't see each other), `TargetsTooFar` (beyond its pair range: Shift Mass 6), `Levitated` (a melee attack by or at a
-Levitated unit, Rulebook §7), `NoChargeToSpend` (a Light cost finds no Charged unit — the caster or one within 2;
-Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
+without a melee weapon or innate attack),
+`TargetLacksCondition` (Detonate / Shatter on a target that isn't Overheated / Frostbitten), `SecondTargetMissing` (a two-target spell given one target), `TargetsOutOfSight` (lightning's two targets
+can't see each other), `TargetsTooFar` (beyond its pair range: Forked Spark 3), `Levitated` (a melee attack by or at a
+Levitated unit, Rulebook §7), `NoChargeToSpend` (a Draw finds no Charged unit — the caster or one within 2, or for a Waves area spell one in its
+area; Rulebook §9.7, §15), `Silenced` (a spell by a Silenced unit or one inside a Hush, checked right after ammunition;
+a sound spell can be cast while Blind; Rulebook §15), `TargetVeiled` (an enemy farther than 1 targets a Veiled unit directly), `InvalidChosenCell` (chosen cells a spell can't take: more than its limit, repeated, outside its
 area, not wet, or a spell that picks none), `NotAVendor`, `NotForSale`, `SoldOut`, `NotEnoughGold`, `InvalidRecipient`
 (not another living hero), `InvalidAmount` (Rulebook §8.1, §8.7), `InvalidWalkers` (an unlinked world tick that also
 names a party destination or walks one hero twice), `AlreadyStabilized` (Stabilize on a stabilized ally), `NoSalve`
-(Administer with no Vitality Salve in the bag; Rulebook §3.3)
-(Thermal Transfer at thermal 0).
+(Administer with no Vitality Salve in the bag; Rulebook §3.3), `InvalidOption` (an option the spell doesn't offer at
+its target, or one given to a spell without options), `NotConnected` (Transpose's or Solidify's cells aren't one
+group), `NothingChosen` (Transpose or Permute with no cell picked yet; Rulebook §17).
 
 ### `ValidationResult.cs` — `readonly record struct ValidationResult(ValidationReason Reason)`
 - `static ValidationResult Ok`, `static ValidationResult Fail(ValidationReason reason)`, `bool IsValid`
 
 ### `CommandValidator.cs` — internal class `CommandValidator`
 - `ValidationResult Validate(ICommand command)` — throws for null or unknown command types.
-- `ReachableArea Reachable(Unit unit)` — Stride points and tokens left and parity, on the current map (Cryo Barriers are walls);
+- `ReachableArea Reachable(Unit unit)` — Stride points and tokens left and parity, on the current map (objects are walls);
   other living units block.
 
 ### Exploration (PROJECT_SPEC §4.7)
@@ -64,15 +66,17 @@ Check order (first failure wins):
   `TargetInDarkness`, `TargetVeiled` (also for a second target, and Flare's unit; Rulebook §15 — Flare needs no line of
   sight to a target in darkness), `Levitated` (a melee weapon attack, or a melee spell aimed at a unit it rolls against, by or at a
   unit with `NoMeleeAttacks`; never an area),
-  `NoMeleeAttack` (Momentum Strike), `InvalidTarget` for Condense / Draw Water on a wet or unwalkable cell,
-  `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Conduit Line), `TooWarm` / `TooCold` (thermal requirements),
-  `NoThermalToMove`, then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
+  `NoMeleeAttack` (Momentum Strike), `InvalidTarget` for Siphon
+  Heat on a cell with nothing to draw (no Scorched / Overheated unit, no fire),
+  `TargetLacksCondition` (Wet counts for lightning whose conductor is required — Conduit Line),
+  then a two-target spell's second target (missing → `SecondTargetMissing`; outside, the same
   cell, out of range, wrong rule, out of sight, lacking the condition, beyond the pair range → `TargetsTooFar`, or —
-  lightning only — out of the first's sight → `TargetsOutOfSight`), then the chosen cells (`InvalidChosenCell`; Flashpoint), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
-  pays nothing. A spell's thermal consequence is never checked: it can't block a cast.
+  lightning only — out of the first's sight → `TargetsOutOfSight`), then the chosen cells (`InvalidChosenCell`; Flashpoint), then
+  Transmutation's own checks (`Magic/Transmutation.Reason`: an input must exist, the option, connected cells), then for spells the energy cost (`NotEnoughResources`) — last, so a refused cast
+  pays nothing.
 - **EquipItem:** `ItemNotCarried` (or `AlreadyEquipped` when it is in a slot), `WrongSlot` (the item doesn't list the
   slot, or lists none), `HandBlocked` (left hand under a two-handed weapon), `NoTokensLeft` (the equip cost).
 - **UnequipItem:** `SlotEmpty`, then the equip cost.
 - **UseItem:** `ItemNotCarried` (or `AlreadyEquipped`), `NotUsable`, `NotInCombat` (a playstyle consumable while
   exploring, Rulebook §8.4), `NoTokensLeft` (the item's cost; not while exploring), `NoEffect` (no effect would change
-  anything: full HP / mana, max kinetic, Thermal 0, the condition already held).
+  anything: full HP / mana, max kinetic, max Heat or no Heat pool, the condition already held).

@@ -27,6 +27,10 @@ namespace Crpg.Core.Saving;
 /// <param name="Ground">Ground states (Rulebook §4.9).</param>
 /// <param name="AreaEffects">Area effects (Rulebook §4.9).</param>
 /// <param name="Units">Every unit in state order (placements, then objects as created).</param>
+/// <param name="FireLines">Flame Lines still burning (Rulebook §12); null in older saves.</param>
+/// <param name="ElectricFields">Electrify's fields still on the board (Rulebook §14); null in older saves.</param>
+/// <param name="Orbs">Ball Lightning orbs still on the board (Rulebook §14); null in older saves.</param>
+/// <param name="Wells">Gravity Well cells and their centres (Rulebook §11); null in older saves.</param>
 public sealed record BattleSnapshot(
     BattlePhase Phase,
     int Round,
@@ -41,7 +45,29 @@ public sealed record BattleSnapshot(
     int NextDropId,
     IReadOnlyList<TerrainSnapshot<GroundState>> Ground,
     IReadOnlyList<TerrainSnapshot<AreaEffect>> AreaEffects,
-    IReadOnlyList<UnitSnapshot> Units);
+    IReadOnlyList<UnitSnapshot> Units,
+    IReadOnlyList<FireLineSnapshot>? FireLines = null,
+    IReadOnlyList<ElectricFieldSnapshot>? ElectricFields = null,
+    IReadOnlyList<OrbSnapshot>? Orbs = null,
+    IReadOnlyList<WellSnapshot>? Wells = null);
+
+/// <summary>
+/// An Electrify (Rulebook §14): its number, its damage (dice text), its electrified cells, and the units it already shocked.
+/// </summary>
+public sealed record ElectricFieldSnapshot(
+    int Field, string Damage, IReadOnlyList<GridPos> Cells, IReadOnlyList<string> Shocked);
+
+/// <summary>A Ball Lightning orb (Rulebook §14): its cell, its caster and the spell it came from.</summary>
+public sealed record OrbSnapshot(GridPos Cell, string Caster, string Spell);
+
+/// <summary>A Gravity Well cell (Rulebook §11) and the centre it draws toward.</summary>
+public sealed record WellSnapshot(GridPos Cell, GridPos Center);
+
+/// <summary>
+/// A Flame Line (Rulebook §12): its number, how often it may burn a unit, its burning cells, and the burns so far by unit id.
+/// </summary>
+public sealed record FireLineSnapshot(
+    int Line, int MaxBurns, IReadOnlyList<GridPos> Cells, IReadOnlyDictionary<string, int> Burns);
 
 /// <summary>One initiative roll of the running combat.</summary>
 public sealed record ScoreSnapshot(string Unit, int Total, int Finesse, Faction Faction, int Index);
@@ -59,19 +85,20 @@ public sealed record EquippedSnapshot(EquipmentSlot Slot, string Item, int Quant
 public sealed record TerrainSnapshot<TKind>(GridPos Cell, TKind Kind, int? Rounds)
     where TKind : struct, Enum;
 
-/// <summary>A condition on a unit (Rulebook §7), by condition id; <paramref name="Clock"/> is a unit id.</summary>
-public sealed record ConditionSnapshot(string Id, int TurnsLeft, bool AppliedThisTurn, string Clock, int Stacks);
+/// <summary>
+/// A condition on a unit (Rulebook §7), by condition id; <paramref name="Clock"/> is a unit id; <paramref name="SourceMight"/>
+/// the giver's Might (Unstable; 0 in older saves).
+/// </summary>
+public sealed record ConditionSnapshot(
+    string Id, int TurnsLeft, bool AppliedThisTurn, string Clock, int Stacks, int SourceMight = 0);
 
 /// <summary>
-/// An object raised during the battle (a wall, Rulebook §12.4): what is needed to build it again.
+/// An object raised during the battle (a wall, Rulebook §12): what is needed to build it again.
 /// </summary>
 public sealed record ObjectSnapshot(
     string ContentId,
     string Name,
     int MaxHp,
-    int StartThermal,
-    int? MeltThermal,
-    int ThermalPerRound,
     GroundState? Leaves,
     bool LastsAfterCombat,
     IReadOnlyList<GridPos> Cells);
@@ -86,7 +113,7 @@ public sealed record UnitSnapshot(
     bool HasReaction,
     ResourcePool Mana,
     ResourcePool Kinetic,
-    ResourcePool Thermal,
+    ResourcePool Heat,
     IReadOnlyList<ConditionSnapshot> Conditions,
     IReadOnlyList<StackSnapshot> Bag,
     IReadOnlyList<EquippedSnapshot> Equipment,
@@ -100,4 +127,6 @@ public sealed record UnitSnapshot(
     int Bleeding,
     bool IsStabilized,
     ObjectSnapshot? Object = null,
-    int Xp = 0);
+    int Xp = 0,
+    IReadOnlyList<ResourcePool>? Components = null,
+    PoolKind BoostedComponent = PoolKind.Precipitate);

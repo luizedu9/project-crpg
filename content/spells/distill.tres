@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/DistillEffectResource.cs" id="s_distill"]
+[ext_resource type="Texture2D" uid="uid://do70w5qr0ba47" path="res://assets/placeholder/spells/chemistry/distill.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_distill")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "distill"
+Name = "Distill"
+AttackAttribute = 2
+Description = "1 mana. Gain 1 Solvent from an adjacent Poisoned unit (its Poisoned ends), the Toxic Cloud you stand in (it disperses) or an adjacent wet cell (it dries): click it."
+Tier = 4
+CostTokens = 2
+MinRange = 0
+MaxRange = 1
+TargetRule = 4
+CostMana = 1
+VisualId = "distill"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

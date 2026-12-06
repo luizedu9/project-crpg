@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
+
+[node name="RimeEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 1
+Color = Color(0.498, 0.816, 1, 1)
+AccentColor = Color(1, 1, 1, 1)
+Radius = 2
+Particles = 3
+Rate = 90.0
+FillAlpha = 0.3
+Seconds = 1.0

@@ -48,16 +48,17 @@ public sealed class GridMap
     /// <summary>True when the cell blocks line of sight; throws if the cell is outside the map.</summary>
     public bool BlocksSight(GridPos pos) => GetFlags(pos).HasFlag(CellFlags.BlocksSight);
 
-    /// <summary>True when the cell is inside the map and holds rubble (double movement cost).</summary>
-    public bool IsRubble(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.Rubble);
 
     /// <summary>True when the cell is inside the map and oiled (a walk entering it stops there).</summary>
     public bool IsSlippery(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.Slippery);
 
     /// <summary>
     /// The movement cost of stepping onto <paramref name="to"/> for a step of <paramref name="baseCost"/> (Rulebook
-    /// §4.3): doubled on rubble unless <paramref name="ignoreGround"/> (Buoyant, Levitated).
+    /// §4.3): times <paramref name="heavyMultiplier"/> on Press's heavy ground (Rulebook §11), for every unit.
     /// </summary>
-    public int EnterCost(GridPos to, int baseCost, bool ignoreGround = false, int rubbleMultiplier = 2) =>
-        !ignoreGround && IsRubble(to) ? baseCost * rubbleMultiplier : baseCost;
+    public int EnterCost(GridPos to, int baseCost, int heavyMultiplier = 2) =>
+        IsHeavyGround(to) ? baseCost * heavyMultiplier : baseCost;
+
+    /// <summary>Whether <paramref name="pos"/> is Press's heavy ground (<see cref="CellFlags.HeavyGround"/>).</summary>
+    public bool IsHeavyGround(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.HeavyGround);
 }

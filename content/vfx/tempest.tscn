@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/CloudEffect.cs" id="1_effect"]
+
+[node name="TempestEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(0.28, 0.32, 0.42, 1)
+AccentColor = Color(0.85, 0.92, 1, 1)
+Radius = 3
+Swirl = true
+Rain = 110.0
+Flashes = true
+Opacity = 0.55
+Seconds = 1.4

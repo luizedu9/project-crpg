@@ -18,11 +18,17 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Kinetic gained by play (Strides, weapon Hits and Grazes, Absorb Impact; cause <c>Gain</c>), stopping at the
-    /// maximum. A unit whose kinetic reaches its maximum with it becomes Charged (Rulebook §9.4).
+    /// Kinetic gained by play (Strides, weapon Hits and Grazes, damage absorbed while Braced; cause <c>Gain</c>), stopping at the
+    /// maximum. A unit whose kinetic reaches its maximum with it becomes Charged (Rulebook §9.4). A unit without the
+    /// Kinetic pool gains nothing, so it never becomes Charged this way (Rulebook §9.2).
     /// </summary>
     internal static void GainKinetic(BattleState state, Unit unit, int delta, List<IBattleEvent> events)
     {
+        if (!unit.HasPool(PoolKind.Kinetic))
+        {
+            return;
+        }
+
         var before = unit.Kinetic.Value;
         ChangePool(unit, PoolKind.Kinetic, delta, ResourceChangeCause.Gain, events);
         if (!unit.IsObject && before < unit.Kinetic.Max && unit.Kinetic.Value == unit.Kinetic.Max)
@@ -32,32 +38,35 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Pays a spell's cost <paramref name="plan"/> (Rulebook §9.2): the water leaves its cells, then each pool change
+    /// Heat gained (Rulebook §9.5: cold spells, Frost Tip, Cryo Snap, Siphon Heat; a Tempering Draught with
+    /// <paramref name="cause"/> <c>Item</c>), stopping at the maximum. A unit without the Heat pool gains nothing
+    /// (Rulebook §9.2); no self-overload.
+    /// </summary>
+    internal static void GainHeat(
+        Unit unit, int amount, List<IBattleEvent> events, ResourceChangeCause cause = ResourceChangeCause.Gain)
+    {
+        if (amount > 0 && unit.HasPool(PoolKind.Heat))
+        {
+            ChangePool(unit, PoolKind.Heat, amount, cause, events);
+        }
+    }
+
+    /// <summary>
+    /// Pays a spell's cost <paramref name="plan"/> (Rulebook §9.2): the Charged units drawn lose it, then each pool change
     /// (cause <c>Cost</c>). Casting with HP (Rulebook §9.3): the caster gains 1 Corruption, then pays
     /// <see cref="CostPlan.Hp"/> (<see cref="HpSpent"/>; the plan was made before the new stack, with it counted).
     /// Spending <see cref="MagicRules.ChargedKineticSpent"/> or more kinetic makes the caster Charged (Rulebook §9.4).
     /// </summary>
     internal static void PayCost(BattleState state, Unit caster, CostPlan plan, List<IBattleEvent> events)
     {
-        Water.Take(state, plan.WaterCells, events);
-        Stone.Take(state, plan.StoneCells, events); // Matter: the stone taken leaves rubble (Rulebook §16)
-        Stone.Smooth(state, plan.RubbleCells, events, GroundChangeCause.Refined); // Refine harvests rubble (§17)
-        foreach (var reagent in plan.ReagentItems)
+        foreach (var charge in plan.SpentConditions)
         {
-            var left = 0;
-            for (var i = 0; i < reagent.Count; i++)
+            var unit = state.GetUnit(charge.Unit);
+            if (unit.Conditions.FirstOrDefault(c => c.Definition.Id == charge.ConditionId) is { } held)
             {
-                left = caster.Inventory.ConsumeFromBag(reagent.ItemId); // Chemistry: from its own bag (Rulebook §8.5)
+                unit.RemoveCondition(charge.ConditionId); // a Draw: one Charged from each payer (Rulebook §9.7)
+                events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
             }
-
-            events.Add(new ReagentSpent(caster.Id, reagent.ItemId, reagent.Count, left));
-        }
-
-        if (plan.SpentCondition is { } charge && state.GetUnit(charge.Unit) is var unit
-            && unit.Conditions.FirstOrDefault(c => c.Definition.Id == charge.ConditionId) is { } held)
-        {
-            unit.RemoveCondition(charge.ConditionId); // Light: one Charged spent (Rulebook §15)
-            events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
         }
 
         foreach (var change in plan.Changes)
@@ -94,8 +103,10 @@ internal static class StateOps
     /// <summary>
     /// Gives <paramref name="unit"/> <paramref name="condition"/> (Rulebook §7) and records <see cref="ConditionApplied"/>.
     /// Its clock — whose turns count it down — is <paramref name="source"/> (the caster) when the unit casts it on itself
-    /// or an ally's spell is <paramref name="aimed"/> at it; otherwise — and always for a
-    /// <see cref="ConditionDefinition.BearerClock"/> condition (Levitated) — the unit itself. Gained during its clock's turn,
+    /// or an ally's spell is <paramref name="aimed"/> at it, and always for a <see cref="ConditionDefinition.CasterClock"/>
+    /// condition (Levitated); otherwise — and always for a <see cref="ConditionDefinition.BearerClock"/> condition — the
+    /// unit itself. A unit on Press's heavy ground doesn't gain a condition that ignores ground states (Buoyant,
+    /// Levitated; Rulebook §11). Gained during its clock's turn,
     /// that turn doesn't count. Gaining it again refreshes it, or adds a stack (<see cref="ConditionDefinition.Stacks"/>);
     /// a condition it <see cref="ConditionDefinition.Cancels"/> ends first (Heavy and Buoyant).
     /// </summary>
@@ -107,6 +118,11 @@ internal static class StateOps
         List<IBattleEvent> events,
         bool aimed = false)
     {
+        if (Magic.Gravity.Pressed(state, unit) && condition.Effects.Any(e => e is IgnoresGroundStates))
+        {
+            return; // Press: it can't gain Buoyant or Levitated (Rulebook §11)
+        }
+
         if (condition.Cancels is { } cancelled && unit.Conditions.FirstOrDefault(c => c.Definition.Id == cancelled) is
             { } other)
         {
@@ -115,7 +131,7 @@ internal static class StateOps
         }
 
         var clock = !condition.BearerClock && source is not null
-            && (source.Id == unit.Id || (aimed && source.Faction == unit.Faction))
+            && (condition.CasterClock || source.Id == unit.Id || (aimed && source.Faction == unit.Faction))
             ? source.Id
             : unit.Id;
         var held = unit.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id);
@@ -124,8 +140,22 @@ internal static class StateOps
         {
             Clock = clock,
             Stacks = stacks,
+            SourceMight = source?.Attributes.Might ?? 0,
         });
         events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, condition.DurationTurns, clock, stacks));
+    }
+
+    /// <summary>
+    /// The start of <paramref name="unit"/>'s turn: its conditions that last until then
+    /// (<see cref="ConditionDefinition.EndsAtTurnStart"/>: Braced, Rulebook §7) end, before anything else.
+    /// </summary>
+    internal static void EndAtTurnStart(Unit unit, List<IBattleEvent> events)
+    {
+        foreach (var condition in unit.Conditions.Where(c => c.Definition.EndsAtTurnStart).ToList())
+        {
+            unit.RemoveCondition(condition.Definition.Id);
+            events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
+        }
     }
 
     /// <summary>
@@ -218,7 +248,7 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// A hero going Downed loses every condition and its Thermal and Kinetic go to 0 (Rulebook §3.3):
+    /// A hero going Downed loses every condition and its Heat and Kinetic go to 0 (Rulebook §3.3, §9.4, §9.5):
     /// <see cref="ConditionRemoved"/> and <see cref="ResourceChanged"/> (cause <c>Decay</c>) as they change.
     /// </summary>
     private static void ClearBody(Unit unit, List<IBattleEvent> events)
@@ -229,7 +259,7 @@ internal static class StateOps
             events.Add(new ConditionRemoved(unit.Id, condition.Definition.Id, condition.Definition.Name));
         }
 
-        SetPool(unit, PoolKind.Thermal, unit.Thermal.WithValue(0), ResourceChangeCause.Decay, events);
+        SetPool(unit, PoolKind.Heat, unit.Heat.WithValue(0), ResourceChangeCause.Decay, events);
         SetPool(unit, PoolKind.Kinetic, unit.Kinetic.WithValue(0), ResourceChangeCause.Decay, events);
     }
 
@@ -282,7 +312,7 @@ internal static class StateOps
                     unit.IsStabilized = false;
                     unit.Bleeding = state.Rules.DownedBleeding;
                     events.Add(new UnitDowned(unit.Id, unit.Bleeding));
-                    ClearBody(unit, events); // conditions, Thermal and Kinetic are lost (Rulebook §3.3)
+                    ClearBody(unit, events); // conditions, Heat and Kinetic are lost (Rulebook §3.3, §9.5)
                     any = true;
                 }
                 else if (unit.Bleeding <= 0)
@@ -322,7 +352,8 @@ internal static class StateOps
 
     /// <summary>
     /// A defeated enemy gives every hero of the party its XP reward (Rulebook §3.4) — Downed and Unconscious ones too —
-    /// then each hero that crosses a threshold reaches its new level(s). Nothing is recorded for a reward of 0.
+    /// then each hero that crosses a threshold reaches its new level(s), each one raising its HP and Mana
+    /// (<see cref="Unit.GrowOneLevel"/>). Nothing is recorded for a reward of 0.
     /// </summary>
     private static void GrantExperience(BattleState state, Unit defeated, List<IBattleEvent> events)
     {
@@ -339,7 +370,8 @@ internal static class StateOps
             hero.Xp += amount;
             for (var level = before + 1; level <= hero.Level; level++)
             {
-                events.Add(new LevelReached(hero.Id, level));
+                hero.GrowOneLevel();
+                events.Add(new LevelReached(hero.Id, level, hero.Hp, hero.MaxHpAt(level), hero.Mana.Max));
             }
         }
     }

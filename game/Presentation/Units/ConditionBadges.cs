@@ -4,7 +4,8 @@ namespace Crpg.Game.Presentation.Units;
 
 /// <summary>
 /// Placeholder condition marks (Rulebook §7): a centered row of small chips above the health bar, one per active
-/// condition, with a short label (<c>Pi</c> Pinned, <c>Co</c> Corroded, <c>Cr2</c> Corruption ×2) tinted by kind — red
+/// condition — temperature included (<c>Sc</c> Scorched, <c>Cl</c> Chilled; Rulebook §9.6) — with a short label (<c>Pi</c>
+/// Pinned, <c>Co</c> Corroded, <c>Cr2</c> Corruption ×2) tinted by kind — red
 /// harmful, green helpful, blue neither (Wet, Charged, Levitated). Drawn by code; added by <see cref="UnitView"/>.
 /// The HUD tooltip and unit panel carry the full text.
 /// </summary>
@@ -12,17 +13,19 @@ public partial class ConditionBadges : Node2D
 {
     private static readonly Dictionary<string, string> Labels = new()
     {
-        ["arrested"] = "Ar", ["heavy"] = "Hv", ["buoyant"] = "Bu", ["levitated"] = "Lv", ["overheated"] = "Oh",
-        ["frostbite"] = "Fb", ["thermal_tip"] = "TT", ["wet"] = "We", ["blind"] = "Bl",
-        ["blinded"] = "Bl", ["slipstream"] = "Ss", ["static_bolt"] = "SB", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
-        ["dazzled"] = "Dz", ["veiled"] = "Ve", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
+        ["arrested"] = "Ar", ["heavy"] = "Hv", ["buoyant"] = "Bu", ["lightened"] = "Bu", ["levitated"] = "Lv", ["overheated"] = "Oh",
+        ["frostbite"] = "Fb", ["scorched"] = "Sc", ["chilled"] = "Cl", ["frost_tip"] = "FT", ["searing_weapon"] = "SW",
+        ["wet"] = "We", ["blind"] = "Bl",
+        ["blinded"] = "Bl", ["slipstream"] = "Ss", ["static_charge"] = "SC", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
+        ["dazzled"] = "Dz", ["veiled"] = "Ve", ["silenced"] = "Si", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
         ["venom_coating"] = "VC", ["poisoned"] = "Po", ["corroded"] = "Co", ["corruption"] = "Cr",
+        ["superconductor"] = "Su", ["stunned"] = "St", ["hardened"] = "Hd", ["unstable"] = "Un",
     };
 
     private static readonly HashSet<string> Helpful =
     [
-        "buoyant", "thermal_tip", "slipstream", "static_bolt", "magnetic_aura", "veiled", "luminous_aura",
-        "stoneskin", "venom_coating",
+        "buoyant", "lightened", "frost_tip", "searing_weapon", "slipstream", "static_charge", "magnetic_aura", "veiled", "luminous_aura",
+        "stoneskin", "venom_coating", "superconductor", "hardened",
     ];
 
     private static readonly HashSet<string> Neutral = ["wet", "charged", "levitated"];

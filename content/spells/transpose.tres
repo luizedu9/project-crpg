@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/TransposeEffectResource.cs" id="s_transpose"]
+[ext_resource type="Texture2D" uid="uid://cgodhp2ccrbj4" path="res://assets/placeholder/spells/transmutation/transpose.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_transpose")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "transpose"
+Name = "Transpose"
+AttackAttribute = 2
+Description = "1 Solvent and 2 mana. A cell 1–6 away in a field of water, oil or ice: pick up to 6 connected cells within 6 of you (no wall or object) and the field moves there, as many of its cells as you picked, nearest the target first. The old cells are left clean."
+Tier = 6
+CostTokens = 2
+MinRange = 1
+MaxRange = 6
+TargetRule = 4
+CostMana = 2
+CostSolvent = 1
+VisualId = "transpose"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -52,6 +52,6 @@ public sealed class UnitDefinitionTests
     [Fact]
     public void TurnResources_AtTurnStart_HaveAllTokens_NoStride_ParityZero()
     {
-        Assert.Equal(new TurnResources(0, 3, 0), TurnResources.ForTurnStart(tokens: 3));
+        Assert.Equal(new TurnResources(0, 3, 0) { TurnTokens = 3 }, TurnResources.ForTurnStart(tokens: 3));
     }
 }

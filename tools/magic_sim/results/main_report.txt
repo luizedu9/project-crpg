@@ -1,0 +1,145 @@
+Baseline damage the party takes in 5 rounds if this hero does nothing: {'skirmish': 112, 'pack': 160, 'wet pack': 160, 'elite': 90, 'casters': 90, 'late': 205, 'boss': 55}
+
+### Net value per fight by level (FULL Mana pool + shards) = damage dealt + damage prevented + healing, mean of 16 fights
+school                   lvl skirmish     pack wet pack    elite  casters     late     boss   mean  mana clear%
+Kinetic→Gravity            1     74.1     73.8     73.8     57.2     69.2     57.1     24.2   61.3   2.2     12
+Kinetic→Gravity            2     82.5     73.8     73.8     53.1     69.2     46.0     24.2   60.4   3.4      8
+Kinetic→Gravity            3     84.1     84.1     84.1     52.8     69.7     53.3     34.9   66.2   5.8      8
+Kinetic→Gravity            5     85.8     83.2     83.2     53.6     71.5     46.7     34.9   65.6   6.4     12
+Kinetic→Gravity            6     84.3    108.6    108.6     66.4     82.9     67.1     34.9   79.0  10.8     21
+Kinetic→Gravity            7     84.3    109.1    109.1     66.7     82.9     60.1     34.9   78.1  10.7     19
+Kinetic→Gravity            9     84.3    121.1    121.1     66.7     82.4     70.2     34.9   83.0  11.5     16
+Kinetic→Gravity           11     88.3    154.0    154.0     68.0     84.1    121.8     34.7  100.7  12.7     34
+
+Thermal→Atmosphere         1     65.4     63.0     64.2     63.5     66.1     69.6     31.1   60.4   0.8      0
+Thermal→Atmosphere         2     68.0     76.2     94.4     67.5     66.1     67.6     48.9   69.8   5.2      3
+Thermal→Atmosphere         3     71.3     81.1     99.5     72.6     66.1     68.8     48.9   72.6   7.1      6
+Thermal→Atmosphere         5     72.7    116.4    133.3     73.4     66.8     86.1     53.4   86.0   8.4     20
+Thermal→Atmosphere         6     93.3    118.8    124.1     88.2     92.5    123.1     58.3   99.8  16.4     41
+Thermal→Atmosphere         7     93.3    121.5    129.3     87.5     92.5    130.2     58.3  101.8  16.2     46
+Thermal→Atmosphere         9     95.3    121.9    164.4     88.9    100.2    130.3     60.8  108.8  16.7     50
+Thermal→Atmosphere        11     98.0    145.3    164.9     86.5    100.2    164.0     62.1  117.3  14.8     68
+
+Electric→Waves             1     65.3     63.2     63.2     62.8     63.9     70.9     22.1   58.8   4.3      1
+Electric→Waves             2     77.6    117.9    117.9     65.5     86.6     74.7     22.1   80.3   6.4     18
+Electric→Waves             3     74.3    142.9    159.7     65.3     89.2     83.3     34.7   92.8   5.9     36
+Electric→Waves             5     72.8    142.9    159.7     72.4     89.2     75.7     52.4   95.0   6.2     35
+Electric→Waves             6     72.8    142.9    169.0     72.4     88.3     75.9     52.4   96.3   6.3     35
+Electric→Waves             7     72.6    142.9    169.0     72.4     88.3     75.4     52.4   96.2   6.3     35
+Electric→Waves             9     79.8    151.2    168.4     72.7     95.6     93.2     52.4  101.9   6.6     45
+Electric→Waves            11     81.1    151.6    168.3     72.7     95.8     99.8     52.4  103.1   6.8     45
+
+Chemistry→Transmutation    1     44.0     52.4     52.4     38.3     40.2     37.8     26.1   41.6   4.5      1
+Chemistry→Transmutation    2     54.0     57.0     57.0     39.6     39.3     46.5     29.2   46.1   5.2      0
+Chemistry→Transmutation    3     63.7     60.3     60.3     52.2     54.4     43.6     45.6   54.3   5.8      0
+Chemistry→Transmutation    5     63.8     67.5    114.9     51.9     56.2     42.8     45.6   63.3   7.2      2
+Chemistry→Transmutation    6     56.6    100.8    117.4     52.9     71.0     63.4     50.7   73.2  10.4      6
+Chemistry→Transmutation    7     56.6    100.8    159.8     54.8     71.0     63.4     50.7   79.6  10.7      8
+Chemistry→Transmutation    9     58.9    132.3    148.2     56.6     87.9     88.8     50.7   89.1  12.2     21
+Chemistry→Transmutation   11    114.2    155.9    170.7    103.9    105.0    116.2     50.7  116.6  15.3     46
+
+
+### Net value per fight by level (HALF Mana pool + shards) = damage dealt + damage prevented + healing, mean of 16 fights
+school                   lvl skirmish     pack wet pack    elite  casters     late     boss   mean  mana clear%
+Kinetic→Gravity            1     69.8     74.1     74.1     50.5     65.3     51.0     23.1   58.3  -0.5      8
+Kinetic→Gravity            2     74.0     74.1     74.1     53.1     64.6     46.0     23.1   58.4   1.6      6
+Kinetic→Gravity            3     83.6     84.1     84.1     52.9     64.6     54.3     31.8   65.1   5.0      5
+Kinetic→Gravity            5     86.5     83.2     83.2     53.7     66.6     47.4     33.6   64.9   5.7     12
+Kinetic→Gravity            6     82.5    108.1    108.1     60.8     68.5     49.6     33.6   73.0   7.0     19
+Kinetic→Gravity            7     83.8    109.1    109.1     60.5     68.8     64.0     34.9   75.7   7.4     18
+Kinetic→Gravity            9     83.1    121.4    121.4     60.9     81.9     68.1     34.9   81.7   9.2     17
+Kinetic→Gravity           11     88.3    152.0    152.0     68.5     84.1     99.7     34.6   97.0   9.8     35
+
+Thermal→Atmosphere         1     65.4     63.0     75.6     63.5     66.1     69.6     32.1   62.2   0.5      0
+Thermal→Atmosphere         2     68.3     77.9     92.3     69.2     66.1     71.4     45.9   70.2   4.0      2
+Thermal→Atmosphere         3     69.0     82.3     97.8     70.2     66.1     71.3     49.0   72.2   4.9      4
+Thermal→Atmosphere         5     69.3    112.1    126.5     70.0     66.8     84.5     48.6   82.5   6.5      8
+Thermal→Atmosphere         6     81.2     83.0    100.0     76.4     84.5     91.7     45.1   80.3   8.6     13
+Thermal→Atmosphere         7     82.2     86.7    104.8     77.3     87.6     98.8     52.5   84.3   9.7     19
+Thermal→Atmosphere         9     89.0    102.7    158.4     80.2     94.7    104.2     56.4   97.9  10.5     35
+Thermal→Atmosphere        11     98.9    144.1    166.2     89.7     95.8    148.5     48.4  113.1  10.4     66
+
+Electric→Waves             1     65.3     63.2     63.2     61.2     63.9     70.9     21.1   58.4   2.3      1
+Electric→Waves             2     76.1    115.4    115.4     64.0     85.1     73.3     19.4   78.4   0.6     16
+Electric→Waves             3     73.2    141.5    154.7     68.5     88.6     82.6     30.2   91.3   1.7     31
+Electric→Waves             5     73.8    141.2    157.2     71.2     89.6     75.7     50.0   94.1   4.0     31
+Electric→Waves             6     73.8    141.2    168.3     71.2     89.6     74.9     50.0   95.6   3.7     34
+Electric→Waves             7     73.3    142.6    169.2     71.3     89.5     75.4     50.0   95.9   4.4     35
+Electric→Waves             9     79.8    146.0    168.8     72.4     95.4     93.5     50.0  100.8   3.6     41
+Electric→Waves            11     81.1    150.0    168.1     72.4     95.6    100.4     50.0  102.5   4.0     45
+
+Chemistry→Transmutation    1     44.2     51.2     51.2     38.1     40.2     38.2     24.1   41.1   3.0      1
+Chemistry→Transmutation    2     54.9     57.3     57.3     35.9     39.5     43.2     29.3   45.3   3.6      0
+Chemistry→Transmutation    3     63.2     62.4     62.4     38.9     55.2     41.4     40.3   52.0   4.9      0
+Chemistry→Transmutation    5     63.2     64.9    112.8     40.1     49.8     41.6     39.2   58.8   5.9      1
+Chemistry→Transmutation    6     65.2     86.9    117.2     40.0     70.8     58.8     43.9   69.0   7.1      3
+Chemistry→Transmutation    7     63.0     95.8    156.0     53.8     72.4     56.6     45.2   77.5   7.8      9
+Chemistry→Transmutation    9     67.1    129.4    145.6     56.5     83.1     78.5     44.4   86.4   9.3     15
+Chemistry→Transmutation   11    105.1    134.6    153.9     93.8    101.1     96.9     47.4  104.7  10.5     29
+
+
+### What the hero does (FULL Mana): share of all actions, all 7 encounters together
+
+Kinetic→Gravity
+  L1  spells  21% of actions | 1/2 known spells used ≥2% | Weapon 59%, Momentum Strike 21%, Stride 19%, Mana Shard 1%
+  L2  spells  23% of actions | 2/4 known spells used ≥2% | Weapon 59%, Momentum Strike 18%, Stride 17%, Fling 5%, Mana Shard 1%
+  L3  spells  40% of actions | 4/7 known spells used ≥2% | Weapon 50%, Momentum Strike 17%, Brace 14%, Stride 11%, Accelerate 4%, Fling 4%, Mana Shard 0%
+  L5  spells  43% of actions | 5/10 known spells used ≥2% | Weapon 46%, Momentum Strike 16%, Brace 14%, Stride 11%, Accelerate 5%, Ricochet 5%, Fling 3%
+  L6  spells  56% of actions | 7/13 known spells used ≥2% | Weapon 36%, Brace 14%, Juggernaut 10%, Momentum Strike 9%, Stride 7%, Ricochet 7%, Overdrive 6%
+  L7  spells  57% of actions | 8/15 known spells used ≥2% | Weapon 36%, Brace 14%, Juggernaut 9%, Momentum Strike 9%, Overdrive 7%, Stride 7%, Accelerate 6%
+  L9  spells  56% of actions | 7/18 known spells used ≥2% | Weapon 36%, Brace 16%, Momentum Strike 9%, Stride 7%, Crush 7%, Accelerate 6%, Overdrive 6%
+  L11 spells  54% of actions | 8/21 known spells used ≥2% | Weapon 32%, Stride 13%, Levitate 12%, Brace 9%, Overdrive 7%, Drop 6%, Accelerate 6%
+
+Thermal→Atmosphere
+  L1  spells   8% of actions | 1/3 known spells used ≥2% | Weapon 90%, Ice Grasp 8%, Stride 2%, Fire Bolt 0%
+  L2  spells  24% of actions | 1/5 known spells used ≥2% | Weapon 69%, Ice Grasp 22%, Stride 6%, Fire Bolt 2%
+  L3  spells  29% of actions | 3/8 known spells used ≥2% | Weapon 64%, Ice Grasp 15%, Shatter 10%, Stride 8%, Fire Bolt 4%
+  L5  spells  34% of actions | 5/11 known spells used ≥2% | Weapon 57%, Flame Line 13%, Ice Grasp 9%, Stride 8%, Fire Bolt 3%, Detonate 3%, Frost Tip 2%
+  L6  spells  49% of actions | 3/14 known spells used ≥2% | Weapon 37%, Absolute Zero 28%, Stride 9%, Flame Line 8%, Inferno 6%, Mana Shard 6%, Detonate 2%
+  L7  spells  50% of actions | 4/17 known spells used ≥2% | Weapon 36%, Absolute Zero 29%, Stride 9%, Flame Line 7%, Inferno 6%, Mana Shard 5%, Condense 2%
+  L9  spells  50% of actions | 4/19 known spells used ≥2% | Weapon 38%, Absolute Zero 27%, Stride 8%, Flame Line 8%, Inferno 7%, Mana Shard 4%, Rime 2%
+  L11 spells  49% of actions | 5/22 known spells used ≥2% | Weapon 36%, Absolute Zero 21%, Stride 10%, Tempest 9%, Flame Line 6%, Mana Shard 5%, Condense 4%
+
+Electric→Waves
+  L1  spells  50% of actions | 2/3 known spells used ≥2% | Weapon 48%, Spark 42%, Shock 7%, Stride 1%, Mana Shard 1%
+  L2  spells  49% of actions | 3/5 known spells used ≥2% | Weapon 46%, Forked Spark 29%, Spark 12%, Shock 7%, Mana Shard 4%, Stride 2%
+  L3  spells  50% of actions | 5/8 known spells used ≥2% | Weapon 42%, Electrify 16%, Forked Spark 14%, Thunderbolt 11%, Mana Shard 6%, Spark 6%, Arc Discharge 3%
+  L5  spells  51% of actions | 6/11 known spells used ≥2% | Weapon 37%, Forked Spark 13%, Electrify 12%, Spark 8%, Mana Shard 8%, Magnetic Aura 7%, Thunderbolt 6%
+  L6  spells  51% of actions | 7/14 known spells used ≥2% | Weapon 36%, Forked Spark 13%, Electrify 10%, Spark 9%, Mana Shard 9%, Magnetic Aura 7%, Thunderbolt 5%
+  L7  spells  51% of actions | 7/17 known spells used ≥2% | Weapon 36%, Forked Spark 13%, Electrify 10%, Spark 9%, Mana Shard 9%, Magnetic Aura 7%, Thunderbolt 5%
+  L9  spells  54% of actions | 9/19 known spells used ≥2% | Weapon 31%, Forked Spark 18%, Mana Shard 10%, Magnetic Aura 7%, Spark 7%, Electrify 6%, Stride 5%
+  L11 spells  55% of actions | 8/22 known spells used ≥2% | Weapon 31%, Forked Spark 14%, Mana Shard 10%, Electrify 10%, Magnetic Aura 7%, Spark 7%, Blinding Flash 5%
+
+Chemistry→Transmutation
+  L1  spells  35% of actions | 2/3 known spells used ≥2% | Weapon 55%, Acid Flask 26%, Stride 10%, Tincture 10%
+  L2  spells  44% of actions | 4/6 known spells used ≥2% | Weapon 47%, Acid Flask 19%, Mineral Crust 11%, Venom Coating 11%, Stride 9%, Tincture 2%, Mana Shard 0%
+  L3  spells  32% of actions | 3/8 known spells used ≥2% | Weapon 55%, Acid Flask 21%, Stride 9%, Venom Coating 7%, Mana Shard 3%, Dissolve 2%, Mineral Crust 1%
+  L5  spells  39% of actions | 3/11 known spells used ≥2% | Weapon 47%, Acid Flask 19%, Stride 10%, Quicklime 7%, Venom Coating 7%, Mana Shard 3%, Dissolve 2%
+  L6  spells  53% of actions | 7/14 known spells used ≥2% | Weapon 34%, Stride 11%, Toxic Cloud 10%, Acid Flask 10%, Chain Reaction 9%, Mineral Crust 8%, Quicklime 5%
+  L7  spells  52% of actions | 9/17 known spells used ≥2% | Weapon 35%, Stride 11%, Acid Flask 10%, Chain Reaction 9%, Toxic Cloud 9%, Mineral Crust 6%, Venom Coating 4%
+  L9  spells  54% of actions | 6/19 known spells used ≥2% | Weapon 31%, Half-Life 20%, Acid Flask 11%, Stride 11%, Toxic Cloud 6%, Mana Shard 4%, Venom Coating 3%
+  L11 spells  57% of actions | 9/22 known spells used ≥2% | Fission 28%, Weapon 25%, Stride 12%, Acid Flask 7%, Mana Shard 6%, Half-Life 4%, Venom Coating 3%
+
+### Most-cast spell per encounter (FULL Mana)
+  Kinetic→Gravity          L3  skirmish: Momentum Strike | pack: Momentum Strike | wet pack: Momentum Strike | elite: Fling | casters: Momentum Strike | late: Brace | boss: Brace
+  Kinetic→Gravity          L6  skirmish: Momentum Strike | pack: Brace | wet pack: Brace | elite: Overdrive | casters: Ricochet | late: Ricochet | boss: Brace
+  Kinetic→Gravity          L9  skirmish: Momentum Strike | pack: Brace | wet pack: Brace | elite: Overdrive | casters: Ricochet | late: Brace | boss: Brace
+  Kinetic→Gravity          L11 skirmish: Brace | pack: Levitate | wet pack: Levitate | elite: Gravity Well | casters: Gravity Well | late: Overdrive | boss: Brace
+  Thermal→Atmosphere       L3  skirmish: Ice Grasp | pack: Ice Grasp | wet pack: Shatter | elite: Ice Grasp | casters: - | late: Fire Bolt | boss: Ice Grasp
+  Thermal→Atmosphere       L6  skirmish: Absolute Zero | pack: Absolute Zero | wet pack: Absolute Zero | elite: Absolute Zero | casters: Absolute Zero | late: Absolute Zero | boss: Absolute Zero
+  Thermal→Atmosphere       L9  skirmish: Absolute Zero | pack: Absolute Zero | wet pack: Rime | elite: Absolute Zero | casters: Absolute Zero | late: Absolute Zero | boss: Absolute Zero
+  Thermal→Atmosphere       L11 skirmish: Condense | pack: Condense | wet pack: Rime | elite: Absolute Zero | casters: Absolute Zero | late: Tempest | boss: Absolute Zero
+  Electric→Waves           L3  skirmish: Spark | pack: Electrify | wet pack: Electrify | elite: Forked Spark | casters: Forked Spark | late: Electrify | boss: Electrify
+  Electric→Waves           L6  skirmish: Spark | pack: Electrify | wet pack: Grid Collapse | elite: Forked Spark | casters: Forked Spark | late: Spark | boss: Magnetic Aura
+  Electric→Waves           L9  skirmish: Forked Spark | pack: Electrify | wet pack: Electrify | elite: Forked Spark | casters: Forked Spark | late: Forked Spark | boss: Magnetic Aura
+  Electric→Waves           L11 skirmish: Forked Spark | pack: Electrify | wet pack: Electrify | elite: Forked Spark | casters: Forked Spark | late: Electrify | boss: Magnetic Aura
+  Chemistry→Transmutation  L3  skirmish: Acid Flask | pack: Venom Coating | wet pack: Venom Coating | elite: Acid Flask | casters: Acid Flask | late: Acid Flask | boss: Acid Flask
+  Chemistry→Transmutation  L6  skirmish: Venom Coating | pack: Chain Reaction | wet pack: Quicklime | elite: Acid Flask | casters: Chain Reaction | late: Chain Reaction | boss: Acid Flask
+  Chemistry→Transmutation  L9  skirmish: Acid Flask | pack: Half-Life | wet pack: Half-Life | elite: Acid Flask | casters: Half-Life | late: Half-Life | boss: Acid Flask
+  Chemistry→Transmutation  L11 skirmish: Fission | pack: Fission | wet pack: Fission | elite: Fission | casters: Fission | late: Fission | boss: Acid Flask
+
+### Known spells cast in < 2% of actions at every level where known (FULL Mana)
+  Kinetic→Gravity: Arrest (0.0%), Gravitic Pull (1.4%), Launch (0.0%), Lighten (0.0%), Press (0.0%), Push (0.0%), Shockwave (0.0%), Sweep (0.0%), Swing (0.0%)
+  Thermal→Atmosphere: Conflagration (0.0%), Downpour (1.8%), Endothermic Cone (0.3%), Flashpoint (0.3%), Heat Wave (0.0%), Kindle (0.0%), Searing Weapon (0.1%), Siphon Heat (0.9%), Slipstream (0.0%), Vaporize (0.2%), Wind (0.0%)
+  Electric→Waves: Arc Step (0.0%), Ball Lightning (0.0%), Bend Light (0.3%), Conduit Line (0.3%), Flare (0.0%), Hush (0.0%), Paralyze (0.0%), Resonant Pulse (0.0%), Shroud (0.3%), Static Charge (0.0%), Superconductor (0.0%)
+  Chemistry→Transmutation: Distill (0.1%), Exchange (0.0%), Fixation (0.1%), Oil Slick (1.6%), Panacea (0.7%), Permute (0.0%), Purge (0.0%), Solidify (0.0%), Transpose (0.0%)

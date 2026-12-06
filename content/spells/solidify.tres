@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/SolidifyEffectResource.cs" id="s_solidify"]
+[ext_resource type="Texture2D" uid="uid://xyyyjq2a65ec" path="res://assets/placeholder/spells/transmutation/solidify.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_solidify")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "solidify"
+Name = "Solidify"
+AttackAttribute = 2
+Description = "2 Precipitate and 4 mana. An empty cell 1–8 away with water, ice or oil, and up to 8 more you pick, all connected: they become stone walls, each 3 cells in pick order one section of 30 HP. A destroyed section leaves bare ground."
+Tier = 8
+CostTokens = 3
+MinRange = 1
+MaxRange = 8
+TargetRule = 4
+CostMana = 4
+CostPrecipitate = 2
+VisualId = "solidify"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_consumable")
 CostTokens = 1
-Temper = 4
+Heat = 3
 Id = "tempering_draught"
 Name = "Tempering Draught"
-Description = "A mineral draught that settles the body's heat. In combat: your Thermal moves up to 4 toward 0."
+Description = "A mineral draught that stokes the body's fire. In combat: gain 3 Heat (needs the Heat pool; not at maximum)."
 Sprite = ExtResource("2_icon")

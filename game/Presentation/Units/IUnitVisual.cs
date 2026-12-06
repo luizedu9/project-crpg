@@ -20,9 +20,6 @@ public interface IUnitVisual
     /// <summary>Forced move (push): slides the body cell by cell without the walk cycle (PROJECT_SPEC §5).</summary>
     Task PlaySlideAsync(IReadOnlyList<Vector2> worldPath);
 
-    /// <summary>Thermal tint: <paramref name="heat"/> in −1 (coldest, blue) … 0 (none) … +1 (hottest, red).</summary>
-    void SetTemperature(float heat);
-
     /// <summary>
     /// Plays the <paramref name="motion"/> animation toward <paramref name="targetWorld"/>; <paramref name="withWeapon"/> shows
     /// the weapon in hand for the swing (it is hidden otherwise).

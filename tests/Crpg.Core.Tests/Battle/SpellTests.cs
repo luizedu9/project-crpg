@@ -166,46 +166,44 @@ public sealed class SpellTests
         Assert.Equal(0, dice.Remaining);
     }
 
-    /// <summary>The real Arcwright (thermal consequence on) against enemy 'c'.</summary>
+    /// <summary>The Arcwright (lab bolt, Ice Grasp) against enemy 'c'.</summary>
     private static TestBattle Thermal(string[] rows, params int[] rolls) =>
         Started(rows, new FixedDiceRoller([20, 1, .. rolls]), ('A', TestContent.Arcwright(), P), ('c', Target(), E));
 
     [Fact]
-    public void ThermalBolt_Hit_DamagesAndHeatsTheTarget_ThenCoolsTheCaster()
+    public void Bolt_Hit_DamagesAndScorchesTheTarget()
     {
         var battle = Thermal(["A...c"], 15, 3);
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = thermal_bolt, Target = (4, 0), VisualId = thermal_bolt, Source = Spell }",
+                "AbilityUsed { User = A, Ability = lab_bolt, Target = (4, 0), VisualId = lab_bolt, Source = Spell }",
                 "ResourceChanged { Unit = A, Pool = Mana, Before = 10, After = 8, Cause = Cost, Delta = -2 }",
                 "DiceRolled A → c Attack [d20 15] +0 = 15 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 15, Total = 15, TargetDefense = 12, Outcome = Hit, Delivery = Ranged, Hit = True, Critical = False, Graze = False }",
                 "DiceRolled A → c Damage [d6 3] +2 = 5 Fire",
                 "DamageDealt { Target = c, Amount = 5, Type = Fire, HpAfter = 7, Adjusted = 0 }",
-                "ResourceChanged { Unit = c, Pool = Thermal, Before = 0, After = 3, Cause = Transfer, Delta = 3 }",
-                "ResourceChanged { Unit = A, Pool = Thermal, Before = 0, After = -3, Cause = Consequence, Delta = -3 }",
+                "ConditionApplied { Unit = c, ConditionId = scorched, Name = Scorched, Turns = 2, Clock = c, Stacks = 1 }",
             ],
             result.Events.Select(EventText.Describe));
     }
 
     [Fact]
-    public void ThermalBolt_Miss_PaysTheCost_TargetUnchanged_CasterStillCools()
+    public void Bolt_Miss_PaysTheCost_TargetUnchanged()
     {
         var battle = Thermal(["A...c"], 7); // 7 vs Defense 12: five short, a miss (11 would graze)
 
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
 
-        Assert.Equal(-3, battle.UnitOf('A').Thermal.Value);
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
-        Assert.Equal(0, battle.UnitOf('c').Thermal.Value);
+        Assert.Empty(battle.UnitOf('c').Conditions);
         Assert.Equal(12, battle.UnitOf('c').Hp);
     }
 
     [Fact]
-    public void IceGrasp_Hit_Deals1d8_ChillsTheTarget_WarmsTheCaster()
+    public void IceGrasp_Hit_Deals1d8_ChillsTheTarget_AndGainsThreeHeat()
     {
         var battle = Thermal(["Ac"], 12, 5);
 
@@ -213,8 +211,8 @@ public sealed class SpellTests
 
         Assert.Equal(Crpg.Core.Abilities.Delivery.Melee, Assert.Single(result.Events.OfType<AttackRolled>()).Delivery);
         Assert.Equal(12 - (5 + 2), battle.UnitOf('c').Hp); // 1d8 + Might 2
-        Assert.Equal(-3, battle.UnitOf('c').Thermal.Value);
-        Assert.Equal(3, battle.UnitOf('A').Thermal.Value);
+        Assert.True(battle.UnitOf('c').HasCondition("chilled"));
+        Assert.Equal(3, battle.UnitOf('A').Heat.Value);
     }
 
     [Fact]
@@ -227,16 +225,16 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void ThermalBolt_Defeat_ComesAfterDamageAndHeat()
+    public void Bolt_Defeat_ComesAfterTheDamage_AndADefeatedUnitIsNotScorched()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 6),
             ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 4), E));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         Assert.Equal(
             [typeof(AbilityUsed), typeof(ResourceChanged), typeof(DiceRolled), typeof(AttackRolled), typeof(DiceRolled),
-                typeof(DamageDealt), typeof(ResourceChanged), typeof(UnitDefeated), typeof(BattleEnded)],
+                typeof(DamageDealt), typeof(UnitDefeated), typeof(BattleEnded)],
             result.Events.Select(e => e.GetType()));
     }
 
@@ -250,19 +248,19 @@ public sealed class SpellTests
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, natural, 1, 1),
             ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30, defense: defense), E));
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         var roll = Assert.Single(result.Events.OfType<AttackRolled>());
         Assert.Equal((natural, hit), (roll.Total, roll.Hit));
     }
 
     [Fact]
-    public void ThermalBolt_Critical_RollsTheDamageDiceTwice_BonusOnce()
+    public void Bolt_Critical_RollsTheDamageDiceTwice_BonusOnce()
     {
         var dice = new FixedDiceRoller(20, 1, 20, 3, 4);
         var battle = Started(["A...c"], dice, ('A', TestContent.LabArcwright(), P), ('c', Target(hp: 30), E));
 
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
 
         Assert.Equal(30 - 9, battle.UnitOf('c').Hp); // 1d6+2 → 2d6+2 = 3 + 4 + 2
         Assert.Equal(0, dice.Remaining);
@@ -273,7 +271,7 @@ public sealed class SpellTests
     {
         var battle = Cast(["A.#.c"]);
 
-        var result = battle.Use('A', TestContent.ThermalBolt, 'c');
+        var result = battle.Use('A', TestContent.LabBolt, 'c');
 
         Assert.Equal(Crpg.Core.Battle.Validation.ValidationReason.NoLineOfSight, result.Reason);
     }
@@ -310,24 +308,25 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void ThermalBolt_Graze_HalfDamage_TargetPlusOne_CasterStillMinusThree()
+    public void Bolt_Graze_HalfDamage_AndNoCondition()
     {
         var battle = Thermal(["A...c"], 10, 3); // 10 vs 12: a Graze; 1d6 3 + 2 = 5 → 3
 
-        battle.Use('A', TestContent.ThermalBolt, 'c');
+        battle.Use('A', TestContent.LabBolt, 'c');
 
-        Assert.Equal((12 - 3, 1), (battle.UnitOf('c').Hp, battle.UnitOf('c').Thermal.Value));
-        Assert.Equal(-3, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(12 - 3, battle.UnitOf('c').Hp);
+        Assert.Empty(battle.UnitOf('c').Conditions); // a Graze applies no condition (Rulebook §9.6)
     }
 
     [Fact]
-    public void IceGrasp_Graze_TargetMinusOne_CasterStillPlusThree()
+    public void IceGrasp_Graze_NoChill_AndOneHeat()
     {
         var battle = Thermal(["Ac"], 10, 5);
 
         battle.Use('A', TestContent.IceGrasp, 'c');
 
-        Assert.Equal((12 - 4, -1), (battle.UnitOf('c').Hp, battle.UnitOf('c').Thermal.Value)); // 5 + 2 = 7 → 4
-        Assert.Equal(3, battle.UnitOf('A').Thermal.Value);
+        Assert.Equal(12 - 4, battle.UnitOf('c').Hp); // 5 + 2 = 7 → 4
+        Assert.Empty(battle.UnitOf('c').Conditions);
+        Assert.Equal(1, battle.UnitOf('A').Heat.Value);
     }
 }

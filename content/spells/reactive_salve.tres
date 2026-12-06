@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ReactiveSalveEffectResource.cs" id="s_salve"]
+[ext_resource type="Texture2D" uid="uid://ep02qj572m1f" path="res://assets/placeholder/spells/chemistry/reactive_salve.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_salve")
+Amount = "1d4"
+Reach = 3
+
+[resource]
+script = ExtResource("s_spell")
+Id = "reactive_salve"
+Name = "Reactive Salve"
+AttackAttribute = 2
+Description = "Reaction, 1 Precipitate and 1 mana. When an ally within 3 (not you) has just taken damage from an attack or spell and still stands: heal it 1d4 + Might."
+Tier = 3
+MinRange = 0
+MaxRange = 3
+TargetRule = 2
+Cost = 2
+CostMana = 1
+CostPrecipitate = 1
+VisualId = "reactive_salve"
+School = 6
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/ExchangeEffectResource.cs" id="s_exchange"]
+[ext_resource type="Texture2D" uid="uid://421m4mogtvmb" path="res://assets/placeholder/spells/transmutation/exchange.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_exchange")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "exchange"
+Name = "Exchange"
+AttackAttribute = 1
+Description = "1 Solvent and 3 mana. Radius 2, 2–8 away: pick a condition held in the area (not Corruption, Levitated, Buoyant or steam's Blind). The units holding it lose it, and the units you pick gain it, up to as many, with its remaining turns. An enemy that would lose or gain it is rolled against; on a Graze or Miss nothing happens to it."
+Tier = 7
+CostTokens = 3
+MinRange = 2
+MaxRange = 8
+TargetRule = 4
+CostMana = 3
+CostSolvent = 1
+AreaShape = 1
+AreaSize = 2
+VisualId = "exchange"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

@@ -1,7 +1,7 @@
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Cryo Snap (Rulebook §12.1): after an enemy hits the caster in melee, the attacker's thermal shifts by
-/// <paramref name="AttackerDelta"/> (it can overload); the caster pays the spell's <c>CasterThermal</c>.
+/// Cryo Snap (Rulebook §12): after an enemy Hits or Grazes the caster in melee, the attacker receives a chilling effect (no
+/// roll) and the caster gains <paramref name="Heat"/>.
 /// </summary>
-public sealed record CryoSnapEffect(int AttackerDelta) : ReactionEffect;
+public sealed record CryoSnapEffect(int Heat) : ReactionEffect;

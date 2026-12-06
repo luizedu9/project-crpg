@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" path="res://game/Data/LoseReactionEffectResource.cs" id="s_lose"]
+[ext_resource type="Texture2D" uid="uid://bn6h274n0x8jt" path="res://assets/placeholder/spells/waves/resonant_pulse.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "1d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_lose")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "resonant_pulse"
+Name = "Resonant Pulse"
+DamageType = 0
+AttackAttribute = 1
+Description = "2 mana and one Charged (within 2 of you or inside the area). Sound: no line of sight, walls don't shelter, cast even while Blind. Every other unit within 3 of you, allies included, is rolled against: 1d6 + Might Physical, and on a Hit it loses its Reaction until its next turn (Graze: half damage only)."
+Tier = 6
+CostTokens = 3
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostMana = 2
+CostDraw = 1
+RequiresLineOfSight = false
+Sound = true
+AreaShape = 1
+AreaSize = 3
+SparesCaster = true
+VisualId = "resonant_pulse"
+School = 5
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Icon = ExtResource("icon")

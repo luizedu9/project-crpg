@@ -1,0 +1,33 @@
+school lvl banned                                net  vs full   replaced by
+kin      3 Momentum Strike                      58.0     -12%   Brace 16%, Accelerate 14%, Fling 9%
+kin      3 Momentum Strike + Brace              55.5     -16%   Accelerate 15%, Fling 10%, Push 1%
+kin      6 Brace                                76.8      -3%   Overdrive 16%, Momentum Strike 15%, Ricochet 11%
+kin      6 Brace + Juggernaut                   65.0     -18%   Momentum Strike 18%, Ricochet 9%, Overdrive 8%
+kin      9 Brace                                79.5      -4%   Overdrive 15%, Momentum Strike 13%, Crush 8%
+kin      9 Brace + Momentum Strike              78.2      -6%   Accelerate 11%, Crush 8%, Overdrive 8%
+kin     11 Levitate                             84.9     -16%   Brace 14%, Momentum Strike 9%, Crush 7%
+kin     11 Levitate + Brace                     80.7     -20%   Momentum Strike 13%, Overdrive 12%, Crush 7%
+therm    3 Ice Grasp                            68.5      -6%   Fire Bolt 10%, Shatter 8%, Frost Tip 4%
+therm    3 Ice Grasp + Shatter                  63.7     -12%   Fire Bolt 8%, Frost Tip 4%, Searing Weapon 1%
+therm    6 Absolute Zero                        89.6     -10%   Ice Grasp 11%, Flame Line 6%, Inferno 5%
+therm    6 Absolute Zero + Flame Line           84.6     -15%   Ice Grasp 16%, Shatter 6%, Inferno 5%
+therm    9 Absolute Zero                       101.8      -6%   Flame Line 13%, Inferno 7%, Condense 6%
+therm    9 Absolute Zero + Flame Line           94.1     -14%   Inferno 9%, Ice Grasp 7%, Condense 6%
+therm   11 Absolute Zero                       117.2      -0%   Tempest 12%, Flame Line 10%, Condense 9%
+therm   11 Absolute Zero + Tempest             102.0     -13%   Flame Line 12%, Inferno 7%, Condense 5%
+elec     3 Electrify                            82.1     -11%   Forked Spark 28%, Spark 12%, Thunderbolt 6%
+elec     3 Electrify + Forked Spark             65.7     -29%   Spark 27%, Shock 14%, Arc Discharge 7%
+elec     6 Forked Spark                         95.1      -1%   Electrify 15%, Spark 13%, Magnetic Aura 9%
+elec     6 Forked Spark + Electrify             82.4     -14%   Spark 24%, Magnetic Aura 14%, Arc Discharge 4%
+elec     9 Forked Spark                        100.5      -1%   Electrify 15%, Spark 12%, Magnetic Aura 9%
+elec     9 Forked Spark + Magnetic Aura         98.4      -3%   Electrify 15%, Bend Light 13%, Spark 11%
+elec    11 Forked Spark                        104.4      +1%   Electrify 13%, Magnetic Aura 10%, Spark 9%
+elec    11 Forked Spark + Electrify             97.0      -6%   Magnetic Aura 17%, Spark 12%, Shroud 6%
+chem     3 Acid Flask                           48.2     -11%   Venom Coating 13%, Crystallize 3%, Mineral Crust 1%
+chem     3 Acid Flask + Venom Coating           45.9     -15%   Mineral Crust 8%, Crystallize 4%, Oil Slick 1%
+chem     6 Toxic Cloud                          66.2     -10%   Acid Flask 15%, Venom Coating 9%, Chain Reaction 5%
+chem     6 Toxic Cloud + Acid Flask             65.8     -10%   Venom Coating 14%, Quicklime 8%, Chain Reaction 6%
+chem     9 Half-Life                            80.8      -9%   Acid Flask 10%, Chain Reaction 9%, Toxic Cloud 9%
+chem     9 Half-Life + Acid Flask               80.2     -10%   Chain Reaction 11%, Toxic Cloud 8%, Mineral Crust 6%
+chem    11 Fission                              89.1     -24%   Half-Life 20%, Acid Flask 11%, Toxic Cloud 6%
+chem    11 Fission + Acid Flask                 88.3     -24%   Half-Life 26%, Toxic Cloud 6%, Venom Coating 6%

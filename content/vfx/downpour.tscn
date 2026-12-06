@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/CloudEffect.cs" id="1_effect"]
+
+[node name="DownpourEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 2
+Color = Color(0.42, 0.5, 0.6, 1)
+AccentColor = Color(0.75, 0.9, 1, 1)
+Radius = 3
+Rain = 140.0
+Opacity = 0.45
+Seconds = 1.3

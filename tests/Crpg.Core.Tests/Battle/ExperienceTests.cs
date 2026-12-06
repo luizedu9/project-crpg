@@ -72,11 +72,65 @@ public sealed class ExperienceTests
         var (battle, events) = Defeat(1000);
 
         Assert.Equal(
-            [new LevelReached(Id('A'), 2), new LevelReached(Id('A'), 3),
-                new LevelReached(Id('B'), 2), new LevelReached(Id('B'), 3)],
-            events.OfType<LevelReached>());
+            [(Id('A'), 2), (Id('A'), 3), (Id('B'), 2), (Id('B'), 3)],
+            events.OfType<LevelReached>().Select(e => (e.Unit, e.Level)));
         Assert.Equal(3, battle.UnitOf('A').Level);
         Assert.Equal(2700, battle.UnitOf('B').XpForNextLevel);
+    }
+
+    [Fact]
+    public void EachLevelAfterTheFirst_RaisesMaxAndCurrentHpByThree_AndManaByOne()
+    {
+        var (battle, events) = Defeat(1000); // B: 10 HP, 0 Mana at level 1 → level 3
+        var hero = battle.UnitOf('B');
+
+        Assert.Equal((16, 16), (hero.MaxHp, hero.Hp));
+        Assert.Equal((2, 2, 2), (hero.MaxMana, hero.Mana.Max, hero.Mana.Value));
+        Assert.Equal(
+            [new LevelReached(Id('B'), 2, 13, 13, 1), new LevelReached(Id('B'), 3, 16, 16, 2)],
+            events.OfType<LevelReached>().Where(e => e.Unit == Id('B')));
+    }
+
+    [Fact]
+    public void LevelsTeachTiers_I1_II2_III3_IV5_V6_AI7_AII9_AIII11()
+    {
+        var levels = LevelRules.Default;
+
+        Assert.Equal(
+            [1, 2, 3, 3, 4, 5, 6, 6, 7, 7, 8, 8],
+            Enumerable.Range(1, 12).Select(levels.HighestTier));
+    }
+
+    [Fact]
+    public void AHero_KnowsATieredSpell_FromItsTiersLevel_AnEnemyAlways()
+    {
+        // Rulebook §9.1: Tier II comes at level 2. Surge is Kinetic, so the Kinetic pool comes with it (§9.2).
+        var tierTwo = TestContent.Surge with { Spell = TestContent.Surge.Spell! with { Tier = 2 } };
+        var hero = TestContent.Dummy(abilities: TestContent.Strike) with { Spells = [tierTwo] };
+        var enemy = TestContent.Dummy(hp: 1) with { XpReward = 300, Spells = [tierTwo] };
+        var battle = Started(["AgB"], new FixedDiceRoller([20, 10, 5, 19, 1]),
+            ('A', hero, P), ('g', enemy, E), ('B', TestContent.Dummy(), P));
+
+        Assert.Empty(battle.UnitOf('A').KnownSpells);
+        Assert.DoesNotContain(tierTwo, battle.UnitOf('A').Abilities);
+        Assert.False(battle.UnitOf('A').HasPool(Crpg.Core.Magic.PoolKind.Kinetic));
+        Assert.Equal([tierTwo], battle.UnitOf('g').KnownSpells);
+
+        Assert.True(battle.Use('A', TestContent.Strike, 'g').IsAccepted); // 300 XP: level 2
+
+        Assert.Equal(2, battle.UnitOf('A').Level);
+        Assert.Equal([tierTwo], battle.UnitOf('A').KnownSpells);
+        Assert.Contains(tierTwo, battle.UnitOf('A').Abilities);
+        Assert.True(battle.UnitOf('A').HasPool(Crpg.Core.Magic.PoolKind.Kinetic));
+    }
+
+    [Fact]
+    public void ALevelOneHero_HasItsBaseHpAndMana()
+    {
+        var (battle, _) = Defeat(120);
+        var hero = battle.UnitOf('B');
+
+        Assert.Equal((10, 0), (hero.MaxHp, hero.MaxMana));
     }
 
     [Fact]

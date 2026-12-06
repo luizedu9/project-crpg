@@ -8,9 +8,9 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Water on the ground and Wet (Flow, Rulebook §4.9): water landing, being taken and boiling into steam; Wet units
-/// (soaking by cells is <see cref="TerrainEffects"/>); heat dries Wet units and acts on their cell; cold bites a Wet
-/// unit deeper; Blind follows the steam.
+/// Water on the ground and Wet (Rulebook §4.9): water appearing, freezing and boiling into steam; Wet units
+/// (soaking by cells is <see cref="TerrainEffects"/>); Blind follows the steam. What heat and cold do to a Wet unit is
+/// <see cref="Temperature"/>.
 /// </summary>
 internal static class Water
 {
@@ -24,44 +24,6 @@ internal static class Water
         if (!unit.IsObject)
         {
             StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Wet, source, events, aimed);
-        }
-    }
-
-    /// <summary>
-    /// A thermal effect on <paramref name="target"/> (spells, ammunition, Thermal Tip, Cryo Snap — not consequences or
-    /// ambient chill): cooling a Wet unit gives <see cref="MagicRules.WetColdBonus"/> extra cold; then
-    /// <see cref="ThermalShock.Shift"/>; heating dries the unit and boils off the water on its cell (Rulebook §4.9).
-    /// </summary>
-    internal static void ThermalHit(
-        BattleState state,
-        Unit target,
-        int delta,
-        ResourceChangeCause cause,
-        IDiceRoller dice,
-        List<IBattleEvent> events,
-        bool heatsCell = true)
-    {
-        var wet = state.Rules.Conditions.Wet;
-        if (delta < 0 && target.HasCondition(wet.Id))
-        {
-            delta -= state.Rules.Magic.WetColdBonus;
-        }
-
-        ThermalShock.Shift(state, target, delta, cause, dice, events);
-        if (delta <= 0 || target.IsObject)
-        {
-            return;
-        }
-
-        if (target.IsAlive && target.HasCondition(wet.Id))
-        {
-            target.RemoveCondition(wet.Id);
-            events.Add(new ConditionRemoved(target.Id, wet.Id, wet.Name));
-        }
-
-        if (heatsCell)
-        {
-            TerrainEffects.Heat(state, [target.Position], events); // oil ignites, ice thaws, water boils
         }
     }
 
@@ -140,38 +102,7 @@ internal static class Water
         && !state.Ground.Has(cell, GroundState.Ice);
 
     /// <summary>
-    /// <paramref name="amount"/> water lands (Rulebook §4.9), each on a distinct dry cell (<see cref="IsDry"/>): the i-th
-    /// on <paramref name="targets"/>[i] (the spell's named destinations, in order) if it is dry, otherwise the next
-    /// named cell that is, otherwise the first dry cell of the 8 neighbours (row, then column) of its own destination (the
-    /// last named one when there are fewer names than water); with none, it splashes away. One
-    /// <c>GroundChanged(Water, Spell)</c>.
-    /// </summary>
-    internal static void Land(BattleState state, IReadOnlyList<GridPos> targets, int amount, List<IBattleEvent> events)
-    {
-        var added = new List<GridPos>();
-        for (var i = 0; i < amount && targets.Count > 0; i++)
-        {
-            var own = targets[Math.Min(i, targets.Count - 1)];
-            var spot = targets.Skip(Math.Min(i, targets.Count - 1))
-                .Concat(TerrainEffects.Neighbours(own))
-                .Cast<GridPos?>()
-                .FirstOrDefault(c => IsDry(state, c!.Value));
-            if (spot is { } cell && state.AddWater(cell))
-            {
-                added.Add(cell);
-            }
-        }
-
-        if (added.Count > 0)
-        {
-            events.Add(new GroundChanged(GroundState.Water, Sorted(added), [], GroundChangeCause.Spell));
-            SoakUnitsOn(state, added, events);
-            TerrainEffects.Settle(state, added, events);
-        }
-    }
-
-    /// <summary>
-    /// Freeze (Rulebook §4.9, §13): the wet ones of <paramref name="cells"/> turn to ice for
+    /// Rime (Rulebook §4.9, §13): the wet ones of <paramref name="cells"/> turn to ice for
     /// <see cref="TerrainRules.IceRounds"/> round ends (<c>GroundChanged(Water, Freeze)</c> then
     /// <c>GroundChanged(Ice, Freeze)</c>); oil on them stays. Returns the frozen cells, row by row.
     /// </summary>
@@ -191,16 +122,6 @@ internal static class Water
 
         events.Add(new GroundChanged(GroundState.Ice, frozen, [], GroundChangeCause.Freeze));
         return frozen;
-    }
-
-    /// <summary>A water cost takes <paramref name="cells"/> (they dry out): <c>GroundChanged(Water, Cost)</c>.</summary>
-    internal static void Take(BattleState state, IReadOnlyList<GridPos> cells, List<IBattleEvent> events)
-    {
-        var taken = Sorted(cells.Where(state.RemoveWater));
-        if (taken.Count > 0)
-        {
-            events.Add(new GroundChanged(GroundState.Water, [], taken, GroundChangeCause.Cost));
-        }
     }
 
     /// <summary>Water that appears under a living unit soaks it at once (row by row), not only at its turn start.</summary>

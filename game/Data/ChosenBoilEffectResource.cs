@@ -3,7 +3,7 @@ using Godot;
 
 namespace Crpg.Game.Data;
 
-/// <summary>Flashpoint (Rulebook §12.3): up to N wet cells of the area, picked by the caster, boil into steam.</summary>
+/// <summary>Flashpoint (Rulebook §12): up to N wet cells of the area, picked by the caster, boil into steam.</summary>
 [GlobalClass]
 public partial class ChosenBoilEffectResource : SpellEffectResource
 {

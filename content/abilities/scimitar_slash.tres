@@ -8,6 +8,7 @@ script = ExtResource("1_cc40f")
 Id = "slash"
 Name = "Slash"
 Description = "A curved-blade slash."
+CostTokens = 2
 Damage = "1d6"
 VisualId = "slash"
 Icon = ExtResource("icon_scimitar_slash")

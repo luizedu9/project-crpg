@@ -38,23 +38,19 @@ public sealed class CasterBrain : IAiBrain
         var offensive = affordable.Where(s => s.TargetRule == TargetRule.Enemy && s.Spell!.Area is null).ToList();
         if (offensive.Count == 0)
         {
-            return FlowTactics.MoveToWater(context, self) ?? Fallback.ChooseNext(context);
+            return Fallback.ChooseNext(context);
         }
 
-        return AiTactics.MoveToFire(context, self, offensive)
-            ?? FlowTactics.MoveToWater(context, self)
-            ?? FlowTactics.DrawWaterUnderEnemy(context, self)
-            ?? new EndTurnCommand(self.Id);
+        return AiTactics.MoveToFire(context, self, offensive) ?? new EndTurnCommand(self.Id);
     }
 
     /// <summary>
-    /// Known spells that make a unit a caster (<see cref="BrainSelector"/>): enemy-targeted or area spells with a damage or
-    /// thermal effect, area slides, and Thermal Transfer.
+    /// Known spells that make a unit a caster (<see cref="BrainSelector"/>): enemy-targeted or area spells with a damage,
+    /// heating or chilling effect, and area slides.
     /// </summary>
     internal static IEnumerable<AbilityDefinition> OffensiveSpells(Unit self) =>
         self.Abilities.Where(a => a.Spell is { } spell
             && (((a.TargetRule == TargetRule.Enemy || spell.Area is not null)
-                    && spell.Effects.Any(e => e is DamageEffect or ThermalEffect))
-                || (spell.Area is not null && spell.Effects.Any(e => e is SlideEffect))
-                || spell.Effects.Any(e => e is ThermalTransferEffect)));
+                    && spell.Effects.Any(e => e is DamageEffect or HeatingEffect or ChillingEffect))
+                || (spell.Area is not null && spell.Effects.Any(e => e is SlideEffect))));
 }

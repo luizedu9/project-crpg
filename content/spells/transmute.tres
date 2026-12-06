@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" path="res://game/Data/TransmuteEffectResource.cs" id="s_transmute"]
+[ext_resource type="Texture2D" uid="uid://dg5nw3mdpwihm" path="res://assets/placeholder/spells/transmutation/transmute.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_transmute")
+
+[resource]
+script = ExtResource("s_spell")
+Id = "transmute"
+Name = "Transmute"
+AttackAttribute = 2
+Description = "2 mana. A cell 1–8 away holding a state: every connected cell within 3 of it that shares the state changes — water to oil or ice, oil to water, ice to water — or a whole cloud: steam to Toxic Cloud and back. Pick the change when there is more than one. Units there get the new state's effects."
+Tier = 6
+CostTokens = 2
+MinRange = 1
+MaxRange = 8
+TargetRule = 4
+CostMana = 2
+VisualId = "transmute"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

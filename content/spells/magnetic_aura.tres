@@ -1,25 +1,27 @@
 [gd_resource type="Resource" script_class="SpellResource" format=3 uid="uid://cbjxlwq3c1d1a"]
 
-[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
-[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="3_condition"]
-[ext_resource type="Texture2D" uid="uid://bqs0kxleesqy3" path="res://assets/placeholder/abilities/magnetic_aura.png" id="icon_magnetic_aura"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://d16a0pjr7u8q5" path="res://assets/placeholder/spells/electric/magnetic_aura.png" id="icon"]
 
-[sub_resource type="Resource" id="Resource_0"]
-script = ExtResource("3_condition")
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
 ConditionId = "magnetic_aura"
 
 [resource]
-script = ExtResource("1_spell")
+script = ExtResource("s_spell")
 Id = "magnetic_aura"
 Name = "Magnetic Aura"
 AttackAttribute = 2
 Description = "2 mana. For 2 turns you are Charged, at once and at the start of each of your turns; every other unit within 2 (allies too) becomes Charged at once, at the start of its turn there, and when it walks into the aura or you walk past it."
-School = 2
+Tier = 4
+CostTokens = 2
 MinRange = 0
 MaxRange = 0
 TargetRule = 2
 CostMana = 2
-Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])
 VisualId = "magnetic_aura"
-Icon = ExtResource("icon_magnetic_aura")
+School = 2
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

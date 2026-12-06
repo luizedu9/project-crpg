@@ -20,7 +20,7 @@ public static class DiceRollText
         RollPurpose.ManaRestore => "Mana",
         RollPurpose.Absorb => "Absorbed",
         RollPurpose.PoisonDamage => "Poison (Chemical)",
-        RollPurpose.ReagentRoll => "Refine: 1 Vitriol · 2 Naphtha · 3 Lime · 4 Salts",
+        RollPurpose.ShockDamage => "Electrified cell (Electric)",
         _ => roll.Purpose.ToString(),
     };
 

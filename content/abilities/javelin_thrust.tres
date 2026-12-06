@@ -8,6 +8,7 @@ script = ExtResource("1_dewvm")
 Id = "thrust"
 Name = "Thrust"
 Description = "Drive the javelin into an adjacent foe."
+CostTokens = 2
 Damage = "1d8"
 VisualId = "thrust"
 Icon = ExtResource("icon_javelin_thrust")

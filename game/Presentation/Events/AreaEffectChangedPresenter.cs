@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Feedback;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Shows steam, smoke or darkness filling (floats its name on the first new cell) or clearing (Rulebook §4.9).</summary>
+/// <summary>Shows steam, a Toxic Cloud or darkness filling (floats its name on the first new cell) or clearing (Rulebook §4.9).</summary>
 public sealed class AreaEffectChangedPresenter(GroundLayer ground, GridLayout layout, FeedbackLayer feedback)
     : IEventPresenter<AreaEffectChanged>
 {
@@ -14,7 +14,7 @@ public sealed class AreaEffectChangedPresenter(GroundLayer ground, GridLayout la
         ground.ChangeEffect(battleEvent.Effect, battleEvent.Added, battleEvent.Removed);
         if (battleEvent.Added.Count > 0)
         {
-            feedback.ShowInfo(layout.CellCenter(battleEvent.Added[0]), $"{battleEvent.Effect}!");
+            feedback.ShowInfo(layout.CellCenter(battleEvent.Added[0]), $"{UI.TooltipText.ForAreaEffect(battleEvent.Effect)}!");
         }
 
         return Task.CompletedTask;
