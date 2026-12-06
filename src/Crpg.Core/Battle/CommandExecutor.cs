@@ -174,6 +174,9 @@ internal sealed class CommandExecutor
                 events.Add(new GoldGiven(
                     unit.Id, recipient.Id, giveGold.Amount, left, recipient.Inventory.ChangeGold(giveGold.Amount)));
                 break;
+            case CheatCommand cheat:
+                Cheats.Apply(_state, unit, cheat, events);
+                break;
             default:
                 throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command));
         }

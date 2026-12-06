@@ -98,7 +98,9 @@ round or the next, a fight whose heroes all fell ending into exploration — Rul
 (per-hero stealth: toggling, a sneaking hero in range staying out until it leaves stealth or is seen; solo walks
 leaving the others standing and their validation; the two-abreast formation forming when the leader stands (also after a single straight or diagonal step), walking in line past scattered trees one cell a tick, falling into line from two abreast, and staying in line in a corridor;
 a far hero walking back into a linked line — Rulebook §18), `ExperienceTests.cs` (the 12-level table, every hero
-gaining a defeated enemy's full XP, several levels at once, no reward, an Elite's double XP — Rulebook §3.4),
+gaining a defeated enemy's full XP, several levels at once, no reward, an Elite's double XP — Rulebook §3.4), `CheatTests.cs` (debug cheats, PROJECT_SPEC §4.12: heal and damage, level up and
+down, kill / Downed / Unconscious / get up, kill every enemy ends the battle, pools, tokens only for the acting unit,
+teleport, gold and items, condition and cleanse),
 `HeadlessBattleTests.cs`
 (25 seeded full battles with the Rulebook §19 roster + replay determinism), plus helpers:
 - `TestContent.cs` — static `TestContent`: roster (`Vanguard`, `Emberwarden`, `AshKinMarauder`, `AshKinSkirmisher`), weapons (`Longsword`,

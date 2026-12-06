@@ -20,4 +20,7 @@ public enum ResourceChangeCause
 
     /// <summary>The components filled up again at a combat's end (Rulebook §9.8).</summary>
     Refill,
+
+    /// <summary>A debug cheat set it (<c>CheatCommand</c>, PROJECT_SPEC §4.12).</summary>
+    Cheat,
 }

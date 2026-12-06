@@ -28,6 +28,8 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
   gear menu, each opening `SaveLoad` (PROJECT_SPEC §4.11); `ShowResult` hides the gear and closes both.
 - `LootPanel Loot`, `ShopPanel Shop`, `TradePanel Trade`, `NoticePanel Notice` (created in code, added under `Root`;
   closed by `ShowResult`).
+- `CheatConsole Cheats` (created in code, added under `Root`) — the F2 debug console; `BattleController` opens it and
+  runs its lines (PROJECT_SPEC §4.12).
 - `ReactionPrompt ReactionPrompt` (created in code, added under `Root`), `Task<IReadOnlyList<PendingReaction>>
   AskReactionsAsync(ReactionGroup)` — hides the action bar and asks every reaction of the moment at once (Rulebook §6.1),
   each with its icon (the spell's, or `ActionBar.OpportunityAttackIcon`); completes with the offers taken.
@@ -113,6 +115,12 @@ The menu opened at the mouse by clicking a fallen ally (Rulebook §3.3): Stabili
 `static ComponentOptions(unit, itemId, choose)` — equipping gear with `ComponentMax` (Alembic Bracers) on a unit with the
 components: one option per component (Catalyst, Solvent, Precipitate; the last choice marked), each running `choose`'s
 action; null when no choice is asked (the controllers then equip at once).
+
+### `CheatConsole.cs` — `partial class CheatConsole : PanelContainer` (code-only, PROJECT_SPEC §4.12)
+The debug cheat prompt at the top left: title, target line, scrolling output, text field. `static CheatConsole Create()`
+(hidden), `bool IsOpen`, `void Open(string target)` (focuses the field), `SetTarget`, `Close()`, `Print(text)`,
+`ClearOutput()`, `event Action<string> Submitted` (a trimmed, non-empty line). Up / Down walk the lines sent before;
+Esc closes (F2 too, through `BattleController`).
 
 ### `NoticePanel.cs` — `partial class NoticePanel : PanelContainer` (code-only)
 A short message in a centered window with OK: what a sign says, or "Campaign complete" (Rulebook §18). `static NoticePanel

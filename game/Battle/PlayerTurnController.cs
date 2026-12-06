@@ -97,6 +97,21 @@ public sealed class PlayerTurnController
         }
     }
 
+    /// <summary>
+    /// Sends <paramref name="command"/> (a cheat from the F2 console, PROJECT_SPEC §4.12) as this turn's command when one is
+    /// being requested and it is valid; false otherwise.
+    /// </summary>
+    public bool Submit(ICommand command)
+    {
+        if (!IsActive || !_engine.Validate(command).IsValid)
+        {
+            return false;
+        }
+
+        Complete(command);
+        return true;
+    }
+
     /// <summary>Enables input for <paramref name="unit"/> and completes with the first valid command the player issues.</summary>
     public Task<ICommand> RequestCommandAsync(UnitId unit)
     {

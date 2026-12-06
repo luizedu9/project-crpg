@@ -43,6 +43,9 @@ public partial class BattleController : Node
     private EncounterResource? _encounter;
     private BattleEngine? _engine;
     private bool _conesShown;
+    private PlayerTurnController? _playerTurn;
+    private ExplorationController? _exploration;
+    private CheatContext _cheatContext = new(null, null, null);
 
     /// <inheritdoc />
     public override void _Ready() => _ = RunGuardedAsync();
@@ -134,6 +137,9 @@ public partial class BattleController : Node
         var exploration = new ExplorationController(
             engine, PlayerInput, Board, Hud, itemSprites, player.PauseAsync, Settings.WorldTickSeconds);
         playerTurn.BoardTaken = () => exploration.OwnsBoard; // a hero outside the fight is being walked
+        _playerTurn = playerTurn;
+        _exploration = exploration;
+        Hud.Cheats.Submitted += RunCheat;
         Hud.TurnOrderBar.PortraitClicked += CenterOn; // after the exploration controller's own portrait handling
         Hud.Party.PortraitClicked += CenterOn;
         exploration.BoardReleased += playerTurn.Redraw;
@@ -298,6 +304,13 @@ public partial class BattleController : Node
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F2 })
+        {
+            GetViewport().SetInputAsHandled();
+            ToggleCheats();
+            return;
+        }
+
         if (!Campaign.Active || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
@@ -319,6 +332,72 @@ public partial class BattleController : Node
         {
             Hud.Notice.ShowText(key.Keycode == Key.F5 ? "Can't save now" : "Can't load", error);
         }
+    }
+
+    /// <summary>
+    /// F2 (PROJECT_SPEC §4.12): opens the cheat console on the unit under the mouse (else the acting hero or the
+    /// exploring leader) and the cell under the mouse, or closes it.
+    /// </summary>
+    private void ToggleCheats()
+    {
+        if (Hud.Cheats.IsOpen)
+        {
+            Hud.Cheats.Close();
+            return;
+        }
+
+        if (_engine is not { } engine)
+        {
+            return;
+        }
+
+        var self = FlowState == TurnFlowState.AwaitingPlayerInput ? engine.State.ActiveUnit
+            : FlowState == TurnFlowState.Exploring || _exploration?.OwnsBoard == true ? _exploration?.Leader
+            : null;
+        var cell = PlayerInput.HoveredCell;
+        var hovered = cell is { } c && engine.State.UnitAt(c) is { IsHidden: false } there ? there.Id : (UnitId?)null;
+        _cheatContext = new CheatContext(hovered, self, cell);
+        string Named(UnitId? id) => id is { } unit ? engine.State.GetUnit(unit).Definition.Name : "none";
+        Hud.Cheats.Open($"Target: {Named(hovered ?? self)} · acting: {Named(self)}"
+            + (cell is { } at ? $" · cell ({at.X}, {at.Y})" : ""));
+    }
+
+    /// <summary>Runs one cheat line: text is printed; a cheat is sent as the acting hero's or the world's next command.</summary>
+    private void RunCheat(string line)
+    {
+        if (_engine is not { } engine || _playerTurn is null || _exploration is null)
+        {
+            return;
+        }
+
+        if (line.Equals("clear", StringComparison.OrdinalIgnoreCase))
+        {
+            Hud.Cheats.ClearOutput();
+            return;
+        }
+
+        var parsed = CheatParser.Parse(line, _cheatContext, engine.State, ItemCatalog.Find, () => ItemCatalog.All);
+        if (parsed.Reply is { Length: > 0 } reply)
+        {
+            Hud.Cheats.Print(reply);
+        }
+
+        if (parsed.Command is not { } command)
+        {
+            return;
+        }
+
+        var check = engine.Validate(command);
+        if (!check.IsValid)
+        {
+            Hud.Cheats.Print($"Can't: {TooltipText.ForReason(check.Reason)}.");
+            return;
+        }
+
+        var sent = FlowState == TurnFlowState.AwaitingPlayerInput
+            ? _playerTurn.Submit(command)
+            : _exploration.Submit(command);
+        Hud.Cheats.Print(sent ? "Done." : "Not now: wait for a hero's turn, or explore.");
     }
 
     /// <summary>Restart: a campaign starts over from its first map; a single encounter reloads.</summary>

@@ -23,6 +23,9 @@ public static class ItemCatalog
     /// <summary>The item with <paramref name="id"/>; null when the content has none.</summary>
     public static ItemDefinition? Find(string id) => (_items ??= Load()).GetValueOrDefault(id);
 
+    /// <summary>Every item, ordered by id (the cheat console's <c>items</c> list).</summary>
+    public static IReadOnlyList<ItemDefinition> All => [.. (_items ??= Load()).Values.OrderBy(i => i.Id, StringComparer.Ordinal)];
+
     private static Dictionary<string, ItemDefinition> Load()
     {
         var items = new Dictionary<string, ItemDefinition>();

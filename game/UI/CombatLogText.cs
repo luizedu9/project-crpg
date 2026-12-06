@@ -92,6 +92,7 @@ public static class CombatLogText
         ItemBought e => $"{Name(state, e.Buyer)} buys {e.Item.Name}{(e.Quantity > 1 ? $" ×{e.Quantity}" : "")} for {e.Price} gold ({e.GoldLeft} gold left)",
         PartyArrived => "— The party arrives —",
         SneakChanged e => e.Sneaking ? $"{Name(state, e.Unit)} sneaks" : $"{Name(state, e.Unit)} stops sneaking",
+        CheatUsed e => $"[cheat] {Name(state, e.Unit)}: {e.Detail}",
         ItemGiven e => $"{Name(state, e.From)} gives {Name(state, e.To)} {e.Stack.Item.Name}"
             + (e.Stack.Quantity > 1 ? $" ×{e.Stack.Quantity}" : ""),
         GoldGiven e => $"{Name(state, e.From)} gives {Name(state, e.To)} {e.Amount} gold",

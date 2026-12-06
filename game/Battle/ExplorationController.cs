@@ -855,6 +855,23 @@ public sealed class ExplorationController
     /// A purchase (Rulebook §8.7) or a hand-over between heroes (§8.1): sent at once; the open shop and trade windows
     /// redraw after it is presented.
     /// </summary>
+    /// <summary>
+    /// Queues <paramref name="command"/> (a cheat from the F2 console, PROJECT_SPEC §4.12) for the next request while
+    /// exploring, or for the next combat tick when a hero outside the combat holds the board; false when it is not
+    /// valid now or neither is the case.
+    /// </summary>
+    public bool Submit(ICommand command)
+    {
+        if (!(_exploring || OwnsBoard) || !_engine.Validate(command).IsValid)
+        {
+            return false;
+        }
+
+        _queued.Enqueue(command);
+        _wake?.TrySetResult();
+        return true;
+    }
+
     private void QueueTrading(ICommand command)
     {
         if (_exploring && _engine.Validate(command).IsValid)

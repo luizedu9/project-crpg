@@ -252,7 +252,17 @@ sling or thrown weapon; also Momentum Strike's weapon); `Along(state, mover, pat
 path order: hostile, living, able to react (`CanReact`) and to make melee attacks (not Levitated), reach (range + LOS)
 holds the cell left but not the next; each reactor once. A Levitated mover provokes none.
 
+### `Cheats.cs` — internal static class `Cheats` (PROJECT_SPEC §4.12)
+`ValidationReason Validate(state, CheatCommand)` (the validator's case: not before the start or after the end, a
+known unit, a defeated non-hero refused; per kind — `Level` / `Xp` heroes only, `Tokens` only the acting unit, `Teleport`
+a free walkable cell, `Pool` a pool the unit has, `NoEffect` when nothing would change) and
+`Apply(state, unit, cheat, events)` (the executor's case): `CheatUsed` first, then the usual events; `Level` down sets
+the XP to the threshold, shrinks the Mana pool's max and caps HP (one `LevelReached`); kills go through
+`StateOps.ResolveDefeats`.
+
 ### `StateOps.cs` — internal static class `StateOps`
+`AddXp(hero, amount, events)` — XP and each level reached (`GrowOneLevel`, `LevelReached`; Rulebook §3.4); a defeated
+enemy's reward and the `Level` / `Xp` cheats use it.
 Shared state changes that record their events: `GainKinetic(state, unit, delta, events)` (kinetic from Strides, weapon
 Hits / Grazes, damage absorbed while Braced; reaching the max gives Charged, Rulebook §9.4; nothing for a unit without the Kinetic
 pool, Rulebook §9.2), `PayCost(state, caster, plan, events)`

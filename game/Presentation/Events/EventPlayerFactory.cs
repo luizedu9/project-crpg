@@ -87,6 +87,7 @@ public static class EventPlayerFactory
         player.Ignore<GoldGiven>();
         player.Ignore<ExperienceGained>(); // the combat log and the unit sheet tell it (Rulebook §3.4)
         player.Ignore<FieldRest>(); // the heals and mana that follow float over the heroes
+        player.Ignore<CheatUsed>(); // the combat log tells it; the changes it made follow as their own events
         if (dice is null)
         {
             player.Ignore<DiceRolled>();

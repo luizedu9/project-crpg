@@ -73,5 +73,15 @@ One hero walking on its own in an unlinked `WorldTickCommand` (Rulebook §18).
 A hero outside combat enters or leaves stealth (Rulebook §18): exploration encounters only, a living hero not
 fighting; free. `SneakChanged` when it changes, nothing when it already is so.
 
+### `CheatCommand.cs` — `sealed record CheatCommand(UnitId Unit, CheatKind Kind, int? Amount = null, PoolKind? Pool = null, GridPos? Cell = null, ItemStack? Item = null, string? ConditionId = null) : ICommand`
+A debug cheat on `Unit` (PROJECT_SPEC §4.12), outside the rules: free, at any moment of a running battle while no
+reaction waits. `Amount` null = the kind's default. Validated and applied by `Battle/Cheats`.
+
+### `CheatKind.cs` — `enum CheatKind`
+`Level` (hero; up or down), `Xp` (hero), `Heal` (null = full; gets a Downed / Unconscious hero up), `Damage` (plain),
+`Kill` (standing → 0 HP; Downed → Unconscious), `KillEnemies` (every living enemy), `Pool` (null = max), `FillPools`,
+`Tokens` (the acting unit; null = the turn's count), `Reaction`, `Gold` (adds; never below 0), `Item`, `Condition`,
+`Cleanse`, `Teleport` (a free walkable cell), `Restore` (full HP, pools, tokens on its turn, reaction, no conditions).
+
 ## Notes
 Validation rules per command: `Battle/Validation/README.md`.

@@ -74,6 +74,9 @@ public partial class Hud : CanvasLayer
     /// <summary>The save / load window (created in code; PROJECT_SPEC §4.11).</summary>
     public SaveLoadPanel SaveLoad { get; } = SaveLoadPanel.Create();
 
+    /// <summary>The F2 debug cheat prompt (PROJECT_SPEC §4.12); <c>BattleController</c> opens it and runs its lines.</summary>
+    public CheatConsole Cheats { get; } = CheatConsole.Create();
+
     private readonly PopupMenu _gearMenu = new();
     private Action? _openSave;
     private Action? _openLoad;
@@ -98,6 +101,7 @@ public partial class Hud : CanvasLayer
         GetNode<Control>("Root").AddChild(Party);
         GetNode<Control>("Root").AddChild(Aid);
         GetNode<Control>("Root").AddChild(SaveLoad);
+        GetNode<Control>("Root").AddChild(Cheats);
         GetNode<Control>("Root").MoveChild(Party, 0); // under the popups and windows
         Party.Initialize(state, portraits);
         Party.PortraitInspected += InspectUnit;

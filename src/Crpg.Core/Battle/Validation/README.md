@@ -45,7 +45,8 @@ are accepted for any living party member and cost nothing (Rulebook §8.1). `Col
 `BattleOver`, `InCombat` (any combat running), `UnknownUnit`, `UnitDefeated`, `NotInParty`, `NoSuchDrop`. Trading
 (Rulebook §8.1, §8.7) has the same first checks, then — `BuyItemCommand`: `NotAVendor`, `NotForSale`, `SoldOut`,
 `NotEnoughGold`; `GiveItemCommand`: `InvalidRecipient`, `ItemNotCarried` / `AlreadyEquipped`, `InvalidAmount`;
-`GiveGoldCommand`: `InvalidRecipient`, `InvalidAmount` (below 1), `NotEnoughGold`. No unit rule matches a neutral
+`GiveGoldCommand`: `InvalidRecipient`, `InvalidAmount` (below 1), `NotEnoughGold`. `CheatCommand`: `Battle/Cheats.Validate`
+(PROJECT_SPEC §4.12). No unit rule matches a neutral
 character as a target (`InvalidTarget`; Rulebook §18). `WorldTickCommand`: from a living party member (`NotInParty`
 otherwise), any time between `Start()` and the end; a destination (the party's, or each `Solo` walker's — those also
 `UnknownUnit` / `UnitDefeated` / `NotInParty`, and `InvalidWalkers`) fails with `InCombat` for a hero in the combat or

@@ -181,7 +181,8 @@ entry id), `string Label` (hover), `bool OpensWhenCleared` (opens once no enemy 
 
 ### `ItemCatalog.cs` — static class `ItemCatalog` (PROJECT_SPEC §4.11)
 Every item in `content/weapons`, `ammunition`, `consumables` and `gear` by id (mapped once, on first use):
-`IReadOnlyList<string> Folders`, `ItemDefinition? Find(string id)` — for a saved game's items.
+`IReadOnlyList<string> Folders`, `ItemDefinition? Find(string id)` — for a saved game's items (and the cheat console);
+`IReadOnlyList<ItemDefinition> All` — ordered by id (the cheat console's `items`, PROJECT_SPEC §4.12).
 
 ### `ContentMapper.cs` — static class `ContentMapper`
 - `const string WalkableLayer` (`"walkable"`), `const string BlocksSightLayer` (`"blocks_sight"`), `const string

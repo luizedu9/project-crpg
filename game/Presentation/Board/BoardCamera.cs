@@ -94,9 +94,14 @@ public partial class BoardCamera : Camera2D
         Zoom = new Vector2(clamped, clamped);
     }
 
-    private static Vector2 KeyboardDirection()
+    private Vector2 KeyboardDirection()
     {
         var direction = Vector2.Zero;
+        if (GetViewport().GuiGetFocusOwner() is LineEdit)
+        {
+            return direction; // typing in a text field (the cheat console) doesn't pan
+        }
+
         if (Godot.Input.IsKeyPressed(Key.W)) direction.Y -= 1;
         if (Godot.Input.IsKeyPressed(Key.S)) direction.Y += 1;
         if (Godot.Input.IsKeyPressed(Key.A)) direction.X -= 1;

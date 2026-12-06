@@ -30,7 +30,11 @@
 - Saving (PROJECT_SPEC §4.11, campaign only): a map with a loaded state (`Campaign.SavedState`) is built with
   `BattleEngine.Restore` (items: the map's own, else `Data/ItemCatalog`) and not started; a combat loaded mid-turn
   opens with `BattleStarted`, `RoundStarted` and `TurnStarted` for the HUD. `Hud.EnableSaving(SaveSlots.Rows, …)`
-  gives the Save / Load buttons; F5 quicksaves, F9 quickloads (`_UnhandledInput`). Saving needs exploring or a hero's
+  gives the Save / Load buttons; F5 quicksaves, F9 quickloads (`_UnhandledInput`).
+- Cheats (PROJECT_SPEC §4.12, every encounter): F2 toggles `Hud.Cheats`, fixing its `CheatContext` — the unit under the
+  mouse (not a hidden ambusher), the acting hero on a hero's turn or the exploring leader, the hovered cell. A line goes
+  through `CheatParser`; a cheat `Validate`s (else its reason, `TooltipText.ForReason`) and is sent as the hero's
+  command (`PlayerTurnController.Submit`) or the world's next one (`ExplorationController.Submit`); `clear` empties it. Saving needs exploring or a hero's
   turn and no reaction waiting (else a notice says why); loading reloads the scene.
 - Signs (`EncounterResource.Signs`) and exit labels go to `ExplorationController.Signs` / `ExitLabel`. Ambushers
   (`Unit.IsHidden`) get no vision cone.
@@ -51,7 +55,8 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   target preview adds the ammunition's bonus dice and on-hit effect.
 - `InputMode Mode`
 - `Task<ICommand> RequestCommandAsync(UnitId unit)` — shows the action bar and default mode; completes with the first
-  command that `BattleEngine.Validate` accepts.
+  command that `BattleEngine.Validate` accepts. `bool Submit(ICommand)` — completes it with a cheat (PROJECT_SPEC §4.12);
+  false when none is requested or it isn't valid.
 - Targeting an area spell: hovering a cell tints the cells it would hit (`GetAreaCells` → `HighlightLayer.ShowArea`) and
   the tooltip lists who is reached, one line each with Hit and Graze chances (`PreviewArea` → `TooltipText.ForArea`),
   the damage, the conditions a Hit gives and the Heat you could gain, or why the cell can't be targeted. A cell spell
@@ -88,6 +93,13 @@ hover and Esc are left to another controller (a hero outside the fight is walked
   spells: "Silenced: no spells"; a sound spell stays usable while Blind); right click / Esc cancels; Space / End Turn ends the turn.
 - Clicking a Downed ally (not while targeting) opens `Hud.Aid` with Stabilize and Administer (Rulebook §3.3); a disabled
   entry says why; choosing one sends the `UseAbilityCommand`.
+
+### `CheatParser.cs` — static class `CheatParser`, `sealed record CheatContext(UnitId? Target, UnitId? Self, GridPos? Cell)`, `sealed record CheatLine(CheatCommand? Command, string? Reply)` (PROJECT_SPEC §4.12)
+A line typed in the cheat console → a `CheatCommand`, or text to print. `IReadOnlyList<(string Usage, string Does)> Help`
+(the `help` list); `CheatLine Parse(line, context, state, findItem, items)` — words case-insensitive, a missing number
+takes the default: `level`, `xp`, `hp` / `heal`, `damage`, `kill`, `killall`, `mana` / `kinetic` / `heat` / `catalyst` /
+`solvent` / `precipitate`, `magic`, `tokens`, `reaction`, `gold`, `item <id> [qty]`, `items [text]`, `cond <id>`, `conds`,
+`cleanse`, `tp`, `full`. Unit cheats go to `Target` (else `Self`); `tp`, `tokens` and `killall` to `Self`.
 
 ### `ReactionToggles.cs` — class `ReactionToggles`
 Reactions the player switched off, per unit (a UI preference; Core never sees it). Keys: `OpportunityAttackKey`
@@ -184,6 +196,8 @@ Routes player intents outside combat; the action bar stays hidden.
   shows nothing. T toggles `Hud.Trade` (Rulebook §8.1):
   Give / Give gold queue `GiveItemCommand` / `GiveGoldCommand`. The shop and trade windows stay open and redraw once
   the command is presented. Esc closes the inventory, else the loot, shop or trade window, else stops.
+- `bool Submit(ICommand)` — queues a cheat (PROJECT_SPEC §4.12) for the next request while exploring (or the next combat
+  tick while it owns the board); false otherwise.
 - `ICommand CombatTick()` — the combat-time clock's command: a queued `SneakCommand` first; else a solo tick — each
   outside hero sent somewhere walks alone (a hero keeps walking after the board goes back to the combat), the others
   stand; frames the selected outside hero gold in the party panel and drops a selection that joined or fell. In a combat a

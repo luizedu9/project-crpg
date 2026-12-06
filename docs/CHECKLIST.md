@@ -237,6 +237,15 @@ Kinetic tier); `training_ground` has constructs that never act. `-- --campaign` 
       (Purge, Distill, Panacea "Affects only you and your allies", Chain Reaction "Affects only enemies").
 - [ ] When one side is wiped out, a dimmed `Victory!` or `Defeat` overlay shows the round; the board can't be clicked;
       Restart starts a fresh battle with no errors.
+- [ ] Cheats: F2 opens the cheat console at the top left with the field focused; its target line names the unit under
+      the mouse (else the acting hero / leader) and the hovered cell. `help` lists every cheat; F2 or Esc closes it;
+      Up / Down recall earlier lines; typing W A S D, I, T, L, C or Space in it doesn't pan the camera or open windows.
+- [ ] Cheats on a hero's turn: `hp`, `damage 5`, `mana`, `magic`, `tokens`, `reaction` update the floating text, health
+      bar, party card and action bar at once; the log shows a `[cheat]` line. `level 5` floats "Level N!" per level and
+      unlocks the higher tiers on the bar; `level 1` brings it back. `kill` over an enemy defeats it (drops, XP);
+      `killall` ends a plain battle with Victory. `tp` with the mouse over a free cell moves the hero there.
+- [ ] Cheats while exploring: `gold 500` then a shop purchase; `item <id>` (ids from `items`) shows in the inventory;
+      `hp` over an Unconscious hero gets it up. On an enemy's turn a cheat answers "Not now".
 
 ## 5. Player turn and targeting
 **Moving**

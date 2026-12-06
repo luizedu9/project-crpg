@@ -68,7 +68,7 @@ Colors/sizes, edited in `content/themes/HighlightStyles.tres`: `ReachableBorder`
 `TargetOutline`, `HoverOutline`, `AreaBorder`, `BorderShadowColor`, `BorderWidth`, `SightLineColor`, `SightBlockedColor`, `SightLineWidth`, `PickedOutline`, `ProvokeColor`, `ProvokeRadius`, `PathWidth`, `PathDotRadius`, `OutlineWidth`, `CellInset`.
 
 ### `BoardCamera.cs` — `partial class BoardCamera : Camera2D`
-WASD pan, middle-mouse drag, wheel zoom, optional edge pan.
+WASD pan (not while a text field has focus: the cheat console), middle-mouse drag, wheel zoom, optional edge pan.
 - `[Export] float PanSpeed`, `ZoomStep`, `MinZoom`, `MaxZoom`, `EdgePanMargin` (0 = edge pan off, the default),
   `FollowSharpness` (6).
 - `void Follow(Node2D? target)`, `Node2D? Following` — eases toward the target each frame (exploration: the leader);

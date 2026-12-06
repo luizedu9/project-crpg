@@ -77,6 +77,7 @@ All are `sealed record … : IBattleEvent`.
 ### `DropCollected.cs` — `DropCollected(UnitId Unit, Drop Drop, int Total)` — a hero took a drop into its bag after the fight; `Total` = its count of that item now.
 ### `ItemBought.cs` — `ItemBought(UnitId Buyer, UnitId Vendor, ItemDefinition Item, int Price, int GoldLeft, int Total, int StockLeft, int Quantity = 1)` — a hero bought one offer — `Quantity` items, a bundle for ammunition (Rulebook §8.7); `Total` = its count of that item now.
 ### `SneakChanged.cs` — `SneakChanged(UnitId Unit, bool Sneaking)` — a hero entered or left stealth by choice (`SneakCommand`, Rulebook §18); joining a combat ends stealth without it.
+### `CheatUsed.cs` — `CheatUsed(UnitId Unit, CheatKind Kind, string Detail)` — a debug cheat (`CheatCommand`, PROJECT_SPEC §4.12) was used; `Detail` says what it did ("level 1 → 3"). The ordinary events of its changes follow.
 ### `PartyArrived.cs` — `PartyArrived(IReadOnlyList<UnitId> Units)` — the campaign's party came in from another map and its living heroes stand on the entry (Rulebook §18, `BattleEngine.Arrive`); a detection check follows.
 ### `ItemGiven.cs` — `ItemGiven(UnitId From, UnitId To, ItemStack Stack, int Total)` — a hero handed a bag stack to another (Rulebook §8.1); `Total` = the recipient's count now.
 ### `ExperienceGained.cs` — `ExperienceGained(UnitId Defeated, int Amount)` — a defeated enemy gave every hero `Amount` XP (Rulebook §3.4); after its `UnitDefeated` and drops; none for a reward of 0.

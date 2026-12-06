@@ -366,13 +366,22 @@ internal static class StateOps
         events.Add(new ExperienceGained(defeated.Id, amount));
         foreach (var hero in state.Units.Where(u => u.IsHero && !u.Definition.NeverActs))
         {
-            var before = hero.Level;
-            hero.Xp += amount;
-            for (var level = before + 1; level <= hero.Level; level++)
-            {
-                hero.GrowOneLevel();
-                events.Add(new LevelReached(hero.Id, level, hero.Hp, hero.MaxHpAt(level), hero.Mana.Max));
-            }
+            AddXp(hero, amount, events);
+        }
+    }
+
+    /// <summary>
+    /// Adds <paramref name="amount"/> XP to <paramref name="hero"/>; each level it reaches grows it
+    /// (<see cref="Unit.GrowOneLevel"/>) and records <see cref="LevelReached"/> (Rulebook §3.4).
+    /// </summary>
+    internal static void AddXp(Unit hero, int amount, List<IBattleEvent> events)
+    {
+        var before = hero.Level;
+        hero.Xp += amount;
+        for (var level = before + 1; level <= hero.Level; level++)
+        {
+            hero.GrowOneLevel();
+            events.Add(new LevelReached(hero.Id, level, hero.Hp, hero.MaxHpAt(level), hero.Mana.Max));
         }
     }
 

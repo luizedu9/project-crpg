@@ -409,6 +409,48 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   loaded mid-turn replays `BattleStarted`, `RoundStarted` and `TurnStarted` to the HUD only; units spawn with their
   condition badges. Dice are seeded anew: a loaded game doesn't repeat the same rolls.
 
+### 4.12 Debug cheats
+
+- **What:** a debug and testing tool outside the Rulebook: F2 in a battle opens the cheat console
+  (`game/UI/CheatConsole`); `help` lists the cheats (`game/Battle/CheatParser.Help`). Always on, in every build.
+- **Engine:** a cheat is a `CheatCommand` (`Core/Battle/Commands`, its `CheatKind`) validated and executed like any
+  command (`Core/Battle/Cheats`), so saving, the HUD and the log stay consistent: it records `CheatUsed`, then the
+  ordinary events of what it changed (`UnitHealed`, `ResourceChanged` with cause `Cheat`, `LevelReached`,
+  `UnitDefeated`, `UnitTeleported`…); deaths, turn and combat ends follow as after any command. Refused while a
+  reaction waits or after the battle ends.
+- **Who:** fixed when the console opens — the target is the unit under the mouse, else the acting hero (or the exploring
+  leader); `tp` moves the acting hero / leader to the cell under the mouse; `tokens` is the acting unit's.
+- **When:** on a hero's turn the cheat is that turn's command (`PlayerTurnController.Submit`); while exploring, the next
+  world clock request (`ExplorationController.Submit`); never on an AI turn (the console says "Not now").
+- **Options** (case-insensitive; `[n]` optional, `<n>` required; aliases in parentheses):
+
+  | Cheat | What it does |
+  |---|---|
+  | `help` (`?`) | lists every cheat |
+  | `clear` | empties the console |
+  | `level <1-12>` (`lvl`) | sets a hero's level, up or down (XP to the level's threshold; HP and Mana follow) |
+  | `xp <n>` | gives a hero n XP; levels follow |
+  | `hp [n]` (`heal`, `life`) | heals n HP, full without n; a Downed or Unconscious hero gets up |
+  | `damage <n>` (`dmg`, `hurt`) | deals n plain damage (no roll, no Resistance) |
+  | `kill` | takes the target to 0 HP (a hero goes Downed; a Downed hero falls Unconscious) |
+  | `killall` | defeats every living enemy on the map (drops, XP; may end the combat or battle) |
+  | `mana [n]` | sets Mana, full without n |
+  | `kinetic [n]`, `heat [n]` | sets Kinetic / Heat, full without n (full Kinetic doesn't make it Charged) |
+  | `catalyst [n]`, `solvent [n]`, `precipitate [n]` | sets a Chemistry component, full without n |
+  | `magic` (`pools`) | fills every pool the target has |
+  | `tokens [n]` (`ap`) | sets the acting hero's action tokens, the turn's count without n |
+  | `reaction` | gives the reaction back |
+  | `gold <n>` | adds n gold (negative takes; never below 0) |
+  | `item <id> [qty]` (`give`) | puts qty (1) of an item in the bag |
+  | `items [text]` | lists item ids and names (those containing text) |
+  | `cond <id>` (`condition`) | gives a condition with its own duration |
+  | `conds` (`conditions`) | lists condition ids and names |
+  | `cleanse` | removes every condition |
+  | `tp` (`teleport`) | moves the acting hero / leader to the free walkable cell under the mouse |
+  | `full` (`restore`) | full HP (gets up), every pool full, tokens on its turn, reaction back, no conditions |
+
+  Refusals print the reason (e.g. `level` on an enemy, `tokens` off its turn, `tp` onto a unit, `hp` at full HP).
+
 ---
 
 ## 5. UX and presentation

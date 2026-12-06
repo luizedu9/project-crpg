@@ -34,6 +34,7 @@ internal sealed class CommandValidator
         BuyItemCommand buy => ValidateBuy(buy),
         GiveItemCommand give => ValidateGive(give),
         GiveGoldCommand gold => ValidateGiveGold(gold),
+        CheatCommand cheat => new ValidationResult(Cheats.Validate(_state, cheat)),
         _ => throw new ArgumentException($"Unknown command type {command.GetType().Name}.", nameof(command)),
     };
 

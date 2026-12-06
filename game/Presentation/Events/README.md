@@ -19,7 +19,8 @@
 
 ### `EventPlayerFactory.cs` — static class `EventPlayerFactory`
 - `EventPlayer CreateDefault(Node host, BoardView board, IReadOnlyBattleState state, ItemSprites itemSprites, IEventPresenter<DiceRolled>? dice = null)`
-  — registers every presenter below, and `dice` (the HUD's `DiceTray`) for `DiceRolled` (ignored when null); `BattleStarted`, `RoundStarted`, `TurnEnded` and `BattleEnded` have no board animation (ignored here, shown by the HUD).
+  — registers every presenter below, and `dice` (the HUD's `DiceTray`) for `DiceRolled` (ignored when null); `BattleStarted`, `RoundStarted`, `TurnEnded` and `BattleEnded` have no board animation (ignored here, shown by the HUD); nor has `CheatUsed` (the log tells
+  it; its changes follow as their own events).
 
 ### Presenters (each `sealed class … : IEventPresenter<TEvent>`)
 - `TurnStartedPresenter.cs` — `TurnStartedPresenter(UnitViewRegistry units)`: active unit `ActiveTurn`, others `Idle`.

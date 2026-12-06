@@ -25,7 +25,7 @@ stream — there is no separate spell system. Numbers live in `MagicRules` or in
 `Cost` (spell payment), `Gain` (steps walked, weapon hits, Heat from cold spells), `Decay` (a pool reset to 0: after
 combat, or Heat and kinetic when the unit goes Downed), `Item` (a consumable's effect: a Mana Shard's mana, a Tempering
 Draught's Heat), `Attunement` (+1 Mana after a victory, Rulebook §9.3), `Refill` (the components filled again after a
-combat, Rulebook §9.8).
+combat, Rulebook §9.8), `Cheat` (a debug cheat, PROJECT_SPEC §4.12).
 
 ### `MagicRules.cs` — `sealed record MagicRules` (part of `RulesConfig.Magic`)
 `KineticMax` 8 (+ Might), `KineticPerStride` 2, `StrideKineticDistance` 2, `KineticMeleeHit` 4, `KineticMeleeGraze` 2,
