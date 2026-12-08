@@ -2,14 +2,19 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
 [ext_resource type="Script" path="res://game/Data/HeatingEffectResource.cs" id="s_heating"]
 [ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
 [ext_resource type="Texture2D" uid="uid://cvn7ih3nlgfg1" path="res://assets/placeholder/spells/atmosphere/heat_wave.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("s_heating")
+script = ExtResource("s_damage")
+Damage = "2d6"
 
 [sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_heating")
+
+[sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("s_zone")
 Zone = 9
 Rounds = 3
@@ -20,17 +25,17 @@ Id = "heat_wave"
 Name = "Heat Wave"
 DamageType = 1
 AttackAttribute = 1
-Description = "4 Heat and 3 mana. A heat wave within 3 of a cell 3–8 away for 3 round ends. Now, each unit inside is rolled against for a heating effect. A unit that enters it or starts its turn inside receives one (no roll). Its water dries without steam, ice thaws, oil ignites."
+Description = "5 Heat and 3 mana. A heat wave within 3 of a cell 3–8 away for 3 round ends. Now, each unit inside is rolled against: 2d6 + Might Fire and apply Scorched (Graze: half damage only). A unit that enters it or ends its turn inside gets Scorched applied (no roll). Its ice thaws into water, its water boils into steam, oil ignites (when cast and at each round end)."
 Tier = 8
 CostTokens = 3
 MinRange = 3
 MaxRange = 8
 TargetRule = 4
 CostMana = 3
-CostHeat = 4
+CostHeat = 5
 AreaShape = 1
 AreaSize = 3
 VisualId = "heat_wave"
 School = 3
-Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
 Icon = ExtResource("icon")

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="e_damage"]
+[ext_resource type="Script" path="res://game/Data/ChillingEffectResource.cs" id="e_chilling"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/spells/thermal/frost_nova.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("e_damage")
+Damage = "2d6"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_chilling")
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("e_gainheat")
+Hit = 1
+Max = 4
+Fixed = 2
+
+[resource]
+script = ExtResource("1_spell")
+Id = "frost_nova"
+Name = "Frost Nova"
+Description = "4 mana. Every other unit within 2 of you (allies too) takes 2d6 + Might Ice and apply Chilled (Graze: half damage). Gain 2 Heat, plus 1 per unit Hit or Grazed (at most 4)."
+DamageType = 2
+AttackAttribute = 1
+CostTokens = 3
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
+CostMana = 4
+AreaShape = 1
+AreaSize = 2
+SparesCaster = true
+Tier = 5
+School = 1
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+VisualId = "frost_nova"
+Icon = ExtResource("icon")

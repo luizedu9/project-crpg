@@ -50,5 +50,6 @@ Cell = Vector2i(3, 5)
 [resource]
 script = ExtResource("7_encounter")
 Name = "Training Ground"
+HeroLevel = 11
 Map = ExtResource("1_map")
 Spawns = Array[ExtResource("2_spawn")]([SubResource("Spawn_vanguard"), SubResource("Spawn_arcwright"), SubResource("Spawn_emberwarden"), SubResource("Resource_alchemist"), SubResource("Spawn_dummy1"), SubResource("Spawn_dummy2"), SubResource("Spawn_dummy3")])

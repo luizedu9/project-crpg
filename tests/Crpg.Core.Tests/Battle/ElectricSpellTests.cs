@@ -377,7 +377,7 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ConduitLine_HitsEveryUnitOnTheLine_AlliesIncluded_AndGroundsEveryUnitHit()
     {
-        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 20, 15, 5, 15, 5, 15, 5, 15, 5),
+        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 20, 15, 15, 15, 15, 5),
             ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ConduitLine), P), Foe('c'), Foe('f'),
             ('B', TestContent.Dummy(hp: 30), P), Foe('d'));
         battle.Use('A', TestContent.ChargeField(2), new GridPos(4, 0)); // c, f, B, d (the ally rolls too)
@@ -393,7 +393,7 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ConduitLine_AUnitItMisses_IsUnharmed_AndStaysCharged()
     {
-        var battle = Started(["A.cfd"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 5, 2, 15, 5),
+        var battle = Started(["A.cfd"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 2, 15, 5),
             ('A', TestContent.Electrician(TestContent.ChargeField(1), TestContent.ConduitLine), P), Foe('c'), Foe('f'),
             Foe('d'));
         battle.Use('A', TestContent.ChargeField(1), new GridPos(3, 0)); // c, f, d

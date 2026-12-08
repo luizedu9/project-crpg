@@ -18,7 +18,7 @@ internal static class ConditionValue
     /// <summary>
     /// The harm of <paramref name="condition"/> to <paramref name="bearer"/> now: downgrades (only of attacks it has), roll and Defense penalties,
     /// lost Stride, tokens or reactions, Blind for a unit with ranged options, Silenced for a caster, poison; negative for protection (Defense only
-    /// while an enemy is within <see cref="ThreatRange"/>), Veiled, auras, Slipstream and the riders on the next projectile
+    /// while an enemy is within <see cref="ThreatRange"/>), Veiled, auras and the riders on the next projectile
     /// or weapon attack (only when the bearer has one to use).
     /// </summary>
     internal static double Harm(AiContext context, ConditionDefinition condition, Unit bearer)
@@ -45,7 +45,6 @@ internal static class ConditionValue
         DoublesCollisionDice => 0.5,
         ConductsLightning => 1,
         IgnoresGroundStates => -0.5,
-        NoOpportunityAttacks => -1,
         Veil => Threatened(context, bearer) ? -2 : 0,
         ProjectileChill => HasProjectile(bearer) && CanAttackAfter(bearer) ? -1.5 : 0,
         WeaponHeat => bearer.Abilities.Any(a => a.IsAttack) && CanAttackAfter(bearer) ? -1.5 : 0, // Searing Weapon

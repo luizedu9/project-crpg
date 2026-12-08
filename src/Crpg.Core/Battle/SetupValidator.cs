@@ -169,17 +169,16 @@ internal static class SetupValidator
                 Require(
                     spell.Effects.OfType<Magic.ZoneEffect>().All(z => z.Rounds >= 1 && spell.Area is not null
                         && z.Zone is Terrain.AreaEffect.Lighten or Terrain.AreaEffect.Press or Terrain.AreaEffect.GravityWell
-                            or Terrain.AreaEffect.Downpour or Terrain.AreaEffect.HeatWave or Terrain.AreaEffect.Tempest
-                            or Terrain.AreaEffect.Hush),
+                            or Terrain.AreaEffect.Cyclone or Terrain.AreaEffect.HeatWave or Terrain.AreaEffect.Tempest
+                            or Terrain.AreaEffect.Hush or Terrain.AreaEffect.Slipstream),
                     $"Zone spell '{ability.Id}' of '{placement.Id}' needs an area, a gravity or weather zone and at least one round.");
                 Require(
                     !spell.Effects.Any(e => e is Magic.CondenseEffect or Magic.VaporizeEffect or Magic.RimeEffect)
                         || spell.Area is not null,
                     $"Spell '{ability.Id}' of '{placement.Id}' condenses, vaporizes or rimes an area, so it needs one.");
                 Require(
-                    !spell.Effects.Any(e => e is Magic.WindEffect)
-                        || (spell.Area is null && ability.TargetRule == Abilities.TargetRule.Cell),
-                    $"Wind spell '{ability.Id}' of '{placement.Id}' is aimed at a cell (its direction) and has no area.");
+                    !spell.Effects.Any(e => e is Magic.WindEffect) || spell.Area is not null,
+                    $"Wind spell '{ability.Id}' of '{placement.Id}' blows over an area, so it needs one.");
                 Require(
                     !spell.Effects.OfType<Magic.ZoneEffect>().Any(z => z.Zone == Terrain.AreaEffect.GravityWell)
                         || spell.Effects.Any(e => e is Magic.GravityWellEffect),

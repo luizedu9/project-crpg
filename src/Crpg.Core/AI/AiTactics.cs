@@ -153,7 +153,9 @@ internal static class AiTactics
 
     /// <summary>The walk of <paramref name="cells"/> for <paramref name="self"/> now, ground states included (Rulebook §4.3, §4.9).</summary>
     internal static StrideWalk Walk(Battle.IReadOnlyBattleState state, Unit self, IReadOnlyList<GridPos> cells) =>
-        StrideSteps.For(self, state.Map, cells, state.Rules.Terrain.HeavyGroundCostMultiplier);
+        StrideSteps.For(
+            self, state.Map, cells, state.Rules.Terrain.HeavyGroundCostMultiplier,
+            stride: Magic.Tailwind.StrideOf(state, self));
 
     /// <summary>
     /// Walks as far along <paramref name="path"/> as this turn's movement allows, in legs that keep to it

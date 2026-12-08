@@ -53,7 +53,7 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public TokenDiscount? CheapTokens { get; init; }
 
     /// <summary>
-    /// The area affects only units holding this condition (Conflagration: every Scorched enemy, Rulebook §12); null = any.
+    /// The area affects only units holding this condition (e.g. every Scorched enemy; no content uses it now); null = any.
     /// </summary>
     public string? AreaCondition { get; init; }
 

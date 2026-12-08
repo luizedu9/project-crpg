@@ -44,9 +44,6 @@ public enum GroundChangeCause
 
     /// <summary>A Transmutation spell converted, moved or removed it (Transmute, Transpose, Fixation, Fission; Rulebook §17).</summary>
     Transmuted,
-
-    /// <summary>Downpour's rain wet the cells or put their fire out (Rulebook §13).</summary>
-    Rain,
 }
 
 /// <summary>

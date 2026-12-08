@@ -157,6 +157,17 @@ internal sealed class BattleState : IReadOnlyBattleState
     /// </summary>
     internal Dictionary<GridPos, GridPos> Wells { get; } = [];
 
+    /// <summary>
+    /// Slipstream cells (Rulebook §13): the side whose tailwind it is. Forgotten when the cell stops being one.
+    /// </summary>
+    internal Dictionary<GridPos, Units.Faction> Tailwinds { get; } = [];
+
+    /// <summary>
+    /// Weather zone cells (Rulebook §13): the centre of the zone each one belongs to, by cell and kind
+    /// (<see cref="Magic.WeatherCentre"/>). Forgotten when the cell stops holding its zone.
+    /// </summary>
+    internal Dictionary<(GridPos Cell, AreaEffect Zone), GridPos> WeatherCentres { get; } = [];
+
     /// <summary>The leader's cells while exploring, oldest first: the line walks them (PROJECT_SPEC §4.7).</summary>
     internal List<GridPos> Trail { get; } = [];
 
@@ -242,6 +253,16 @@ internal sealed class BattleState : IReadOnlyBattleState
     {
         ArgumentNullException.ThrowIfNull(ability);
         return ability.Spell is { Sound: true } ? SoundMap : MapFor(ability.Delivery);
+    }
+
+    /// <summary>
+    /// The map <paramref name="ability"/>'s area spreads on (Rulebook §4.7): walls and objects shelter, steam doesn't
+    /// (<see cref="MeleeMap"/>); nothing shelters from a sound spell (<see cref="SoundMap"/>, Rulebook §15).
+    /// </summary>
+    public GridMap AreaMapFor(AbilityDefinition ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return ability.Spell is { Sound: true } ? SoundMap : MeleeMap;
     }
 
     public RulesConfig Rules { get; }
@@ -350,9 +371,9 @@ internal sealed class BattleState : IReadOnlyBattleState
                         flags |= CellFlags.BlocksSight;
                     }
 
-                    if (withSight && AreaEffects.Has(cell, AreaEffect.Press))
+                    if (withSight && (AreaEffects.Has(cell, AreaEffect.Press) || AreaEffects.Has(cell, AreaEffect.Cyclone)))
                     {
-                        flags |= CellFlags.HeavyGround; // Press (Rulebook §11): double movement for everyone
+                        flags |= CellFlags.HeavyGround; // Press (Rulebook §11), Cyclone (§13): double movement for everyone
                     }
 
                     if (Ground.Has(cell, GroundState.Oil))

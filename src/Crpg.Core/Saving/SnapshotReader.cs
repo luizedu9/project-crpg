@@ -147,6 +147,18 @@ internal static class SnapshotReader
             state.Wells[well.Cell] = well.Center;
         }
 
+        state.Tailwinds.Clear();
+        foreach (var tailwind in snapshot.Tailwinds ?? [])
+        {
+            state.Tailwinds[tailwind.Cell] = tailwind.Side;
+        }
+
+        state.WeatherCentres.Clear();
+        foreach (var weather in snapshot.WeatherCentres ?? [])
+        {
+            state.WeatherCentres[(weather.Cell, weather.Zone)] = weather.Centre;
+        }
+
         state.Scores.Clear();
         foreach (var s in snapshot.Scores)
         {

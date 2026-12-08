@@ -20,7 +20,7 @@ public partial class DamageEffectResource : SpellEffectResource
     /// <summary>An object takes this many times the damage, before its Resistance (Acid Flask: 2, Rulebook §16).</summary>
     [Export] public int ObjectMultiplier { get; set; } = 1;
 
-    /// <summary>The caster's Might is added (off for Conflagration's <c>1d6</c> Fire, Rulebook §12).</summary>
+    /// <summary>The caster's Might is added (off for damage with no Might, Rulebook §2.3).</summary>
     [Export] public bool AddsMight { get; set; } = true;
 
     /// <inheritdoc />

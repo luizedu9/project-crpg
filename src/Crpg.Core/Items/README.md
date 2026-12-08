@@ -8,86 +8,26 @@
 
 ## Files
 
-### `EquipmentSlot.cs` — `enum EquipmentSlot`
-`RightHand` (abilities come from here), `LeftHand` (shields / dual wielding later; blocked by a two-handed weapon),
-`Ammunition`, body slots `Head`, `Neck`, `Chest` (armor), `Hands`, `Feet`, `Ring1`, `Ring2` (worn gear, Rulebook §8.8, §8.9).
-
-### `ItemCategory.cs` — `enum ItemCategory`
-`Weapon`, `Ammunition`, `Body` (worn gear: armor, shields, body pieces), `Consumable`.
-
-### `AmmoType.cs` — `enum AmmoType`
-`Arrow` (bows), `Shot` (the Sling and Fling: Scraps, Lead Slug).
-
-### `ItemDefinition.cs` — `abstract record ItemDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots)`
-- `string Description` (init), `abstract ItemCategory Category`, `virtual bool Stackable` (false).
-- `Slots` — where it can be equipped, in order of preference; empty = carried only. `bool IsEquippable`, `bool Fits(EquipmentSlot)`.
-
-### `WeaponDefinition.cs` — `sealed record WeaponDefinition(string Id, string Name, IReadOnlyList<AbilityDefinition> Abilities) : ItemDefinition`
-Slots `[RightHand]` by default (a weapon that can be dual wielded also lists `LeftHand`); `bool TwoHanded` (init) keeps
-the left hand empty (Recurve Bow, Javelin).
-
-### `AmmunitionDefinition.cs` — `sealed record AmmunitionDefinition(string Id, string Name, AmmoType AmmoType, IReadOnlyList<SpellEffect> OnHit) : ItemDefinition`
-Slots `[Ammunition]`, stackable. `OnHit` applies to the target after a hit's damage; only `HeatingEffect` for now
-(Thermite Arrow: on a Hit, never a Graze; checked at setup). `DiceExpression? BonusDamage` (init) — extra dice added to a hit's damage roll,
-doubled on a critical with the rest (Lead Slug `1d4`); used by weapon attacks and spell damage effects alike.
-
-### `ConsumableDefinition.cs` — `sealed record ConsumableDefinition(string Id, string Name, IReadOnlyList<ConsumableEffect> Effects) : ItemDefinition`
-No slots (bag only), stackable. Used with `UseItemCommand`: one per use, `ItemUseCost Cost` (init, `Free` by default;
-free while exploring), then `Effects` on the user in order (at least one; checked at setup). Mana Shards and Vitality
-Salves: Minor / Standard / Major = `1d4` / `2d4` / `3d4` (Rulebook §8.4; a salve adds the user's Might).
-
-### `GearDefinition.cs` — `sealed record GearDefinition(string Id, string Name, IReadOnlyList<EquipmentSlot> Slots) : ItemDefinition`
-Worn gear (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand, blocked by a two-handed weapon) or a body piece;
-category `Body`, doesn't stack. `GearBonuses Bonuses` (init) count only while it is equipped (`Inventory.Gear`). Setup
-rejects the Right Hand, the Ammunition slot and negative bonuses other than Stride.
-
-### `GearBonuses.cs` — `sealed record GearBonuses`
-What gear changes, all `0` by default (`static None`): `Defense` (armor +2…+6, shields +1/+2), `Stride` (heavy gear −1),
-`KineticPerStride` (Momentum Greaves +1), `HeatMax` (Salamander Torc +2), `JumpRange` (Conductor's Circlet +1),
-`ComponentMax` (Alembic Bracers +1 to the chosen component, Rulebook §8.9). `+` /
-`Add` sums two.
-
-### `ItemUseCost.cs` — `sealed record ItemUseCost(int Tokens = 0)`
-Action tokens a consumable's use takes in combat; `static Free`. Content: every shard and salve costs 1 (Rulebook §8.4). Negative values are rejected at setup.
-
-### `ConsumableEffect.cs` — `abstract record ConsumableEffect`
-### `RestoreManaEffect.cs` — `RestoreManaEffect(DiceExpression Mana)` — rolls the dice; the user gains that much mana, up to its max (cause `Item`).
-### `RouseEffect.cs` — `sealed record RouseEffect : ConsumableEffect` — Rousing Draught (Rulebook §3.3, §8.4): gets the command's Unconscious `Target` up with `RulesConfig.GetUpHp` (`UnitGotUp`); outside combat only; the item's only effect.
-### `GainKineticEffect.cs` — `GainKineticEffect(int Amount)` — Kinetic Tonic (Rulebook §8.4): a kinetic gain (`StateOps.GainKinetic`: reaching the max makes the user Charged); combat only; `NoEffect` at max kinetic or without the Kinetic pool (Rulebook §9.2).
-### `TemperEffect.cs` — `TemperEffect(int Amount)` — Tempering Draught: the user gains up to `Amount` Heat (cause `Item`, Rulebook §9.5); combat only; `NoEffect` at maximum Heat or without the Heat pool.
-### `GainConditionEffect.cs` — `GainConditionEffect(string ConditionId)` — Static Phial (`charged`), Hardening Draught (`hardened`): the user gains it on its own clock, as if self-cast (Rulebook §7); combat only; `NoEffect` while it has it. Setup checks the id.
-### `HealEffect.cs` — `HealEffect(DiceExpression Amount)` — rolls the dice + the user's Might (Rulebook §8.4); the user heals that much HP, up to its max (`UnitHealed`).
-
-### `ShopOffer.cs` — `sealed record ShopOffer(ItemDefinition Item, int Price, int Stock, int Quantity = 1)`
-`Quantity`: items one purchase gives (a bundle: Wren the Traveller's ammunition by the 10 or 5, Rulebook §8.7).
-One item a vendor sells (Rulebook §8.7): price in gold for one, stock at the start (≥ 1; checked at setup); `string Id`.
-The runtime stock lives on the vendor's `Unit` (`StockOf`).
-
-### `ItemStack.cs` — `sealed record ItemStack(ItemDefinition Item, int Quantity = 1)`
-An item with a quantity; `string Id`.
-
-### `DisplacedItem.cs` — `sealed record DisplacedItem(EquipmentSlot Slot, ItemStack Stack)`
-What left a slot for the bag when something else was equipped.
-
-### `Inventory.cs` — class `Inventory` (runtime; read-only outside Core)
-- `int Gold` (Rulebook §8.7; never negative; set by the constructor's `gold`, from `UnitDefinition.Gold`).
-- `IReadOnlyList<ItemStack> Bag` (unequipped items; stackable items merge), `IReadOnlyDictionary<EquipmentSlot, ItemStack> Equipment`.
-- `GearBonuses Gear` — every equipped `GearDefinition`'s bonuses summed (`Unit` reads Defense, Stride, Heat maximum; the engine the rest).
-- `ItemStack? InSlot(EquipmentSlot)`, `WeaponDefinition? Weapon` (right hand), `ItemStack? Ammunition`,
-  `IEnumerable<WeaponDefinition> Weapons` (every carried weapon, the one in hand first).
-- `bool IsLeftHandBlocked`, `bool IsBlocked(EquipmentSlot)`, `ItemStack? FindInBag(string)`, `EquipmentSlot? SlotOf(string)`,
-  `bool HasAmmunition(AmmoType)`, `AmmunitionDefinition? AmmunitionFor(AmmoType?)` (the loaded ammunition a use would
-  spend, or null).
-- `EquipmentSlot? SlotFor(ItemDefinition item, EquipmentSlot? requested = null)` — the requested slot, else the first free
-  (and not blocked) slot of the item's list, else its first slot; null for items with no slots.
-- `int CountInBag(itemId)` — how many the bag holds.
-- Internal: `Add(item, quantity = 1)` (into the bag, merging stacks; returns the count), `Add(ItemStack)` (a
-  collected drop; returns the count), `TakeAll()` (empties slots — in slot order — then the bag; a defeated unit's drop, Rulebook §8.6), `ConsumeFromBag(itemId)` (−1 from a bag stack, the entry goes at 0; returns what is left), `Remove(itemId, quantity)`
-  (takes that many out of the bag — a hand-over, Rulebook §8.1; returns the stack taken), `ChangeGold(delta)` (throws
-  below 0; returns the gold now), `Equip(itemId, slot)` (returns the `DisplacedItem`s: the slot's old item, and the left hand's for a
-  two-handed weapon), `Unequip(slot)`, `Consume(slot)` (−1, the slot empties at 0; returns what is left), `Restore(bag, equipment, gold)` (a
-  saved game's, PROJECT_SPEC §4.11).
-
-## Notes
-- Equipped items are not in the bag. Abilities come only from the right-hand weapon (one weapon equipped for now).
-- When the ammunition stack runs out the slot stays empty; nothing reloads automatically.
+| File | What |
+|---|---|
+| `AmmoType.cs` | Kind of ammunition an ability needs and an ammunition item provides (Rulebook §8). |
+| `AmmunitionDefinition.cs` | Ammunition content (Rulebook §8): fits the Ammunition slot and stacks. |
+| `ConsumableDefinition.cs` | Consumable content (Rulebook §8): carried in the bag (fits no slot), stacks, and is used up from there with… |
+| `ConsumableEffect.cs` | One effect of using a consumable on its user, applied in order (Rulebook §8). |
+| `DisplacedItem.cs` | An item that left `Slot` for the bag because something else was equipped. |
+| `EquipmentSlot.cs` | Where an item can be equipped (Rulebook §8). |
+| `GainConditionEffect.cs` | The user gains the condition `ConditionId` from `RulesConfig.Conditions`, as if it cast it on itself (its own clock,… |
+| `GainKineticEffect.cs` | The user gains `Amount` kinetic, a gain (Kinetic Tonic, Rulebook §8.4, §9.4): stops at the maximum, and reaching it… |
+| `GearBonuses.cs` | What worn gear changes while equipped (Rulebook §8.8, §8.9); the inventory sums every equipped piece's (`Gear`). |
+| `GearDefinition.cs` | Worn gear (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand) or a body piece (Head, Neck, Hands, Feet, Ring). |
+| `HealEffect.cs` | Rolls `Amount` and heals the user that much HP, up to its maximum (Vitality Salve: 1d4 / 2d4 / 3d4). |
+| `Inventory.cs` | What one unit carries in a battle (Rulebook §8, PROJECT_SPEC §6): a bag of item stacks and the equipment (slot → stack). |
+| `ItemCategory.cs` | Kind of item (Rulebook §8): groups it in the UI and decides which extra fields apply. |
+| `ItemDefinition.cs` | Immutable item content (Rulebook §8): everything a unit carries. |
+| `ItemStack.cs` | An item with a quantity (1 for items that don't stack), in a bag or a slot. |
+| `ItemUseCost.cs` | What using a consumable takes from the unit's turn in combat (Rulebook §8.4): action tokens. |
+| `RestoreManaEffect.cs` | Rolls `Mana` and gives the user that much mana, up to its maximum (Mana Shard: 1d4 / 2d4 / 3d4). |
+| `RouseEffect.cs` | Gets an Unconscious hero of the user's party up with `RulesConfig.GetUpHp` (Rousing Draught, Rulebook §3.3, §8.4):… |
+| `ShopOffer.cs` | One item a vendor sells (Rulebook §8.7): `Price` in gold for one purchase of `Quantity` (a bundle: ammunition comes… |
+| `TemperEffect.cs` | The user gains `Amount` Heat (Tempering Draught, Rulebook §8.4; a gain, §9.5). |
+| `WeaponDefinition.cs` | Weapon content (PROJECT_SPEC §4.2, Rulebook §8): grants its abilities while in the right hand. |

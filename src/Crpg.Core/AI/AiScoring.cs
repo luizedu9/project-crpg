@@ -57,7 +57,7 @@ internal static class AiScoring
 
     /// <summary>
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
-    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Lighten, Press, Downpour, Hush —, Surge, Swing,
+    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Lighten, Press, Slipstream, Hush —, Surge, Swing,
     /// Launch, Juggernaut, Haste, Arc Step, and
     /// Transmutation's board and exchange spells — Transmute, Transpose, Fixation, Exchange, Solidify, Permute).
     /// </summary>
@@ -166,7 +166,7 @@ internal static class AiScoring
             .OfType<Unit>().Where(u => u.IsAlive && !u.IsObject).Distinct()
             .Where(u => !data.EnemiesOnly || u.Faction != self.Faction) // Sweep (Rulebook §10)
             .Where(u => !data.AlliesOnly || u.Faction == self.Faction) // Panacea (Rulebook §16)
-            .Where(u => data.AreaCondition is not { } only || u.HasCondition(only)) // Conflagration (Rulebook §12)
+            .Where(u => data.AreaCondition is not { } only || u.HasCondition(only)) // an area condition
             .Where(u => data.Area is null || data.Conductor is null || Lightning.Conducts(data, u)) // Grid Collapse (§14)
             .ToList();
         if (data.Area is not null && !data.AlliesOnly && !data.ChoosesUnits && units.Any(u => u.Id == self.Id))
@@ -271,8 +271,8 @@ internal static class AiScoring
                 case WeaponStrikeEffect when Battle.OpportunityAttacks.MeleeWeaponAttack(self, state.Rules) is { } weapon:
                     damage += Average(weapon.Damage) + self.DamageBonus; // Sweep: one blow each (Rulebook §10)
                     break;
-                case GravityWellEffect w when unit.Position != cell && !Unmovable(unit):
-                    damage += Average(w.Damage) + self.DamageBonus;
+                case GravityWellEffect { Damage: { } drawn } when unit.Position != cell && !Unmovable(unit):
+                    damage += Average(drawn) + self.DamageBonus;
                     break;
                 case DropEffect drop:
                     damage += Average(unit.HasCondition(drop.HeavyCondition) ? drop.HeavyDamage : drop.Damage) + self.DamageBonus;
@@ -317,7 +317,7 @@ internal static class AiScoring
                     harm += ConditionHarm(context, unit, c.ConditionId, hostile, exploits) * hit;
                     break;
                 case RemoveConditionEffect r when unit.HasCondition(r.ConditionId):
-                    harm -= ConditionValue.Harm(context, state.Rules.Conditions.Get(r.ConditionId), unit) * hit;
+                    harm -= ConditionValue.Harm(context, state.Rules.Conditions.Get(r.ConditionId), unit) * (r.OnGraze ? hit + graze : hit);
                     break;
                 case HealingEffect h when unit.MaxHp - unit.Hp is var missing and > 0:
                     harm -= Math.Min(Average(h.Amount) + self.Attributes.Might, missing) * DamageWeight
@@ -443,9 +443,9 @@ internal static class AiScoring
         foreach (var heat in data.Effects.OfType<GainHeatEffect>())
         {
             var each = units.Sum(u => context.Odds(spell, u, data.Area is not null) is var (hit, graze)
-                ? (hit * heat.Hit) + (graze * heat.Graze)
+                ? (hit + graze) * heat.Hit // a Graze gains the full amount (Rulebook §9.5)
                 : 0);
-            gain += heat.Max > 0 ? Math.Min(each, heat.Max) : each;
+            gain += (heat.Max > 0 ? Math.Min(each, heat.Max) : each) + heat.Fixed;
         }
 
         var conditions = context.State.Rules.Conditions;
@@ -640,7 +640,7 @@ internal static class AiScoring
     /// <summary>
     /// The conditions the caster's side (itself and its living allies) can cash in: a spell's target condition (Detonate,
     /// Shatter, Drop, Flare, Blinding Flash), its conductor and the conditions that conduct (Charged, Wet), a boost condition
-    /// (Crush: Heavy), an area's required condition (Conflagration: Scorched); Scorched and <see cref="OilCombo"/> when
+    /// (Crush: Heavy), an area's required condition (e.g. Scorched); Scorched and <see cref="OilCombo"/> when
     /// some spell heats, Chilled when some spell chills.
     /// </summary>
     internal static IReadOnlySet<string> Exploits(AiContext context, Unit self)

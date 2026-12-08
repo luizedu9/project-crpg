@@ -319,7 +319,7 @@ public sealed class SpellTests
     }
 
     [Fact]
-    public void IceGrasp_Graze_NoChill_AndOneHeat()
+    public void IceGrasp_Graze_NoChill_ButTheFullHeat()
     {
         var battle = Thermal(["Ac"], 10, 5);
 
@@ -327,6 +327,6 @@ public sealed class SpellTests
 
         Assert.Equal(12 - 4, battle.UnitOf('c').Hp); // 5 + 2 = 7 → 4
         Assert.Empty(battle.UnitOf('c').Conditions);
-        Assert.Equal(1, battle.UnitOf('A').Heat.Value);
+        Assert.Equal(3, battle.UnitOf('A').Heat.Value); // a Graze gains the full Heat (Rulebook §9.5)
     }
 }

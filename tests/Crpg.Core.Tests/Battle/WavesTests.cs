@@ -78,7 +78,7 @@ public sealed class WavesTests
     public void Thunderclap_ReachesBehindAWall_DrawsFromAChargedEnemyInItsArea_DamagesAndSilences()
     {
         var battle = Started(
-            ["A.#..", ".d#c.", "..#.."], new FixedDiceRoller(20, 2, 1, 15, 3, 15, 3), Caster(Charge, Thunderclap),
+            ["A.#..", ".d#c.", "..#.."], new FixedDiceRoller(20, 2, 1, 15, 15, 3), Caster(Charge, Thunderclap),
             Foe('c'), Foe('d'));
         battle.Use('A', Charge, 'c'); // c is 3 away: only the area can pay
 
@@ -185,7 +185,7 @@ public sealed class WavesTests
     public void Mirage_AgainstAnAreaSpell_LowersItForTheReactorAndItsAlliesInRange()
     {
         var battle = Started(
-            ["Ab..c"], new FixedDiceRoller(20, 1, 2, 15, 4, 15, 4), Caster(Charge, Mirage), Friend('b'),
+            ["Ab..c"], new FixedDiceRoller(20, 1, 2, 15, 15, 4), Caster(Charge, Mirage), Friend('b'),
             ('c', TestContent.Arcwright() with { Spells = [Blast] }, E));
         battle.Use('A', Charge, 'A');
         battle.EndTurn('A');
@@ -298,7 +298,7 @@ public sealed class WavesTests
         var parsed = TestMap.Parse(rows);
         var placements = units.Select(u => new UnitPlacement(Id(u.Marker), u.Definition, u.Faction, parsed.At(u.Marker)));
         var engine = new BattleEngine(
-            new BattleSetup(parsed.Map, placements.ToList(), null, null, BattleMode.Battle, null,
+            new BattleSetup(parsed.Map, placements.ToList(), TestBattle.TestRules, null, BattleMode.Battle, null,
                 dark.Select(c => (c, AreaEffect.Darkness)).ToList()),
             dice, AlwaysReact);
         engine.Start();

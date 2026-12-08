@@ -42,14 +42,14 @@
 [ext_resource type="PackedScene" path="res://content/vfx/flame_line.tscn" id="s_flame_line"]
 [ext_resource type="PackedScene" path="res://content/vfx/inferno.tscn" id="s_inferno"]
 [ext_resource type="PackedScene" path="res://content/vfx/absolute_zero.tscn" id="s_absolute_zero"]
-[ext_resource type="PackedScene" path="res://content/vfx/conflagration.tscn" id="s_conflagration"]
+[ext_resource type="PackedScene" path="res://content/vfx/frost_nova.tscn" id="s_frost_nova"]
 [ext_resource type="PackedScene" path="res://content/vfx/condense.tscn" id="s_condense"]
 [ext_resource type="PackedScene" path="res://content/vfx/vaporize.tscn" id="s_vaporize"]
 [ext_resource type="PackedScene" path="res://content/vfx/slipstream.tscn" id="s_slipstream"]
 [ext_resource type="PackedScene" path="res://content/vfx/rime.tscn" id="s_rime"]
 [ext_resource type="PackedScene" path="res://content/vfx/wind.tscn" id="s_wind"]
 [ext_resource type="PackedScene" path="res://content/vfx/quench.tscn" id="s_quench"]
-[ext_resource type="PackedScene" path="res://content/vfx/downpour.tscn" id="s_downpour"]
+[ext_resource type="PackedScene" path="res://content/vfx/cyclone.tscn" id="s_cyclone"]
 [ext_resource type="PackedScene" path="res://content/vfx/heat_wave.tscn" id="s_heat_wave"]
 [ext_resource type="PackedScene" path="res://content/vfx/tempest.tscn" id="s_tempest"]
 [ext_resource type="PackedScene" path="res://content/vfx/spark.tscn" id="s_spark"]
@@ -145,14 +145,14 @@ Effects = Dictionary[String, PackedScene]({
 "flame_line": ExtResource("s_flame_line"),
 "inferno": ExtResource("s_inferno"),
 "absolute_zero": ExtResource("s_absolute_zero"),
-"conflagration": ExtResource("s_conflagration"),
+"frost_nova": ExtResource("s_frost_nova"),
 "condense": ExtResource("s_condense"),
 "vaporize": ExtResource("s_vaporize"),
 "slipstream": ExtResource("s_slipstream"),
 "rime": ExtResource("s_rime"),
 "wind": ExtResource("s_wind"),
 "quench": ExtResource("s_quench"),
-"downpour": ExtResource("s_downpour"),
+"cyclone": ExtResource("s_cyclone"),
 "heat_wave": ExtResource("s_heat_wave"),
 "tempest": ExtResource("s_tempest"),
 "spark": ExtResource("s_spark"),

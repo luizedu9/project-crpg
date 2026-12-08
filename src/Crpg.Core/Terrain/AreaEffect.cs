@@ -37,20 +37,20 @@ public enum AreaEffect
     GravityWell,
 
     /// <summary>
-    /// Downpour's weather zone (Rulebook §13): when cast and at each round end, its dry cells become wet, its burning cells
-    /// go out and every unit inside becomes Wet.
+    /// Cyclone's weather zone (Rulebook §13): a unit that enters it or ends its turn inside gets Chilled applied; at each
+    /// round end, every unit inside slides 1 cell toward its centre (<c>Magic.WeatherCentre</c>).
     /// </summary>
-    Downpour,
+    Cyclone,
 
     /// <summary>
-    /// Heat Wave's weather zone (Rulebook §13): a unit that enters it or starts its turn inside receives a heating effect;
-    /// its water dries without steam, its ice thaws, its oil ignites.
+    /// Heat Wave's weather zone (Rulebook §13): a unit that enters it or ends its turn inside receives a heating effect;
+    /// its ice thaws into water, its water boils into steam, its oil ignites.
     /// </summary>
     HeatWave,
 
     /// <summary>
-    /// Tempest's weather zone (Rulebook §13): at each round end every unit inside takes <c>1d6</c> Physical (no roll, no
-    /// Might) and becomes Wet and Charged.
+    /// Tempest's weather zone (Rulebook §13): rains on its cells when cast; a unit that enters it or ends its turn inside
+    /// becomes Wet and Charged.
     /// </summary>
     Tempest,
 
@@ -59,4 +59,10 @@ public enum AreaEffect
     /// (<c>Magic.Waves.IsSilenced</c>).
     /// </summary>
     Hush,
+
+    /// <summary>
+    /// Slipstream's tailwind (Rulebook §13): a weather zone of its caster's side (<c>BattleState.Tailwinds</c>). That side's
+    /// units inside provoke no Opportunity Attacks when they move and get +2 to each Stride; enemies inside get −2.
+    /// </summary>
+    Slipstream,
 }

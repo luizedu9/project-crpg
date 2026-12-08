@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Terrain;
 using Godot;
 
@@ -21,6 +22,7 @@ public partial class GroundLayer : Node2D
 
     private GridLayout? _layout;
     private float _time;
+    private IReadOnlyBattleState? _state;
 
     /// <summary>Water fill.</summary>
     [Export] public Color WaterColor { get; set; } = new(0.2f, 0.45f, 0.85f, 0.45f);
@@ -61,8 +63,11 @@ public partial class GroundLayer : Node2D
     /// <summary>A Gravity Well: violet rings.</summary>
     [Export] public Color WellColor { get; set; } = new(0.6f, 0.35f, 0.9f, 0.5f);
 
-    /// <summary>Downpour (Rulebook §13): falling blue streaks.</summary>
-    [Export] public Color DownpourColor { get; set; } = new(0.45f, 0.65f, 1f, 0.55f);
+    /// <summary>Cyclone (Rulebook §13): pale grey arcs spinning around its centre.</summary>
+    [Export] public Color CycloneColor { get; set; } = new(0.75f, 0.8f, 0.85f, 0.55f);
+
+    /// <summary>A weather zone's centre (Rulebook §13): the eye Wind must blow, a ring and a dot in the zone's colour.</summary>
+    [Export] public float CentreAlpha { get; set; } = 0.9f;
 
     /// <summary>Heat Wave: a shimmering orange tint.</summary>
     [Export] public Color HeatWaveColor { get; set; } = new(1f, 0.55f, 0.15f, 0.25f);
@@ -73,12 +78,19 @@ public partial class GroundLayer : Node2D
     /// <summary>Hush (Rulebook §15): a pale violet tint with slowly fading rings.</summary>
     [Export] public Color HushColor { get; set; } = new(0.75f, 0.7f, 0.95f, 0.4f);
 
+    /// <summary>Slipstream (Rulebook §13): a pale airy tint with gusts streaming across.</summary>
+    [Export] public Color SlipstreamColor { get; set; } = new(0.8f, 0.95f, 1f, 0.35f);
+
     /// <summary>Uses <paramref name="layout"/> to place cells.</summary>
     public void Initialize(GridLayout layout) => _layout = layout;
 
-    /// <summary>Shows exactly the ground states and area effects of <paramref name="state"/>.</summary>
+    /// <summary>
+    /// Shows exactly the ground states and area effects of <paramref name="state"/>, and from then on the centres of its
+    /// weather zones (on cells this layer shows that zone on).
+    /// </summary>
     public void SetAll(IReadOnlyBattleState state)
     {
+        _state = state;
         foreach (var (kind, cells) in _ground)
         {
             cells.Clear();
@@ -215,16 +227,14 @@ public partial class GroundLayer : Node2D
             DrawRect(new Rect2(center - (size / 2f), size), HeatWaveColor with { A = HeatWaveColor.A * shimmer });
         }
 
-        foreach (var cell in _effects[AreaEffect.Downpour])
+        foreach (var cell in _effects[AreaEffect.Cyclone])
         {
-            // two streaks falling through the cell
+            // two arcs spinning the other way round from Tempest's
             var center = _layout.CellCenter(cell);
-            for (var i = 0; i < 2; i++)
-            {
-                var fall = ((_time * 1.5f) + (cell.X * 0.31f) + (cell.Y * 0.17f) + (i * 0.5f)) % 1f;
-                var top = center + new Vector2(size.X * (i == 0 ? -0.2f : 0.2f), size.Y * (-0.45f + (0.7f * fall)));
-                DrawLine(top, top + new Vector2(-size.X * 0.05f, size.Y * 0.2f), DownpourColor, 1.5f);
-            }
+            var spin = -((_time * 5f) + (cell.X * 0.5f) + (cell.Y * 0.5f));
+            DrawRect(new Rect2(center - (size / 2f), size), CycloneColor with { A = CycloneColor.A * 0.3f });
+            DrawArc(center, size.X * 0.35f, spin, spin + 1.6f, 8, CycloneColor, 1.5f);
+            DrawArc(center, size.X * 0.2f, spin + Mathf.Pi, spin + Mathf.Pi + 1.6f, 8, CycloneColor, 1.5f);
         }
 
         foreach (var cell in _effects[AreaEffect.Tempest])
@@ -233,6 +243,19 @@ public partial class GroundLayer : Node2D
             var spin = (_time * 4f) + cell.X + cell.Y;
             DrawRect(new Rect2(center - (size / 2f), size), TempestColor with { A = TempestColor.A * 0.5f });
             DrawArc(center, size.X * 0.3f, spin, spin + 2f, 8, TempestColor, 1.5f);
+        }
+
+        foreach (var cell in _effects[AreaEffect.Slipstream])
+        {
+            // a faint tint and one gust streaming across the cell
+            var center = _layout.CellCenter(cell);
+            var gust = ((_time * 1.2f) + (cell.X * 0.29f) + (cell.Y * 0.41f)) % 1f;
+            DrawRect(new Rect2(center - (size / 2f), size), SlipstreamColor with { A = SlipstreamColor.A * 0.4f });
+            var from = center + new Vector2(size.X * (-0.45f + (0.6f * gust)), size.Y * 0.1f);
+            DrawLine(from, from + new Vector2(size.X * 0.3f, -size.Y * 0.05f), SlipstreamColor with
+            {
+                A = SlipstreamColor.A * 2f * (1f - gust),
+            }, 1.5f);
         }
 
         foreach (var cell in _effects[AreaEffect.Hush])
@@ -253,7 +276,27 @@ public partial class GroundLayer : Node2D
             DrawCircle(center, size.X * 0.22f * pulse, OrbColor with { A = 0.35f });
             DrawCircle(center, size.X * 0.12f * pulse, OrbColor);
         }
+
+        if (_state is not null)
+        {
+            foreach (var (zone, centre) in WeatherCentre.All(_state).Where(z => _effects[z.Zone].Contains(z.Centre)))
+            {
+                var color = ZoneColor(zone) with { A = CentreAlpha };
+                var center = _layout.CellCenter(centre);
+                DrawArc(center, size.X * 0.3f, 0f, Mathf.Tau, 20, color, 2f);
+                DrawCircle(center, size.X * 0.07f, color);
+            }
+        }
     }
+
+    private Color ZoneColor(AreaEffect zone) => zone switch
+    {
+        AreaEffect.Cyclone => CycloneColor,
+        AreaEffect.HeatWave => HeatWaveColor,
+        AreaEffect.Tempest => TempestColor,
+        AreaEffect.Hush => HushColor,
+        _ => SlipstreamColor,
+    };
 
     private void Puffs(IEnumerable<GridPos> cells, Color color, float speed)
     {

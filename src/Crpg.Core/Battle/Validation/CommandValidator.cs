@@ -46,7 +46,7 @@ internal sealed class CommandValidator
     internal ReachableArea Reachable(Unit unit)
     {
         var resources = unit.Resources;
-        var stride = unit.StridePerToken;
+        var stride = Magic.Tailwind.StrideOf(_state, unit); // Slipstream's tailwind (Rulebook §13)
         var multiplier = _state.Rules.Terrain.HeavyGroundCostMultiplier;
         return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier).FindReachable(
                 unit.Position,
@@ -282,6 +282,9 @@ internal sealed class CommandValidator
                 ? ValidationReason.NoTokensLeft // Haste's restored tokens pay only Strides and weapon attacks (§10)
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : ability.IsSpell && Magic.Waves.IsSilenced(_state, unit) ? ValidationReason.Silenced // Rulebook §15
+            : ability.IsSpell && PaysCosts && _state.Rules.Magic.SpellOncePerTurn
+                && unit.Resources.HasCast(ability.Id)
+                ? ValidationReason.SpellAlreadyCast // each spell once per turn (Rulebook §9.2)
             : ability.Delivery == Delivery.Ranged && ability.Spell is not { Sound: true } // sound: cast while Blind (§15)
                 && !Conditions.ConditionRules.AllowsRangedAttacks(unit.Conditions)
                 ? ValidationReason.Blinded

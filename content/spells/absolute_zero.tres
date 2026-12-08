@@ -17,13 +17,12 @@ script = ExtResource("e_chilling")
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("e_gainheat")
 Hit = 2
-Graze = 1
 
 [resource]
 script = ExtResource("1_spell")
 Id = "absolute_zero"
 Name = "Absolute Zero"
-Description = "4 mana. An enemy 1–4 away takes 2d8 + Might Ice and a chilling effect (Graze: half damage); a Chilled or Wet target goes straight to Frostbite. Gain 2 Heat (Graze: 1)."
+Description = "4 mana. An enemy 1–4 away takes 2d8 + Might Ice and apply Chilled (Graze: half damage); a Chilled or Wet target goes straight to Frostbite. Gain 2 Heat (also on a Graze)."
 DamageType = 2
 AttackAttribute = 1
 CostTokens = 2

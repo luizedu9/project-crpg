@@ -14,9 +14,10 @@ oil, burning) and area effects (steam, Toxic Cloud, darkness), held as two timed
 
 ### `AreaEffect.cs` — `enum AreaEffect`
 `Steam` (blocks ranged lines; Blind inside), `ToxicCloud` (doesn't block sight; Poisoned on entering or starting a turn inside, Rulebook §16), `Darkness` (one-way: outside can't
-target inside at range), `Lighten`, `Press`, `GravityWell` (gravity zones, `Magic/Gravity`; Rulebook §11), `Downpour`, `HeatWave`, `Tempest`
+target inside at range), `Lighten`, `Press`, `GravityWell` (gravity zones, `Magic/Gravity`; Rulebook §11), `Cyclone`, `HeatWave`, `Tempest`
 (weather zones, `Magic/Weather`; Rulebook §13), `Hush` (a weather zone of silence: no spells inside, `Magic/Waves`;
-Rulebook §15).
+Rulebook §15), `Slipstream` (a weather zone of its caster's side: no Opportunity Attacks, Stride ±2, `Magic/Tailwind`;
+Rulebook §13).
 
 ### `TerrainLayer.cs` — `sealed class TerrainLayer<TKind>` (`GroundState` or `AreaEffect`)
 Which cells hold each kind, with the round ends left (null = until removed). Public reads: `Has(cell, kind)`,
@@ -26,5 +27,5 @@ battle's derived map caches on it). Internal: `Add(cell, kind, rounds = null)` (
 and rounds left) and `Reset()` (empties it) for saved games (PROJECT_SPEC §4.11).
 
 ### `TerrainRules.cs` — `sealed record TerrainRules` (`RulesConfig.Terrain`)
-`SteamRounds`, `IceRounds`, `BurningRounds` (2 each), `DarknessRounds` (3, Shroud), `ToxicCloudRounds` (3), `BurningDamage` (`1d4` Fire), `TempestDamage` (`1d6` Physical),
+`SteamRounds`, `IceRounds`, `BurningRounds` (2 each), `DarknessRounds` (3, Shroud), `ToxicCloudRounds` (3), `BurningDamage` (`1d4` Fire), `TailwindStride` (2, Slipstream),
 `BurningHeat` (2), `HeavyGroundCostMultiplier` (2, Press), `BurningLightRadius` (1); `static Default`.

@@ -32,14 +32,14 @@
 [ext_resource type="Resource" path="res://content/spells/flame_line.tres" id="sp_flame_line"]
 [ext_resource type="Resource" path="res://content/spells/inferno.tres" id="sp_inferno"]
 [ext_resource type="Resource" path="res://content/spells/absolute_zero.tres" id="sp_absolute_zero"]
-[ext_resource type="Resource" path="res://content/spells/conflagration.tres" id="sp_conflagration"]
+[ext_resource type="Resource" path="res://content/spells/frost_nova.tres" id="sp_frost_nova"]
 [ext_resource type="Resource" path="res://content/spells/condense.tres" id="sp_condense"]
 [ext_resource type="Resource" path="res://content/spells/vaporize.tres" id="sp_vaporize"]
 [ext_resource type="Resource" path="res://content/spells/slipstream.tres" id="sp_slipstream"]
 [ext_resource type="Resource" path="res://content/spells/rime.tres" id="sp_rime"]
 [ext_resource type="Resource" path="res://content/spells/wind.tres" id="sp_wind"]
 [ext_resource type="Resource" path="res://content/spells/quench.tres" id="sp_quench"]
-[ext_resource type="Resource" path="res://content/spells/downpour.tres" id="sp_downpour"]
+[ext_resource type="Resource" path="res://content/spells/cyclone.tres" id="sp_cyclone"]
 [ext_resource type="Resource" path="res://content/spells/heat_wave.tres" id="sp_heat_wave"]
 [ext_resource type="Resource" path="res://content/spells/tempest.tres" id="sp_tempest"]
 
@@ -109,7 +109,7 @@ Finesse = 2
 Intellect = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_salamander_torc"), SubResource("ItemStack_tempering_draught")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("sp_ice_grasp"), ExtResource("sp_frost_tip"), ExtResource("sp_fire_bolt"), ExtResource("sp_kindle"), ExtResource("sp_siphon_heat"), ExtResource("sp_cryo_snap"), ExtResource("sp_shatter"), ExtResource("sp_detonate"), ExtResource("sp_searing_weapon"), ExtResource("sp_endothermic_cone"), ExtResource("sp_flashpoint"), ExtResource("sp_flame_line"), ExtResource("sp_inferno"), ExtResource("sp_absolute_zero"), ExtResource("sp_conflagration"), ExtResource("sp_condense"), ExtResource("sp_vaporize"), ExtResource("sp_slipstream"), ExtResource("sp_rime"), ExtResource("sp_wind"), ExtResource("sp_quench"), ExtResource("sp_downpour"), ExtResource("sp_heat_wave"), ExtResource("sp_tempest")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("sp_ice_grasp"), ExtResource("sp_frost_tip"), ExtResource("sp_fire_bolt"), ExtResource("sp_kindle"), ExtResource("sp_siphon_heat"), ExtResource("sp_cryo_snap"), ExtResource("sp_shatter"), ExtResource("sp_detonate"), ExtResource("sp_searing_weapon"), ExtResource("sp_endothermic_cone"), ExtResource("sp_flashpoint"), ExtResource("sp_flame_line"), ExtResource("sp_inferno"), ExtResource("sp_absolute_zero"), ExtResource("sp_frost_nova"), ExtResource("sp_condense"), ExtResource("sp_vaporize"), ExtResource("sp_slipstream"), ExtResource("sp_rime"), ExtResource("sp_wind"), ExtResource("sp_quench"), ExtResource("sp_cyclone"), ExtResource("sp_heat_wave"), ExtResource("sp_tempest")])
 MaxMana = 8
 Gold = 50
 VisualScene = ExtResource("9_visual")

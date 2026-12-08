@@ -30,22 +30,21 @@ public sealed class AtmosphereTests
     private static readonly AbilityDefinition Rime = LabArea(
         "rime", "1d1", 3, new RimeEffect(HeatPerCell: 1, MaxHeat: 6), new ChillingEffect()) with { DamageType = DamageType.Ice };
 
-    private static readonly AbilityDefinition Wind = TestContent.Spell(
-        "wind", SpellSchool.Atmosphere, Delivery.Melee, 1, 1, TargetRule.Cell, "1d1", new ManaCost(1), new WindEffect())
-        with { Attack = AttackAttribute.None };
+    private static readonly AbilityDefinition Wind = TestContent.WithIntellect(TestContent.WithArea(new ConeArea(5),
+        TestContent.Spell("wind", SpellSchool.Atmosphere, Delivery.Ranged, 1, 5, TargetRule.Cell, "1d1", new ManaCost(1),
+            new WindEffect(), new PushEffect(1, DiceExpression.Parse("1d6"), GrazeShoves: false))));
 
-    private static readonly AbilityDefinition Downpour = LabArea(
-        "downpour", "1d1", 3, new ZoneEffect(AreaEffect.Downpour, 3), new GainHeatEffect(3)) with
-    {
-        Attack = AttackAttribute.None,
-    };
+    private static readonly AbilityDefinition Cyclone = TestContent.WithArea(new RadiusArea(2), LabArea(
+        "cyclone", "1d6", 3, new DamageEffect(DiceExpression.Parse("1d6")), new ChillingEffect(), new GravityWellEffect(1, 0, null),
+        new ZoneEffect(AreaEffect.Cyclone, 3))) with { DamageType = DamageType.Ice };
 
     private static readonly AbilityDefinition HeatWave = LabArea(
-        "heat_wave", "1d1", 3, new HeatingEffect(), new ZoneEffect(AreaEffect.HeatWave, 3)) with { DamageType = DamageType.Fire };
+        "heat_wave", "2d6", 3, new DamageEffect(DiceExpression.Parse("2d6")), new HeatingEffect(),
+        new ZoneEffect(AreaEffect.HeatWave, 3)) with { DamageType = DamageType.Fire };
 
     private static readonly AbilityDefinition Tempest = LabArea(
         "tempest", "3d6", 4, new DamageEffect(DiceExpression.Parse("3d6")), new ApplyConditionEffect("wet"),
-        new ApplyConditionEffect("charged"), new ZoneEffect(AreaEffect.Tempest, 3));
+        new ApplyConditionEffect("charged"), new ZoneEffect(AreaEffect.Tempest, 3)) with { DamageType = DamageType.Electric };
 
     /// <summary>An enemy's fire in radius 1 (a heating effect, no damage), to Quench.</summary>
     private static readonly AbilityDefinition HeatBurst = TestContent.WithIntellect(TestContent.WithArea(new RadiusArea(1),
@@ -74,6 +73,19 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
+    public void Condense_OnABurningCell_BoilsIntoSteam_AndPutsTheFireOut()
+    {
+        var battle = Started(["A..*", "..c.", "...."], new FixedDiceRoller(20, 1), Mage(TestContent.Condense), Foe('c'));
+        Assert.True(battle.State.Ground.Has(new GridPos(3, 0), GroundState.Burning));
+
+        battle.Use('A', TestContent.Condense, 'c');
+
+        Assert.False(battle.State.Ground.Has(new GridPos(3, 0), GroundState.Burning));
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(3, 0), AreaEffect.Steam));
+        Assert.False(battle.State.IsWet(new GridPos(3, 0)));
+    }
+
+    [Fact]
     public void Vaporize_BoilsTheWetAndIcyCells_AndScaldsOnlyTheUnitsOnThem()
     {
         var battle = Started(["A......", "...c.d="], new FixedDiceRoller(20, 1, 1, 15, 3, 3),
@@ -92,16 +104,53 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
-    public void Slipstream_GivesTheCasterAndItsAlliesInRange_NotTheEnemies()
+    public void Steam_BlocksTheLineToItsDeeperCells_ButNotAnAreaSpreadingFromItsEdge()
     {
-        var battle = Started(["A.Bc"], new FixedDiceRoller(20, 1, 1), Mage(TestContent.Slipstream), Ally('B'), Foe('c'));
+        var battle = Started(["A..,,,,,.c"], new FixedDiceRoller(20, 1), Mage(Vaporize), Foe('c'));
+        battle.Use('A', Vaporize, new GridPos(5, 0)); // steam on (2..7, 0)
+        Assert.Contains(new GridPos(2, 0), battle.State.Steam);
 
-        var result = battle.Use('A', TestContent.Slipstream, 'A');
+        var cells = battle.Engine.GetAreaCells(TestBattle.Id('A'), Vaporize.Id, new GridPos(2, 0));
+
+        Assert.Equal([new GridPos(0, 0), new GridPos(1, 0), new GridPos(2, 0), new GridPos(3, 0), new GridPos(4, 0)], cells);
+        Assert.Equal(Crpg.Core.Battle.Validation.ValidationReason.NoLineOfSight, battle.Use('A', Vaporize, new GridPos(4, 0)).Reason);
+    }
+
+    [Fact]
+    public void Slipstream_IsItsSidesTailwind_NoOpportunityAttacks_StridePlusTwo_EnemiesMinusTwo()
+    {
+        // the tailwind covers (2..4, 0..2): B and the foe c beside it are inside, the caster isn't
+        var battle = Started(["A.....", "...Bc.", "......"], new FixedDiceRoller(20, 1, 1),
+            Mage(TestContent.Slipstream), Ally('B'), Foe('c'));
+
+        var result = battle.Use('A', TestContent.Slipstream, new GridPos(3, 1));
 
         Assert.True(result.IsAccepted);
-        Assert.True(battle.UnitOf('A').HasCondition("slipstream"));
-        Assert.True(battle.UnitOf('B').HasCondition("slipstream"));
-        Assert.False(battle.UnitOf('c').HasCondition("slipstream"));
+        Assert.Empty(result.Events.OfType<AttackRolled>());
+        Assert.True(battle.State.AreaEffects.Has(new GridPos(3, 1), AreaEffect.Slipstream));
+        Assert.Equal(P, Tailwind.Side(battle.State, new GridPos(3, 1)));
+        Assert.Equal(6 + 2, Tailwind.StrideOf(battle.State, battle.UnitOf('B')));
+        Assert.Equal(6 - 2, Tailwind.StrideOf(battle.State, battle.UnitOf('c')));
+        Assert.Equal(battle.UnitOf('A').StridePerToken, Tailwind.StrideOf(battle.State, battle.UnitOf('A')));
+        Assert.Empty(battle.Engine.PreviewMove(battle.UnitOf('B').Id, new GridPos(1, 1))); // leaves c's reach freely
+    }
+
+    [Fact]
+    public void Slipstream_EndsAfterItsRoundEnds_AndIsForgotten()
+    {
+        var battle = Started(["A.....", "...Bc.", "......"], new FixedDiceRoller(20, 1, 1),
+            Mage(TestContent.Slipstream), Ally('B'), Foe('c'));
+        battle.Use('A', TestContent.Slipstream, new GridPos(3, 1));
+        var cast = battle.State.Round;
+
+        while (battle.State.Round < cast + 3)
+        {
+            Assert.True(battle.Engine.Execute(new EndTurnCommand(battle.State.ActiveUnit!.Value)).IsAccepted);
+        }
+
+        Assert.False(battle.State.AreaEffects.Has(new GridPos(3, 1), AreaEffect.Slipstream));
+        Assert.Null(Tailwind.Side(battle.State, new GridPos(3, 1)));
+        Assert.Equal(battle.UnitOf('B').StridePerToken, Tailwind.StrideOf(battle.State, battle.UnitOf('B')));
     }
 
     [Fact]
@@ -119,30 +168,53 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
-    public void Wind_MovesTheCloudsAsFarAsTheyCan_AndFeedsTheFires()
+    public void Wind_BlowsTheAirborneEffectsOutOfItsCone_ThenPushesEachUnitOneCell()
     {
-        var battle = Started(["A.++...#.c", ".*++......"], new FixedDiceRoller(20, 1), Mage(Wind), Foe('c'));
+        var battle = Started(["+A+c...", "......."], new FixedDiceRoller(20, 1, 15), Mage(Wind), Foe('c'));
+        var state = battle.State;
 
-        var result = battle.Use('A', Wind, new GridPos(1, 0)); // east
+        var result = battle.Use('A', Wind, new GridPos(2, 0)); // east
 
         Assert.True(result.IsAccepted);
-        Assert.Equal( // a wall at (7, 0) stops the whole cloud after 3 cells
-            [new GridPos(5, 0), new GridPos(6, 0), new GridPos(5, 1), new GridPos(6, 1)],
-            battle.State.AreaEffects.CellsWith(AreaEffect.ToxicCloud).OrderBy(c => c.Y).ThenBy(c => c.X));
-        Assert.Equal(3, battle.State.Ground.RoundsLeft(new GridPos(1, 1), GroundState.Burning));
+        Assert.Contains(result.Events, e => e is AreaEffectChanged { Effect: AreaEffect.ToxicCloud } changed
+            && changed.Removed.Contains(new GridPos(2, 0)));
+        Assert.Equal([new GridPos(0, 0)], state.AreaEffects.CellsWith(AreaEffect.ToxicCloud)); // behind: untouched
+        Assert.Equal(new GridPos(4, 0), battle.UnitOf('c').Position); // a Hit: 1 cell away
     }
 
     [Fact]
-    public void Wind_DispersesTheCloudWhoseCellTheCasterPicked()
+    public void Wind_OnAGraze_MovesNoOne()
     {
-        var battle = Started(["A.++...c", "..++...."], new FixedDiceRoller(20, 1), Mage(Wind), Foe('c'));
+        var battle = Started(["A.c...."], new FixedDiceRoller(20, 1, 9), Mage(Wind), Foe('c'));
 
-        Assert.Equal(4, battle.Engine.GetChoosableCells(Id('A'), Wind.Id, new GridPos(1, 0)).Count);
-        var result = battle.Engine.Execute(new UseAbilityCommand(
-            Id('A'), Wind.Id, new GridPos(1, 0), Chosen: [new GridPos(3, 1)]));
+        var result = battle.Use('A', Wind, new GridPos(1, 0));
 
-        Assert.True(result.IsAccepted);
-        Assert.Empty(battle.State.AreaEffects.CellsWith(AreaEffect.ToxicCloud));
+        Assert.Contains(result.Events, e => e is AttackRolled { Outcome: RollOutcome.Graze });
+        Assert.Equal(new GridPos(2, 0), battle.UnitOf('c').Position);
+    }
+
+    [Fact]
+    public void Wind_OverAWeatherZonesEdge_DoesNothing_OverItsCentre_BlowsTheWholeZoneAway()
+    {
+        var battle = Started(["A........", ".........", "........c"], new FixedDiceRoller(20, 1),
+            Mage(Wind, TestContent.Slipstream), Foe('c'));
+        battle.Use('A', TestContent.Slipstream, new GridPos(6, 1)); // (5..7, 0..2), centred on (6, 1)
+        Assert.Equal(new GridPos(6, 1), WeatherCentre.Of(battle.State, new GridPos(5, 0), AreaEffect.Slipstream));
+        Assert.Equal([(AreaEffect.Slipstream, new GridPos(6, 1))], WeatherCentre.All(battle.State));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        Assert.True(battle.Use('A', Wind, new GridPos(1, 0)).IsAccepted); // the gust reaches its edge, not its centre
+        Assert.Equal(9, battle.State.AreaEffects.CellsWith(AreaEffect.Slipstream).Count);
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        battle.Move('A', new GridPos(1, 1));
+        Assert.True(battle.Use('A', Wind, new GridPos(2, 1)).IsAccepted); // over its centre
+
+        Assert.Empty(battle.State.AreaEffects.CellsWith(AreaEffect.Slipstream)); // (7, 2) too, out of the cone
+        Assert.Empty(WeatherCentre.All(battle.State));
+        Assert.Null(Tailwind.Side(battle.State, new GridPos(7, 2)));
     }
 
     [Fact]
@@ -166,34 +238,56 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
-    public void Downpour_PutsOutFires_WetsTheGroundAndTheUnits_AndGivesThreeHeat()
+    public void Cyclone_ChillsAndPullsEachUnitOneCellTowardItsCentre_CostsDoubleMovement_ChillsAtTurnEnd_PullsAtRoundEnd()
     {
-        var battle = Started(["A...", "..*c", "...."], new FixedDiceRoller(20, 1), Mage(Downpour), Foe('c'));
+        var battle = Started(["A.......", "......c.", "........"], new FixedDiceRoller(20, 1, 15, 3, 2), Mage(Cyclone),
+            Foe('c'));
 
-        var result = battle.Use('A', Downpour, new GridPos(2, 1));
+        var result = battle.Use('A', Cyclone, new GridPos(4, 1));
 
         Assert.True(result.IsAccepted);
-        Assert.Empty(result.Events.OfType<AttackRolled>());
-        Assert.False(battle.State.Ground.Has(new GridPos(2, 1), GroundState.Burning));
-        Assert.True(battle.State.IsWet(new GridPos(2, 1)));
-        Assert.True(battle.UnitOf('c').HasCondition("wet"));
-        Assert.Equal(3, battle.UnitOf('A').Heat.Value);
-        Assert.Equal(3, battle.State.AreaEffects.RoundsLeft(new GridPos(2, 1), AreaEffect.Downpour));
+        Assert.Equal(new GridPos(5, 1), battle.UnitOf('c').Position); // a Hit: 1 cell toward the centre
+        Assert.Equal(25, battle.UnitOf('c').Hp); // 3 + Might 2 Ice
+        Assert.True(battle.UnitOf('c').HasCondition("chilled"));
+        Assert.Equal(3, battle.State.AreaEffects.RoundsLeft(new GridPos(4, 1), AreaEffect.Cyclone));
+        Assert.Equal(2, battle.State.Map.EnterCost(new GridPos(3, 1), 1)); // its cells cost double movement
+        Assert.Equal(1, battle.State.Map.EnterCost(new GridPos(7, 1), 1)); // outside it: normal
+        battle.EndTurn('A');
+        battle.EndTurn('c'); // c ends its turn inside: chilled again, an overload (1d4 = 2); then the round end pulls
+
+        Assert.True(battle.UnitOf('c').HasCondition("frostbite"));
+        Assert.Equal(new GridPos(4, 1), battle.UnitOf('c').Position);
+        Assert.Equal(23, battle.UnitOf('c').Hp);
     }
 
     [Fact]
-    public void HeatWave_HeatsItsUnitsWhenCast_DriesTheWater_AndHeatsAUnitStartingItsTurnInside()
+    public void Cyclone_OnAGraze_PullsNoOne_HalfDamage_NoChill()
     {
-        var battle = Started(["A....", "..,c.", "....."], new FixedDiceRoller(20, 1, 15, 2), Mage(HeatWave), Foe('c'));
+        var battle = Started(["A.......", "......c.", "........"], new FixedDiceRoller(20, 1, 9, 3), Mage(Cyclone), Foe('c'));
+
+        battle.Use('A', Cyclone, new GridPos(4, 1));
+
+        Assert.Equal(new GridPos(6, 1), battle.UnitOf('c').Position);
+        Assert.Equal(27, battle.UnitOf('c').Hp); // half of 3 + Might 2, rounded up
+        Assert.False(battle.UnitOf('c').HasCondition("chilled"));
+    }
+
+    [Fact]
+    public void HeatWave_BurnsAndHeatsItsUnitsWhenCast_ThawsIce_BoilsWater_AndHeatsAUnitEndingItsTurnInside()
+    {
+        var battle = Started(["A....", "..,c=", "....."], new FixedDiceRoller(20, 1, 15, 1, 1, 2), Mage(HeatWave), Foe('c'));
 
         battle.Use('A', HeatWave, 'c');
 
+        Assert.Equal(26, battle.UnitOf('c').Hp); // 1 + 1 + Might 2 Fire
         Assert.True(battle.UnitOf('c').HasCondition("scorched"));
-        Assert.Empty(battle.State.Water);
-        Assert.Empty(battle.State.Steam); // dried without steam
-        battle.EndTurn('A'); // c starts its turn inside: a second heating effect overloads it (1d4 = 2)
+        Assert.Equal([new GridPos(4, 1)], battle.State.Water); // the ice thawed into water
+        Assert.Contains(new GridPos(2, 1), battle.State.Steam); // the water boiled
+        battle.EndTurn('A'); // c starts its turn inside: nothing
+        Assert.False(battle.UnitOf('c').HasCondition("overheated"));
+        battle.EndTurn('c'); // c ends its turn inside: a second heating effect overloads it (1d4 = 2)
         Assert.True(battle.UnitOf('c').HasCondition("overheated"));
-        Assert.Equal(28, battle.UnitOf('c').Hp);
+        Assert.Equal(24, battle.UnitOf('c').Hp);
     }
 
     [Fact]
@@ -212,25 +306,31 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
-    public void Tempest_HitsWetsAndChargesWhenCast_AndBattersItsUnitsAtTheRoundEnd()
+    public void Tempest_HitsWetsAndChargesWhenCast_RainsOnItsCells_AndRechargesAUnitEndingItsTurnInside()
     {
-        var battle = Started(["A...", "..c."], new FixedDiceRoller(20, 1, 15, 1, 1, 1, 4), Mage(Tempest), Foe('c'));
+        var battle = Started(["A...", "..c."], new FixedDiceRoller(20, 1, 15, 1, 1, 1), Mage(Tempest), Foe('c'));
 
         battle.Use('A', Tempest, 'c');
 
         Assert.Equal(25, battle.UnitOf('c').Hp); // 1 + 1 + 1 + Might 2
         Assert.True(battle.UnitOf('c').HasCondition("wet"));
         Assert.True(battle.UnitOf('c').HasCondition("charged"));
+        Assert.True(battle.State.IsWet(new GridPos(1, 0))); // the rain: every cell of its area
+        Assert.True(battle.State.IsWet(new GridPos(3, 1)));
+        Assert.False(battle.State.IsWet(new GridPos(0, 0))); // outside it: dry
         battle.EndTurn('A');
-        battle.EndTurn('c'); // the round ends: 1d6 = 4, no Might
-        Assert.Equal(21, battle.UnitOf('c').Hp);
+        var roundEnd = battle.EndTurn('c'); // c ends its turn inside: Wet and Charged again; the round end deals no damage
+        Assert.Contains(roundEnd.Events, e => e is ConditionApplied { ConditionId: "charged" });
+        Assert.Contains(roundEnd.Events, e => e is ConditionApplied { ConditionId: "wet" });
+        Assert.Equal(25, battle.UnitOf('c').Hp);
+        Assert.DoesNotContain(roundEnd.Events, e => e is DamageDealt);
     }
 
     [Fact]
-    public void Setup_AcceptsAnAtmosphereSpellCostingHeat_AndRejectsWindWithAnArea()
+    public void Setup_AcceptsAnAtmosphereSpellCostingHeat_AndRejectsWindWithoutAnArea()
     {
         var heat = Rime with { Spell = Rime.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Heat, 2, 2) } };
-        var wide = TestContent.WithArea(new RadiusArea(1), Wind);
+        var wide = Wind with { Spell = Wind.Spell! with { Area = null } };
 
         Assert.NotNull(Create(["A.c"], new FixedDiceRoller(), Mage(heat), Foe('c')));
         Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Mage(wide), Foe('c')));

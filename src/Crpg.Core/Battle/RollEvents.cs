@@ -52,7 +52,8 @@ internal static class RollEvents
 
     /// <summary>
     /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerated, Launched) and a
-    /// <paramref name="flatBonus"/> added to the roller's Might (Momentum Strike; never doubled).
+    /// <paramref name="flatBonus"/> added to the roller's Might (Momentum Strike; never doubled). With
+    /// <paramref name="shared"/> (an area, Rulebook §4.7) the dice come from the cast's one roll.
     /// </summary>
     internal static int Damage(
         Unit roller,
@@ -66,15 +67,45 @@ internal static class RollEvents
         IDiceRoller dice,
         RulesConfig rules,
         List<IBattleEvent> events,
-        bool doubleDice = false)
+        bool doubleDice = false,
+        SharedRolls? shared = null)
     {
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
         var critical = outcome == RollOutcome.Critical || doubleDice; // two doublings never stack (Rulebook §2.3)
-        var total = AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces);
+        var total = shared is null
+            ? AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces)
+            : SharedDamage(shared, type, [damage, .. extraDice], bonus, critical ? rules.CriticalDiceMultiplier : 1, dice,
+                rules, faces);
         var modifier = damage.Bonus + extraDice.Sum(e => e.Bonus) + bonus;
         events.Add(new DiceRolled(roller.Id, target.Id, purpose, faces, modifier, total, DamageType: type));
         return AttackResolver.Graze(total, outcome);
+    }
+
+    /// <summary>
+    /// <see cref="AttackResolver.RollDamage(DiceExpression, int, bool, IDiceRoller, RulesConfig, IReadOnlyList{DiceExpression}, ICollection{DieResult})"/>
+    /// with the area's shared faces (Rulebook §4.7).
+    /// </summary>
+    private static int SharedDamage(
+        SharedRolls shared,
+        DamageType type,
+        IReadOnlyList<DiceExpression> expressions,
+        int bonus,
+        int multiplier,
+        IDiceRoller dice,
+        RulesConfig rules,
+        List<DieResult> faces)
+    {
+        var seen = new Dictionary<DiceExpression, int>();
+        var rolled = 0;
+        foreach (var expression in expressions)
+        {
+            var occurrence = seen.GetValueOrDefault(expression);
+            seen[expression] = occurrence + 1;
+            rolled += shared.Roll(type, expression, occurrence, multiplier, dice, faces);
+        }
+
+        return Math.Max(rules.MinimumDamageOnHit, rolled + bonus);
     }
 
     /// <summary>A plain roll of <paramref name="expression"/> (healing, mana, overload damage).</summary>

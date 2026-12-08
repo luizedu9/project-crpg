@@ -101,7 +101,7 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition IceGrasp = WithIntellect(WithTokens(2, Spell(
         "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d8",
-        new ManaCost(1), new DamageEffect(DiceExpression.Parse("1d8")), new ChillingEffect(), new GainHeatEffect(3, 1)))) with
+        new ManaCost(1), new DamageEffect(DiceExpression.Parse("1d8")), new ChillingEffect(), new GainHeatEffect(3)))) with
     {
         DamageType = DamageType.Ice,
     };
@@ -208,7 +208,7 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition FrostTip = Spell(
         "frost_tip", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(1), new ApplyConditionEffect("frost_tip")) with { Attack = AttackAttribute.None };
+        new ManaCost(1), new ApplyConditionEffect("frost_tip"), new GainHeatEffect(2)) with { Attack = AttackAttribute.None };
 
     /// <summary>
     /// Kindle (Rulebook §12): 2 tokens, ranged 2–8 at a cell, 1 Heat and 1 mana, Intellect; a heating effect, no damage (an
@@ -230,7 +230,7 @@ public static class TestContent
     public static readonly AbilityDefinition Detonate = WithIntellect(RequireTargetCondition("overheated", WithTokens(2, Spell(
         "detonate", SpellSchool.Thermal, Delivery.Ranged, 2, 6, TargetRule.Enemy, "3d6",
         new ResourceAndManaCost(EnergyKind.Heat, 2, 2), new DamageEffect(DiceExpression.Parse("3d6")),
-        new RemoveConditionEffect("overheated"))))) with { DamageType = DamageType.Fire };
+        new RemoveConditionEffect("overheated", OnGraze: true))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
     /// Shatter (Rulebook §12): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might Ice, ends Frostbite, the caster gains
@@ -238,7 +238,7 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition Shatter = WithIntellect(RequireTargetCondition("frostbite", WithTokens(2, Spell(
         "shatter", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "3d6",
-        new ManaCost(2), new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("frostbite"),
+        new ManaCost(2), new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("frostbite", OnGraze: true),
         new GainHeatEffect(2))))) with { DamageType = DamageType.Ice };
 
     /// <summary>
@@ -259,12 +259,12 @@ public static class TestContent
         with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Flashpoint (Rulebook §12): ranged 3–8 at a cell, 5 Heat and 3 mana; radius 1: 2d6 + Might Fire and a heating effect on
+    /// Flashpoint (Rulebook §12): ranged 3–8 at a cell, 5 Heat and 3 mana; radius 2: 3d6 + Might Fire and apply Scorched on
     /// every unit hit (a roll per unit); ignites the oil there and boils up to 2 chosen wet cells.
     /// </summary>
-    public static readonly AbilityDefinition Flashpoint = WithIntellect(WithTokens(3, WithArea(new RadiusArea(1), Spell(
-        "flashpoint", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "2d6",
-        new ResourceAndManaCost(EnergyKind.Heat, 5, 3), new DamageEffect(DiceExpression.Parse("2d6")), new HeatingEffect(),
+    public static readonly AbilityDefinition Flashpoint = WithIntellect(WithTokens(3, WithArea(new RadiusArea(2), Spell(
+        "flashpoint", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "3d6",
+        new ResourceAndManaCost(EnergyKind.Heat, 5, 3), new DamageEffect(DiceExpression.Parse("3d6")), new HeatingEffect(),
         new ChosenBoilEffect(2))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
@@ -273,7 +273,7 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition EndothermicCone = WithIntellect(WithTokens(3, WithArea(new ConeArea(3), Spell(
         "endothermic_cone", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "1d6",
-        new ManaCost(3), new DamageEffect(DiceExpression.Parse("1d6")), new ChillingEffect(), new GainHeatEffect(1, 0, 4)))))
+        new ManaCost(3), new DamageEffect(DiceExpression.Parse("1d6")), new ChillingEffect(), new GainHeatEffect(1, 4, 2)))))
         with { DamageType = DamageType.Ice };
 
     /// <summary>
@@ -286,10 +286,10 @@ public static class TestContent
         with { Attack = AttackAttribute.None, DamageType = DamageType.Fire };
 
     /// <summary>
-    /// Inferno (Rulebook §12): 3 tokens, ranged 3–8 at a cell, 6 Heat and 4 mana; radius 2: 3d6 + Might Fire and a heating
-    /// effect on every unit hit, then every cell in the area burns for 2 round ends.
+    /// Inferno (Rulebook §12): 3 tokens, ranged 3–8 at a cell, 6 Heat and 4 mana; radius 1: 3d6 + Might Fire and apply
+    /// Scorched on every unit hit, then every cell in the area burns for 2 round ends.
     /// </summary>
-    public static readonly AbilityDefinition Inferno = WithIntellect(WithTokens(3, WithArea(new RadiusArea(2), Spell(
+    public static readonly AbilityDefinition Inferno = WithIntellect(WithTokens(3, WithArea(new RadiusArea(1), Spell(
         "inferno", SpellSchool.Thermal, Delivery.Ranged, 3, 8, TargetRule.Cell, "3d6",
         new ResourceAndManaCost(EnergyKind.Heat, 6, 4), new DamageEffect(DiceExpression.Parse("3d6")), new HeatingEffect(),
         new BurnCellsEffect(2))))) with { DamageType = DamageType.Fire };
@@ -300,15 +300,27 @@ public static class TestContent
     /// </summary>
     public static readonly AbilityDefinition AbsoluteZero = WithIntellect(WithTokens(2, Spell(
         "absolute_zero", SpellSchool.Thermal, Delivery.Ranged, 1, 4, TargetRule.Enemy, "2d8",
-        new ManaCost(4), new DamageEffect(DiceExpression.Parse("2d8")), new ChillingEffect(), new GainHeatEffect(2, 1))))
+        new ManaCost(4), new DamageEffect(DiceExpression.Parse("2d8")), new ChillingEffect(), new GainHeatEffect(2))))
         with { DamageType = DamageType.Ice };
 
     /// <summary>
-    /// Conflagration (Rulebook §12): 3 tokens, ranged 2–8 at a cell, 4 Heat and 3 mana, no roll; every Scorched enemy within 3
-    /// takes 1d6 Fire (no Might) and a heating effect, which overloads it.
+    /// Frost Nova (Rulebook §12): 3 tokens, self, 4 mana; every other unit within 2 (allies too): 2d6 + Might Ice and apply
+    /// Chilled; the caster gains 2 Heat, plus 1 per unit Hit or Grazed (at most 4).
     /// </summary>
-    public static readonly AbilityDefinition Conflagration = OnScorchedEnemies(WithTokens(3, WithArea(new RadiusArea(3), Spell(
-        "conflagration", SpellSchool.Thermal, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
+    public static readonly AbilityDefinition FrostNova = WithIntellect(WithTokens(3, Spell(
+        "frost_nova", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "2d6",
+        new ManaCost(4), new DamageEffect(DiceExpression.Parse("2d6")), new ChillingEffect(), new GainHeatEffect(1, 4, 2))))
+        is var nova
+        ? nova with { DamageType = DamageType.Ice, Spell = nova.Spell! with { Area = new RadiusArea(2), SparesCaster = true } }
+        : nova;
+
+    /// <summary>
+    /// Lab spell for an area that reaches only some units (<c>AreaCondition</c>, <c>EnemiesOnly</c>) with damage that adds
+    /// no Might: ranged 2–8 at a cell, 4 Heat and 3 mana, no roll; every Scorched enemy within 3 takes 1d6 Fire (no Might)
+    /// and apply Scorched, which overloads it.
+    /// </summary>
+    public static readonly AbilityDefinition ScorchedBurst = OnScorchedEnemies(WithTokens(3, WithArea(new RadiusArea(3), Spell(
+        "lab_scorched_burst", SpellSchool.Thermal, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
         new ResourceAndManaCost(EnergyKind.Heat, 4, 3), new DamageEffect(DiceExpression.Parse("1d6")) { AddsMight = false },
         new HeatingEffect())))) with { Attack = AttackAttribute.None, DamageType = DamageType.Fire };
 
@@ -451,12 +463,12 @@ public static class TestContent
         new ManaCost(0), new ApplyConditionEffect("wet"))) with { Cost = AbilityCost.Tokens };
 
     /// <summary>
-    /// Slipstream (Rulebook §13): 1 token, on the caster, radius 3, 2 mana (no Heat, so any test caster casts it); the
-    /// caster and its allies there gain Slipstream.
+    /// Slipstream (Rulebook §13): a cell 1–6 away, radius 1, 2 mana (no Heat, so any test caster casts it); its caster's
+    /// side's tailwind for 3 round ends.
     /// </summary>
-    public static readonly AbilityDefinition Slipstream = AlliesOnly(WithArea(new RadiusArea(3), Spell(
-        "slipstream", SpellSchool.Atmosphere, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(2), new ApplyConditionEffect("slipstream")))) with { Attack = AttackAttribute.None };
+    public static readonly AbilityDefinition Slipstream = WithArea(new RadiusArea(1), Spell(
+        "slipstream", SpellSchool.Atmosphere, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d1",
+        new ManaCost(2), new ZoneEffect(Terrain.AreaEffect.Slipstream, 3))) with { Attack = AttackAttribute.None };
 
     /// <summary>
     /// Condense (Rulebook §13): 1 token, a cell 1–4, radius 1, 2 mana, no roll; every dry cell there becomes wet and the
@@ -573,7 +585,7 @@ public static class TestContent
             ? spell with { Spell = spell.Spell with { Cost = cost with { Amount = 0 } } }
             : spell;
 
-    /// <summary><paramref name="spell"/>'s area reaching only Scorched enemies (Conflagration).</summary>
+    /// <summary><paramref name="spell"/>'s area reaching only Scorched enemies (<see cref="ScorchedBurst"/>).</summary>
     public static AbilityDefinition OnScorchedEnemies(AbilityDefinition spell) =>
         spell with { Spell = spell.Spell! with { EnemiesOnly = true, AreaCondition = "scorched" } };
 

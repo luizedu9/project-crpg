@@ -248,10 +248,6 @@ def round_end(st):
                 damage(st, t, scale(AUTO, mem) if st.ev else AUTO, [(1, 6)], 0, 'phys')
                 addc(st, t, 'wet', mem); addc(st, t, 'charged', mem)
             st.taken += 3.5 * st.sc['ally_r3'] * 0.5
-        elif z.kind == 'downpour':
-            for t in alive(st):
-                mem = z.mem.get(t.i, 0.0)
-                if mem > 0: addc(st, t, 'wet', mem); t.on['water'] = max(t.on.get('water', 0), mem)
         elif z.kind == 'ball':
             cand = sorted(area(st, 'r3'), key=lambda t: -conductive(t))
             if cand and conductive(cand[0]) > 0 and (st.ev or conductive(cand[0]) >= 0.5):

@@ -17,10 +17,13 @@ public partial class PushEffectResource : SpellEffectResource
     /// <summary>Cells the caster slides back on a Graze, without collision damage (2).</summary>
     [Export] public int GrazeRecoil { get; set; } = 2;
 
+    /// <summary>Whether a Graze still shoves (half as far, at least 1); false: a Graze moves no one (Wind).</summary>
+    [Export] public bool GrazeShoves { get; set; } = true;
+
     /// <inheritdoc />
     public override SpellEffect ToEffect() =>
         Cells > 0 && GrazeRecoil >= 0 && DiceExpression.TryParse(CollisionDamage, out var dice)
-            ? new PushEffect(Cells, dice, GrazeRecoil)
+            ? new PushEffect(Cells, dice, GrazeRecoil, GrazeShoves)
             : throw new InvalidOperationException(
                 $"Content error: {ResourcePath} needs positive Cells, a GrazeRecoil of 0 or more and valid collision " +
                 $"dice ('{CollisionDamage}').");

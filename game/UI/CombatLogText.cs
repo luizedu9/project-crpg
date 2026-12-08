@@ -118,8 +118,6 @@ public static class CombatLogText
         (GroundState.Burning, GroundChangeCause.Expire) => $"The fire burns out ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Ignite) => null,
         (GroundState.Water, GroundChangeCause.Dried) => $"  The water dries ({Cells(e.Removed.Count)})",
-        (GroundState.Water, GroundChangeCause.Rain) => $"  The rain wets the ground ({Cells(e.Added.Count)})",
-        (GroundState.Burning, GroundChangeCause.Rain) => $"  The rain puts the fire out ({Cells(e.Removed.Count)})",
         (GroundState.Oil, GroundChangeCause.Oiled) => $"  Oil spreads ({Cells(e.Added.Count)})",
         (_, GroundChangeCause.Transmuted) => e.Added.Count > 0
             ? $"  Transmuted into {e.State.ToString().ToLowerInvariant()} ({Cells(e.Added.Count)})"

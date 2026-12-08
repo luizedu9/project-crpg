@@ -13,5 +13,5 @@ script = ExtResource("1_ammo")
 OnHit = Array[ExtResource("2_effect")]([SubResource("Resource_heat")])
 Id = "thermite_arrow"
 Name = "Thermite Arrow"
-Description = "Its head is wrapped in burning pitch: on a Hit, a heating effect on the target (nothing extra on a Graze)."
+Description = "Its head is wrapped in burning pitch: on a Hit, apply Scorched to the target (nothing extra on a Graze)."
 Sprite = ExtResource("4_icon")

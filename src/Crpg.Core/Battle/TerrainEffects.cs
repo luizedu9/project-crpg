@@ -53,16 +53,16 @@ internal static class TerrainEffects
 
     /// <summary>
     /// Whether stepping onto <paramref name="cell"/> from <paramref name="from"/> hurts <paramref name="unit"/>: it
-    /// burns, it shocks, or it enters a Heat Wave (Rulebook §13).
+    /// burns, it shocks, or it enters a Cyclone, Heat Wave or Tempest (Rulebook §13).
     /// </summary>
     internal static bool Hurts(BattleState state, Unit unit, GridPos cell, GridPos? from = null) =>
         Burns(state, unit, cell) || Magic.Electricity.Shocks(state, unit, cell)
-        || Magic.Weather.EntersHeatWave(state, unit, cell, from);
+        || (from is { } previous && Magic.Weather.Entered(state, unit, cell, previous).Any());
 
     /// <summary>
     /// <paramref name="unit"/> enters <paramref name="cell"/> from <paramref name="from"/>, or starts its turn there
     /// (<paramref name="from"/> null; Rulebook §4.9, §13, §14): a burning cell burns it, an electrified cell shocks it,
-    /// then a Heat Wave it enters heats it, while it stands.
+    /// then each weather zone it enters (not at its turn start) acts on it, while it stands.
     /// </summary>
     internal static void Enter(
         BattleState state, Unit unit, GridPos cell, IDiceRoller dice, List<IBattleEvent> events, GridPos? from = null)
@@ -77,9 +77,12 @@ internal static class TerrainEffects
             Magic.Electricity.Shock(state, unit, cell, dice, events);
         }
 
-        if (unit.IsAlive && state.Phase != BattlePhase.Ended && Magic.Weather.EntersHeatWave(state, unit, cell, from))
+        foreach (var zone in from is { } previous ? Magic.Weather.Entered(state, unit, cell, previous).ToList() : [])
         {
-            Magic.Weather.HeatWave(state, unit, dice, events);
+            if (unit.IsAlive && state.Phase != BattlePhase.Ended)
+            {
+                Magic.Weather.Affect(state, unit, zone, dice, events);
+            }
         }
     }
 
@@ -118,8 +121,7 @@ internal static class TerrainEffects
 
     /// <summary>
     /// Start of <paramref name="unit"/>'s turn: Wet on water, a chilling effect on ice (Rulebook §4.9), Blind in steam,
-    /// Poisoned in a Toxic Cloud, burnt on a burning cell, shocked on an electrified one (§14), heated in a Heat Wave
-    /// (§13).
+    /// Poisoned in a Toxic Cloud, burnt on a burning cell, shocked on an electrified one (§14).
     /// </summary>
     internal static void StartOfTurn(BattleState state, Unit unit, IDiceRoller dice, List<IBattleEvent> events)
     {
@@ -149,7 +151,7 @@ internal static class TerrainEffects
             Poison(state, unit, events);
         }
 
-        Enter(state, unit, unit.Position, dice, events); // a burning cell, an electrified one, then a Heat Wave
+        Enter(state, unit, unit.Position, dice, events); // a burning cell, then an electrified one
         Magic.Gravity.UpdateZones(state, events);
     }
 
@@ -255,7 +257,7 @@ internal static class TerrainEffects
         return list;
     }
 
-    /// <summary>The fire on <paramref name="cell"/> goes out (Siphon Heat, Rulebook §12; Downpour, §13): that cell only.</summary>
+    /// <summary>The fire on <paramref name="cell"/> goes out (Siphon Heat, Rulebook §12): that cell only.</summary>
     internal static void Extinguish(
         BattleState state, GridPos cell, List<IBattleEvent> events, GroundChangeCause cause = GroundChangeCause.Siphoned)
     {
@@ -353,6 +355,8 @@ internal static class TerrainEffects
 
         Magic.Electricity.Forget(state); // electrified cells and orbs that ran out
         Magic.Gravity.Forget(state); // wells that ran out
+        Magic.Tailwind.Forget(state); // tailwinds that ran out
+        Magic.WeatherCentre.Forget(state); // weather centres that ran out
         Water.UpdateBlind(state, events);
         Magic.Gravity.UpdateZones(state, events);
     }
@@ -375,6 +379,8 @@ internal static class TerrainEffects
         state.LineBurns.Clear();
         Magic.Electricity.Forget(state); // electrified cells and orbs cleared above
         Magic.Gravity.Forget(state); // gravity zones cleared above
+        Magic.Tailwind.Forget(state); // tailwinds cleared above
+        Magic.WeatherCentre.Forget(state); // weather centres cleared above
         Magic.Gravity.UpdateZones(state, events); // Lighten's Buoyant ends with its zone
         if (state.Ground.Clear(GroundState.Burning) is { Count: > 0 } fires)
         {

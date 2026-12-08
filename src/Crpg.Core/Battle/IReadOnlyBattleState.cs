@@ -38,6 +38,9 @@ public interface IReadOnlyBattleState
     /// <summary>The map an ability's area and sight use: nothing blocks a sound spell (Rulebook §15).</summary>
     GridMap MapFor(AbilityDefinition ability);
 
+    /// <summary>The map an ability's area spreads on: walls shelter, steam doesn't; nothing shelters from sound.</summary>
+    GridMap AreaMapFor(AbilityDefinition ability);
+
     /// <summary>The steam cells now (block sight, Rulebook §4.9), row by row; <see cref="Map"/> already includes them.</summary>
     IReadOnlyList<GridPos> Steam { get; }
 

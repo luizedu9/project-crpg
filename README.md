@@ -70,7 +70,7 @@ src/Crpg.Core/        rules engine (14 folders, each with a README)
 game/                 Godot side: Menu, Battle, Input, Presentation, UI, Data
 content/              units, weapons, spells, encounters, maps (.tres / .tscn data only)
 tests/Crpg.Core.Tests xUnit: rules, scenarios, full battles, docs coverage
-docs/                 Rulebook, PROJECT_SPEC, CODEMAP, CHECKLIST
+docs/                 Rulebook, SpellDesign, PROJECT_SPEC, CODEMAP
 addons/crpg_tools/    editor tool that builds sprite animations from exported PNGs
 CLAUDE.md             the agent's entry point
 ```
@@ -89,7 +89,7 @@ and always the right thing**:
 | **Docs that can't rot** | `DocsCoverageTests` **fail the build** if a folder lacks a README, a `.cs` file isn't listed in it, or a folder is missing from the CODEMAP. A broken `§` citation also fails. Docs stay trustworthy, so the agent can rely on them instead of re-reading code. |
 | **One source of truth per kind of fact** | [`docs/Rulebook.md`](docs/Rulebook.md) owns the game rules (with a quick-reference table up front). [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md) owns the technical design and never repeats a rule. Code cites sections (`Rulebook §16`) instead of copying text. Nothing is said twice, so nothing contradicts. |
 | **Rules testable without the engine** | Because Core is pure C#, the agent checks its work with `dotnet test` in about a second, not by launching the game. Godot runs are headless, bounded (`--quit-after`) and limited to one per change. |
-| **Clear human/agent split** | What only a person can judge (looks, feel, UI flow) goes into [`docs/CHECKLIST.md`](docs/CHECKLIST.md) for me to tick, instead of the agent burning time on screenshots. |
+| **Clear human/agent split** | What only a person can judge (looks, feel, UI flow) is left to me to check by hand, instead of the agent burning time on screenshots. |
 | **Guardrails against loops** | Written rules: one small, testable change per task; stop and report after two failed attempts; stop and explain after opening more than ~6 source files; ask with options when the rulebook is unclear. |
 | **Persistent memory** | Lessons learned (e.g. "never open a game window in an agent task") are saved once and loaded in every later session, so mistakes aren't repeated. |
 
@@ -186,7 +186,34 @@ Art is placeholder pixel art. The architecture keeps visuals swappable, so final
    is wrong.
 2. **Milestones.** The work went in small, testable steps: grid → battle engine → board → player control → HUD → AI →
    content pipeline → magic → exploration. Each step ended green: zero warnings, all tests passing, docs in sync.
-3. **Review.** Each change was reviewed, played and ticked off on the manual checklist. Rule questions were settled in
+3. **Review.** Each change was reviewed and played by hand. Rule questions were settled in
    the rulebook, not in the code.
+
+Milestones:
+
+| # | Milestone | What it delivered |
+|---|---|---|
+| M0 | Skeleton | Godot project, Core library, tests, CODEMAP + READMEs, docs coverage. |
+| M1 | Core grid | Map, octagonal distance, pathfinding, reachability, line of sight. |
+| M2 | Core battle | Dice, units, abilities, `BattleEngine` (initiative, turns, move, attack, defeat, victory); headless battles. |
+| M3 | Board view | Tile map, unit views, event player animating moves and attacks; AI vs AI on screen. |
+| M4 | Player control | Input modes, move and range highlights, action bar, End Turn, previews. |
+| M5 | HUD & feedback | Turn order, unit panel, combat log, floating numbers, projectiles, end screen + restart. |
+| M6 | AI | Melee and ranged brains with scenario tests. |
+| M7 | Content pipeline | Units, weapons, abilities and encounters as `.tres`; new enemies need no code. |
+| M8 | Art pass prep | `SpriteUnitVisual`, placeholder sprites for every unit, visual swap by data. |
+| M9 | Inventory & equipment | One weapon in hand, inventory panel, thrown weapons, weapon sprites, AI weapon choice. |
+| M10 | Magic framework | Pools, spells as abilities with energy costs, thermal overload, generic conditions, resource bars, grouped action bar. |
+| M11 | Attributes | Four attributes on every unit; dice-only abilities; melee / ranged delivery. |
+| M12 | Inventory & ammunition | Equipment slots, two-handed weapons, ammunition, inventory window. |
+| M13 | AI casting & spell costs | Caster brain; every spell costs mana; thermal consequences. |
+| M16 | Consumables & HUD | Salves and shards, dice tray, action bar icons, portrait turn order. |
+| M17 | Action economy | Reactions with opportunity attacks, path warning. |
+| M18 | Kinetic spells & reaction choice | Reaction prompts; the Kinetic school. |
+| M19 | Thermal spells | The Thermal school. |
+| M20 | Areas of effect | Radius and cone areas, area previews, AI area casts. |
+| M21 | Electric school | Charged condition and lightning. |
+| M22 | Exploration | Real-time exploration, vision cones, joining combat, patrols. |
+| v0.2 | Rulebook implementation | Code, content and docs brought to the Rulebook: Rulebook names; 3 action tokens and Stride; Critical / Hit / Graze / Miss; terrain layers and objects; all eight schools; the Stonewright; Reagents, Sling, unarmed Strike, loot and Field Rest; the §19 bestiary and Elites; the sandbox encounter; the expected-value AI; previews, terrain hover and condition chips. |
 
 The commit history shows the whole progression, from an empty skeleton on day 1 to the current game.

@@ -59,42 +59,44 @@ public sealed record ConditionCatalog
         CasterClock = true,
     };
 
-    /// <summary>Its attacks that deal non-physical damage are downgraded one tier, 2 turns.</summary>
+    /// <summary>Its attacks that deal non-physical damage are downgraded one tier, 2 turns; it can't become Scorched.</summary>
     public ConditionDefinition Overheated { get; init; } = new(
-        "overheated", "Overheated", "Its attacks that deal non-physical damage are downgraded one tier.", 2,
+        "overheated", "Overheated",
+        "Its attacks that deal non-physical damage are downgraded one tier. It can't become Scorched.", 2,
         [new AttackDowngrade(Physical: false)]);
 
-    /// <summary>Its attacks that deal physical damage are downgraded one tier, 2 turns.</summary>
+    /// <summary>Its attacks that deal physical damage are downgraded one tier, 2 turns; it can't become Chilled.</summary>
     public ConditionDefinition Frostbite { get; init; } = new(
-        "frostbite", "Frostbite", "Its attacks that deal physical damage are downgraded one tier.", 2,
+        "frostbite", "Frostbite",
+        "Its attacks that deal physical damage are downgraded one tier. It can't become Chilled.", 2,
         [new AttackDowngrade(Physical: true)]);
 
     /// <summary>
     /// No effect by itself, 2 turns (Rulebook §7, §9.6): the next heating effect overloads it; a chilling effect ends it.
     /// </summary>
     public ConditionDefinition Scorched { get; init; } = new(
-        "scorched", "Scorched", "No effect by itself. The next heating effect overloads it; a chilling effect ends it.", 2,
+        "scorched", "Scorched", "No effect by itself. Applying Scorched again overloads it into Overheated; applying Chilled ends it.", 2,
         []);
 
     /// <summary>
     /// No effect by itself, 2 turns (Rulebook §7, §9.6): the next chilling effect overloads it; a heating effect ends it.
     /// </summary>
     public ConditionDefinition Chilled { get; init; } = new(
-        "chilled", "Chilled", "No effect by itself. The next chilling effect overloads it; a heating effect ends it.", 2,
+        "chilled", "Chilled", "No effect by itself. Applying Chilled again overloads it into Frostbite; applying Scorched ends it.", 2,
         []);
 
     /// <summary>
-    /// The next physical projectile this turn chills its target and gives the bearer Heat (Frost Tip, Rulebook §12); this
-    /// turn or until used.
+    /// The next ranged weapon attack this turn applies Chilled to its target on a Hit (Frost Tip, Rulebook §12); this turn
+    /// or until used.
     /// </summary>
     public ConditionDefinition FrostTip { get; init; } = new(
         "frost_tip", "Frost Tip",
-        "Its next physical projectile this turn: on a Hit, a chilling effect and +2 Heat; on a Graze, +1 Heat.", 0,
-        [new ProjectileChill(2, 1)]);
+        "Its next ranged attack this turn applies Chilled on a Hit.", 0,
+        [new ProjectileChill()]);
 
     /// <summary>Weapon Hits deal +1d4 Fire and a heating effect until the end of the turn (Searing Weapon, Rulebook §12).</summary>
     public ConditionDefinition SearingWeapon { get; init; } = new(
-        "searing_weapon", "Searing Weapon", "Its weapon Hits deal +1d4 Fire and apply a heating effect.", 0,
+        "searing_weapon", "Searing Weapon", "Its weapon Hits deal +1d4 Fire and apply Scorched.", 0,
         [new WeaponHeat(new Dice.DiceExpression(1, 4))]);
 
     /// <summary>
@@ -102,7 +104,7 @@ public sealed record ConditionCatalog
     /// it and cold bites twice (Rulebook §9.6, Magic's <c>Temperature</c>).
     /// </summary>
     public ConditionDefinition Wet { get; init; } = new(
-        "wet", "Wet", "Lightning travels through it; a chilling effect on it applies twice; a heating effect removes it.", 2,
+        "wet", "Wet", "Lightning travels through it; Chilled is applied to it twice; applying Scorched removes it.", 2,
         [new ConductsLightning()]);
 
     /// <summary>
@@ -118,11 +120,6 @@ public sealed record ConditionCatalog
     /// </summary>
     public ConditionDefinition Blinded { get; init; } = new(
         "blinded", "Blind", "Cannot make ranged attacks or cast ranged spells.", 1, [new NoRangedAttacks()]);
-
-    /// <summary>Movement provokes no opportunity attacks, 1 turn (Rulebook §13).</summary>
-    public ConditionDefinition Slipstream { get; init; } = new(
-        "slipstream", "Slipstream", "Its movement does not provoke Opportunity Attacks.", 1,
-        [new NoOpportunityAttacks()]);
 
     /// <summary>
     /// The next physical projectile gets +2 to its roll and +1d4 damage (Rulebook §10); until used or the end of the bearer's
@@ -172,7 +169,7 @@ public sealed record ConditionCatalog
     /// </summary>
     public ConditionDefinition Charged { get; init; } = new(
         "charged", "Charged",
-        "No effect by itself. Lightning travels through it and grounds it (a heating effect); spells spend it.", 2, []);
+        "No effect by itself. Lightning travels through it and grounds it (apply Scorched); spells spend it.", 2, []);
 
     /// <summary>
     /// Counts as Charged for lightning, but its caster's lightning never hurts or grounds it; a jump leaving it deals
@@ -267,7 +264,7 @@ public sealed record ConditionCatalog
     public IReadOnlyList<ConditionDefinition> All =>
     [
         Arrested, Heavy, Buoyant, Lightened, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
-        Blind, Blinded, Slipstream, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
+        Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
         Hardened, Unstable, VenomCoating, Poisoned, Corroded, Corruption, Accelerated, Braced, Launched,
     ];
 

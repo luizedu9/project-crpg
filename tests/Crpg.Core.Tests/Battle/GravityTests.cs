@@ -422,7 +422,7 @@ public sealed class GravityTests
     public void GravityWell_DrawsUnitsTowardTheCenter_AndDamagesOnlyThoseMoved()
     {
         // center (5,0): c (dist 3) slides 2 and takes 1d8 (5) + 2; d on the center is hit but doesn't move
-        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 15, 5, 15),
+        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 15, 15, 5),
             Caster(Free(Well)), Foe('c'), Foe('d'));
 
         var result = battle.Use('A', Free(Well), new GridPos(5, 0));
@@ -438,7 +438,7 @@ public sealed class GravityTests
     [Fact]
     public void GravityWell_Graze_SlidesOneCell_ForHalfDamage()
     {
-        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 10, 6, 2), Caster(Free(Well)), Foe('c'), Foe('d'));
+        var battle = Started(["A....d..c"], new FixedDiceRoller(20, 1, 1, 10, 2, 6), Caster(Free(Well)), Foe('c'), Foe('d'));
 
         battle.Use('A', Free(Well), new GridPos(5, 0));
 
@@ -515,8 +515,9 @@ public sealed class GravityTests
     [Fact]
     public void WeighDown_HitsEveryEnemyInItsArea_AndAGrazeGivesNoHeavy()
     {
-        // c is hit (15): 2d6 (3, 3) + 2 and Heavy; d is grazed (10): (4 + 4 + 2) / 2, no Heavy; b, an ally, is spared
-        var battle = Started(["A...cb", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3, 10, 4, 4),
+        // c is hit (15): 2d6 (3, 3) + 2 and Heavy; d is grazed (10): the same roll, (3 + 3 + 2) / 2, no Heavy; b, an ally,
+        // is spared
+        var battle = Started(["A...cb", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 10, 3, 3),
             Caster(WeighDownArea), Foe('c'), Friend('b'), Foe('d'));
 
         var result = battle.Use('A', WeighDownArea, new GridPos(5, 0));
@@ -524,7 +525,7 @@ public sealed class GravityTests
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.Equal(30 - 8, battle.UnitOf('c').Hp);
         Assert.True(battle.UnitOf('c').HasCondition("heavy"));
-        Assert.Equal(30 - 5, battle.UnitOf('d').Hp);
+        Assert.Equal(30 - 4, battle.UnitOf('d').Hp);
         Assert.False(battle.UnitOf('d').HasCondition("heavy"));
         Assert.Equal(30, battle.UnitOf('b').Hp);
     }
@@ -549,7 +550,7 @@ public sealed class GravityTests
         // c is Frostbitten: 3d6 + 1d6 (all 1s) + 2, and its Frostbite ends; d is Heavy: 4d6 (all 1s) + 2
         var frostbite = TerrainTests.Give("frostbite");
         var heavy = TerrainTests.Give("heavy");
-        var battle = Started(["A...cd"], new FixedDiceRoller(20, 1, 1, 15, 1, 1, 1, 1, 15, 1, 1, 1, 1),
+        var battle = Started(["A...cd"], new FixedDiceRoller(20, 1, 1, 15, 15, 1, 1, 1, 1, 1, 1, 1, 1),
             Caster(frostbite, heavy, CrushArea), Foe('c'), Foe('d'));
         battle.Use('A', frostbite, 'c');
         battle.Use('A', heavy, 'd');

@@ -108,6 +108,49 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
+    public void Overheated_CantBeScorched()
+    {
+        var battle = Duel("A...c", new FixedDiceRoller(20, 1, 1));
+        battle.Use('A', Scald, 'c');
+        battle.Use('A', Scald, 'c'); // overheated
+
+        var result = battle.Use('A', Scald, 'c');
+
+        Assert.DoesNotContain(result.Events, e => e is ConditionApplied);
+        Assert.False(C(battle).HasCondition("scorched"));
+        Assert.True(C(battle).HasCondition("overheated"));
+    }
+
+    [Fact]
+    public void Frostbite_CantBeChilled_ButCanBeScorched()
+    {
+        var battle = Duel("A...c", new FixedDiceRoller(20, 1, 1));
+        battle.Use('A', Frost, 'c');
+        battle.Use('A', Frost, 'c'); // frostbite
+
+        var result = battle.Use('A', Frost, 'c');
+
+        Assert.DoesNotContain(result.Events, e => e is ConditionApplied);
+        Assert.False(C(battle).HasCondition("chilled"));
+        battle.Use('A', Scald, 'c');
+        Assert.True(C(battle).HasCondition("scorched") && C(battle).HasCondition("frostbite"));
+    }
+
+    [Fact]
+    public void ASpell_IsCastAtMostOncePerTurn()
+    {
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1), new RulesConfig(),
+            ('A', TestContent.Thermalist([Scald, Frost]), P), ('c', TestContent.Dummy(hp: 30), E));
+        Assert.True(battle.Use('A', Scald, 'c').IsAccepted);
+
+        Assert.Equal(ValidationReason.SpellAlreadyCast, battle.Use('A', Scald, 'c').Reason);
+        Assert.True(battle.Use('A', Frost, 'c').IsAccepted); // another spell is fine
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        Assert.True(battle.Use('A', Scald, 'c').IsAccepted); // a new turn
+    }
+
+    [Fact]
     public void Chilling_AWetUnit_AppliesTwice_StraightToFrostbite()
     {
         var battle = Duel("A...c", new FixedDiceRoller(20, 1, 4));
@@ -219,7 +262,7 @@ public sealed class ThermalSpellTests
 
     [Theory]
     [InlineData(15, 3, true)] // a Hit: chilled, 3 Heat
-    [InlineData(10, 1, false)] // a Graze: no condition, 1 Heat
+    [InlineData(10, 3, false)] // a Graze: no condition, the full 3 Heat
     [InlineData(2, 0, false)] // a Miss: nothing
     public void IceGrasp_ChillsOnAHit_AndGainsHeatByOutcome(int d20, int heat, bool chilled)
     {
@@ -272,16 +315,17 @@ public sealed class ThermalSpellTests
     }
 
     [Theory]
-    [InlineData(15, 2, true)] // 19 vs 12: a Hit, chilled, 2 Heat
-    [InlineData(5, 1, false)] // 9 vs 12: a Graze, 1 Heat
-    [InlineData(2, 0, false)] // 6: a Miss, nothing
-    public void FrostTip_TheNextShot_ChillsOnAHit_GainsHeat_ThenEnds_WhateverTheRoll(int natural, int heat, bool chilled)
+    [InlineData(15, true)] // 19 vs 12: a Hit, chilled
+    [InlineData(5, false)] // 9 vs 12: a Graze, no condition
+    [InlineData(2, false)] // 6: a Miss, nothing
+    public void FrostTip_GainsTwoHeatOnCast_TheNextShotChillsOnAHit_ThenEnds_WhateverTheRoll(int natural, bool chilled)
     {
-        var (battle, _, shot) = TipAndShoot(true, natural, 3);
+        var (battle, tip, shot) = TipAndShoot(true, natural, 3);
 
+        Assert.Contains(tip.Events, e => e is ResourceChanged { Pool: PoolKind.Heat, Delta: 2 });
         Assert.True(shot!.IsAccepted);
         Assert.Equal(chilled, C(battle).HasCondition("chilled"));
-        Assert.Equal(heat, battle.UnitOf('S').Heat.Value);
+        Assert.Equal(2, battle.UnitOf('S').Heat.Value); // the shot gives no Heat
         Assert.False(battle.UnitOf('S').HasCondition("frost_tip"));
         Assert.Contains(shot.Events, e => e is ConditionRemoved { ConditionId: "frost_tip" });
     }
@@ -404,6 +448,28 @@ public sealed class ThermalSpellTests
         Assert.Equal(2, Heat(battle));
     }
 
+    [Fact]
+    public void Detonate_AndShatter_EndTheirConditionOnAGrazeToo()
+    {
+        var hot = Duel("A...c", new FixedDiceRoller(20, 1, 2, 10, 3, 3, 3), TestContent.Detonate);
+        hot.Use('A', TestContent.Stoke(2), 'A');
+        hot.Use('A', Scald, 'c');
+        hot.Use('A', Scald, 'c'); // overload: Overheated, 1d4 = 2
+        var detonated = hot.Use('A', TestContent.Detonate, 'c'); // 10 vs 12: a Graze, half of 11 rounded up
+
+        Assert.Equal(6, detonated.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.False(C(hot).HasCondition("overheated"));
+
+        var cold = Duel("Ac", new FixedDiceRoller(20, 1, 2, 10, 3, 3, 3), TestContent.Shatter);
+        cold.Use('A', Frost, 'c');
+        cold.Use('A', Frost, 'c'); // overload: Frostbite, 1d4 = 2
+        var shattered = cold.Use('A', TestContent.Shatter, 'c');
+
+        Assert.Equal(6, shattered.Events.OfType<DamageDealt>().Single().Amount);
+        Assert.False(C(cold).HasCondition("frostbite"));
+        Assert.Equal(2, Heat(cold)); // the full Heat on a Graze
+    }
+
     // ---- Cryo Snap
 
     [Fact]
@@ -471,7 +537,7 @@ public sealed class ThermalSpellTests
     [Fact]
     public void Flashpoint_ScorchesTheUnitsItHits_ButBoilsNoWaterUnderThem()
     {
-        var battle = Started(["A.....c.", "......,."], new FixedDiceRoller(20, 1, 15, 3, 3),
+        var battle = Started(["A.....c.", "......,."], new FixedDiceRoller(20, 1, 15, 3, 3, 3),
             ('A', TestContent.Thermalist(TestContent.Stoke(5), TestContent.Flashpoint), P), ('c', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.Stoke(5), 'A');
         battle.EndTurn('A');
@@ -486,7 +552,7 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
-    public void EndothermicCone_Graze_HalfDamage_NoChill_NoHeat()
+    public void EndothermicCone_Graze_HalfDamage_NoChill_ButTheFullHeat()
     {
         var battle = Duel("A.c..", new FixedDiceRoller(20, 1, 10, 3), TestContent.EndothermicCone);
 
@@ -494,7 +560,7 @@ public sealed class ThermalSpellTests
 
         Assert.Equal(30 - 3, C(battle).Hp);
         Assert.Empty(C(battle).Conditions);
-        Assert.Equal(0, Heat(battle));
+        Assert.Equal(2 + 1, Heat(battle)); // 2 for the cast, 1 for the unit Grazed
     }
 
     [Fact]
@@ -503,7 +569,7 @@ public sealed class ThermalSpellTests
         // 2 Heat per unit hit, at most 3 in all: three dummies give 3, not 6
         var burst = TestContent.WithTokens(0, TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
             "lab_burst", SpellSchool.Thermal, Delivery.Ranged, 1, 9, TargetRule.Cell, "1d1",
-            new ManaCost(0), new GainHeatEffect(2, 0, 3)))) with { Attack = AttackAttribute.None };
+            new ManaCost(0), new GainHeatEffect(2, 3)))) with { Attack = AttackAttribute.None };
         var battle = Started(["A..cde"], new FixedDiceRoller(20, 1, 1, 1),
             ('A', TestContent.Thermalist(burst), P), ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(), E),
             ('e', TestContent.Dummy(), E));
@@ -556,7 +622,7 @@ public sealed class ThermalSpellTests
 
         Assert.Equal(30 - 5, C(battle).Hp); // 3d6 = 3 + Might 2
         Assert.True(C(battle).HasCondition("scorched"));
-        Assert.Equal(Enumerable.Range(3, 5).Select(x => new GridPos(x, 0)), battle.State.Ground.CellsWith(GroundState.Burning));
+        Assert.Equal(Enumerable.Range(4, 3).Select(x => new GridPos(x, 0)), battle.State.Ground.CellsWith(GroundState.Burning));
         Assert.Equal((0, 6), (Heat(battle), battle.UnitOf('A').Mana.Value));
     }
 
@@ -574,21 +640,38 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
-    public void Conflagration_OverloadsOnlyTheScorchedEnemies_WithoutARoll()
+    public void AnAreaCondition_ReachesOnlyTheScorchedEnemies_WithoutARoll()
     {
         var battle = Started(["A...c.d"], new FixedDiceRoller(20, 1, 1, 4, 2),
-            ('A', TestContent.Thermalist(Scald, TestContent.Stoke(4), TestContent.Conflagration), P),
+            ('A', TestContent.Thermalist(Scald, TestContent.Stoke(4), TestContent.ScorchedBurst), P),
             ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E));
         battle.Use('A', TestContent.Stoke(4), 'A');
         battle.Use('A', Scald, 'c');
 
-        var result = battle.Use('A', TestContent.Conflagration, 'c');
+        var result = battle.Use('A', TestContent.ScorchedBurst, 'c');
 
         Assert.DoesNotContain(result.Events, e => e is AttackRolled);
         Assert.Equal(30 - 4 - 2, C(battle).Hp); // 1d6 = 4 without Might, then the overload's 1d4 = 2
         Assert.True(C(battle).HasCondition("overheated"));
         Assert.Equal(30, battle.UnitOf('d').Hp);
         Assert.Empty(battle.UnitOf('d').Conditions);
+    }
+
+    [Fact]
+    public void FrostNova_ChillsEveryOtherUnitWithinTwo_AlliesToo_AndGainsTwoHeatPlusOneEach()
+    {
+        // b (ally, 1 away) and c (enemy, 2 away) are reached; d (4 away) isn't; A itself is spared
+        var battle = Started(["Abc..", "....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 3, 3),
+            ('A', TestContent.Thermalist(TestContent.FrostNova), P), ('b', TestContent.Dummy(hp: 30), P),
+            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E));
+
+        var result = battle.Use('A', TestContent.FrostNova, 'A');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal((22, 22, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp)); // 2d6 6 + 2
+        Assert.True(battle.UnitOf('b').HasCondition("chilled") && battle.UnitOf('c').HasCondition("chilled"));
+        Assert.Empty(battle.UnitOf('A').Conditions);
+        Assert.Equal((2 + 2, 10 - 4), (Heat(battle), battle.UnitOf('A').Mana.Value));
     }
 
     // ---- Emberwarden AI

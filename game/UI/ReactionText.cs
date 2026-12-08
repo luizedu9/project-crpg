@@ -125,9 +125,9 @@ public static class ReactionText
         var effect = spell.Effects.OfType<ReactionEffect>().FirstOrDefault() switch
         {
             DeflectEffect d => $"+{d.DefenseBonus} Defense against it, recalculated (a natural 20 becomes a Hit)",
-            CryoSnapEffect c => $"a chilling effect on the attacker; you gain {c.Heat} Heat",
+            CryoSnapEffect c => $"apply Chilled to the attacker; you gain {c.Heat} Heat",
             JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric",
-            QuenchEffect => "no heating effect for you and your allies in range; each becomes Wet",
+            QuenchEffect => "no Scorched applied to you and your allies in range; each becomes Wet",
             AnchorEffect => "it doesn't move",
             MirageEffect => "the attack drops one tier (against an area spell, for you and your allies in range too)",
             EquivalenceEffect e => $"for the rest of it, the attacker takes the conditions, heat and cold meant for you and "

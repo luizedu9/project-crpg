@@ -772,25 +772,20 @@ internal sealed class Reactions
     /// <summary>
     /// The cold carried by the shot (Frost Tip), after the damage, if the target still stands;
     /// <paramref name="outcome"/> overrides the roll's (an object is hit without one). Frost Tip (Rulebook §12): on a Hit
-    /// a chilling effect and its Heat for the bearer; on a Graze only the Graze Heat; an object gives no Heat.
+    /// or Critical, Chilled is applied to the target; a Graze, a Miss or an object gets nothing.
     /// </summary>
     internal void ApplyOnHit(AttackResult result, Unit target, List<IBattleEvent> events, RollOutcome? outcome = null)
     {
         outcome ??= result.Roll.Outcome;
-        foreach (var (causer, chill) in outcome == RollOutcome.Miss || target.IsObject ? [] : result.OnHitChill)
+        var chills = outcome is RollOutcome.Hit or RollOutcome.Critical && !target.IsObject;
+        foreach (var (causer, _) in chills ? result.OnHitChill : [])
         {
             if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
             {
                 return;
             }
 
-            var graze = outcome == RollOutcome.Graze;
-            if (!graze)
-            {
-                Temperature.Chill(_state, target, causer, _dice, events);
-            }
-
-            StateOps.GainHeat(causer, graze ? chill.HeatOnGraze : chill.HeatOnHit, events);
+            Temperature.Chill(_state, target, causer, _dice, events);
         }
     }
 

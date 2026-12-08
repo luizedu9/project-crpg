@@ -18,12 +18,13 @@ script = ExtResource("e_chilling")
 script = ExtResource("e_gainheat")
 Hit = 1
 Max = 4
+Fixed = 2
 
 [resource]
 script = ExtResource("1_spell")
 Id = "endothermic_cone"
 Name = "Endothermic Cone"
-Description = "3 mana. Everyone in a cone 3 long (allies too) takes 1d6 + Might Ice and a chilling effect (Graze: half damage). Gain 1 Heat per unit Hit (at most 4)."
+Description = "3 mana. Everyone in a cone 3 long (allies too) takes 1d6 + Might Ice and apply Chilled (Graze: half damage). Gain 2 Heat, plus 1 per unit Hit or Grazed (at most 4)."
 DamageType = 2
 AttackAttribute = 1
 CostTokens = 3

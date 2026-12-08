@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vuc7yenje116"
-path="res://.godot/imported/conflagration.png-eed67a3f68fe0b7dc89d51c835c32b86.ctex"
+uid="uid://ctrpkqs0dv3rd"
+path="res://.godot/imported/cyclone.png-ae8ba155b84aeed9249232b476278f94.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/thermal/conflagration.png"
-dest_files=["res://.godot/imported/conflagration.png-eed67a3f68fe0b7dc89d51c835c32b86.ctex"]
+source_file="res://assets/placeholder/spells/atmosphere/cyclone.png"
+dest_files=["res://.godot/imported/cyclone.png-ae8ba155b84aeed9249232b476278f94.ctex"]
 
 [params]
 

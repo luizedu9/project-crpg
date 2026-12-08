@@ -3,6 +3,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Commands;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Tests.Grid;
 using Crpg.Core.Terrain;
 using Crpg.Core.Units;
@@ -41,7 +42,13 @@ public sealed class TestBattle
     /// <summary>Asks for every reaction: commands stop with a pending reaction (Rulebook §6.1).</summary>
     public static readonly ReactionPolicy AskEveryReaction = _ => null;
 
-    /// <summary>Creates (not started) a battle with custom <paramref name="rules"/> (null = defaults).</summary>
+    /// <summary>
+    /// The rules a test battle gets when it passes none: the defaults, but a spell may be cast again in the same turn
+    /// (Rulebook §9.2's limit is tested on its own, with <c>new RulesConfig()</c>).
+    /// </summary>
+    public static RulesConfig TestRules { get; } = new() { Magic = MagicRules.Default with { SpellOncePerTurn = false } };
+
+    /// <summary>Creates (not started) a battle with custom <paramref name="rules"/> (null = <see cref="TestRules"/>).</summary>
     public static TestBattle Create(
         string[] rows,
         IDiceRoller dice,
@@ -64,7 +71,7 @@ public sealed class TestBattle
                 new BattleSetup(
                     parsed.Map,
                     placements.ToList(),
-                    rules,
+                    rules ?? TestRules,
                     parsed.All(','),
                     Ground: [.. Marked(parsed, '&', GroundState.Oil),
                         .. Marked(parsed, '*', GroundState.Burning), .. Marked(parsed, '=', GroundState.Ice)],

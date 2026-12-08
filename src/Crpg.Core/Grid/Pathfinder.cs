@@ -3,7 +3,7 @@ namespace Crpg.Core.Grid;
 /// <summary>
 /// Cheapest paths on a <see cref="GridMap"/> using Dijkstra over (cell, diagonal parity), with the
 /// corner-cutting rule and blocked (occupied) cells (Rulebook §4.2, §4.3). Ground states on the map (Rulebook §4.9):
-/// entering Press's heavy ground costs double, and a path never continues past an oiled cell (it may end there) — unless the walker
+/// entering heavy ground (Press, Cyclone) costs double, and a path never continues past an oiled cell (it may end there) — unless the walker
 /// ignores ground states (Buoyant, Levitated).
 /// </summary>
 public sealed class Pathfinder

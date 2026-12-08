@@ -81,15 +81,23 @@ internal static class Gravity
 
     /// <summary>
     /// The end of a round (Rulebook §5.4), before anything ages: every unit in a Gravity Well slides 1 cell straight
-    /// toward its cell's centre — farthest first, ties by initiative; no roll, no damage, no Anchor; Heavy, Buoyant and
+    /// toward its cell's centre (<see cref="DrawToward"/>).
+    /// </summary>
+    internal static void DrawWells(BattleState state, IDiceRoller dice, List<IBattleEvent> events) =>
+        DrawToward(state, dice, events, cell => WellCenter(state, cell));
+
+    /// <summary>
+    /// A round-end draw (Gravity Well, Cyclone): every unit on a cell with a centre (<paramref name="centreOf"/>) slides
+    /// 1 cell straight toward it — farthest first, ties by initiative; no roll, no damage, no Anchor; Heavy, Buoyant and
     /// Pinned change it as forced movement (§4.4).
     /// </summary>
-    internal static void DrawWells(BattleState state, IDiceRoller dice, List<IBattleEvent> events)
+    internal static void DrawToward(
+        BattleState state, IDiceRoller dice, List<IBattleEvent> events, Func<GridPos, GridPos?> centreOf)
     {
         var order = state.Initiative.Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
         var drawn = state.Units
-            .Where(u => u.IsAlive && !u.IsObject && WellCenter(state, u.Position) is { } center && center != u.Position)
-            .OrderByDescending(u => Octagonal.Distance(u.Position, WellCenter(state, u.Position)!.Value))
+            .Where(u => u.IsAlive && !u.IsObject && centreOf(u.Position) is { } center && center != u.Position)
+            .OrderByDescending(u => Octagonal.Distance(u.Position, centreOf(u.Position)!.Value))
             .ThenBy(u => order.GetValueOrDefault(u.Id, int.MaxValue))
             .ToList();
         foreach (var unit in drawn)
@@ -99,7 +107,7 @@ internal static class Gravity
                 return;
             }
 
-            if (!unit.IsAlive || WellCenter(state, unit.Position) is not { } center || center == unit.Position)
+            if (!unit.IsAlive || centreOf(unit.Position) is not { } center || center == unit.Position)
             {
                 continue;
             }

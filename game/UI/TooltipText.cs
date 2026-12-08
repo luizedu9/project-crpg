@@ -183,7 +183,7 @@ public static class TooltipText
             GroundState.Water => "wet: makes units Wet; heat boils it into steam",
             GroundState.Ice => "not wet; thaws to water (heat: at once)",
             GroundState.Oil => "walking onto it ends that Stride; heat ignites it",
-            GroundState.Burning => "entering or starting a turn here: 1d4 Fire and +2 heat; lights within 1",
+            GroundState.Burning => "entering or starting a turn here: 1d4 Fire and apply Scorched; lights within 1",
             _ => "",
         }));
         var effects = state.AreaEffects.At(cell).Select(a => Line(ForAreaEffect(a), state.AreaEffects.RoundsLeft(cell, a), a switch
@@ -196,13 +196,20 @@ public static class TooltipText
             AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
             AreaEffect.Press => "entering costs double movement; no Buoyant or Levitated inside",
             AreaEffect.GravityWell => "at each round end, every unit inside slides 1 cell toward the centre",
-            AreaEffect.Downpour => "at each round end: dry cells become wet, fires go out, units inside become Wet",
-            AreaEffect.HeatWave => "entering or starting a turn inside: a heating effect (no roll); water dries, ice thaws",
-            AreaEffect.Tempest => "at each round end: 1d6 Physical to every unit inside (no roll), Wet and Charged",
+            AreaEffect.Cyclone => "entering or ending a turn inside: apply Chilled (no roll); entering costs double movement; at each round end, every unit inside is pulled 1 cell toward the centre",
+            AreaEffect.HeatWave => "entering or ending a turn inside: apply Scorched (no roll); ice thaws, water boils into steam",
+            AreaEffect.Tempest => "entering or ending a turn inside: Wet and Charged (no roll)",
             AreaEffect.Hush => "silence: units inside can't cast spells, Reaction spells included",
+            AreaEffect.Slipstream => Tailwind.Side(state, cell) is Faction.Enemy
+                ? "the enemies' tailwind: their moves provoke no Opportunity Attacks, Stride +2; yours −2"
+                : "your tailwind: your units' moves provoke no Opportunity Attacks, Stride +2; enemies −2",
             _ => "",
-        }));
+        } + Centre(a)));
         return string.Join("\n", ground.Concat(effects));
+
+        string Centre(AreaEffect zone) => WeatherCentre.Of(state, cell, zone) is { } centre
+            ? $" — centre ({centre.X}, {centre.Y}): only Wind over the centre blows it away"
+            : "";
 
         static string Line(string name, int? rounds, string text) =>
             rounds is > 0 ? $"{name} ({rounds} round {(rounds == 1 ? "end" : "ends")}): {text}" : $"{name}: {text}";
@@ -409,7 +416,7 @@ public static class TooltipText
 
     private static string OnHitText(SpellEffect effect) => effect switch
     {
-        HeatingEffect => "a heating effect on a Hit",
+        HeatingEffect => "apply Scorched on a Hit",
         _ => effect.GetType().Name,
     };
 
@@ -444,7 +451,7 @@ public static class TooltipText
             DamageEffect { ObjectMultiplier: > 1 } d => $"{d.Damage} damage (objects: ×{d.ObjectMultiplier})",
             DamageEffect { AddsMight: false } d => $"{d.Damage} damage (no Might)",
             DamageEffect d => $"{d.Damage} damage",
-            QuicklimeEffect q => $"a Wet unit also takes {q.FireDamage} Fire and a heating effect; the area's water dries "
+            QuicklimeEffect q => $"a Wet unit also takes {q.FireDamage} Fire and apply Scorched; the area's water dries "
                 + "without steam and its oil ignites",
             OilEffect => "the cells become oiled (oil on a fire catches at once)",
             ToxicCloudEffect => "a Toxic Cloud fills the area: Poisoned on entering or starting a turn inside",
@@ -466,22 +473,23 @@ public static class TooltipText
                 AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
                 AreaEffect.Press => "entering costs double movement; units inside lose Buoyant and Levitated",
                 AreaEffect.GravityWell => "every unit inside slides 1 cell toward the centre at each round end",
-                AreaEffect.Downpour => "now and at each round end, dry cells become wet, fires go out and every unit "
-                    + "inside becomes Wet",
-                AreaEffect.HeatWave => "a unit that enters or starts its turn inside receives a heating effect (no roll); "
-                    + "its water dries without steam, ice thaws, oil ignites",
-                AreaEffect.Tempest => "at each round end every unit inside takes 1d6 Physical (no roll, no Might) and "
-                    + "becomes Wet and Charged",
+                AreaEffect.Cyclone => "a unit that enters or ends its turn inside gets Chilled applied (no roll); entering a "
+                    + "cell costs double movement; every unit inside is pulled 1 cell toward the centre at each round end",
+                AreaEffect.HeatWave => "a unit that enters or ends its turn inside gets Scorched applied (no roll); "
+                    + "its ice thaws into water, water boils into steam, oil ignites",
+                AreaEffect.Tempest => "a unit that enters or ends its turn inside becomes Wet and Charged (no roll)",
                 AreaEffect.Hush => "units inside can't cast spells, Reaction spells included",
+                AreaEffect.Slipstream => "a tailwind: your side's units inside provoke no Opportunity Attacks when they "
+                    + "move and get +2 to each Stride; enemies inside get −2",
                 _ => "",
             },
             ShatterBonusEffect s => $"a {ConditionName(s.Condition)} target takes +{s.Bonus} and its "
                 + $"{ConditionName(s.Condition)} ends (it shatters)",
-            HeatingEffect => "a heating effect (Scorched; a Scorched target overloads into Overheated)",
-            ChillingEffect => "a chilling effect (Chilled; a Chilled target overloads into Frostbite; twice on a Wet one)",
-            GainHeatEffect { Max: > 0 } g => $"gain {g.Hit} Heat per unit Hit (at most {g.Max})",
-            GainHeatEffect { Graze: > 0 } g => $"gain {g.Hit} Heat (Graze {g.Graze})",
-            GainHeatEffect g => $"gain {g.Hit} Heat",
+            HeatingEffect => "apply Scorched (a Scorched target overloads into Overheated; an Overheated one is unaffected)",
+            ChillingEffect => "apply Chilled (a Chilled target overloads into Frostbite; a Frostbitten one is unaffected; twice on a Wet one)",
+            GainHeatEffect { Max: > 0 } g => (g.Fixed > 0 ? $"gain {g.Fixed} Heat, plus " : "gain ")
+                + $"{g.Hit} Heat per unit Hit or Grazed (at most {g.Max})",
+            GainHeatEffect g => $"gain {g.Hit + g.Fixed} Heat",
             SiphonHeatEffect s => $"ends a unit's Overheated (gain {s.OverheatedHeat} Heat) or Scorched, or puts out the "
                 + $"cell's fire (gain {s.Heat} Heat)",
             BurnCellsEffect { BurnsNow: true } b => $"the cells burn for {b.Rounds} round ends; units on them take the "
@@ -506,8 +514,8 @@ public static class TooltipText
             ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
             DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile, recalculated (a natural-20 "
                 + "Critical becomes a Hit)",
-            CryoSnapEffect c => $"the attacker receives a chilling effect (no roll); gain {c.Heat} Heat",
-            RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}",
+            CryoSnapEffect c => $"apply Chilled to the attacker (no roll); gain {c.Heat} Heat",
+            RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}{(r.OnGraze ? " (on a Hit or Graze)" : "")}",
             HealingEffect h => $"heal {h.Amount} + Might",
             JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric and, still Charged, is "
                 + "grounded",
@@ -522,9 +530,9 @@ public static class TooltipText
             CondenseEffect => "every dry cell in the area becomes wet",
             VaporizeEffect => "the wet and icy cells boil into steam; only the units on them are affected",
             RimeEffect r => $"wet cells become ice first; you gain {r.HeatPerCell} Heat per cell frozen (at most {r.MaxHeat})",
-            WindEffect w => $"every cloud within {w.Reach} moves up to {w.Cells} cells toward the clicked cell, or "
-                + $"disperses if you pick one of its cells; fires within {w.Reach} last {w.BurningRounds} more round end",
-            QuenchEffect => "cancel the heating effect for you and your allies in range for the rest of that spell; each "
+            WindEffect => "first, the steam and Toxic Cloud in the area blow away, and so does every weather zone "
+                + "(Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in it — the whole zone; its edge alone does nothing",
+            QuenchEffect => "cancel the Scorched it applies to you and your allies in range for the rest of that spell; each "
                 + "protected unit becomes Wet and you gain 1 Heat for it",
             ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
             FlareEffect { Unveils: true } f => $"lights the darkness within {f.Radius} of the target and ends Veiled "
@@ -551,7 +559,7 @@ public static class TooltipText
         var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
         var consequence = spell.CasterCondition is { } gained ? $"\nAfterwards: you become {ConditionName(gained)}" : "";
         consequence += spell.Grounds
-            ? "\nOn a Hit, a Charged target is grounded: it loses Charged and gets a heating effect"
+            ? "\nOn a Hit, a Charged target is grounded: it loses Charged and gets Scorched applied"
             : "";
         consequence += spell.CheapTokens is { } cheapTokens
             ? $"\nCosts {ForTokens(cheapTokens.Tokens)} {DiscountText(cheapTokens.When)}"
@@ -617,8 +625,8 @@ public static class TooltipText
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
         var reached = preview.Units.Count(p => !state.GetUnit(p.Unit).IsObject);
         var gain = data.Effects.OfType<GainHeatEffect>()
-            .Sum(g => g.Max > 0 ? Math.Min(g.Hit * reached, g.Max) : g.Hit * reached);
-        var gained = gain > 0 && caster.HasPool(PoolKind.Heat) ? $"\nGain up to {gain} Heat (one per unit Hit)" : "";
+            .Sum(g => (g.Max > 0 ? Math.Min(g.Hit * reached, g.Max) : g.Hit * reached) + g.Fixed);
+        var gained = gain > 0 && caster.HasPool(PoolKind.Heat) ? $"\nGain up to {gain} Heat" : "";
         if (preview.Units.Count == 0)
         {
             return $"{spell.Name} reaches nobody here{gained}";
@@ -651,10 +659,6 @@ public static class TooltipText
     public static string ForPicking(int picked, int max) =>
         $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
 
-    /// <summary>Wind's cloud pick (Rulebook §13).</summary>
-    public static string ForCloudPicking(int picked) =>
-        $"Clouds: {picked} cells picked — click a cloud to disperse it, or the target again to cast (the rest move)";
-
     /// <summary>The unit pick of Levitate and Drop (Rulebook §11).</summary>
     public static string ForUnitPicking(int picked) =>
         $"Units: {picked} chosen — click units to choose them, or the target again to cast (none chosen: every enemy)";
@@ -668,6 +672,7 @@ public static class TooltipText
         AreaEffect.Press => "Press zone",
         AreaEffect.GravityWell => "Gravity Well",
         AreaEffect.HeatWave => "Heat Wave",
+        AreaEffect.Slipstream => "Slipstream",
         _ => effect.ToString(),
     };
 
@@ -734,7 +739,7 @@ public static class TooltipText
             DeflectEffect => "when a physical projectile would Hit, Graze or Crit you or an adjacent ally",
             CryoSnapEffect => "after an enemy's melee attack Hits or Grazes you",
             JoltEffect => "before an enemy attacks you in melee",
-            QuenchEffect => "when a spell's heating effect is about to reach you or an ally in range",
+            QuenchEffect => "when a spell is about to apply Scorched to you or an ally in range",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
             MirageEffect => "when an attack or area spell would Hit, Graze or Crit you or an ally in range",
             _ => "never",
@@ -841,6 +846,7 @@ public static class TooltipText
         ValidationReason.AlreadyStabilized => "Already stabilized",
         ValidationReason.NoSalve => "No Vitality Salve in your bag",
         ValidationReason.Silenced => "Silenced: no spells",
+        ValidationReason.SpellAlreadyCast => "Already cast this turn",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown validation reason."),
     };
 

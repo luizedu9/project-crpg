@@ -38,13 +38,12 @@ internal static class Cheats
 
         return cheat.Kind switch
         {
-            CheatKind.Level => !unit.IsHero ? ValidationReason.InvalidTarget
-                : cheat.Amount is not { } level || level < 1 || level > state.Rules.Levels.MaxLevel
+            CheatKind.Level => cheat.Amount is not { } level || level < 1 || level > state.Rules.Levels.MaxLevel
                     ? ValidationReason.InvalidAmount
-                : level == unit.Level ? ValidationReason.NoEffect
+                : Party(state).All(h => h.Level == level) ? ValidationReason.NoEffect
                 : ValidationReason.None,
-            CheatKind.Xp => !unit.IsHero ? ValidationReason.InvalidTarget
-                : cheat.Amount is not > 0 ? ValidationReason.InvalidAmount
+            CheatKind.Xp => cheat.Amount is not > 0 ? ValidationReason.InvalidAmount
+                : !Party(state).Any() ? ValidationReason.NoEffect
                 : ValidationReason.None,
             CheatKind.Heal => unit.IsObject ? ValidationReason.InvalidTarget
                 : cheat.Amount is <= 0 ? ValidationReason.InvalidAmount
@@ -96,12 +95,20 @@ internal static class Cheats
         {
             case CheatKind.Level:
                 var level = cheat.Amount!.Value;
-                events.Add(new CheatUsed(unit.Id, cheat.Kind, $"level {unit.Level} → {level}"));
-                SetLevel(state, unit, level, events);
+                events.Add(new CheatUsed(unit.Id, cheat.Kind, $"party level → {level}"));
+                foreach (var hero in Party(state).Where(h => h.Level != level).ToList())
+                {
+                    SetLevel(state, hero, level, events); // the party levels together (Rulebook §3.4)
+                }
+
                 break;
             case CheatKind.Xp:
-                events.Add(new CheatUsed(unit.Id, cheat.Kind, $"+{cheat.Amount} XP"));
-                StateOps.AddXp(unit, cheat.Amount!.Value, events);
+                events.Add(new CheatUsed(unit.Id, cheat.Kind, $"party +{cheat.Amount} XP"));
+                foreach (var hero in Party(state).ToList())
+                {
+                    StateOps.AddXp(hero, cheat.Amount!.Value, events);
+                }
+
                 break;
             case CheatKind.Heal:
                 events.Add(new CheatUsed(unit.Id, cheat.Kind, cheat.Amount is { } heal ? $"heal {heal}" : "full HP"));
@@ -215,6 +222,10 @@ internal static class Cheats
         hero.Hp = Math.Min(hero.Hp, hero.MaxHp);
         events.Add(new LevelReached(hero.Id, level, hero.Hp, hero.MaxHp, hero.Mana.Max));
     }
+
+    /// <summary>Every hero of the party, the ones who share XP (Rulebook §3.4): Downed and Unconscious ones too.</summary>
+    private static IEnumerable<Unit> Party(BattleState state) =>
+        state.Units.Where(u => u.IsHero && !u.Definition.NeverActs);
 
     /// <summary>Heals <paramref name="amount"/> (null = to full); a Downed or Unconscious hero gets up.</summary>
     private static void Heal(Unit unit, int? amount, List<IBattleEvent> events)

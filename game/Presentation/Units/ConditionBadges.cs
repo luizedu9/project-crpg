@@ -16,7 +16,7 @@ public partial class ConditionBadges : Node2D
         ["arrested"] = "Ar", ["heavy"] = "Hv", ["buoyant"] = "Bu", ["lightened"] = "Bu", ["levitated"] = "Lv", ["overheated"] = "Oh",
         ["frostbite"] = "Fb", ["scorched"] = "Sc", ["chilled"] = "Cl", ["frost_tip"] = "FT", ["searing_weapon"] = "SW",
         ["wet"] = "We", ["blind"] = "Bl",
-        ["blinded"] = "Bl", ["slipstream"] = "Ss", ["static_charge"] = "SC", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
+        ["blinded"] = "Bl", ["static_charge"] = "SC", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
         ["dazzled"] = "Dz", ["veiled"] = "Ve", ["silenced"] = "Si", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
         ["venom_coating"] = "VC", ["poisoned"] = "Po", ["corroded"] = "Co", ["corruption"] = "Cr",
         ["superconductor"] = "Su", ["stunned"] = "St", ["hardened"] = "Hd", ["unstable"] = "Un",
@@ -24,7 +24,7 @@ public partial class ConditionBadges : Node2D
 
     private static readonly HashSet<string> Helpful =
     [
-        "buoyant", "lightened", "frost_tip", "searing_weapon", "slipstream", "static_charge", "magnetic_aura", "veiled", "luminous_aura",
+        "buoyant", "lightened", "frost_tip", "searing_weapon", "static_charge", "magnetic_aura", "veiled", "luminous_aura",
         "stoneskin", "venom_coating", "superconductor", "hardened",
     ];
 

@@ -43,20 +43,36 @@ public sealed class CheatTests
     }
 
     [Fact]
-    public void Level_GoesUpWithEachLevelsGrowth_AndBackDown()
+    public void Level_MovesTheWholeParty_UpWithEachLevelsGrowth_AndBackDown()
     {
         var battle = NewBattle();
-        var hero = battle.UnitOf('B');
+        var a = battle.UnitOf('A');
+        var b = battle.UnitOf('B');
 
-        var up = Cheat(battle, 'B', CheatKind.Level, 3);
+        var up = Cheat(battle, 'B', CheatKind.Level, 3); // asked on B, off A's turn: A rises too
 
-        Assert.Equal([2, 3], up.Events.OfType<LevelReached>().Select(e => e.Level));
-        Assert.Equal((3, 900, 16, 16, 6), (hero.Level, hero.Xp, hero.MaxHp, hero.Hp, hero.Mana.Max));
+        Assert.True(up.IsAccepted);
+        Assert.Equal([2, 3, 2, 3], up.Events.OfType<LevelReached>().Select(e => e.Level));
+        Assert.Equal((3, 900, 16, 16, 6), (a.Level, a.Xp, a.MaxHp, a.Hp, a.Mana.Max));
+        Assert.Equal((3, 900, 16, 16, 6), (b.Level, b.Xp, b.MaxHp, b.Hp, b.Mana.Max));
+        Assert.Equal(1, battle.UnitOf('g').Level);
+        Assert.Equal(ValidationReason.NoEffect, battle.Engine.Validate(new CheatCommand(Id('A'), CheatKind.Level, 3)).Reason);
 
-        Assert.True(Cheat(battle, 'B', CheatKind.Level, 1).IsAccepted);
-        Assert.Equal((1, 0, 10, 10, 4), (hero.Level, hero.Xp, hero.MaxHp, hero.Hp, hero.Mana.Max));
-        Assert.Equal(ValidationReason.InvalidTarget, battle.Engine.Validate(new CheatCommand(Id('g'), CheatKind.Level, 2)).Reason);
+        Assert.True(Cheat(battle, 'g', CheatKind.Level, 1).IsAccepted); // any unit can ask
+        Assert.Equal((1, 0, 10, 10, 4), (a.Level, a.Xp, a.MaxHp, a.Hp, a.Mana.Max));
+        Assert.Equal((1, 0, 10, 10, 4), (b.Level, b.Xp, b.MaxHp, b.Hp, b.Mana.Max));
         Assert.Equal(ValidationReason.InvalidAmount, battle.Engine.Validate(new CheatCommand(Id('B'), CheatKind.Level, 13)).Reason);
+    }
+
+    [Fact]
+    public void Xp_GoesToEveryHero()
+    {
+        var battle = NewBattle();
+
+        Assert.True(Cheat(battle, 'A', CheatKind.Xp, 300).IsAccepted);
+
+        Assert.Equal((300, 2), (battle.UnitOf('A').Xp, battle.UnitOf('A').Level));
+        Assert.Equal((300, 2), (battle.UnitOf('B').Xp, battle.UnitOf('B').Level));
     }
 
     [Fact]

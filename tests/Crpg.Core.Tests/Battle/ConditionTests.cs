@@ -178,21 +178,21 @@ public sealed class ConditionTests
     [Fact]
     public void ReapplyingACondition_RefreshesIt_WithoutStacking()
     {
-        // two free heating effects (no roll) overheat c; a turn later two more overheat it again
-        var scald = TestContent.Scald with { Tokens = 0 };
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 1, 1),
-            ('A', TestContent.Thermalist(scald), P), ('c', TestContent.Dummy(hp: 60), E));
-        battle.Use('A', scald, 'c');
-        battle.Use('A', scald, 'c'); // overheated (2)
+        // a free spell (no roll) makes c Wet; a turn later it makes it Wet again
+        var soak = TestContent.Spell(
+            "soak", SpellSchool.Atmosphere, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
+            new ManaCost(0), new ApplyConditionEffect("wet")) with { Tokens = 0, Attack = AttackAttribute.None };
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Thermalist(soak), P), ('c', TestContent.Dummy(hp: 60), E));
+        battle.Use('A', soak, 'c'); // wet (2)
         battle.EndTurn('A');
         battle.EndTurn('c'); // 1 left
         Assert.Equal(1, battle.UnitOf('c').Conditions[0].TurnsLeft);
-        battle.Use('A', scald, 'c'); // scorched
 
-        var again = battle.Use('A', scald, 'c'); // overheated again → refreshed
+        var again = battle.Use('A', soak, 'c'); // wet again → refreshed
 
         var condition = Assert.Single(battle.UnitOf('c').Conditions);
-        Assert.Equal(("overheated", 2), (condition.Definition.Id, condition.TurnsLeft));
+        Assert.Equal(("wet", 2), (condition.Definition.Id, condition.TurnsLeft));
         Assert.Contains(again.Events, e => e is ConditionApplied);
     }
 
@@ -204,7 +204,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(33, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
+        Assert.Equal(32, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
         Assert.Contains("corruption", ids);
         Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
         Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);

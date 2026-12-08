@@ -3,28 +3,35 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
 [ext_resource type="Script" path="res://game/Data/WindEffectResource.cs" id="s_wind"]
+[ext_resource type="Script" uid="uid://drteitn4e7dnx" path="res://game/Data/PushEffectResource.cs" id="s_push"]
 [ext_resource type="Texture2D" uid="uid://p0db4hehtfeg" path="res://assets/placeholder/spells/atmosphere/wind.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_wind")
-Reach = 6
-Cells = 4
-BurningRounds = 1
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_push")
+Cells = 1
+CollisionDamage = "1d6"
+GrazeRecoil = 0
+GrazeShoves = false
 
 [resource]
 script = ExtResource("s_spell")
 Id = "wind"
 Name = "Wind"
-AttackAttribute = 2
-Description = "1 Heat and 1 mana. Click a cell beside you for the direction. Every cloud within 6 (steam, Toxic Cloud) moves up to 4 cells that way, or disperses if you pick one of its cells. Burning cells within 6 last 1 more round end."
+AttackAttribute = 1
+Description = "2 Heat and 2 mana. A gust in a cone 5. First it blows the steam and Toxic Cloud out of the cone, and blows away every whole weather zone (Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in it (its edge alone: nothing). Then every unit in the cone, allies included, is rolled against and pushed 1 cell away (a Graze: not moved). Collision 1d6 + Might."
 Tier = 7
 CostTokens = 2
 MinRange = 1
-MaxRange = 1
+MaxRange = 5
 TargetRule = 4
-CostMana = 1
-CostHeat = 1
+CostMana = 2
+CostHeat = 2
+AreaShape = 2
+AreaSize = 5
 VisualId = "wind"
 School = 3
-Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
 Icon = ExtResource("icon")

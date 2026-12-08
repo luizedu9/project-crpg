@@ -142,7 +142,7 @@ public sealed class PlayerTurnController
             _engine.State.Rules.TokensPerTurn,
             self.HasReaction,
             self.Resources.MovePoints,
-            self.StridePerToken,
+            Tailwind.StrideOf(_engine.State, self),
             self.Mana,
             self.HasPool(PoolKind.Kinetic) ? self.Kinetic : null,
             self.HasPool(PoolKind.Heat) ? self.Heat : null,
@@ -322,12 +322,18 @@ public sealed class PlayerTurnController
         return Usable();
     }
 
-    /// <summary>Why the ability's action tokens can't be paid now; null when they can.</summary>
+    /// <summary>
+    /// Why the ability can't be used again this turn: its action tokens can't be paid, or the spell was already cast
+    /// (Rulebook §9.2); null when it can.
+    /// </summary>
     private ValidationReason? SpentReason(Unit self, AbilityDefinition ability) =>
-        !ability.IsReaction
-            && (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability, _engine.State)
+        ability.IsReaction ? null
+        : (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability, _engine.State)
             ? ValidationReason.NoTokensLeft
-            : null;
+        : ability.IsSpell && _engine.State.Phase != BattlePhase.Exploring && _engine.State.Rules.Magic.SpellOncePerTurn
+            && self.Resources.HasCast(ability.Id)
+            ? ValidationReason.SpellAlreadyCast
+        : null;
 
     private bool IsActive => _pending is not null;
 
@@ -574,7 +580,6 @@ public sealed class PlayerTurnController
         {
             _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
                 : picker.Spell?.ChoosesUnits == true ? TooltipText.ForUnitPicking(_picked.Count)
-                : picker.Spell?.Effects.Any(e => e is WindEffect) == true ? TooltipText.ForCloudPicking(_picked.Count)
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -619,7 +624,9 @@ public sealed class PlayerTurnController
         {
             var threats = _engine.PreviewMove(_unit, hovered);
             _highlights.ShowPath(path.Cells, threats.Select(t => t.From).ToList());
-            var move = TooltipText.ForMove(path.Cost, StrideSteps.For(Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.HeavyGroundCostMultiplier));
+            var move = TooltipText.ForMove(path.Cost, StrideSteps.For(
+                Self, _engine.State.Map, path.Cells, _engine.State.Rules.Terrain.HeavyGroundCostMultiplier,
+                stride: Tailwind.StrideOf(_engine.State, Self)));
             var terrain = TooltipText.ForTerrain(_engine.State, hovered);
             _tooltip.ShowText((threats.Count == 0
                 ? move

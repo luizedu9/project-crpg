@@ -8,9 +8,10 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Temperature on units is a condition, never a number (Rulebook §9.6). A heating effect makes a unit Scorched, ends its
-/// Chilled, or — when it is already Scorched — overloads it: <see cref="MagicRules.OverloadDamage"/> Fire (no Might),
-/// Overheated, and Scorched ends. A chilling effect mirrors it (Chilled, Frostbite, Ice) and applies twice to a Wet unit.
+/// Temperature on units is a condition, never a number (Rulebook §9.6). Applying Scorched (a heating effect) makes a unit
+/// Scorched, ends its Chilled, or — when it is already Scorched — overloads it: <see cref="MagicRules.OverloadDamage"/>
+/// Fire (no Might), Overheated, and Scorched ends; an Overheated unit can't become Scorched. Applying Chilled mirrors it
+/// (Chilled, Frostbite, Ice; a Frostbitten unit can't become Chilled) and applies twice to a Wet unit.
 /// A heating effect also removes Wet, deals Activation damage to a unit in a chemical state (§9.9), and heats the unit's
 /// cell (oil ignites, ice thaws, water boils; <see cref="TerrainEffects.Heat"/>). Objects have no temperature (§4.8).
 /// The caller resolves defeats.
@@ -40,7 +41,7 @@ internal static class Temperature
             {
                 End(target, conditions.Chilled, events);
             }
-            else
+            else if (!target.HasCondition(conditions.Overheated.Id)) // an Overheated unit can't be Scorched (§9.6)
             {
                 StateOps.ApplyCondition(state, target, conditions.Scorched, source, events);
             }
@@ -86,7 +87,7 @@ internal static class Temperature
             {
                 End(target, conditions.Scorched, events);
             }
-            else
+            else if (!target.HasCondition(conditions.Frostbite.Id)) // a Frostbitten unit can't be Chilled (§9.6)
             {
                 StateOps.ApplyCondition(state, target, conditions.Chilled, source, events);
             }

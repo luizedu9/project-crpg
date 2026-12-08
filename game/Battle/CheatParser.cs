@@ -33,13 +33,13 @@ public static class CheatParser
     [
         ("help", "this list"),
         ("clear", "empty the console"),
-        ("level <1-12>", "set the hero's level (up or down)"),
-        ("xp <n>", "give the hero n XP"),
+        ("level <1-12>", "set the whole party's level (up or down)"),
+        ("xp <n>", "give every hero n XP"),
         ("hp [n]", "heal n HP (full without n); a Downed or Unconscious hero gets up"),
         ("damage <n>", "deal n plain damage"),
         ("kill", "take the target to 0 HP (a Downed hero falls Unconscious)"),
         ("killall", "defeat every enemy on the map"),
-        ("mana [n]", "set Mana (full without n); also kinetic, heat, catalyst, solvent, precipitate"),
+        ("mana [n]", "set Mana (full without n); also kinetic, heat (or thermal), catalyst, solvent, precipitate"),
         ("magic", "fill every pool the target has"),
         ("tokens [n]", "set the acting unit's action tokens (the turn's count without n)"),
         ("reaction", "give the reaction back"),
@@ -58,6 +58,7 @@ public static class CheatParser
         ["mana"] = PoolKind.Mana,
         ["kinetic"] = PoolKind.Kinetic,
         ["heat"] = PoolKind.Heat,
+        ["thermal"] = PoolKind.Heat,
         ["catalyst"] = PoolKind.Catalyst,
         ["solvent"] = PoolKind.Solvent,
         ["precipitate"] = PoolKind.Precipitate,
@@ -101,6 +102,12 @@ public static class CheatParser
                 ? new CheatLine(new CheatCommand(unit, kind, amount, pool, Item: item, ConditionId: condition), null)
                 : CheatLine.Text("No target: hover a unit, or open the console on a hero's turn or while exploring.");
 
+        // the party levels together (Rulebook §3.4): any hero can carry it, no target needed
+        CheatLine OnParty(CheatKind kind, int? amount) =>
+            (target ?? state.Units.FirstOrDefault(u => u.IsHero)?.Id) is { } carrier
+                ? new CheatLine(new CheatCommand(carrier, kind, amount), null)
+                : CheatLine.Text("No hero in this battle.");
+
         CheatLine Needs(string usage) => CheatLine.Text($"Usage: {usage}");
 
         switch (verb)
@@ -110,9 +117,9 @@ public static class CheatParser
             case "clear":
                 return CheatLine.Text("");
             case "level" or "lvl":
-                return number is null ? Needs("level <1-12>") : On(CheatKind.Level, number);
+                return number is null ? Needs("level <1-12>") : OnParty(CheatKind.Level, number);
             case "xp":
-                return number is null ? Needs("xp <n>") : On(CheatKind.Xp, number);
+                return number is null ? Needs("xp <n>") : OnParty(CheatKind.Xp, number);
             case "hp" or "heal" or "life":
                 return On(CheatKind.Heal, number);
             case "damage" or "dmg" or "hurt":

@@ -156,7 +156,7 @@ public sealed class ConsumableTests
 
         Assert.Equal(ValidationReason.NoTokensLeft, UseItem(battle, "needs_two").Reason);
         Assert.True(UseItem(battle, "needs_one").IsAccepted);
-        Assert.Equal(new TurnResources(0, 0, 0) { TurnTokens = 3 }, battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 0, 0) { TurnTokens = 3 }, battle.UnitOf('A').Resources with { SpellsCast = null });
         Assert.Equal(10, battle.UnitOf('A').Mana.Value);
     }
 

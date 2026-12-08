@@ -123,7 +123,7 @@ public sealed class WaterTests
     [Fact]
     public void ConduitLine_AcceptsWetEnds()
     {
-        var battle = Started(["A.c..d"], new FixedDiceRoller(20, 1, 1, 20, 20, 15, 5, 15, 5),
+        var battle = Started(["A.c..d"], new FixedDiceRoller(20, 1, 1, 20, 20, 15, 15, 5),
             Arcwright(TestContent.SoakField(2), TestContent.ConduitLine), Foe('c'), Foe('d'));
         battle.Use('A', TestContent.SoakField(2), new GridPos(4, 0)); // c and d
 

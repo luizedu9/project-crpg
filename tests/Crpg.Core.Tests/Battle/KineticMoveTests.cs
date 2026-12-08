@@ -157,7 +157,7 @@ public sealed class KineticMoveTests
     public void Juggernaut_ChargesThroughEnemies_HittingEach_AndShovingThemAside()
     {
         // K charges east from (0,1) to (5,1) through c (2,1) and d (3,1); a wall under c sends it to its left (north)
-        var battle = Started(["......", "K.cd..", "..#..."], new FixedDiceRoller(20, 5, 1, 15, 3, 3, 15, 4, 4),
+        var battle = Started(["......", "K.cd..", "..#..."], new FixedDiceRoller(20, 5, 1, 15, 15, 3, 3),
             ('K', Caster(TestContent.Juggernaut), P), ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(hp: 30), E));
 
         var result = battle.Use('K', TestContent.Juggernaut, new GridPos(5, 1));
@@ -167,7 +167,7 @@ public sealed class KineticMoveTests
         Assert.Equal(6, PushOf(result, 'K').Path.Count);
         Assert.Equal(new GridPos(2, 0), battle.UnitOf('c').Position); // right (south) is a wall: left
         Assert.Equal(new GridPos(3, 2), battle.UnitOf('d').Position); // right of the charge
-        Assert.Equal((10 - 8, 30 - 10), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp)); // 2d6 + Might each
+        Assert.Equal((10 - 8, 30 - 8), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp)); // one 2d6 roll + Might for each
         Assert.Equal(0, battle.UnitOf('K').Kinetic.Value); // the charge gives no kinetic
     }
 

@@ -43,14 +43,18 @@ internal static class OpportunityAttacks
             .Select(r => (r.Unit, Ability: r.Ability!))
             .ToList();
         var threats = new List<OpportunityThreat>();
-        if (!Conditions.ConditionRules.ProvokesOpportunityAttacks(mover.Conditions)
-            || !Conditions.ConditionRules.AllowsMeleeAttacks(mover.Conditions))
+        if (!Conditions.ConditionRules.AllowsMeleeAttacks(mover.Conditions))
         {
-            return threats; // Slipstream (Rulebook §13); a Levitated mover can't receive melee attacks (§7)
+            return threats; // a Levitated mover can't receive melee attacks (Rulebook §7)
         }
 
         for (var step = 0; step + 1 < path.Count; step++)
         {
+            if (Magic.Tailwind.Shelters(state, mover, path[step]))
+            {
+                continue; // leaving a cell of its side's Slipstream provokes nothing (Rulebook §13)
+            }
+
             foreach (var (reactor, ability) in reactors)
             {
                 if (threats.All(t => t.Reactor != reactor.Id)

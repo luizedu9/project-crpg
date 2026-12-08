@@ -35,6 +35,11 @@ internal static class PushResolver
         List<IBattleEvent> events)
     {
         var (dx, dy) = GridDirection.Snap(caster.Position, target.Position);
+        if (outcome == RollOutcome.Graze && !push.GrazeShoves)
+        {
+            yield break; // Wind (Rulebook §13): a Graze moves no one
+        }
+
         var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1
         if (target.IsObject)
         {

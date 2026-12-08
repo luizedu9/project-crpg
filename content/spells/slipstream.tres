@@ -2,29 +2,29 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
-[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" path="res://game/Data/ZoneEffectResource.cs" id="s_zone"]
 [ext_resource type="Texture2D" uid="uid://bnjk8gytefinu" path="res://assets/placeholder/spells/atmosphere/slipstream.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("s_condition")
-ConditionId = "slipstream"
+script = ExtResource("s_zone")
+Zone = 12
+Rounds = 3
 
 [resource]
 script = ExtResource("s_spell")
 Id = "slipstream"
 Name = "Slipstream"
 AttackAttribute = 2
-Description = "1 Heat and 2 mana. You and each ally within 3 gain Slipstream: movement provokes no Opportunity Attacks for 1 turn."
+Description = "2 Heat and 2 mana. A tailwind within 3 of a cell 3–8 away for 3 round ends. Your side's units inside: their movement provokes no Opportunity Attacks, and each Stride gets +2. Enemies inside: each Stride gets −2 (they walk against the wind)."
 Tier = 6
 CostTokens = 2
-MinRange = 0
-MaxRange = 0
-TargetRule = 2
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
 CostMana = 2
-CostHeat = 1
+CostHeat = 2
 AreaShape = 1
 AreaSize = 3
-AlliesOnly = true
 VisualId = "slipstream"
 School = 3
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])

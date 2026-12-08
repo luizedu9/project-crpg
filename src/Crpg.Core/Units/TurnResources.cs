@@ -1,10 +1,12 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Grid;
 
 namespace Crpg.Core.Units;
 
 /// <summary>
 /// Per-turn resources (Rulebook §5.2, §4.3): the action tokens left, the movement points left in the current Stride
-/// action, the diagonal parity for the 1-2-1-2 rule, and how many weapon attacks the unit made this turn. The reaction
+/// action, the diagonal parity for the 1-2-1-2 rule, how many weapon attacks the unit made and which spells it cast this
+/// turn. The reaction
 /// is not here: it lasts past the unit's turn (<see cref="Unit.HasReaction"/>).
 /// </summary>
 /// <param name="MovePoints">Points left in the current Stride action; 0 when none is under way.</param>
@@ -44,6 +46,18 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
 
     /// <summary>Whether the last weapon attack this turn was paid with a restored token (its hit gives no kinetic).</summary>
     public bool AttackRestored { get; init; }
+
+    /// <summary>
+    /// The ids of the spells cast this turn, each followed by <c>;</c> (a string keeps the struct's value equality): each
+    /// spell at most once per turn (Rulebook §9.2). Null when none.
+    /// </summary>
+    public string? SpellsCast { get; init; }
+
+    /// <summary>Whether the spell <paramref name="id"/> was cast this turn (Rulebook §9.2).</summary>
+    public bool HasCast(AbilityId id) => SpellsCast?.Split(';').Contains(id.Value) == true;
+
+    /// <summary>These resources with the spell <paramref name="id"/> cast this turn.</summary>
+    public TurnResources WithCast(AbilityId id) => HasCast(id) ? this : this with { SpellsCast = SpellsCast + id.Value + ";" };
 
     /// <summary>Tokens left for anything but Strides and weapon attacks: <see cref="Tokens"/> − <see cref="Restored"/>.</summary>
     public int FreeTokens => Tokens - Restored;

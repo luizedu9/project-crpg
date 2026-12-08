@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bncx5nyx1uu5k"
-path="res://.godot/imported/downpour.png-000a0d63736f1e2dca19d4feda970333.ctex"
+uid="uid://dvbu74wwbp87a"
+path="res://.godot/imported/frost_nova.png-cff19278b2bd9cc3bb84eac14225ab50.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/atmosphere/downpour.png"
-dest_files=["res://.godot/imported/downpour.png-000a0d63736f1e2dca19d4feda970333.ctex"]
+source_file="res://assets/placeholder/spells/thermal/frost_nova.png"
+dest_files=["res://.godot/imported/frost_nova.png-cff19278b2bd9cc3bb84eac14225ab50.ctex"]
 
 [params]
 

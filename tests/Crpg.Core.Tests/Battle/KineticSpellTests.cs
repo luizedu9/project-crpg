@@ -289,10 +289,10 @@ public sealed class KineticSpellTests
     // ---- Sweep
 
     [Fact]
-    public void Sweep_StrikesEveryEnemyWithin1_WithTheWeapon_OneRollEach_NotAllies()
+    public void Sweep_StrikesEveryEnemyWithin1_WithTheWeapon_AnAttackRollEach_OneDamageRoll_NotAllies()
     {
-        // K (1,0); enemies c (0,0) and d (1,1); ally A (2,0). c: hit, d8 5 + 2; d: hit, d8 4 + 2
-        var battle = Started(["cKA", ".d."], new FixedDiceRoller(5, 20, 3, 1, 15, 5, 15, 4),
+        // K (1,0); enemies c (0,0) and d (1,1); ally A (2,0). c: hit, d8 5 + 2; d: hit, the same 5 + 2
+        var battle = Started(["cKA", ".d."], new FixedDiceRoller(5, 20, 3, 1, 15, 15, 5),
             ('c', TestContent.Dummy(), E), ('K', TestContent.Kineticist(TestContent.FreeKinetic(TestContent.Sweep)), P),
             ('A', TestContent.Dummy(), P), ('d', TestContent.Dummy(), E));
 
@@ -300,7 +300,7 @@ public sealed class KineticSpellTests
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.Equal(2, result.Events.OfType<AttackRolled>().Count());
-        Assert.Equal((3, 4, 10), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp, battle.UnitOf('A').Hp));
+        Assert.Equal((3, 3, 10), (battle.UnitOf('c').Hp, battle.UnitOf('d').Hp, battle.UnitOf('A').Hp));
         Assert.Equal(0, battle.UnitOf('K').Kinetic.Value); // the blows give no kinetic
         Assert.Equal(8, battle.UnitOf('K').Mana.Value);
     }

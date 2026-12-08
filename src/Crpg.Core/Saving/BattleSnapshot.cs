@@ -31,6 +31,8 @@ namespace Crpg.Core.Saving;
 /// <param name="ElectricFields">Electrify's fields still on the board (Rulebook §14); null in older saves.</param>
 /// <param name="Orbs">Ball Lightning orbs still on the board (Rulebook §14); null in older saves.</param>
 /// <param name="Wells">Gravity Well cells and their centres (Rulebook §11); null in older saves.</param>
+/// <param name="Tailwinds">Slipstream cells and their side (Rulebook §13); null in older saves.</param>
+/// <param name="WeatherCentres">Weather zone cells and their zone's centre (Rulebook §13); null in older saves.</param>
 public sealed record BattleSnapshot(
     BattlePhase Phase,
     int Round,
@@ -49,7 +51,9 @@ public sealed record BattleSnapshot(
     IReadOnlyList<FireLineSnapshot>? FireLines = null,
     IReadOnlyList<ElectricFieldSnapshot>? ElectricFields = null,
     IReadOnlyList<OrbSnapshot>? Orbs = null,
-    IReadOnlyList<WellSnapshot>? Wells = null);
+    IReadOnlyList<WellSnapshot>? Wells = null,
+    IReadOnlyList<TailwindSnapshot>? Tailwinds = null,
+    IReadOnlyList<WeatherCentreSnapshot>? WeatherCentres = null);
 
 /// <summary>
 /// An Electrify (Rulebook §14): its number, its damage (dice text), its electrified cells, and the units it already shocked.
@@ -62,6 +66,12 @@ public sealed record OrbSnapshot(GridPos Cell, string Caster, string Spell);
 
 /// <summary>A Gravity Well cell (Rulebook §11) and the centre it draws toward.</summary>
 public sealed record WellSnapshot(GridPos Cell, GridPos Center);
+
+/// <summary>A Slipstream cell (Rulebook §13) and the side whose tailwind it is.</summary>
+public sealed record TailwindSnapshot(GridPos Cell, Faction Side);
+
+/// <summary>A weather zone cell (Rulebook §13): its zone and that zone's centre.</summary>
+public sealed record WeatherCentreSnapshot(GridPos Cell, AreaEffect Zone, GridPos Centre);
 
 /// <summary>
 /// A Flame Line (Rulebook §12): its number, how often it may burn a unit, its burning cells, and the burns so far by unit id.

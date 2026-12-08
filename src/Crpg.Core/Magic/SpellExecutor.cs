@@ -79,7 +79,7 @@ internal static class SpellExecutor
             && (spell.Effects.Any(e => e is DarknessEffect or OilEffect or ToxicCloudEffect or ElectrifyEffect
                     or CondenseEffect or BurnCellsEffect { BurnsNow: true })
                 || ZoneOnly(spell))
-            ? boardArea.Cells(state.MapFor(ability), caster.Position, cell)
+            ? boardArea.Cells(state.AreaMapFor(ability), caster.Position, cell)
             : null;
         if (board is not null && spell.Effects.Any(e => e is DarknessEffect))
         {
@@ -97,33 +97,31 @@ internal static class SpellExecutor
             TerrainEffects.AddEffect(state, board, Terrain.AreaEffect.ToxicCloud, events);
         }
 
-        // Gravity (Rulebook §11): Lighten and Press make their zone; Atmosphere (§13): Downpour its weather; no roll
+        // Gravity (Rulebook §11): Lighten and Press make their zone; Atmosphere (§13): Slipstream its weather; no roll
         if (board is not null && spell.Effects.OfType<ZoneEffect>().FirstOrDefault() is { } boardZone)
         {
-            CreateZone(state, board, boardZone, cell, events);
+            CreateZone(state, board, boardZone, cell, caster.Faction, events);
         }
 
         // Condense (Rulebook §13): every dry cell of its area becomes wet; no roll
         if (board is not null && spell.Effects.Any(e => e is CondenseEffect))
         {
-            Water.Add(state, board.Where(c => Water.IsDry(state, c)), GroundChangeCause.Condense, events);
+            var fires = board.Where(c => state.Ground.Has(c, GroundState.Burning)).ToList();
+            Water.Add(state, board.Where(c => Water.IsDry(state, c)), GroundChangeCause.Condense, events); // fire: steam
+            foreach (var fire in fires)
+            {
+                TerrainEffects.Extinguish(state, fire, events, GroundChangeCause.Condense); // and the fire goes out
+            }
+
         }
 
-        // Condense, Downpour (Rulebook §13): a spell with no roll gains its Heat (§9.5)
+        // Condense (Rulebook §13): a spell with no roll gains its Heat (§9.5)
         if (board is not null)
         {
             foreach (var gain in spell.Effects.OfType<GainHeatEffect>())
             {
                 StateOps.GainHeat(caster, gain.Hit, events);
             }
-        }
-
-        // Wind (Rulebook §13): the clouds within reach move toward the clicked cell, or disperse; no roll
-        var wind = spell.Effects.OfType<WindEffect>().FirstOrDefault();
-        if (wind is not null)
-        {
-            Weather.Blow(state, caster, cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell), wind,
-                chosen, events);
         }
 
         // Distill (Rulebook §16): the Poisoned, the cloud or the water at the cell gives the caster Solvent; no roll
@@ -178,7 +176,7 @@ internal static class SpellExecutor
         }
 
         var cellSpell = board is not null || distill is not null || siphon is not null || kindled
-            || orb is not null || wind is not null || transmuted || spell.Effects.Any(e => e is CondenseEffect);
+            || orb is not null || transmuted || spell.Effects.Any(e => e is CondenseEffect);
 
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
         if (spell.Effects.OfType<FixationEffect>().FirstOrDefault() is { } fixation)
@@ -199,7 +197,13 @@ internal static class SpellExecutor
         {
             // Rulebook §4.7: every unit on the area's cells (Downed heroes too, §3.3), each resolved like a single
             // target; units that slide go farthest first, so the ones in front don't block them (Rulebook §13)
-            var areaCells = area.Cells(state.MapFor(ability), caster.Position, cell); // sound: walls don't shelter (§15)
+            var areaCells = area.Cells(state.AreaMapFor(ability), caster.Position, cell); // steam doesn't stop it; sound: walls don't (§15)
+            // Wind (Rulebook §13): the gust blows every airborne effect out of the area before the rolls; no roll
+            if (spell.Effects.Any(e => e is WindEffect))
+            {
+                Weather.ClearAir(state, areaCells, events);
+            }
+
             // Rime (Rulebook §13): the area's wet cells freeze first, the caster gains Heat for them; every unit is resolved
             if (spell.Effects.OfType<RimeEffect>().FirstOrDefault() is { } rime)
             {
@@ -209,7 +213,7 @@ internal static class SpellExecutor
 
             // Vaporize (Rulebook §13): the area's wet and icy cells boil first; only the units on them are scalded
             var boiled = spell.Effects.Any(e => e is VaporizeEffect) ? Boil(state, areaCells, events) : null;
-            var slides = spell.Effects.Any(e => e is SlideEffect);
+            var slides = spell.Effects.Any(e => e is SlideEffect or PushEffect); // farthest first, so the near ones have room
             var well = spell.Effects.Any(e => e is GravityWellEffect); // drawn to the center (Rulebook §11)
             var pulls = spell.Effects.Any(e => e is PullEffect); // Gravitic Pull: nearest the caster first (Rulebook §11)
             var picked = spell.ChoosesUnits // Levitate: the units the caster chose (Rulebook §11)
@@ -217,6 +221,7 @@ internal static class SpellExecutor
                 : null;
             var order = state.Initiative.Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
             var tally = new HeatTally();
+            var shared = new SharedRolls(); // the area's damage is rolled once (Rulebook §4.7)
             var targets = areaCells
                 .Select(state.UnitAt)
                 .OfType<Unit>()
@@ -225,7 +230,7 @@ internal static class SpellExecutor
                 .Where(u => !spell.SparesCaster || u.Id != caster.Id) // every other unit
                 .Where(u => !spell.EnemiesOnly || u.Faction != caster.Faction) // Sweep: every enemy (Rulebook §10)
                 .Where(u => !spell.AlliesOnly || u.Faction == caster.Faction) // Panacea: you and allies (Rulebook §16)
-                .Where(u => spell.AreaCondition is not { } only || u.HasCondition(only)) // Conflagration: Scorched (§12)
+                .Where(u => spell.AreaCondition is not { } only || u.HasCondition(only)) // an area condition (e.g. Scorched)
                 .Where(u => spell.Conductor is null || Lightning.Conducts(spell, u)) // Grid Collapse: Charged or Wet (§14)
                 .Where(u => picked is null || picked.Contains(u.Id))
                 .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position)
@@ -244,27 +249,16 @@ internal static class SpellExecutor
                 Light.Flare(state, cell, flare, targets, events); // lit (and unveiled) before the rolls (Rulebook §15)
             }
 
-            foreach (var hit in targets)
+            var casts = new List<CastContext>();
+            foreach (var hit in targets.Where(u => u.IsPresent))
             {
-                if (state.Phase == BattlePhase.Ended)
-                {
-                    break;
-                }
-
-                if (!hit.IsPresent)
-                {
-                    continue;
-                }
-
                 var each = new CastContext(
                     state, reactions, caster, hit, ability, spell, ammunition, KineticSpent(plan), dice, events)
                 {
                     IsArea = true,
-
-                    // slides go away from the caster (Rulebook §4.4)
-                    Direction = hit.Position == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, hit.Position),
                     Center = cell,
                     HeatTally = tally,
+                    Shared = shared,
                     Grounded = grounded,
                     Spread = spread,
                 };
@@ -273,18 +267,29 @@ internal static class SpellExecutor
                     each.ExtraDice.Add(fission.PerState); // 1d6 per chemical state on it, at most +2d6
                 }
 
-                foreach (var pending in Resolve(each))
-                {
-                    yield return pending;
-                }
+                casts.Add(each);
+            }
 
-                Ground(each);
+            // slides go away from the caster (Rulebook §4.4), from where the unit stands when its turn comes
+            foreach (var pending in ResolveArea(
+                casts,
+                before: each => each.Direction = each.Target.Position == caster.Position
+                    ? (0, 0)
+                    : GridDirection.Snap(caster.Position, each.Target.Position),
+                after: Ground))
+            {
+                yield return pending;
             }
 
             StateOps.ResolveDefeats(state, targets, events);
+            foreach (var gain in spell.Effects.OfType<GainHeatEffect>().Where(g => g.Fixed > 0))
+            {
+                StateOps.GainHeat(caster, gain.Fixed, events); // Endothermic Cone: whatever the rolls (Rulebook §12)
+            }
+
             if (spell.Effects.OfType<ZoneEffect>().FirstOrDefault() is { } areaZone && state.Phase != BattlePhase.Ended)
             {
-                CreateZone(state, areaCells, areaZone, cell, events); // the well, Heat Wave, Tempest stay (§11, §13)
+                CreateZone(state, areaCells, areaZone, cell, caster.Faction, events); // the well, Heat Wave, Tempest stay (§11, §13)
             }
 
             if (fission is not null && state.Phase != BattlePhase.Ended)
@@ -316,7 +321,8 @@ internal static class SpellExecutor
         }
         else if (spell.Effects.OfType<DropEffect>().FirstOrDefault() is { } drop)
         {
-            // Drop (Rulebook §11): the chosen Levitated units fall one by one, row by row
+            // Drop (Rulebook §11): the chosen Levitated units fall one by one, row by row; one damage roll (§4.7)
+            var dropShared = new SharedRolls();
             foreach (var falling in CellChoices.ChosenUnits(state, caster, ability, cell, chosen))
             {
                 if (state.Phase == BattlePhase.Ended)
@@ -329,7 +335,7 @@ internal static class SpellExecutor
                     continue;
                 }
 
-                foreach (var pending in Drop(state, reactions, caster, falling, ability, spell, drop, dice, events))
+                foreach (var pending in Drop(state, reactions, caster, falling, ability, spell, drop, dice, events, dropShared))
                 {
                     yield return pending;
                 }
@@ -433,14 +439,84 @@ internal static class SpellExecutor
     /// </summary>
     private static IEnumerable<PendingReaction> Resolve(CastContext cast)
     {
+        foreach (var pending in RollFor(cast))
+        {
+            yield return pending;
+        }
+
+        foreach (var pending in Land(cast))
+        {
+            yield return pending;
+        }
+    }
+
+    /// <summary>
+    /// An area (Rulebook §4.7): every unit's attack is rolled first, in order; then, unit by unit (still present), the
+    /// effects land — the damage dice rolled once for all (<see cref="SharedRolls"/>). <paramref name="before"/> runs
+    /// just before a unit's effects (its slide direction from where things stand then); <paramref name="after"/> just
+    /// after (grounding); <paramref name="stop"/> ends the landing early (a charge whose caster fell).
+    /// </summary>
+    private static IEnumerable<PendingReaction> ResolveArea(
+        IReadOnlyList<CastContext> casts,
+        Action<CastContext>? before = null,
+        Action<CastContext>? after = null,
+        Func<bool>? stop = null)
+    {
+        foreach (var each in casts)
+        {
+            if (each.State.Phase == BattlePhase.Ended)
+            {
+                yield break;
+            }
+
+            if (!each.Target.IsPresent)
+            {
+                continue;
+            }
+
+            foreach (var pending in RollFor(each))
+            {
+                yield return pending;
+            }
+        }
+
+        foreach (var each in casts)
+        {
+            if (each.State.Phase == BattlePhase.Ended || stop?.Invoke() == true)
+            {
+                yield break;
+            }
+
+            if (!each.Target.IsPresent)
+            {
+                continue;
+            }
+
+            before?.Invoke(each);
+            foreach (var pending in Land(each))
+            {
+                yield return pending;
+            }
+
+            after?.Invoke(each);
+        }
+    }
+
+    /// <summary>
+    /// The attack against <see cref="CastContext.Target"/> (or none: an auto-success, the caster's own Superconductor),
+    /// kept on the cast for <see cref="Land"/>.
+    /// </summary>
+    private static IEnumerable<PendingReaction> RollFor(CastContext cast)
+    {
         var (caster, target) = (cast.Caster, cast.Target);
         if (cast.Spell.Conductor is not null && Lightning.Shields(caster, target))
         {
             cast.Hit = true; // the caster's own Superconductor: its lightning passes through, harmless (Rulebook §7)
+            cast.Landed = false;
             yield break;
         }
 
-        var attack = new AttackResult();
+        var attack = cast.Attack;
         var rolled = Rolls(caster, target, cast.Ability, cast.IsArea);
         if (rolled)
         {
@@ -453,6 +529,7 @@ internal static class SpellExecutor
 
             if (!attack.Roll.Landed)
             {
+                cast.Landed = false;
                 yield break;
             }
         }
@@ -461,8 +538,20 @@ internal static class SpellExecutor
             Reactions.LoadShot(caster, cast.Ability, attack, cast.Events); // a Fling at an object still uses Frost Tip
         }
 
-        cast.Hit = true;
+        cast.Landed = true;
         cast.Outcome = rolled ? attack.Roll.Outcome : RollOutcome.Hit;
+    }
+
+    /// <summary>The effects of a cast whose attack (<see cref="RollFor"/>) landed, on its target.</summary>
+    private static IEnumerable<PendingReaction> Land(CastContext cast)
+    {
+        if (!cast.Landed)
+        {
+            yield break;
+        }
+
+        var (caster, target, attack) = (cast.Caster, cast.Target, cast.Attack);
+        cast.Hit = true;
         if (cast.Ammunition?.BonusDamage is { } shot)
         {
             cast.ExtraDice.Add(shot);
@@ -509,7 +598,7 @@ internal static class SpellExecutor
                 var dealt = RollEvents.Damage(
                     caster, target, RollPurpose.Damage, cast.Damage ?? damage.DiceFor(target), cast.Outcome,
                     cast.ExtraDice, damage.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, cast.Dice,
-                    state.Rules, cast.Events);
+                    state.Rules, cast.Events, shared: cast.Shared);
                 if (target.IsObject)
                 {
                     dealt *= damage.ObjectMultiplier; // Acid Flask: objects take double, before Resistance (Rulebook §16)
@@ -530,7 +619,7 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case RemoveConditionEffect remove when !cast.Graze && target.HasCondition(remove.ConditionId):
+            case RemoveConditionEffect remove when (!cast.Graze || remove.OnGraze) && target.HasCondition(remove.ConditionId):
                 var ended = target.Conditions.First(c => c.Definition.Id == remove.ConditionId).Definition;
                 target.RemoveCondition(remove.ConditionId);
                 cast.Events.Add(new ConditionRemoved(target.Id, ended.Id, ended.Name));
@@ -581,7 +670,7 @@ internal static class SpellExecutor
             case ChillingEffect:
                 break;
             case GainHeatEffect gain when !target.IsObject:
-                var heat = cast.Graze ? gain.Graze : gain.Hit; // Rulebook §9.5: the Graze value on a Graze
+                var heat = gain.Hit; // Rulebook §9.5: the full amount on a Hit, Critical or Graze
                 if (gain.Max > 0 && cast.HeatTally is { } tally)
                 {
                     heat = Math.Min(heat, gain.Max - tally.Heat); // Endothermic Cone: at most 4 in all
@@ -701,7 +790,7 @@ internal static class SpellExecutor
             case DropEffect drop when cast.IsArea:
                 var shock = RollEvents.Damage(
                     caster, target, RollPurpose.Damage, drop.Shockwave, cast.Outcome, cast.ExtraDice, -caster.DamageBonus,
-                    ability.DamageType, cast.Dice, state.Rules, cast.Events); // the shockwave adds no Might (Rulebook §11)
+                    ability.DamageType, cast.Dice, state.Rules, cast.Events, shared: cast.Shared); // no Might (Rulebook §11)
                 foreach (var pending in cast.Reactions.TakeDamage(
                     caster, target, shock, ability.DamageType, absorbable: false, cast.Events))
                 {
@@ -769,19 +858,20 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Whether <paramref name="spell"/> only makes a zone on the board (Lighten, Press, Downpour): a zone and nothing else
-    /// but a Heat gain. A zone with effects on units (Gravity Well, Heat Wave, Tempest) resolves them first.
+    /// Whether <paramref name="spell"/> only makes a zone on the board (Lighten, Press, Slipstream, Hush): a zone and nothing
+    /// else but a Heat gain. A zone with effects on units (Gravity Well, Cyclone, Heat Wave, Tempest) resolves them first.
     /// </summary>
     internal static bool ZoneOnly(SpellDefinition spell) =>
         spell.Effects.Any(e => e is ZoneEffect) && spell.Effects.All(e => e is ZoneEffect or GainHeatEffect);
 
     /// <summary>A gravity zone (<see cref="Gravity.CreateZone"/>) or a weather zone (<see cref="Weather.CreateZone"/>).</summary>
     private static void CreateZone(
-        BattleState state, IReadOnlyList<GridPos> cells, ZoneEffect zone, GridPos center, List<IBattleEvent> events)
+        BattleState state, IReadOnlyList<GridPos> cells, ZoneEffect zone, GridPos center, Faction side,
+        List<IBattleEvent> events)
     {
         if (Weather.IsWeather(zone.Zone))
         {
-            Weather.CreateZone(state, cells, zone, events);
+            Weather.CreateZone(state, cells, zone, center, side, events);
         }
         else
         {
@@ -860,8 +950,12 @@ internal static class SpellExecutor
         List<IBattleEvent> events)
     {
         var cells = chosen.Count > 0 ? chosen : Transmutation.FixationCells(state, ability, caster, cell, fixation);
+        var shared = new SharedRolls(); // the area's damage is rolled once (Rulebook §4.7)
         var removed = 0;
         var hurt = new List<Unit>();
+
+        // every enemy's attack first (Rulebook §4.7), then the states end and the one damage roll lands
+        var outcomes = new List<(Unit Unit, RollOutcome Outcome)>();
         foreach (var unit in cells.Select(state.UnitAt).OfType<Unit>().Where(u => !u.IsObject).Distinct()
                      .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList())
         {
@@ -870,8 +964,7 @@ internal static class SpellExecutor
                 yield break;
             }
 
-            var held = unit.Conditions.Where(c => fixation.Conditions.Contains(c.Definition.Id)).ToList();
-            if (held.Count == 0 || !unit.IsPresent)
+            if (!unit.IsPresent || !unit.Conditions.Any(c => fixation.Conditions.Contains(c.Definition.Id)))
             {
                 continue;
             }
@@ -886,12 +979,26 @@ internal static class SpellExecutor
                     yield return pending;
                 }
 
-                if (attack.Roll.Outcome is not (RollOutcome.Hit or RollOutcome.Critical))
-                {
-                    continue; // a Graze or a Miss: it keeps the state
-                }
-
                 outcome = attack.Roll.Outcome;
+            }
+
+            if (outcome is RollOutcome.Hit or RollOutcome.Critical) // a Graze or a Miss: it keeps the state
+            {
+                outcomes.Add((unit, outcome));
+            }
+        }
+
+        foreach (var (unit, outcome) in outcomes)
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                yield break;
+            }
+
+            var held = unit.Conditions.Where(c => fixation.Conditions.Contains(c.Definition.Id)).ToList();
+            if (held.Count == 0 || !unit.IsPresent)
+            {
+                continue;
             }
 
             foreach (var gone in held)
@@ -904,7 +1011,7 @@ internal static class SpellExecutor
             if (unit.Faction != caster.Faction)
             {
                 var dealt = RollEvents.Damage(caster, unit, RollPurpose.Damage, fixation.Damage, outcome, [], 0,
-                    DamageType.Chemical, dice, state.Rules, events);
+                    DamageType.Chemical, dice, state.Rules, events, shared: shared);
                 foreach (var pending in reactions.TakeDamage(caster, unit, dealt, DamageType.Chemical, false, events))
                 {
                     yield return pending;
@@ -1037,7 +1144,7 @@ internal static class SpellExecutor
 
         var fire = RollEvents.Damage(
             caster, target, RollPurpose.Damage, quicklime.FireDamage, cast.Outcome, [], -caster.DamageBonus,
-            DamageType.Fire, cast.Dice, state.Rules, cast.Events);
+            DamageType.Fire, cast.Dice, state.Rules, cast.Events, shared: cast.Shared);
         foreach (var pending in cast.Reactions.TakeDamage(
             caster, target, fire, DamageType.Fire, absorbable: false, cast.Events))
         {
@@ -1094,14 +1201,14 @@ internal static class SpellExecutor
 
         var (dx, dy) = GridDirection.Snap(target.Position, center);
         var moved = PushResolver.Slide(state, target, dx, dy, cells, cast.Dice, cast.Events, toward: center);
-        if (moved.CellsMoved < 1 || !target.IsAlive || state.Phase == BattlePhase.Ended)
+        if (well.Damage is not { } damage || moved.CellsMoved < 1 || !target.IsAlive || state.Phase == BattlePhase.Ended)
         {
             yield break;
         }
 
         var dealt = RollEvents.Damage(
-            caster, target, RollPurpose.Damage, well.Damage, cast.Outcome, cast.ExtraDice, 0, cast.Ability.DamageType,
-            cast.Dice, state.Rules, cast.Events);
+            caster, target, RollPurpose.Damage, damage, cast.Outcome, cast.ExtraDice, 0, cast.Ability.DamageType,
+            cast.Dice, state.Rules, cast.Events, shared: cast.Shared);
         foreach (var pending in cast.Reactions.TakeDamage(
             caster, target, dealt, cast.Ability.DamageType, absorbable: false, cast.Events))
         {
@@ -1125,7 +1232,8 @@ internal static class SpellExecutor
         SpellDefinition spell,
         DropEffect drop,
         IDiceRoller dice,
-        List<IBattleEvent> events)
+        List<IBattleEvent> events,
+        SharedRolls shared)
     {
         var fall = target.HasCondition(drop.HeavyCondition) ? drop.HeavyDamage : drop.Damage;
         if (target.Conditions.FirstOrDefault(c => c.Definition.Id == drop.Condition) is { } held)
@@ -1136,7 +1244,7 @@ internal static class SpellExecutor
 
         var dealt = RollEvents.Damage(
             caster, target, RollPurpose.Damage, fall, RollOutcome.Hit, [], 0, ability.DamageType, dice, state.Rules,
-            events);
+            events, shared: shared);
         StateOps.Damage(target, dealt, ability.DamageType, events);
         var landing = target.Position;
         var near = state.Units
@@ -1144,21 +1252,14 @@ internal static class SpellExecutor
                 && Octagonal.Distance(u.Position, landing) <= drop.Radius)
             .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X)
             .ToList();
-        foreach (var unit in near)
+        var casts = near.Select(unit => new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
         {
-            if (state.Phase == BattlePhase.Ended)
-            {
-                break;
-            }
-
-            var each = new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
-            {
-                IsArea = true,
-            };
-            foreach (var pending in Resolve(each))
-            {
-                yield return pending;
-            }
+            IsArea = true,
+            Shared = shared,
+        }).ToList();
+        foreach (var pending in ResolveArea(casts))
+        {
+            yield return pending;
         }
 
         StateOps.ResolveDefeats(state, [target, .. near], events);
@@ -1182,7 +1283,7 @@ internal static class SpellExecutor
 
         var rolled = RollEvents.Damage(
             caster, target, RollPurpose.Damage, weapon.Damage, cast.Outcome, extra, 0, weapon.DamageType,
-            cast.Dice, state.Rules, cast.Events);
+            cast.Dice, state.Rules, cast.Events, shared: cast.Shared); // Sweep: one roll for every enemy (Rulebook §4.7)
         var dealt = rolled;
         foreach (var pending in cast.Reactions.TakeDamage(
             caster, target, dealt, weapon.DamageType, absorbable: true, cast.Events))
@@ -1292,31 +1393,23 @@ internal static class SpellExecutor
         }
 
         var passed = SpellMoves.Passed(state, caster, path);
+        var shared = new SharedRolls(); // the charge's damage is rolled once (Rulebook §4.7)
         var direction = GridDirection.Snap(caster.Position, to);
         caster.Position = to;
         events.Add(new UnitPushed(caster.Id, path, StoppedEarly: false, BlockedBy: null));
         TerrainEffects.AfterSlide(state, caster, [path[0], to], dice, events);
-        foreach (var unit in passed)
-        {
-            if (state.Phase == BattlePhase.Ended || !caster.IsAlive)
-            {
-                break;
-            }
-
-            if (!unit.IsPresent)
-            {
-                continue;
-            }
-
-            var each = new CastContext(state, reactions, caster, unit, ability, spell, null, KineticSpent(plan), dice, events)
+        var casts = passed.Where(u => u.IsPresent).Select(unit =>
+            new CastContext(state, reactions, caster, unit, ability, spell, null, KineticSpent(plan), dice, events)
             {
                 IsArea = true,
-                Direction = SpellMoves.Aside(state, unit, direction),
-            };
-            foreach (var pending in Resolve(each))
-            {
-                yield return pending;
-            }
+                Shared = shared,
+            }).ToList();
+        foreach (var pending in ResolveArea(
+            casts,
+            before: each => each.Direction = SpellMoves.Aside(state, each.Target, direction),
+            stop: () => !caster.IsAlive))
+        {
+            yield return pending;
         }
 
         StateOps.ResolveDefeats(state, passed, events);
@@ -1380,24 +1473,17 @@ internal static class SpellExecutor
         List<Unit> grounded)
     {
         var units = Lightning.ConduitLineUnits(state, first.Position, second.Position);
-        foreach (var unit in units)
-        {
-            if (state.Phase == BattlePhase.Ended)
-            {
-                break;
-            }
-
-            var each = new CastContext(state, reactions, caster, unit, ability, spell, ammunition, 0, dice, events)
+        var shared = new SharedRolls(); // the line's damage is rolled once (Rulebook §4.7)
+        var casts = units.Select(unit =>
+            new CastContext(state, reactions, caster, unit, ability, spell, ammunition, 0, dice, events)
             {
                 IsArea = true,
+                Shared = shared,
                 Grounded = grounded,
-            };
-            foreach (var pending in Resolve(each))
-            {
-                yield return pending;
-            }
-
-            Ground(each);
+            }).ToList();
+        foreach (var pending in ResolveArea(casts, after: Ground))
+        {
+            yield return pending;
         }
 
         StateOps.ResolveDefeats(state, units, events);
@@ -1486,11 +1572,17 @@ internal static class SpellExecutor
 
         public bool Hit { get; set; }
 
+        /// <summary>The attack rolled against the target (<see cref="RollFor"/>); empty without a roll.</summary>
+        public AttackResult Attack { get; } = new();
+
+        /// <summary>Whether <see cref="RollFor"/> let the effects land (a Hit, Critical or Graze, or no roll needed).</summary>
+        public bool Landed { get; set; }
+
         /// <summary>One unit of an area spell: its damage is never a melee hit (no Braced, no Cryo Snap; Sweep's blows are).</summary>
         public bool IsArea { get; init; }
 
         /// <summary>The spell's direction (caster → clicked cell, snapped to the 8 directions): where slides go.</summary>
-        public (int Dx, int Dy) Direction { get; init; }
+        public (int Dx, int Dy) Direction { get; set; }
 
         /// <summary>An Arc Discharge jump or a Ricochet bounce (not aimed).</summary>
         public bool IsJump { get; init; }
@@ -1509,6 +1601,9 @@ internal static class SpellExecutor
 
         /// <summary>The Heat an area's units have given the caster so far (Endothermic Cone's cap); null for one target.</summary>
         public HeatTally? HeatTally { get; init; }
+
+        /// <summary>The area's one damage roll, shared by its units (Rulebook §4.7); null for one target.</summary>
+        public SharedRolls? Shared { get; init; }
 
         /// <summary>The units this spell grounded so far, whose heating effects wait for its end (Rulebook §9.7).</summary>
         public List<Unit>? Grounded { get; init; }

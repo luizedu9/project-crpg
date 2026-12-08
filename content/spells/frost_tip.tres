@@ -3,17 +3,22 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
 [ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="e_condition"]
+[ext_resource type="Script" path="res://game/Data/GainHeatEffectResource.cs" id="e_gainheat"]
 [ext_resource type="Texture2D" uid="uid://djxuato4e8jao" path="res://assets/placeholder/spells/thermal/frost_tip.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("e_condition")
 ConditionId = "frost_tip"
 
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("e_gainheat")
+Hit = 2
+
 [resource]
 script = ExtResource("1_spell")
 Id = "frost_tip"
 Name = "Frost Tip"
-Description = "1 mana. Your next arrow, shot or thrown javelin this turn: on a Hit, a chilling effect on its target and you gain 2 Heat; on a Graze, you gain 1 Heat."
+Description = "1 mana. Gain 2 Heat. Your next ranged attack this turn (an arrow, shot or thrown javelin): on a Hit, apply Chilled to its target."
 AttackAttribute = 2
 CostTokens = 1
 MinRange = 0
@@ -22,6 +27,6 @@ TargetRule = 2
 CostMana = 1
 Tier = 1
 School = 1
-Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0")])
+Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
 VisualId = "frost_tip"
 Icon = ExtResource("icon")

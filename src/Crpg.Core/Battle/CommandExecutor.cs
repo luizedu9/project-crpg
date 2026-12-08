@@ -131,6 +131,7 @@ internal sealed class CommandExecutor
                 UseItem(unit, useItem, events);
                 break;
             case EndTurnCommand:
+                Magic.Weather.EndOfTurn(_state, unit, _dice, events); // Cyclone, Heat Wave, Tempest (Rulebook §13)
                 Chemistry.GoOff(_state, unit, _dice, events); // Unstable (Rulebook §7)
                 StateOps.TickConditions(_state, unit, events);
                 events.Add(new TurnEnded(unit.Id));
@@ -547,6 +548,7 @@ internal sealed class CommandExecutor
     private IEnumerable<PendingReaction> Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
     {
         var cells = _validator.Reachable(unit).PathTo(move.Destination).Cells;
+        var stride = Magic.Tailwind.StrideOf(_state, unit); // the tailwind where the walk begins (Rulebook §13)
         var start = 0;
         var threats = OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step).ToDictionary(g => g.Key);
         var burning = Enumerable.Range(1, cells.Count - 1)
@@ -557,7 +559,7 @@ internal sealed class CommandExecutor
             {
                 // entering a burning or electrified cell or a Heat Wave hurts at once (Rulebook §4.9, §13, §14); a unit
                 // that falls stops there
-                Walk(unit, cells, start, step, events);
+                Walk(unit, cells, start, step, stride, events);
                 start = step;
                 TerrainEffects.Enter(_state, unit, cells[step], _dice, events, cells[step - 1]);
                 if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
@@ -584,7 +586,7 @@ internal sealed class CommandExecutor
                 continue;
             }
 
-            Walk(unit, cells, start, cell.Key, events);
+            Walk(unit, cells, start, cell.Key, stride, events);
             start = cell.Key;
             foreach (var pending in _reactions.AskGroup(offers, oneEachAbility: false))
             {
@@ -611,7 +613,7 @@ internal sealed class CommandExecutor
             }
         }
 
-        Walk(unit, cells, start, cells.Count - 1, events);
+        Walk(unit, cells, start, cells.Count - 1, stride, events);
     }
 
     /// <summary>
@@ -619,8 +621,9 @@ internal sealed class CommandExecutor
     /// from the current Stride action and starting new ones with tokens as needed (Rulebook §4.3,
     /// <see cref="StrideSteps"/>). Each Stride action ending at least <c>StrideKineticDistance</c> from where it began
     /// gives <c>KineticPerStride</c> plus the walker's gear bonus (Rulebook §9.4, §8.9; Surge's points don't count).
+    /// <paramref name="stride"/>: the points per Stride action, fixed where the walk began (Slipstream, Rulebook §13).
     /// </summary>
-    private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, List<IBattleEvent> events)
+    private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, int stride, List<IBattleEvent> events)
     {
         if (to <= from)
         {
@@ -630,7 +633,7 @@ internal sealed class CommandExecutor
         var walked = cells.Skip(from).Take(to - from + 1).ToList();
         var magic = _state.Rules.Magic;
         var walk = StrideSteps.For(
-            unit, _state.Map, walked, _state.Rules.Terrain.HeavyGroundCostMultiplier, magic.StrideKineticDistance);
+            unit, _state.Map, walked, _state.Rules.Terrain.HeavyGroundCostMultiplier, magic.StrideKineticDistance, stride);
         if (walk.Reached != walked.Count - 1)
         {
             throw new InvalidOperationException($"Validated walk of {unit.Id} can't be paid.");
@@ -672,12 +675,17 @@ internal sealed class CommandExecutor
 
         if (_state.Phase != BattlePhase.Ended)
         {
-            Magic.Weather.EndOfRound(_state, _dice, events); // Downpour rains, Tempest batters (Rulebook §5.4, §13)
+            Magic.Weather.EndOfRound(_state, events); // Heat Wave parches (Rulebook §5.4, §13)
         }
 
         if (_state.Phase != BattlePhase.Ended)
         {
             Magic.Gravity.DrawWells(_state, _dice, events); // Gravity Wells draw their units one cell (Rulebook §5.4)
+        }
+
+        if (_state.Phase != BattlePhase.Ended)
+        {
+            Magic.Weather.DrawCyclones(_state, _dice, events); // so do Cyclones (Rulebook §13)
         }
 
         if (_state.Phase != BattlePhase.Ended)
@@ -844,9 +852,13 @@ internal sealed class CommandExecutor
             AttackRestored = restored > 0,
             WeaponAttacks = user.Resources.WeaponAttacks + (ability.IsAttack ? 1 : 0),
         };
+        if (ability.IsSpell && _state.Phase != BattlePhase.Exploring)
+        {
+            user.Resources = user.Resources.WithCast(ability.Id); // once per turn (Rulebook §9.2)
+        }
         events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId, ability.Source));
         var affected = ability.Spell?.Area is { } area
-            ? area.Cells(_state.MapFor(ability), user.Position, use.Target).Select(_state.UnitAt)
+            ? area.Cells(_state.AreaMapFor(ability), user.Position, use.Target).Select(_state.UnitAt)
             : [_state.UnitAt(use.Target), use.SecondTarget is { } other ? _state.UnitAt(other) : null];
         Light.BreakVeil(user, ability, affected.OfType<Unit>().Distinct().ToList(), events); // Rulebook §15
         var ammunition = SpendItems(user, ability, events);

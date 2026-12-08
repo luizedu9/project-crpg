@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("e_damage")
-Damage = "2d6"
+Damage = "3d6"
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("e_heating")
@@ -21,7 +21,7 @@ script = ExtResource("e_boil")
 script = ExtResource("1_spell")
 Id = "flashpoint"
 Name = "Flashpoint"
-Description = "5 Heat and 3 mana. Everyone within 1 of the cell (allies too) takes 2d6 + Might Fire and a heating effect (Graze: half damage). Whatever the rolls, the oil there ignites and up to 2 wet cells you pick boil into steam."
+Description = "5 Heat and 3 mana. Everyone within 2 of the cell (allies too) takes 3d6 + Might Fire and apply Scorched (Graze: half damage). Whatever the rolls, the oil there ignites and up to 2 wet cells you pick boil into steam."
 DamageType = 1
 AttackAttribute = 1
 CostTokens = 3
@@ -31,6 +31,7 @@ TargetRule = 4
 CostMana = 3
 CostHeat = 5
 AreaShape = 1
+AreaSize = 2
 Tier = 4
 School = 1
 Effects = Array[ExtResource("2_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])

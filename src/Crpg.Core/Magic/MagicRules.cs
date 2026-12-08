@@ -11,6 +11,9 @@ public sealed record MagicRules
     /// <summary>The spec's numbers.</summary>
     public static MagicRules Default { get; } = new();
 
+    /// <summary>Whether a unit casts each spell at most once per turn (Rulebook §9.2); off only in rule tests.</summary>
+    public bool SpellOncePerTurn { get; init; } = true;
+
     /// <summary>Kinetic pool maximum before Might (Rulebook §3.2: <c>8 + Might</c>; starts at 0, never decays).</summary>
     public int KineticMax { get; init; } = 8;
 

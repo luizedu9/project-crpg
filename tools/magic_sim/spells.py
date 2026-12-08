@@ -308,8 +308,8 @@ def _cone(st, h, e):
     for t in area(st, 'cone3'):
         w = roll(st, h.int, t)
         damage(st, t, w, [(1, 6)], h.mig, 'ice')
-        chill(st, t, onhit(w)); g += onhit(w)
-    hgain(h, 'H', min(4, g), h.Hmax)
+        chill(st, t, onhit(w)); g += onhit(w) + w[2]   # a Graze gains the full Heat
+    hgain(h, 'H', 2 + min(4, g), h.Hmax)
 S('Endothermic Cone', 'therm', 4, 3, mana=3, run=_cone)
 
 def _ignite(st, t, w):
@@ -319,13 +319,14 @@ def _ignite(st, t, w):
 
 def _flashpoint(st, h, e):
     boiled = 0
-    for t in area(st, 'r1'):
+    for t in area(st, 'r2'):
         w = roll(st, h.int, t, True)
-        damage(st, t, w, [(2, 6)], h.mig, 'fire')
+        damage(st, t, w, [(3, 6)], h.mig, 'fire')
         heat(st, t, onhit(w))
         _ignite(st, t, 1.0)
         if boiled < 2 and t.on.get('water', 0) > 0:
             t.on['steam'] = t.on['water']; t.od['steam'] = 2; boiled += 1
+    friendly(st, n_allies(st, 'ally_r2'), h.int, [(3, 6)], h.mig)
 S('Flashpoint', 'therm', 4, 3, mana=3, H=5, run=_flashpoint)
 
 def _flameline(st, h, e):
@@ -335,29 +336,30 @@ def _flameline(st, h, e):
 S('Flame Line', 'therm', 4, 2, mana=2, H=3, run=_flameline)
 
 def _inferno(st, h, e):
-    for t in area(st, 'r2'):
+    for t in area(st, 'r1'):
         w = roll(st, h.int, t, True)
         damage(st, t, w, [(3, 6)], h.mig, 'fire')
         heat(st, t, onhit(w))
         t.on['burning'] = 1.0; t.od['burning'] = 2
-    friendly(st, n_allies(st, 'ally_r2'), h.int, [(3, 6)], h.mig)
+    friendly(st, n_allies(st, 'ally_r1'), h.int, [(3, 6)], h.mig)
 S('Inferno', 'therm', 5, 3, mana=4, H=6, run=_inferno)
 
 def _azero(st, h, e):
     w = roll(st, h.int, e, True)
     damage(st, e, w, [(2, 8)], h.mig, 'ice')
     chill(st, e, onhit(w))
-    hgain(h, 'H', 2 * onhit(w) + 1 * w[2], h.Hmax)
+    hgain(h, 'H', 2 * (onhit(w) + w[2]), h.Hmax)   # a Graze gains the full Heat
 S('Absolute Zero', 'therm', 5, 2, mana=4, tgt='E', run=_azero)
 
-def _conflag(st, h, e):
-    for t in area(st, 'r3'):
-        p = t.p('scorched')
-        if p <= 0: continue
-        damage(st, t, scale(AUTO, p) if st.ev else AUTO, [(1, 6)], 0, 'fire')
-        heat(st, t, p if st.ev else 1.0)
-S('Conflagration', 'therm', 5, 3, mana=3, H=4, run=_conflag,
-  extra=lambda st, h: sum(t.p('scorched') for t in area(st, 'r3')) >= (0.6 if st.ev else 1))
+def _nova(st, h, e):
+    g = 0
+    for t in area(st, 'r2'):
+        w = roll(st, h.int, t)
+        damage(st, t, w, [(2, 6)], h.mig, 'ice')
+        chill(st, t, onhit(w)); g += onhit(w) + w[2]
+    friendly(st, n_allies(st, 'ally_r2'), h.int, [(2, 6)], h.mig)   # centred on the caster: allies close by
+    hgain(h, 'H', 2 + min(4, g), h.Hmax)
+S('Frost Nova', 'therm', 5, 3, mana=4, extra=lambda st, h: h.engaged, run=_nova)
 
 # ================================================================ Atmosphere
 def _condense(st, h, e):
@@ -379,7 +381,7 @@ def _vaporize(st, h, e):
         t.on['steam'] = max(t.on.get('steam', 0), p); t.od['steam'] = 2
 S('Vaporize', 'atmo', 6, 3, mana=2, H=2, run=_vaporize,
   extra=lambda st, h: sum(_wetcell(t) for t in area(st, 'r2')) >= (0.5 if st.ev else 1))
-S('Slipstream', 'atmo', 6, 2, mana=2, H=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
+S('Slipstream', 'atmo', 6, 2, mana=2, H=2, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
 
 def _rime(st, h, e):
     cells = 0.0
@@ -391,16 +393,20 @@ def _rime(st, h, e):
             t.on['ice'] = max(t.on.get('ice', 0), pw); t.od['ice'] = 2; cells += 3 * pw
     hgain(h, 'H', min(6, cells), h.Hmax)
 S('Rime', 'atmo', 7, 3, mana=3, run=_rime)
-S('Wind', 'atmo', 7, 2, mana=1, H=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
+S('Wind', 'atmo', 7, 2, mana=2, H=2, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
 S('Quench', 'atmo', 7, 0, mana=1, react=True, dmg=False)
 
-def _downpour(st, h, e):
+def _cyclone(st, h, e):
+    # a whirlwind (Rulebook §13): pulled 1 toward the centre on a Hit (1d6 + Might), again each round end
     mem = {}
-    for t in area(st, 'r3'):
-        addc(st, t, 'wet', 1.0); t.on['water'] = 1.0; t.on['burning'] = 0.0; mem[t.i] = 1.0
-    st.zones.append(Zone('downpour', 3, mem))
-    hgain(h, 'H', 3, h.Hmax)
-S('Downpour', 'atmo', 8, 2, mana=3, run=_downpour, dmg=False)
+    for t in area(st, 'r2'):
+        w = roll(st, h.int, t, True)
+        damage(st, t, w, [(1, 6)], h.mig, 'phys')
+        mem[t.i] = 1.0
+    friendly(st, n_allies(st, 'ally_r2'), h.int, [(1, 6)], h.mig)
+    st.zones.append(Zone('cyclone', 3, mem))
+    st.cluster = min(2, st.cluster + 1)
+S('Cyclone', 'atmo', 8, 3, mana=3, H=4, run=_cyclone)
 
 def _heatwave(st, h, e):
     mem = {}

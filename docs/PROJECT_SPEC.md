@@ -5,7 +5,7 @@
 > [`Rulebook.md`](Rulebook.md), which is the supreme authority; this document comes second and never repeats it.
 >
 > **Companion documents:** [`Rulebook.md`](Rulebook.md) (the rules), [`CODEMAP.md`](CODEMAP.md) (index of code
-> folders), the `README.md` of each code folder, and [`CHECKLIST.md`](CHECKLIST.md) (what only a person can check).
+> folders), and the `README.md` of each code folder.
 
 ---
 
@@ -236,13 +236,13 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Rule numbers | `RulesConfig.Magic` (`MagicRules`); spell numbers in spell content |
 | Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, area, targeting extras) |
 | Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Transmutation components; a `DiscountedCost` picks a cheaper form while `Discounts.Applies`), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
-| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Wind's clouds, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
+| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
 | Forced movement | `PushResolver` (conditions scale it, oil and ice lengthen it, Heavy doubles collisions), slides, pulls and Swing; `UnitPushed` events. Destinations and paths the player picks (Swing, Launch, Juggernaut's charge, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
-| Temperature | `Magic/Temperature` (heating and chilling effects, overloads); its conditions from the catalog |
+| Temperature | `Magic/Thermal/Temperature` (heating and chilling effects, overloads); its conditions from the catalog |
 | Lightning | `Lightning` (chains and lines through conductors, Superconductor); `SpellExecutor` grounds the Charged units hit and heats them after the last jump; `Electricity` keeps Electrify's fields and Ball Lightning's orbs on the battle state (saved) |
-| Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles wet cells, steam and ice; the derived `Map` flags oil and Press's heavy ground for `Pathfinder` / `StrideSteps`; `GroundChanged` / `AreaEffectChanged` events |
+| Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles wet cells, steam and ice; the derived `Map` flags oil and the heavy ground of Press and Cyclone for `Pathfinder` / `StrideSteps`; `GroundChanged` / `AreaEffectChanged` events |
 | Objects | Units with a `BattleObject` (walls on the derived map; terrain left when destroyed) |
 | Per-character data | `UnitDefinition.MaxMana`, `Spells` (content: `UnitResource`) |
 | Content | `content/spells/*.tres` (`SpellResource` + effect resources) |
@@ -331,7 +331,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   and Wet for lightning, Heavy for Crush, Overheated / Frostbite / Levitated for their payoffs, Scorched / Chilled for an overload, oil for heat), and
   subtracts its cost to the caster (Mana, Heat, other resources), adding the Heat a cold spell gives. Options are compared **per action token**; a cast
   needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
-  needing real planning (Shroud, Distill, Condense, Surge, Conduit Line, Wind, zone-only spells — Lighten, Press, Downpour, Hush — and Transmute, Transpose, Fixation,
+  needing real planning (Shroud, Distill, Condense, Surge, Conduit Line, Wind, zone-only spells — Lighten, Press, Hush, Slipstream — and Transmute, Transpose, Fixation,
   Exchange, Solidify, Permute) are not used; `ChoosesUnits` spells (Levitate, Drop) take every enemy.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
@@ -419,7 +419,8 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   `UnitDefeated`, `UnitTeleported`…); deaths, turn and combat ends follow as after any command. Refused while a
   reaction waits or after the battle ends.
 - **Who:** fixed when the console opens — the target is the unit under the mouse, else the acting hero (or the exploring
-  leader); `tp` moves the acting hero / leader to the cell under the mouse; `tokens` is the acting unit's.
+  leader); `tp` moves the acting hero / leader to the cell under the mouse; `tokens` is the acting unit's; `level` and
+  `xp` are the whole party's (no target needed).
 - **When:** on a hero's turn the cheat is that turn's command (`PlayerTurnController.Submit`); while exploring, the next
   world clock request (`ExplorationController.Submit`); never on an AI turn (the console says "Not now").
 - **Options** (case-insensitive; `[n]` optional, `<n>` required; aliases in parentheses):
@@ -428,14 +429,14 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   |---|---|
   | `help` (`?`) | lists every cheat |
   | `clear` | empties the console |
-  | `level <1-12>` (`lvl`) | sets a hero's level, up or down (XP to the level's threshold; HP and Mana follow) |
-  | `xp <n>` | gives a hero n XP; levels follow |
+  | `level <1-12>` (`lvl`) | sets the whole party's level, up or down (XP to the level's threshold; HP and Mana follow) |
+  | `xp <n>` | gives every hero n XP; levels follow |
   | `hp [n]` (`heal`, `life`) | heals n HP, full without n; a Downed or Unconscious hero gets up |
   | `damage <n>` (`dmg`, `hurt`) | deals n plain damage (no roll, no Resistance) |
   | `kill` | takes the target to 0 HP (a hero goes Downed; a Downed hero falls Unconscious) |
   | `killall` | defeats every living enemy on the map (drops, XP; may end the combat or battle) |
   | `mana [n]` | sets Mana, full without n |
-  | `kinetic [n]`, `heat [n]` | sets Kinetic / Heat, full without n (full Kinetic doesn't make it Charged) |
+  | `kinetic [n]`, `heat [n]` (`thermal`) | sets Kinetic / Heat, full without n (full Kinetic doesn't make it Charged) |
   | `catalyst [n]`, `solvent [n]`, `precipitate [n]` | sets a Chemistry component, full without n |
   | `magic` (`pools`) | fills every pool the target has |
   | `tokens [n]` (`ap`) | sets the acting hero's action tokens, the turn's count without n |
@@ -548,7 +549,7 @@ never the battle controller's logic (§7).
 ```
 /                    Godot project root (project.godot, ProjectCRPG.sln, ProjectCRPG.csproj, Directory.Build.props)
 ├── CLAUDE.md        how an agent session starts (reading order, commands, rules)
-├── docs/            Rulebook, PROJECT_SPEC (this file), CODEMAP, CHECKLIST, TODO
+├── docs/            Rulebook, SpellDesign, PROJECT_SPEC (this file), CODEMAP
 ├── src/Crpg.Core/   pure C# rules library — folders listed in CODEMAP
 ├── tests/Crpg.Core.Tests/   xUnit; mirrors Core folders; includes the docs tests
 ├── game/            Godot-side code + scenes, by feature — folders listed in CODEMAP
@@ -617,17 +618,15 @@ Goal: anyone (human or agent) can find and use any type **without opening source
   negative resources, and the same seed replays the same battle.
 - AI scenario tests check choices on small maps (who to attack, friendly fire, hazards).
 
-### 11.3 Manual checklist
-- [`CHECKLIST.md`](CHECKLIST.md) is the one list of what only a person can check in Godot (looks, feel, input, UI
-  flows, AI behaviour). A change that touches one of those adds or edits the matching item and leaves it unticked; the
-  user ticks them. Items that no longer apply are removed.
+### 11.3 Manual checks
+- There is no checklist file. What only a person can check in Godot (looks, feel, input, UI flows) is named in
+  the task's final reply.
 
 ### 11.4 Definition of done (every task)
 1. `dotnet build` succeeds with zero warnings.
 2. `dotnet test` passes (includes the docs tests).
 3. Folder READMEs and `CODEMAP.md` updated for any added / changed / removed public member.
-4. The Rulebook updated for any rule change; this document for any structural change; `CHECKLIST.md` for any visible
-   change.
+4. The Rulebook updated for any rule change; this document for any structural change.
 5. No unrelated changes.
 
 ---
@@ -651,32 +650,8 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 
 ## 13. Development history
 
-| # | Milestone | What it delivered |
-|---|---|---|
-| M0 | Skeleton | Godot project, Core library, tests, CODEMAP + READMEs, docs coverage. |
-| M1 | Core grid | Map, octagonal distance, pathfinding, reachability, line of sight. |
-| M2 | Core battle | Dice, units, abilities, `BattleEngine` (initiative, turns, move, attack, defeat, victory); headless battles. |
-| M3 | Board view | Tile map, unit views, event player animating moves and attacks; AI vs AI on screen. |
-| M4 | Player control | Input modes, move and range highlights, action bar, End Turn, previews. |
-| M5 | HUD & feedback | Turn order, unit panel, combat log, floating numbers, projectiles, end screen + restart. |
-| M6 | AI | Melee and ranged brains with scenario tests. |
-| M7 | Content pipeline | Units, weapons, abilities and encounters as `.tres`; new enemies need no code. |
-| M8 | Art pass prep | `SpriteUnitVisual`, placeholder sprites for every unit, visual swap by data. |
-| M9 | Inventory & equipment | One weapon in hand, inventory panel, thrown weapons, weapon sprites, AI weapon choice. |
-| M10 | Magic framework | Pools, spells as abilities with energy costs, thermal overload, generic conditions, resource bars, grouped action bar. |
-| M11 | Attributes | Four attributes on every unit; dice-only abilities; melee / ranged delivery. |
-| M12 | Inventory & ammunition | Equipment slots, two-handed weapons, ammunition, inventory window. |
-| M13 | AI casting & spell costs | Caster brain; every spell costs mana; thermal consequences. |
-| M16 | Consumables & HUD | Salves and shards, dice tray, action bar icons, portrait turn order. |
-| M17 | Action economy | Reactions with opportunity attacks, path warning. |
-| M18 | Kinetic spells & reaction choice | Reaction prompts; the Kinetic school. |
-| M19 | Thermal spells | The Thermal school. |
-| M20 | Areas of effect | Radius and cone areas, area previews, AI area casts. |
-| M21 | Electric school | Charged condition and lightning. |
-| M22 | Exploration | Real-time exploration, vision cones, joining combat, patrols. |
-| v0.2 | Rulebook implementation | Code, content and docs brought to the Rulebook: Rulebook names; 3 action tokens and Stride; Critical / Hit / Graze / Miss; terrain layers and objects; all eight schools; the Stonewright; Reagents, Sling, unarmed Strike, loot and Field Rest; the §19 bestiary and Elites; the sandbox encounter; the expected-value AI; previews, terrain hover and condition chips. |
-
-Ideas not in the game yet are listed in Rulebook §20.
+The milestone table is in the root [`README.md`](../README.md) ("How it was built"). Ideas not in the game yet
+are listed in Rulebook §20.
 
 ---
 

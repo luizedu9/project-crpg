@@ -14,7 +14,17 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Items/` | Items (weapons, ammunition), equipment slots, unit inventory | `ItemDefinition`, `Inventory` | [README](../src/Crpg.Core/Items/README.md) |
 | `src/Crpg.Core/Conditions/` | Generic conditions (timed statuses) and their effects | `ConditionDefinition`, `ConditionRules` | [README](../src/Crpg.Core/Conditions/README.md) |
 | `src/Crpg.Core/Terrain/` | Ground states and area effects on the cells, their layers and numbers | `TerrainLayer`, `GroundState` | [README](../src/Crpg.Core/Terrain/README.md) |
-| `src/Crpg.Core/Magic/` | Magic pools, energy costs, spell data/effects, spell execution and Push | `SpellDefinition`, `EnergyCost`, `SpellExecutor` | [README](../src/Crpg.Core/Magic/README.md) |
+| `src/Crpg.Core/Magic/` | Magic framework: pools, spell data, shared effects, execution | `SpellDefinition`, `SpellExecutor` | [README](../src/Crpg.Core/Magic/README.md) |
+| `src/Crpg.Core/Magic/Costs/` | Spell costs and discounts | `EnergyCost`, `CostPlan` | [README](../src/Crpg.Core/Magic/Costs/README.md) |
+| `src/Crpg.Core/Magic/Areas/` | Areas of effect | `SpellArea` | [README](../src/Crpg.Core/Magic/Areas/README.md) |
+| `src/Crpg.Core/Magic/Kinetic/` | Kinetic school; forced movement (Push) | `PushResolver`, `SpellMoves` | [README](../src/Crpg.Core/Magic/Kinetic/README.md) |
+| `src/Crpg.Core/Magic/Thermal/` | Thermal school; heating, chilling, water | `Temperature`, `Water` | [README](../src/Crpg.Core/Magic/Thermal/README.md) |
+| `src/Crpg.Core/Magic/Electric/` | Electric school; Charged, lightning | `Electricity`, `Lightning` | [README](../src/Crpg.Core/Magic/Electric/README.md) |
+| `src/Crpg.Core/Magic/Atmosphere/` | Atmosphere school; weather | `Weather` | [README](../src/Crpg.Core/Magic/Atmosphere/README.md) |
+| `src/Crpg.Core/Magic/Gravity/` | Gravity school | `Gravity` | [README](../src/Crpg.Core/Magic/Gravity/README.md) |
+| `src/Crpg.Core/Magic/Waves/` | Waves school; light, darkness, silence | `Waves`, `Light` | [README](../src/Crpg.Core/Magic/Waves/README.md) |
+| `src/Crpg.Core/Magic/Chemistry/` | Chemistry school; components, oil, toxins | `Chemistry` | [README](../src/Crpg.Core/Magic/Chemistry/README.md) |
+| `src/Crpg.Core/Magic/Transmutation/` | Transmutation school | `Transmutation` | [README](../src/Crpg.Core/Magic/Transmutation/README.md) |
 | `src/Crpg.Core/Exploration/` | Out-of-combat rules: vision cones, exploration numbers | `VisionCone`, `ExplorationRules` | [README](../src/Crpg.Core/Exploration/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / UseItem / Equip / Unequip / React / EndTurn / WorldTick / CollectDrop commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |

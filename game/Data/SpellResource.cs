@@ -115,7 +115,7 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public bool ChoosesUnits { get; set; }
 
-    /// <summary>The area affects only units with this condition (Conflagration: <c>scorched</c>, Rulebook §12); empty = all.</summary>
+    /// <summary>The area affects only units with this condition (e.g. <c>scorched</c>; no content uses it now); empty = all.</summary>
     [Export] public string AreaCondition { get; set; } = "";
 
     /// <summary>Area of effect (Flashpoint: Radius; Endothermic Cone: Cone); None = a single target. Area spells target a cell.</summary>

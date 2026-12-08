@@ -17,13 +17,12 @@ script = ExtResource("e_chilling")
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("e_gainheat")
 Hit = 3
-Graze = 1
 
 [resource]
 script = ExtResource("1_spell")
 Id = "ice_grasp"
 Name = "Ice Grasp"
-Description = "Grip an adjacent enemy with cold (1 mana): 1d8 + Might Ice and a chilling effect. Gain 3 Heat (Graze: 1)."
+Description = "Grip an adjacent enemy with cold (1 mana): 1d8 + Might Ice and apply Chilled. Gain 3 Heat (also on a Graze)."
 DamageType = 2
 AttackAttribute = 1
 CostTokens = 2

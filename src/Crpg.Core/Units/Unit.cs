@@ -378,7 +378,14 @@ public sealed class Unit
     /// Movement points one Stride action gives now (Rulebook §4.3): Stride after conditions (Arrested halves it), plus
     /// Surge's bonus this turn.
     /// </summary>
-    public int StridePerToken => ConditionRules.ModifyStride(_conditions, Stride) + Resources.StrideBonus;
+    public int StridePerToken => StridePerTokenWith(0);
+
+    /// <summary>
+    /// <see cref="StridePerToken"/> with <paramref name="adjustment"/> added after conditions (Slipstream's ±2,
+    /// <c>Magic.Tailwind</c>; never below 0, nothing while the unit can't Stride).
+    /// </summary>
+    public int StridePerTokenWith(int adjustment) =>
+        ConditionRules.ModifyStride(_conditions, Stride, adjustment) + Resources.StrideBonus;
 
     /// <summary>
     /// Action tokens <paramref name="ability"/> costs now (Rulebook §5.2): its own <see cref="AbilityDefinition.Tokens"/>

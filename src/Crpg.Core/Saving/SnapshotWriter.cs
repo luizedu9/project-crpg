@@ -52,6 +52,12 @@ internal static class SnapshotWriter
                 .ToList(),
             state.Wells.OrderBy(w => w.Key.Y).ThenBy(w => w.Key.X)
                 .Select(w => new WellSnapshot(w.Key, w.Value))
+                .ToList(),
+            state.Tailwinds.OrderBy(t => t.Key.Y).ThenBy(t => t.Key.X)
+                .Select(t => new TailwindSnapshot(t.Key, t.Value))
+                .ToList(),
+            state.WeatherCentres.OrderBy(w => w.Key.Zone).ThenBy(w => w.Key.Cell.Y).ThenBy(w => w.Key.Cell.X)
+                .Select(w => new WeatherCentreSnapshot(w.Key.Cell, w.Key.Zone, w.Value))
                 .ToList());
     }
 

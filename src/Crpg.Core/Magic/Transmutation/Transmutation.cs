@@ -219,7 +219,7 @@ internal static class Transmutation
             return [];
         }
 
-        var cells = area.Cells(state.MapFor(ability), caster.Position, target).ToHashSet();
+        var cells = area.Cells(state.AreaMapFor(ability), caster.Position, target).ToHashSet();
         return state.Units.Where(u => u.IsPresent && !u.IsObject && cells.Contains(u.Position))
             .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList();
     }
@@ -235,7 +235,7 @@ internal static class Transmutation
             return [];
         }
 
-        return area.Cells(state.MapFor(ability), caster.Position, target)
+        return area.Cells(state.AreaMapFor(ability), caster.Position, target)
             .Where(c => state.Ground.Has(c, GroundState.Oil) || state.AreaEffects.Has(c, AreaEffect.ToxicCloud)
                 || state.UnitAt(c) is { IsPresent: true, IsObject: false } u
                     && u.Conditions.Any(h => fixation.Conditions.Contains(h.Definition.Id)))

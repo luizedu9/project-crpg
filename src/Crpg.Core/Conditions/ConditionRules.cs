@@ -10,7 +10,7 @@ public static class ConditionRules
     /// <see cref="NoStride"/> effect (Levitated, Pinned); otherwise every <see cref="StrideModifier"/> in order (Arrested,
     /// Heavy halve it), then every <see cref="StrideAdjustment"/> (Buoyant +2), never below 0.
     /// </summary>
-    public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int stride)
+    public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int stride, int adjustment = 0)
     {
         ArgumentNullException.ThrowIfNull(conditions);
         var effects = conditions.SelectMany(c => c.Definition.Effects).ToList();
@@ -20,7 +20,7 @@ public static class ConditionRules
         }
 
         var scaled = effects.OfType<StrideModifier>().Aggregate(stride, (value, modifier) => modifier.Apply(value));
-        return Math.Max(0, scaled + effects.OfType<StrideAdjustment>().Sum(a => a.Points));
+        return Math.Max(0, scaled + effects.OfType<StrideAdjustment>().Sum(a => a.Points) + adjustment);
     }
 
     /// <summary>
@@ -118,10 +118,6 @@ public static class ConditionRules
     /// <summary>Whether a unit with <paramref name="conditions"/> can use ranged abilities (Blind: no).</summary>
     public static bool AllowsRangedAttacks(IEnumerable<ActiveCondition> conditions) =>
         !conditions.Any(c => c.Definition.Effects.OfType<NoRangedAttacks>().Any());
-
-    /// <summary>Whether a unit with <paramref name="conditions"/> provokes opportunity attacks when it moves (Slipstream: no).</summary>
-    public static bool ProvokesOpportunityAttacks(IEnumerable<ActiveCondition> conditions) =>
-        !conditions.Any(c => c.Definition.Effects.OfType<NoOpportunityAttacks>().Any());
 
     /// <summary>Whether lightning conducts through a unit with <paramref name="conditions"/> (Wet, Rulebook §4.9).</summary>
     public static bool ConductsLightning(IEnumerable<ActiveCondition> conditions) =>

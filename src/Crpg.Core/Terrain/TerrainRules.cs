@@ -29,8 +29,8 @@ public sealed record TerrainRules
     /// <summary>Fire damage for entering or starting a turn on a burning cell (no Might).</summary>
     public DiceExpression BurningDamage { get; init; } = new(1, 4);
 
-    /// <summary>Physical damage a Tempest deals each unit inside at each round end (no roll, no Might; Rulebook §13).</summary>
-    public DiceExpression TempestDamage { get; init; } = new(1, 6);
+    /// <summary>Slipstream's tailwind: + this to each Stride of its side's units inside, − this for enemies (Rulebook §13).</summary>
+    public int TailwindStride { get; init; } = 2;
 
     /// <summary>Entering Press's heavy ground costs this many times the step's cost (Rulebook §11).</summary>
     public int HeavyGroundCostMultiplier { get; init; } = 2;

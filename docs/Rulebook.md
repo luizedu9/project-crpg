@@ -45,6 +45,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Defense | `10 +` armor `+` natural armor `+` shield | 3.2, 8.8 |
 | Who rolls | Harmful effects roll against everyone, allies included; beneficial effects and spells aimed at self or an ally auto-succeed | 2.4 |
 | Damage | Dice + Might; then Resistance / Vulnerability per type | 2.3 |
+| Area damage | One damage roll per cast, shared by every unit; each unit rolls its own attack (Critical doubles, Graze halves, Miss nothing) | 4.7 |
 | Damage types | Physical, Fire, Ice, Electric, Chemical, Luminous | 2.3 |
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` (`+3` per level after the first) · `base + FIN` · `base + 2×INT` (`+1` per level after the first) | 3.2, 3.4 |
@@ -52,10 +53,11 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | XP and levels | Each defeated enemy gives every hero its full XP (Elite × 2); 12 levels, 300 · 900 · 2,700 · 6,500 … 100,000 total XP; each level after the first: `+1` max Mana, `+3` max HP; spell tiers at levels 1, 2, 3, 5, 6 (basic) and 7, 9, 11 (advanced) | 3.4, 9.1 |
 | Aid | Stabilize `◆` (stops Bleeding) · Administer `◆ ◆` (own biggest Vitality Salve on the ally); adjacent Downed ally | 3.3 |
 | School pools | A unit has Kinetic, Heat, or components only if it knows a spell that uses them; conditions are not pools | 9.2 |
+| Once per turn | A unit casts each spell at most once per turn | 9.2 |
 | Kinetic | `0 … 8 + Might`; +2 per Stride ending ≥ 2 cells away; melee Hit +4 (Graze +2); ranged Hit +2 (Graze +1); no decay | 9.4 |
-| Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; no decay, no self-overload | 9.5 |
-| Temperature | Heating: Scorched → overload (`1d4` Fire, Overheated); chilling: Chilled → overload (`1d4` Ice, Frostbite); the opposite effect ends Scorched / Chilled; Wet doubles chilling | 9.6 |
-| Charged | Friction: max Kinetic, or 5+ Kinetic spent on one spell; spent as the target's Charged or Draw N (units within 2); a lightning Hit grounds it (a heating effect) | 9.4, 9.7 |
+| Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; a Graze gains the full amount; no decay, no self-overload | 9.5 |
+| Temperature | Apply Scorched: Scorched; already Scorched → overload (`1d4` Fire, Overheated). Apply Chilled: Chilled; already Chilled → overload (`1d4` Ice, Frostbite). The opposite ends Scorched / Chilled; Overheated can't be Scorched, Frostbite can't be Chilled; Wet doubles Apply Chilled | 9.6 |
+| Charged | Friction: max Kinetic, or 5+ Kinetic spent on one spell; spent as the target's Charged or Draw N (units within 2); a lightning Hit grounds it (apply Scorched) | 9.4, 9.7 |
 | Components | Catalyst, Solvent, Precipitate `0 … 3`; full at every combat start; slow refills (Refine, Crystallize, Distill) | 9.8 |
 | Distance | `max(dx,dy) + floor(min(dx,dy)/2)`; all 8 neighbours = 1 | 4.2 |
 | Diagonals | 1, 2, 1, 2… across the turn; resets at end of turn | 4.3 |
@@ -69,13 +71,13 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Mana | No regeneration in combat; +1 Attunement per victory; Mana Shards | 9.3 |
 | Casting with HP | Mana < cost: +1 Corruption, pay full Mana cost × Corruption in HP, keep Mana; illegal at 0 HP; Corruption ends with combat | 9.3 |
 | Schools | Kinetic → Gravity · Thermal → Atmosphere · Electric → Waves · Chemistry → Transmutation; one basic school per character | 9.1 |
-| Water | From the map, Condense, Downpour, Transmute, thawed ice; no spell spends it | 4.9 |
+| Water | From the map, Condense, Transmute, thawed ice; no spell spends it | 4.9 |
 | Steam | Cell + 8 neighbours, 2 round ends; blocks ranged lines; Blind inside | 4.9 |
-| Ice | Rime, Transmute; a chilling effect at turn start; slick; thaws after 2 round ends or under heat | 4.9 |
+| Ice | Rime, Transmute; apply Chilled at turn start; slick; thaws after 2 round ends or under heat | 4.9 |
 | Darkness | Shroud, 3 round ends; inside sees out, outside can't target in at range | 4.9 |
-| Burning | 2 round ends; entering or starting a turn there: `1d4` Fire and a heating effect | 4.9 |
+| Burning | 2 round ends; entering or starting a turn there: `1d4` Fire and apply Scorched | 4.9 |
 | Oil | Walking in ends that Stride; forced movement slides 2 more cells (Lubrication); any heating effect ignites it, spreading through connected oil | 4.4, 4.9 |
-| Toxic Cloud | 3×3; entering or starting a turn inside: Poisoned; doesn't block sight; Wind moves it | 4.9 |
+| Toxic Cloud | 3×3; entering or starting a turn inside: Poisoned; doesn't block sight; Wind blows it away | 4.9 |
 | Items | `◆` in combat (equip, reload, salve, shard), free in exploration; individual bags only | 8.1 |
 | Heavy gear | Scale Mail, Tower Shield: Stride `−1` each | 8.8 |
 | Worn gear | Passive while equipped; one per slot | 8.9 |
@@ -278,6 +280,10 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 | **Square 2** | A 2×2 block with the target as one corner, extending toward the caster. On an axis where the caster is level with the target, it extends 90° clockwise from the caster → target direction. |
 
 * **Walls shelter:** a cell is affected only if the origin sees it (the target cell for radius and square; the caster for cones and lines).
+  Only walls and objects shelter: steam limits which cell can be targeted, not how far the area spreads from it.
+* **One damage roll:** an area spell first rolls its attack against every unit in the area, then rolls its damage once;
+  each unit takes that damage on a Hit, double the dice on a Critical, half on a Graze, nothing on a Miss. Different damage types
+  are separate rolls (Quicklime's Chemical and Fire). Collisions roll on their own.
 * Area damage is never a melee hit (Braced doesn't reduce it; it doesn't trigger Cryo Snap or Jolt).
 * A caster inside its own area is affected without a roll, unless the spell excludes it (Shockwave, Resonant Pulse).
 
@@ -287,26 +293,26 @@ Solidify's stone walls (§17) are the only objects. An object has HP, occupies c
 
 ### 4.9 Terrain and area effects
 
-**Water (wet cells).** Comes from the map (rivers, fountains), Condense, Downpour, Transmute, and thawed ice. It doesn't block or slow anyone, and no spell spends it.
+**Water (wet cells).** Comes from the map (rivers, fountains), Condense, Tempest, Transmute, and thawed ice. It doesn't block or slow anyone, and no spell spends it.
 
 * A character becomes (or stays) **Wet** when it steps onto a wet cell, starts its turn on one, has water land under it, or is hit by a spell that applies Wet. A spell's Graze or Miss does not apply Wet.
 * **Heat on a wet cell** boils it into steam, unless the ability says it dries without steam.
 
-**Steam.** A boiling cell dries, and steam fills it and its 8 neighbours for 2 round ends. Steam blocks ranged lines passing *through* it; a unit inside can still be targeted if the line reaches its cell (the first steam cell). A unit standing in steam is **Blind** until it leaves or the steam clears. Wind moves or disperses it (§13).
+**Steam.** A boiling cell dries, and steam fills it and its 8 neighbours for 2 round ends. Steam blocks ranged lines passing *through* it; a unit inside can still be targeted if the line reaches its cell (the first steam cell). An area spreads through steam as if it weren't there (§4.7). A unit standing in steam is **Blind** until it leaves or the steam clears. Wind blows it away (§13).
 
-**Ice.** Comes from Rime and Transmute. Ice is solid, not wet: it doesn't conduct lightning and stops refreshing Wet, but removes no one's Wet. A unit that starts its turn on ice receives a chilling effect (§9.6). Ice is slick: forced movement slides on it (§4.4). It thaws into water after 2 round ends, or at once (without steam) under any heating effect. Oil on the cell stays on top.
+**Ice.** Comes from Rime and Transmute. Ice is solid, not wet: it doesn't conduct lightning and stops refreshing Wet, but removes no one's Wet. A unit that starts its turn on ice gets Chilled applied (§9.6). Ice is slick: forced movement slides on it (§4.4). It thaws into water after 2 round ends, or at once (without steam) under any heating effect. Oil on the cell stays on top.
 
 **Oil.** Oil floats on water. A unit that walks onto oil slips and loses the rest of that Stride action, with no roll. Forced movement slides on it (§4.4).
 
-**Burning.** Any heating effect on an oiled cell (Fire Bolt, Kindle, Flashpoint, Thermite Arrow, Quicklime…) consumes the oil and makes the cell burn for 2 round ends. Fire spreads instantly to every connected oiled cell (8 directions). A unit that enters or starts its turn on a burning cell takes `1d4` Fire damage and a heating effect (§9.6), with no roll. A burning wet cell boils (the water is removed and steam forms) but keeps burning. A burning cell lights itself and the cells within 1.
+**Burning.** Any heating effect on an oiled cell (Fire Bolt, Kindle, Flashpoint, Thermite Arrow, Quicklime…) consumes the oil and makes the cell burn for 2 round ends. Fire spreads instantly to every connected oiled cell (8 directions). A unit that enters or starts its turn on a burning cell takes `1d4` Fire damage and gets Scorched applied (§9.6), with no roll. A burning wet cell boils (the water is removed and steam forms) but keeps burning. Condense puts the fire out (its water boils into steam, §13). A burning cell lights itself and the cells within 1.
 
 **Darkness.** Lasts as long as its spell says (Shroud: 3 round ends). A unit inside sees and attacks out normally; a unit outside cannot target a unit inside with ranged attacks or spells. Melee is unaffected and areas still affect cells inside. Light removes darkness: Flare (within 2 of its target), Blinding Flash (within 3 of its target), burning cells (within 1).
 
-**Toxic Cloud.** A 3×3 area effect from Chemistry's Toxic Cloud and Transmute (§16, §17). A unit that enters it or starts its turn inside becomes Poisoned (no roll). It doesn't block sight. Wind moves or disperses it (§13). It is a chemical state (§9.8).
+**Toxic Cloud.** A 3×3 area effect from Chemistry's Toxic Cloud and Transmute (§16, §17). A unit that enters it or starts its turn inside becomes Poisoned (no roll). It doesn't block sight. Wind blows it away (§13). It is a chemical state (§9.8).
 
 **Electrified cells.** Made by Electrify (§14).
 
-**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Downpour, Heat Wave, Tempest, Hush) are in the air; **gravity zones** (Lighten, Press, Gravity Well) bend the ground. Both affect every unit inside, Levitated and Buoyant ones included, which ignore only ground states.
+**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Cyclone, Heat Wave, Tempest, Hush, Slipstream) are in the air, each around a **centre**: the cell it was cast on. Wind blows a weather zone away only when its gust covers that centre, and then the whole zone goes; a gust over its edge does nothing (§13); **gravity zones** (Lighten, Press, Gravity Well) bend the ground. Both affect every unit inside, Levitated and Buoyant ones included, which ignore only ground states.
 
 ## 5. The turn
 
@@ -327,14 +333,14 @@ Tokens can be spent in any order. A turn ends when the character chooses; unused
 
 ### 5.3 Start and end of a character's turn
 
-* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, ice, Toxic Cloud, electrified cell, Heat Wave, Magnetic Aura) before it acts, Poisoned first. A Stunned character starts with one fewer `◆`.
-* **End:** an Unstable character goes off (§7); then each of its condition durations counts down (§7). Kinetic and Heat do not decay.
+* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, ice, Toxic Cloud, electrified cell, Magnetic Aura) before it acts, Poisoned first. A Stunned character starts with one fewer `◆`.
+* **End:** each weather zone it stands in acts on it (Cyclone, Heat Wave, Tempest, §13); an Unstable character goes off (§7); then each of its condition durations counts down (§7). Kinetic and Heat do not decay.
 
 ### 5.4 End of the round
 
 After the last character acts:
 
-* Zones resolve their round-end effects (Downpour, Tempest, Gravity Well), and Ball Lightning strikes.
+* Zones resolve their round-end effects (Heat Wave, Gravity Well, Cyclone), and Ball Lightning strikes.
 * Steam, ice, darkness, burning cells, Toxic Clouds, electrified cells, and zones age by 1 and clear when their duration ends (ice thaws into water).
 
 An effect created during a round ages at the very next round end.
@@ -361,7 +367,7 @@ Reaction spells (`↺`) are listed in their school's table.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
-* Ways to avoid it: Arrest the enemy first, Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Launch, Juggernaut, Permute), or being moved instead of walking.
+* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Launch, Juggernaut, Permute), or being moved instead of walking.
 
 ## 7. Conditions
 
@@ -376,13 +382,12 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Buoyant** | Stride `+2`; forced movement on it doubled; ignores ground states. | 2 turns |
 | **Levitated** | Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get `+2`; ignores ground states. Floats down gently (no damage) when it ends, unless brought down by Drop. Removes no other conditions. | Until the end of its caster's next turn (Levitate, §11) |
 | **Pinned** | Cannot Stride; cannot be shoved, pulled, or slid (forced-movement spells still deal their other damage). Doesn't stop Levitate or Drop. | 1 turn |
-| **Scorched** | No effect by itself. The next heating effect overloads it (§9.6). | 2 turns |
-| **Chilled** | No effect by itself. The next chilling effect overloads it (§9.6). | 2 turns |
-| **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. | 2 turns |
-| **Frostbite** | Its attacks that deal physical damage are downgraded one tier. | 2 turns |
-| **Wet** | Lightning travels through it (§14). A chilling effect on it applies twice; any heating effect removes Wet, even off a wet cell (§9.6). | 2 turns |
+| **Scorched** | No effect by itself. Applying Scorched again overloads it into Overheated (§9.6). | 2 turns |
+| **Chilled** | No effect by itself. Applying Chilled again overloads it into Frostbite (§9.6). | 2 turns |
+| **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. It can't become Scorched (§9.6). | 2 turns |
+| **Frostbite** | Its attacks that deal physical damage are downgraded one tier. It can't become Chilled (§9.6). | 2 turns |
+| **Wet** | Lightning travels through it (§14). Apply Chilled applies twice to it; applying Scorched removes Wet, even off a wet cell (§9.6). | 2 turns |
 | **Blind** | Cannot make ranged attacks or cast ranged spells (sound spells can still be cast, §15). | While in steam; 1 turn from Blinding Flash (leaving steam doesn't end it) |
-| **Slipstream** | Its movement does not provoke Opportunity Attacks. | 1 turn |
 | **Accelerated** | Its next physical projectile gets `+2` to the roll and `+1d4` Physical damage. | Until used, or the end of its next turn |
 | **Braced** | Each melee or collision damage it takes is reduced by `1d4`; it gains Kinetic equal to the damage absorbed (a gain, §9.4). | Until the start of its next turn |
 | **Launched** | Its next melee attack deals `+1d6` (Launch, §10). | Until used, or the end of its next turn |
@@ -438,7 +443,7 @@ Ammunition must be loaded in the Ammunition slot; ammunition left in the bag isn
 | Ammunition | Type | Effect |
 | ----- | ----- | ----- |
 | **Arrow** | Arrow | — |
-| **Thermite Arrow** | Arrow | A heating effect on the target on a Hit (nothing extra on a Graze). |
+| **Thermite Arrow** | Arrow | Apply Scorched to the target on a Hit (nothing extra on a Graze). |
 | **Scraps** | Shot | — (for the Sling and Fling) |
 | **Lead Slug** | Shot | `+1d4` Physical damage. |
 
@@ -573,6 +578,9 @@ A spell costs its tokens (or its Reaction), Mana, and its school's resource:
 
 If any part of the cost is missing, the spell can't be cast and nothing is paid. The one exception is Mana (§9.3).
 
+**Once per turn.** A unit casts each spell at most once per turn, so a cheap spell can't be repeated: two different
+spells are fine. Out of combat there are no turns and no limit.
+
 **Pools.** A unit has a school's pool only if it knows at least one spell that uses it. A unit without the pool doesn't
 track it at all.
 
@@ -626,7 +634,7 @@ track it at all.
 * Heat starts at 0, never decays, and resets to 0 after combat and when its owner is Downed.
 * **Cold gains, fire spends.** Spells that take heat out of a target or the air (ice, condensing, freezing) give Heat.
   Spells that release heat (fire, steam, wind, heat waves) cost Heat.
-* A gain from an attack happens on a Hit (the listed Graze value on a Graze, nothing on a Miss). A gain from a spell
+* A gain from an attack is the full amount on a Critical, a Hit, or a Graze; nothing on a Miss. A gain from a spell
   with no roll always happens.
 * Gains stop at the maximum. **There is no self-overload**: a caster's own Heat never hurts it.
 
@@ -634,21 +642,24 @@ track it at all.
 
 Temperature on a unit is a condition, never a number.
 
-* A **heating effect** comes from Fire spells, burning cells, Thermite Arrows, Quicklime against Wet, Heat Wave,
-  Vaporize, Searing Beam, and grounding (§9.7). A **chilling effect** comes from Ice spells, Frost Tip, Cryo Snap,
-  Rime, and starting a turn on ice.
+* **Apply Scorched** (heat) comes from Fire spells, burning cells, Thermite Arrows, Quicklime against Wet, Heat Wave,
+  Vaporize, Searing Beam, and grounding (§9.7). **Apply Chilled** (cold) comes from Ice spells, Frost Tip, Cryo Snap,
+  Rime, Cyclone, and starting a turn on ice. In short: a unit already Scorched becomes Overheated, and a unit already Chilled
+  becomes Frostbitten. Anything that applies Scorched is also a **heating effect** on the cells it reaches (§4.9).
 
-| The unit has | A heating effect | A chilling effect |
+| The unit has | Apply Scorched | Apply Chilled |
 | ----- | ----- | ----- |
 | Neither | **Scorched** | **Chilled** |
 | Scorched | **Overload**: `1d4` Fire (no Might), **Overheated**; Scorched ends | Scorched ends |
 | Chilled | Chilled ends | **Overload**: `1d4` Ice (no Might), **Frostbite**; Chilled ends |
+| Overheated (no Scorched or Chilled) | Nothing: an Overheated unit can't become Scorched | **Chilled** |
+| Frostbite (no Scorched or Chilled) | **Scorched** | Nothing: a Frostbitten unit can't become Chilled |
 
-* **Wet:** a chilling effect on a Wet unit applies twice (straight to Frostbite). A heating effect removes Wet.
+* **Wet:** Apply Chilled on a Wet unit applies twice (straight to Frostbite). Applying Scorched removes Wet.
 * A Graze never applies a condition (§2.2), so a Grazing Fire or Ice attack only deals damage.
 * Overheated and Frostbite are **not** ended by the opposite effect; Detonate, Shatter, and Crush consume them. A unit
   can have both.
-* **Activation** (§9.9): a heating effect on a unit that is Poisoned, Corroded, or Unstable also deals it `1d6` Chemical
+* **Activation** (§9.9): applying Scorched to a unit that is Poisoned, Corroded, or Unstable also deals it `1d6` Chemical
   damage (no Might), once per effect.
 * Objects have no temperature (§4.8).
 
@@ -664,7 +675,7 @@ units (§14).
 through it into the ground:
 
 1. It loses Charged.
-2. It receives a heating effect (**Resistance**, §9.9): Scorched, or an overload if it was already Scorched (§9.6).
+2. Scorched is applied to it (**Resistance**, §9.9): Scorched, or an overload if it was already Scorched (§9.6).
 
 * That is all grounding does. It adds no damage of its own (the spell deals its damage as usual), and it is not a
   condition.
@@ -717,8 +728,8 @@ Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ─�
 | Link | What happens | § |
 | ----- | ----- | ----- |
 | **Friction** (motion → charge) | Reaching maximum Kinetic through a gain, or spending 5+ Kinetic on one spell, makes the unit Charged. | 9.4 |
-| **Resistance** (charge → heat) | A grounded unit receives a heating effect. | 9.7 |
-| **Activation** (heat → reaction) | A heating effect on a Poisoned, Corroded, or Unstable unit also deals `1d6` Chemical. | 9.6 |
+| **Resistance** (charge → heat) | Scorched is applied to a grounded unit. | 9.7 |
+| **Activation** (heat → reaction) | Applying Scorched to a Poisoned, Corroded, or Unstable unit also deals `1d6` Chemical. | 9.6 |
 | **Lubrication** (reaction → motion) | Forced movement that enters an oiled or icy cell slides up to 2 more cells. | 4.4 |
 
 **The cycle in the starting party.** Each hero's ordinary play feeds the next one's:
@@ -731,167 +742,10 @@ Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ─�
 
 ### 9.10 Spell design
 
-How spells are built. These principles bind new and changed spells and their balance; they don't change how a spell
-already listed plays. A spell's own text in §10–§17 wins over them.
+The design and balance guide for spells (power budget, action tokens, school charters, rules for new spells,
+simulation findings) is in [`SpellDesign.md`](SpellDesign.md).
 
-**Power budget**
-
-| Tier | Mana | Own resource | Typical damage | Area | Role of the tier |
-| ----- | ----- | ----- | ----- | ----- | ----- |
-| I | 1 | low | `1d6`–`1d8 + Might` | — | Teaches the resource and the school's signature state. Never needs setup. |
-| II | 1–2 | low | `1d6 + Might` | small | The Reaction (or Tier III), the movement or support verb, the second state. |
-| III | 2 | medium | `3d6 + Might` on a prepared target | — | The first **payoff**: a big hit on a target the school itself prepared. |
-| IV | 2–3 | medium–high | `1d6`–`2d6 + Might` each | radius 1, cone 3, line | Area and terrain. |
-| V | 3–4 | high | `2d8`–`3d6 + Might` | radius 2–6 | Capstones: a decisive area or a fight‑changing effect. |
-| A‑I | 1–3 | medium | `2d6 + Might` to a group | radius 1–2, a whole field | The school's verb at large scale, as strong as Tier V. |
-| A‑II | 1–4 | medium–high | `2d6`–`3d6 + Might` to a group | radius 2, line 8, zones | Beyond any basic spell; the Reaction. |
-| A‑III | 2–5 | high | `3d6 + Might` to a group; `5d6 + Might` to each Heavy unit dropped | radius 3, zones for 3 round ends | Ultimates that decide a fight. |
-
-* **Basic schools act on bodies** (one unit, its weapon, the cells around it). **Advanced schools act at large scale**
-  (areas, groups, whole fields, zones; radius 2–3, lines of 8) and must feel like Tiers VI–VIII, not a restart. Not all
-  of them deal damage, but every one is bigger in scale. Each advanced tier keeps one cheaper spell (`◆ ◆`, or the
-  Reaction) for the third token.
-* The **Reaction** sits at Tier II or III (basic) and A‑I or A‑II (advanced). At most one per school.
-* **Charge costs** (§9.7): one charge below Tier V and A‑III, two from there.
-* **Every tier deals damage.** Each tier of each school has at least one spell that deals damage, directly or
-  indirectly (collisions, overloads, weapon riders, or conditions that hurt over time).
-* **A Tier I damage spell beats a weapon attack.** A Basic Weapon Attack costs the same `◆ ◆` and no Mana, so a
-  hero's spell attack attribute (Intellect for most schools, Finesse for Kinetic and Gravity) must be its highest
-  attribute; otherwise the hero shoots instead of casting.
-* **Levels grow the pools** (§3.4): `+1` Mana per level because spells cost more as their tier rises and Mana
-  doesn't come back between fights; `+3` HP because large-scale spells hit the whole party and enemies will cast them
-  too.
-* **Enemies** use the same tiers: minions know Tiers I–II, standard casters up to III, Elites up to IV, bosses V and an
-  advanced school.
-
-**Action tokens**
-
-A turn has three tokens (§5.2). A spell's tokens follow **what it does**, not its tier:
-
-| Tokens | What the spell does | Examples |
-| ----- | ----- | ----- |
-| `◆` | **Minor utility, never damage:** a self-buff, a weapon rider, a resource gain, a change to a few cells, a move, or a mild condition on one unit (one that slows or weakens it). | Surge, Brace, Arrest, Frost Tip, Siphon Heat, Arc Step, Static Charge, Purge, Venom Coating |
-| `◆ ◆` | **Normal damage:** one target (at any size) or two targets; a small hazard (radius 1, line 4) whose damage adds no Might. **Strong utility:** forced movement of one unit, a condition that stops one unit moving or acting, healing one unit, an aura; or mild conditions, buffs, or terrain over an area of any size. | Spark, Fire Bolt, Thunderbolt, Shatter, Forked Spark, Push, Tincture, Oil Slick, Electrify, Magnetic Aura; at large scale Lighten, Press, Levitate, Condense, Downpour, Flare, Bend Light, Shroud, Transmute, Permute |
-| `◆ ◆ ◆` | **Strong damage:** `+ Might` damage to an area, a line, or 3+ targets, or any damage in radius 2+. **Very powerful utility:** Stunned; stopping units in an area (Pinned, Silenced, Blind, lost Reactions); zones of radius 2+ that hurt; walls; group healing; moving conditions between groups. | Arc Discharge, Sweep, Quicklime, Inferno, Paralyze, Crush, Tempest, Hush, Blinding Flash, Exchange, Panacea, Solidify |
-
-* **A spell that can deal damage never costs `◆`**, collision and overload damage included. Two `◆ ◆` spells don't fit
-  in three tokens, so a caster casts **one damage spell per turn**, plus a Stride or a minor utility. This
-  mirrors weapons: every Basic Weapon Attack costs `◆ ◆`, so a unit attacks once a turn.
-* **Payoffs stay at `◆ ◆`.** A big hit that needs a state set up earlier (Thunderbolt, Shatter, Detonate, Dissolve,
-  Drop) already cost a spell on an earlier turn.
-* **Levitate costs `◆ ◆`** although it stops a group: it deals no damage, about half the group resists, and its damage
-  comes only from Drop on the next turn. At `◆ ◆ ◆` the pair always lost to Crush.
-* **A `◆ ◆` hazard hurts each unit a limited number of times:** Electrify once, Flame Line at most twice. Its cells
-  stay dangerous to enter, but a hazard with no roll can't outdo an attack spell turn after turn.
-* **Weapon riders stay at `◆`** (Frost Tip, Searing Weapon, Static Charge, Venom Coating, Accelerate): the attacks they
-  boost pay their own tokens.
-* Refills keep their own costs (§16). Reactions cost `↺`.
-
-**School charters**
-
-What each school is for, and what it must never do.
-
-| School | Makes | Reads | Can | Cannot | Strong against | Weak against | Defends by | Moves by |
-| ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| **Kinetic** | Charged (Friction), Arrested, collisions | Heavy, Buoyant, oil and ice | Melee burst, shoves, projectile boost, mobility | Heal, apply elemental conditions, act without moving or striking first | Lone frontliners, enemies near walls | Kiting ranged enemies, Pinned or Anchored targets | **Deflecting** (Deflect, Brace) | **Running** (Surge, Launch, Juggernaut) |
-| **Gravity** | Heavy, Buoyant, Levitated, Pinned | Frostbite, oil and ice, every hazard it can drag into | Group control: pull, pin, lift, and drop whole areas; collisions | Walls, elemental damage | Groups, dangerous terrain | Open ground, heavy enemies | **Anchoring** | **Floating** (Lighten) |
-| **Thermal** | Scorched, Chilled, Overheated, Frostbite, burning, steam | Wet, oil, chemical states (Activation) | Single-target Fire and Ice, attack downgrades | Move anyone, heal, walls, raise Defense | Elites, oil fields | Fire- or Ice-resistant enemies, fights where it can't get close to drain | **Retaliating** (Cryo Snap) | — |
-| **Atmosphere** | Wet, water, ice, steam, weather zones, Charged (Tempest) | Toxic Cloud, burning cells, Heat | Persistent zones, the phase of water, moving clouds, reaching flyers | Move units, single-target burst, walls | Groups, chokepoints, long fights | One mobile enemy, short fights | **Cancelling elemental effects** (Quench) | **Tailwind** (Slipstream) |
-| **Electric** | Charged, heating (Resistance), Stunned, electrified cells | Wet, every source of Charged | Group burst, chains, teleporting | Heal, move others, lasting terrain | Clustered or wet groups | Spread-out enemies; Conduit Line hits allies | **Repelling** (Jolt) | **Riding the arc** (Arc Step) |
-| **Waves** | Dazzled, Blind, Veiled, Silenced, darkness | Charged, burning cells (light) | Perception, anti-magic, anti-Reaction, stealth | Heal, move, high damage | Casters, archers, stealthy enemies | Mindless brutes; runs out of charges | **Evading** (Mirage) | **Unseen** (Bend Light) |
-| **Chemistry** | Poisoned, Corroded, oil, Toxic Cloud, Hardened, healing | Heat (Refine), cold (Crystallize), water (Distill), Wet (Quicklime) | Attrition, healing, cleansing, −Defense | Move, burst without setup, refill quickly | Elites and long fights | Short fights; empty components | **Sustaining** (Reactive Salve, Mineral Crust) | — |
-| **Transmutation** | Walls, Unstable, converted terrain | **Every** state: it converts and moves them | Convert and move terrain, exchange conditions, recycle components, release chemical states as damage | Act on an empty field, heal, move enemies | Messy battlefields, enemies that buff or curse | Clean fields, simple brutes, the first turn | **Returning the effect** (Equivalence) | **Swapping places** (Permute) |
-
-**Integration: one system**
-
-The schools are separated so that each plays differently. These principles make them one system: every school is complete
-alone, and every school is **better** next to the others. The Energy Cycle that links the four basic schools is a rule
-(§9.9); the cross-school combinations are listed at the end of §17.
-
-*Independence and interplay*
-
-1. **Independence.** No spell needs a state that only another school makes. A spell may *read* another school's state
-   for a bonus, but it can always be cast with what its own pair provides.
-2. **Interplay.** Every school **makes** at least one common state (below) and **reads** at least two states made by other
-   schools.
-
-*Effect ownership*
-
-Each effect has one owner. Another school may reach a similar goal only through a different verb.
-
-| Effect | Owner |
-| ----- | ----- |
-| Moving enemies (shove, pull, slide) | Kinetic, Gravity |
-| Pinned | Gravity |
-| Walls and other objects | Transmutation (Solidify) |
-| `+Defense` for a turn | Chemistry (Mineral Crust); Kinetic's Deflect only against one projectile |
-| Healing, Poisoned, Corroded (`−Defense`), cleansing | Chemistry |
-| Attack downgrades (Overheated, Frostbite) | Thermal |
-| Accuracy, sight, and stealth (Dazzled, Blind, Veiled, darkness) | Waves |
-| Silenced, losing a Reaction | Waves (Kinetic's Arrest also blocks Reactions, against one melee target) |
-| Losing action tokens (Stunned) | Electric |
-| Chained damage | Electric |
-| Weather zones and clouds that block sight | Atmosphere |
-| Changing and moving terrain, moving conditions between units | Transmutation |
-
-*Common states*
-
-The shared vocabulary. Every state has a maker and at least two readers.
-
-| State | Made by | Read by |
-| ----- | ----- | ----- |
-| **Charged** | Electric; Kinetic (Friction); Waves (darkness, silence); Atmosphere (Tempest) | Electric (lightning travels through it and grounds it; Draw), Waves (Draw, the target's Charged), Transmutation (Exchange moves it) |
-| **Wet** and water | Atmosphere; the map; Transmutation (oil → water); thawed ice | Electric (conducts, Electrify), Thermal (double chill), Chemistry (Quicklime, Distill), Transmutation (converts it) |
-| **Scorched / Overheated**, burning | Thermal; burning cells; Atmosphere (Heat Wave, Vaporize); Electric (Resistance); Waves (Searing Beam) | Thermal (escalation, Detonate, Siphon Heat, Conflagration), Chemistry (Refine), Atmosphere (Quench) |
-| **Chilled / Frostbite**, ice | Thermal; Atmosphere (Rime, ice); Transmutation (water → ice) | Thermal (Shatter), Gravity (Crush), Chemistry (Crystallize), Kinetic (slides on ice) |
-| **Oil** | Chemistry; Transmutation (water → oil) | Thermal (ignites it), Kinetic and Gravity (slides), Transmutation (Solidify, Fission) |
-| **Poisoned, Corroded, Toxic Cloud** | Chemistry; Transmutation (steam → Toxic Cloud) | Thermal (Activation), Atmosphere (Wind carries the cloud), Transmutation (Fixation, Fission); every attacker (Corroded is `−2` Defense) |
-| **Heavy, Buoyant, Levitated, Pinned** | Gravity | Kinetic (collisions, halved or doubled shoves), Thermal (still targets for Flashpoint and Inferno), Atmosphere (zones reach flyers), Transmutation (Exchange) |
-| **Dazzled, Blind, Silenced**, darkness | Waves | Every attacker; Thermal's fire lights darkness |
-| **Steam** | Atmosphere; heat on a wet cell | Transmutation (steam → Toxic Cloud), Atmosphere (Wind) |
-
-*Advanced bridges*
-
-Advanced schools reach across the ring, outside their own pair:
-
-* **Gravity → Thermal and Chemistry.** Crush shatters Frostbite. Pinned and Heavy targets hold still for Flashpoint and
-  Inferno. Pull and Gravity Well drag enemies into oil (Lubrication) and Toxic Clouds.
-* **Atmosphere → Electric, Chemistry and Kinetic.** Downpour and Tempest make whole groups Wet and Charged. Wind carries
-  Toxic Clouds. Water feeds Distill. Rime's ice is slick ground.
-* **Waves → Thermal and everyone.** Searing Beam is a heating effect. Dazzled, Blind and Silenced protect the whole
-  party.
-* **Transmutation → all.** It converts water, oil, ice and clouds into one another, moves any condition, turns
-  chemical states into damage (Fission), and turns them into components (Fixation).
-
-**Rules for new spells**
-
-1. Independence: it can be cast with what its own pair makes.
-2. Effect ownership: no effect another school owns.
-3. Power budget and action tokens: cost and power match the tier, and tokens match what the spell does (never `◆` for damage).
-4. A new common state needs one maker and at least two readers (common states).
-5. Each school keeps at most one Reaction.
-6. Each tier keeps at least one spell that deals damage (power budget).
-
-**Simulation findings**
-
-A Python Monte Carlo simulator (`tools/magic_sim`, one hero alone, abstract geometry) played the draft at levels 1–11,
-in 7 scenarios, about 11,000 fights per run. Three rounds of fixes came out of it; the rules above include them all.
-
-| Finding | Fix now in the rules |
-| ----- | ----- |
-| Advanced tiers were barely used: the Mana pool didn't grow, so level-11 heroes spent it in one fight. | `+1` Mana and `+3` HP per level (§3.4). |
-| The Emberwarden (FIN 3, INT 2) shot its bow instead of casting. | A hero's spell attribute must be its highest: the Emberwarden and the Alchemist moved to INT 3 (§19). |
-| Electrify (no roll) dominated Electric every turn. | Each unit takes it at most once; Flame Line at most twice. |
-| Levitate → Drop always lost to Crush. | Levitate costs `◆ ◆`. |
-| Fire Bolt cost too much Heat for a Tier I spell. | 1 Heat. |
-| Gravity rolled Intellect though Kinetic rolls Finesse. | Gravity rolls Finesse. |
-| Waves needed a battery next to the caster. | Waves also draws inside its own area. |
-| Absolute Zero (two chilling effects, 4 Heat) was a must-have; Fission's bonus had no cap. | Absolute Zero: one chilling effect (Frostbite only on a Chilled or Wet target), 2 Heat; Fission at most `+2d6`. |
-
-After the fixes, net value per fight rises with level in every school (about `+65%` to `+180%` from level 1 to 11), and
-banning a school's favourite spell usually costs 0–12%: there is more than one good way to play. The exceptions are
-Kinetic's Levitate at level 11 (−16%) and Chemistry's Fission at level 11 (−24%). What stays
-open is tracked outside the rules (`docs/TODO.md`).
+---
 
 ## 10. Kinetic
 
@@ -941,21 +795,21 @@ Conditions: §9.6.
 
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| I | **Ice Grasp** | `◆ ◆` · 1 Mana | INT | 1, enemy | `1d8 + Might` Ice; a chilling effect. **Gain 3 Heat** (Graze 1). |
-| I | **Frost Tip** | `◆` · 1 Mana | — | Self | Your next physical projectile this turn: on a Hit, a chilling effect and **gain 2 Heat**; on a Graze, gain 1 Heat. |
-| I | **Fire Bolt** | `◆ ◆` · 1 Heat + 1 Mana | INT | 2–6, enemy | `1d8 + Might` Fire; a heating effect. |
-| II | **Kindle** | `◆ ◆` · 1 Heat + 1 Mana | INT (units only) | 2–8, a cell or a unit | A heating effect with no damage. On a cell, no roll: it ignites oil, boils water into steam, and thaws ice. |
+| I | **Ice Grasp** | `◆ ◆` · 1 Mana | INT | 1, enemy | `1d8 + Might` Ice; apply Chilled. **Gain 3 Heat** (also on a Graze). |
+| I | **Frost Tip** | `◆` · 1 Mana | — | Self | **Gain 2 Heat.** Your next ranged attack this turn (a weapon's arrow, shot, or throw): on a Hit, apply Chilled to its target. |
+| I | **Fire Bolt** | `◆ ◆` · 1 Heat + 1 Mana | INT | 2–6, enemy | `1d8 + Might` Fire; apply Scorched. |
+| II | **Kindle** | `◆ ◆` · 1 Heat + 1 Mana | INT (units only) | 2–8, a cell or a unit | Apply Scorched, with no damage. On a cell, no roll: it ignites oil, boils water into steam, and thaws ice. |
 | II | **Siphon Heat** | `◆` · 1 Mana | — | 0–4, a burning cell or a Scorched or Overheated unit | The fire goes out, or the condition ends. **Gain 2 Heat** (3 from Overheated). |
-| II | **Cryo Snap** `↺` | 1 Mana | — | An enemy has just Hit or Grazed you in melee | After the attack resolves: the attacker receives a chilling effect (no roll). **Gain 2 Heat.** |
-| III | **Shatter** | `◆ ◆` · 2 Mana | INT | 1, a Frostbitten enemy | `3d6 + Might` Ice; on a Hit, Frostbite ends. **Gain 2 Heat.** |
-| III | **Detonate** | `◆ ◆` · 2 Heat + 2 Mana | INT | 2–6, an Overheated enemy | `3d6 + Might` Fire; on a Hit, Overheated ends. |
-| III | **Searing Weapon** | `◆` · 2 Heat + 1 Mana | — | Self | Until the end of your turn, your weapon Hits deal `+1d4` Fire and apply a heating effect. |
-| IV | **Endothermic Cone** | `◆ ◆ ◆` · 3 Mana | INT | Cone 3 | `1d6 + Might` Ice; a chilling effect. **Gain 1 Heat** per unit Hit (at most 4). |
-| IV | **Flashpoint** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 1 | `2d6 + Might` Fire; a heating effect (Graze: half damage). Whatever the rolls, it ignites oil in the area and boils up to 2 wet cells. |
+| II | **Cryo Snap** `↺` | 1 Mana | — | An enemy has just Hit or Grazed you in melee | After the attack resolves: apply Chilled to the attacker (no roll). **Gain 2 Heat.** |
+| III | **Shatter** | `◆ ◆` · 2 Mana | INT | 1, a Frostbitten enemy | `3d6 + Might` Ice; on a Critical, Hit, or Graze, Frostbite ends. **Gain 2 Heat.** |
+| III | **Detonate** | `◆ ◆` · 2 Heat + 2 Mana | INT | 2–6, an Overheated enemy | `3d6 + Might` Fire; on a Critical, Hit, or Graze, Overheated ends. |
+| III | **Searing Weapon** | `◆` · 2 Heat + 1 Mana | — | Self | Until the end of your turn, your weapon Hits deal `+1d4` Fire and apply Scorched. |
+| IV | **Endothermic Cone** | `◆ ◆ ◆` · 3 Mana | INT | Cone 3 | `1d6 + Might` Ice; apply Chilled. **Gain 2 Heat**, plus 1 per unit Hit or Grazed (at most 4). |
+| IV | **Flashpoint** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 2 | `3d6 + Might` Fire; apply Scorched (Graze: half damage). Whatever the rolls, it ignites oil in the area and boils up to 2 wet cells. |
 | IV | **Flame Line** | `◆ ◆` · 3 Heat + 2 Mana | — | Line 4 | The cells burn for 2 round ends. Units standing on them take the burning effect at once. A unit takes the burning effect from the same line at most twice. |
-| V | **Inferno** | `◆ ◆ ◆` · 6 Heat + 4 Mana | INT | 3–8, radius 2 | `3d6 + Might` Fire; a heating effect (Graze: half damage). Every cell in the area burns for 2 round ends. |
-| V | **Absolute Zero** | `◆ ◆` · 4 Mana | INT | 1–4, enemy | `2d8 + Might` Ice and a chilling effect (Graze: half damage); a Chilled or Wet target goes to Frostbite (§9.6). **Gain 2 Heat** (Graze 1). |
-| V | **Conflagration** | `◆ ◆ ◆` · 4 Heat + 3 Mana | — | 2–8, radius 3 | Every Scorched enemy in the area takes `1d6` Fire (no Might) and receives a heating effect, which overloads it. No roll. |
+| V | **Inferno** | `◆ ◆ ◆` · 6 Heat + 4 Mana | INT | 3–8, radius 1 | `3d6 + Might` Fire; apply Scorched (Graze: half damage). Every cell in the area burns for 2 round ends. |
+| V | **Absolute Zero** | `◆ ◆` · 4 Mana | INT | 1–4, enemy | `2d8 + Might` Ice and apply Chilled (Graze: half damage); a Chilled or Wet target goes to Frostbite (§9.6). **Gain 2 Heat** (also on a Graze). |
+| V | **Frost Nova** | `◆ ◆ ◆` · 4 Mana | INT | Self, radius 2 | Every other unit in the area, allies included: `2d6 + Might` Ice and apply Chilled (Graze: half damage). **Gain 2 Heat**, plus 1 per unit Hit or Grazed (at most 4). |
 
 **Rhythm:** chill up close to fill Heat, burn from afar to spend it. The alternation happens between targets, not inside
 the caster.
@@ -963,26 +817,26 @@ the caster.
 ## 13. Atmosphere
 
 *Advanced Thermal. Weather is heat on a large scale.* Its spells use Heat (§9.5): **condensing and freezing release heat
-to you; boiling, blowing, and heating the air cost it.** Atmosphere never moves a unit.
+to you; boiling, blowing, and heating the air cost it.** Only Wind and Cyclone move units.
 
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| A‑I | **Condense** | `◆ ◆` · 2 Mana | — | 2–8, radius 2 | Every dry cell in the area becomes wet. **Gain 3 Heat.** |
-| A‑I | **Vaporize** | `◆ ◆ ◆` · 2 Heat + 2 Mana | INT (units) | 2–8, radius 2 | Every wet or icy cell in the area boils into steam. Each unit on a boiled cell is scalded: `2d6 + Might` Fire and a heating effect (Graze: half damage). |
-| A‑I | **Slipstream** | `◆ ◆` · 1 Heat + 2 Mana | — | Self, radius 3 | You and each ally in the area: Slipstream. |
-| A‑II | **Rime** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, radius 2 | Wet cells in the area become ice. Each unit in the area receives a chilling effect (twice if Wet). **Gain 1 Heat** per cell frozen (at most 6). |
-| A‑II | **Wind** | `◆ ◆` · 1 Heat + 1 Mana | — | Self; choose a direction | Every cloud within 6 of you (steam, Toxic Cloud) moves up to 4 cells that way, or disperses (your choice for each). Burning cells within 6 last 1 more round end. |
+| A‑I | **Condense** | `◆ ◆` · 2 Mana | — | 2–8, radius 2 | Every dry cell in the area becomes wet; a burning cell boils into steam and its fire goes out. **Gain 3 Heat.** |
+| A‑I | **Vaporize** | `◆ ◆ ◆` · 2 Heat + 2 Mana | INT (units) | 2–8, radius 2 | Every wet or icy cell in the area boils into steam. Each unit on a boiled cell is scalded: `2d6 + Might` Fire and apply Scorched (Graze: half damage). |
+| A‑I | **Slipstream** | `◆ ◆` · 2 Heat + 2 Mana | — | 3–8, radius 3 | A zone for 3 round ends (a tailwind; no roll). Your side's units inside: their movement provokes no Opportunity Attacks (a step leaving a cell of the zone), and each Stride gets +2. Enemies inside: each Stride gets −2 (they walk against the wind). A Stride's points are set where the move begins. |
+| A‑II | **Rime** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, radius 2 | Wet cells in the area become ice. Apply Chilled to each unit in the area (twice if Wet). **Gain 1 Heat** per cell frozen (at most 6). |
+| A‑II | **Wind** | `◆ ◆` · 2 Heat + 2 Mana | INT | Cone 5 | A gust. First, with no roll, the steam and Toxic Cloud in the cone are blown away, and so is every weather zone (Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in the cone: the whole zone, even its cells outside the cone. A cone that covers only a zone's edge leaves it. Then every unit in the cone, allies included, is shoved 1 cell away; a Graze moves no one. Collision `1d6 + Might`. |
 | A‑II | **Quench** `↺` | 1 Mana | — | One effect's heating is about to affect you or allies within 3 | Cancel it for all of them (not the damage). Each becomes Wet. **Gain 1 Heat** per unit protected. |
-| A‑III | **Downpour** | `◆ ◆` · 3 Mana | — | 3–8, radius 3 | A zone for 3 round ends. When cast and at each round end: dry cells become wet, burning cells go out, units inside become Wet. **Gain 3 Heat** when cast. |
-| A‑III | **Heat Wave** | `◆ ◆ ◆` · 4 Heat + 3 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against for a heating effect. A unit that enters or starts its turn inside receives one (no roll). Dries water without steam, thaws ice, ignites oil. |
-| A‑III | **Tempest** | `◆ ◆ ◆` · 5 Heat + 4 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against: `3d6 + Might` Physical, Wet, and Charged (Graze: half damage). At each round end, every unit inside takes `1d6` Physical (no roll, no Might) and becomes Wet and Charged. |
+| A‑III | **Cyclone** | `◆ ◆ ◆` · 4 Heat + 3 Mana | INT | 3–8, radius 3 | A freezing whirlwind zone for 3 round ends. When cast, each unit inside, allies included, is rolled against: `1d6 + Might` Ice, apply Chilled, and it slides 1 cell straight toward the centre (Graze: half damage only, no slide); farthest first, stopping before blocked or occupied cells. A unit that enters it or ends its turn inside gets Chilled applied (no roll). At each round end, every unit inside slides 1 cell toward the centre (no roll, no damage). Entering a cell of the cyclone costs double movement, like Press (a diagonal twice its alternating cost), for every unit. |
+| A‑III | **Heat Wave** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against: `2d6 + Might` Fire and apply Scorched (Graze: half damage only). A unit that enters it or ends its turn inside gets Scorched applied (no roll). When cast and at each round end, it heats its cells: ice thaws into water, water boils into steam, oil ignites. |
+| A‑III | **Tempest** | `◆ ◆ ◆` · 6 Heat + 4 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against: `3d6 + Might` Electric, Wet, and Charged (Graze: half damage); then rain makes every dry cell in the area wet (a burning cell boils into steam and goes out). A unit that enters it or ends its turn inside becomes Wet and Charged (no roll). |
 
 ## 14. Electric
 
 *No pool of its own: mark units Charged, then send lightning through them.*
 
 * **Lightning** (Arc Discharge, Conduit Line, Ball Lightning, Grid Collapse) travels through Charged and Wet units.
-  Lightning, Thunderbolt, Paralyze, and Jolt **ground** the Charged units they Hit: Charged ends and a heating effect
+  Lightning, Thunderbolt, Paralyze, and Jolt **ground** the Charged units they Hit: Charged ends and apply Scorched
   follows (§9.7).
 * Electric spends charge as **the target's Charged** or **Draw** (§9.7). Waves spends the same charges.
 
@@ -1021,7 +875,7 @@ sound (darkness, silence) makes you Charged.***
 | A‑I | **Flare** | Light | `◆ ◆` · 1 Mana + the target's Charged | INT | 2–8, a Charged unit (any side) | It and every unit within 2, allies included, are rolled against and become Dazzled. Before the rolls, darkness within 2 of it clears and every unit there loses Veiled. Can target a unit in darkness without sight. Its Charged is spent even on a Miss. |
 | A‑I | **Bend Light** | Dark | `◆ ◆` · 2 Mana; you become Charged | — | Self, radius 2 | You and each ally in the area: Veiled. |
 | A‑I | **Resonant Pulse** | Sound | `◆ ◆ ◆` · 2 Mana + Draw 1 | INT | Self, radius 3 | Every other unit in the area, allies included: `1d6 + Might` Physical, and it loses its available Reaction until the start of its next turn (Graze: half damage only). |
-| A‑II | **Searing Beam** | Light | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | Line 8 | Each unit on the line, allies included: `2d6 + Might` Luminous (`3d6 + Might` if already Dazzled), Dazzled, and a heating effect (Graze: half damage only). |
+| A‑II | **Searing Beam** | Light | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | Line 8 | Each unit on the line, allies included: `2d6 + Might` Luminous (`3d6 + Might` if already Dazzled), Dazzled, and apply Scorched (Graze: half damage only). |
 | A‑II | **Thunderclap** | Sound | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | 2–8, radius 2 | Each unit in the area, allies included: `2d6 + Might` Physical and Silenced (Graze: half damage only). |
 | A‑II | **Mirage** `↺` | Light | 1 Mana + Draw 1 | — | An attack or area spell would Hit, Graze, or Crit you or allies within 2 | Downgrade it one tier for each of them (this can reduce a natural-20 Critical). Not offered if the attack was already downgraded. |
 | A‑III | **Shroud** | Dark | `◆ ◆` · 4 Mana; you become Charged | — | 2–8, radius 3 | Darkness in the area for 3 round ends. |
@@ -1052,7 +906,7 @@ component runs out, getting it back is costly.
 | III | **Dissolve** | `◆ ◆` · 2 Mana | INT | 1, a Corroded enemy | `3d6 + Might` Chemical; on a Hit, Corroded ends. |
 | III | **Crystallize** | see the refill table | — | Self | **Gain 1 Precipitate.** |
 | III | **Reactive Salve** `↺` | 1 Precipitate + 1 Mana | — | An ally within 3 has just taken damage | Heal it `1d4 + Might`. |
-| IV | **Quicklime** | `◆ ◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, radius 1 | `1d6 + Might` Chemical to each unit. Wet units also take `1d6` Fire (no Might) and receive a heating effect. Wet cells in the area dry without steam; the heat ignites oil. |
+| IV | **Quicklime** | `◆ ◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, radius 1 | `1d6 + Might` Chemical to each unit. Wet units also take `1d6` Fire (no Might) and get Scorched applied. Wet cells in the area dry without steam; the heat ignites oil. |
 | IV | **Distill** | see the refill table | — | 1 | **Gain 1 Solvent.** |
 | IV | **Refine** | see the refill table | — | Self | **Gain 1 Catalyst.** |
 | V | **Toxic Cloud** | `◆ ◆` · 2 Solvent + 2 Mana | — | 2–6, radius 1 | A Toxic Cloud (§4.9) for 3 round ends. |
@@ -1086,14 +940,15 @@ components (§9.8).
 | Setup | Payoff | Schools |
 | ----- | ----- | ----- |
 | The Vanguard reaches max Kinetic (Friction) within 2 of the caster → Jolt, Paralyze, Searing Beam | The Vanguard's charge is drawn as fuel | Kinetic → Electric / Waves |
-| Arc Discharge or Grid Collapse → Conflagration | Every grounded enemy is Scorched; Conflagration overloads them all | Electric → Thermal |
-| Acid Flask, Venom Coating, Toxic Cloud → Flashpoint, Heat Wave, Inferno | Activation: `+1d6` per heating effect on every poisoned or corroded unit | Chemistry + Thermal |
+| Arc Discharge or Grid Collapse → Flashpoint | Every grounded enemy is Scorched; Flashpoint overloads them all into Overheated | Electric → Thermal |
+| Acid Flask, Venom Coating, Toxic Cloud → Flashpoint, Heat Wave, Inferno | Activation: `+1d6` each time Scorched is applied to a poisoned or corroded unit | Chemistry + Thermal |
 | Oil Slick → Push, Shockwave, Gravitic Pull | Lubrication slides them 2 more cells, into walls | Chemistry → Kinetic / Gravity |
-| Downpour → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter or Crush | Atmosphere → Thermal / Gravity |
-| Downpour or Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |
+| Tempest → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter or Crush | Atmosphere → Thermal / Gravity |
+| Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |
+| Cyclone → Tempest, Rime, Vaporize, Flashpoint | The whirlwind gathers enemies for any area | Atmosphere |
 | Rime on a wet floor → Push | Slick ice: the shove slides | Atmosphere → Kinetic |
-| Vaporize → Transmute (steam → Toxic Cloud) → Wind | Poison gas carried onto the enemy | Atmosphere + Transmutation |
-| Downpour → Transmute (water → oil) → Kindle | A burning field | Atmosphere + Transmutation + Thermal |
+| Wind over the centre of an enemy's Hush, Slipstream or Heat Wave | The gust blows the zone away and shoves its holders out | Atmosphere |
+| Condense → Transmute (water → oil) → Kindle | A burning field | Atmosphere + Transmutation + Thermal |
 | Shroud, Hush, Tempest → Searing Beam, Thunderclap | Absorbed waves and storms pay for light and sound | Waves (+ Atmosphere) |
 | Thunderclap on a group of casters | Silenced: no spells, no Cryo Snap | Waves |
 | Superconductor on the Vanguard → Arc Discharge | The Vanguard becomes a lightning relay in the enemy line | Electric + Kinetic |

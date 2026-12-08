@@ -193,4 +193,7 @@ public enum ValidationReason
 
     /// <summary>Transpose or Permute with no cell chosen: the target is fine, the cells still have to be picked (§17).</summary>
     NothingChosen,
+
+    /// <summary>The unit already cast this spell this turn: each spell at most once per turn (Rulebook §9.2).</summary>
+    SpellAlreadyCast,
 }

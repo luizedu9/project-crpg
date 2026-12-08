@@ -124,14 +124,16 @@ public static class StrideSteps
 
     /// <summary>
     /// <see cref="Walk"/> for <paramref name="unit"/> now: its resources, Stride per token and whether it ignores ground
-    /// states, on <paramref name="map"/> (the battle's derived map).
+    /// states, on <paramref name="map"/> (the battle's derived map). <paramref name="stride"/>: the points per Stride
+    /// action when they differ from the unit's own (Slipstream's tailwind, <c>Magic.Tailwind.StrideOf</c>).
     /// </summary>
     public static StrideWalk For(
-        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int heavyMultiplier = 2, int? kineticDistance = null)
+        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int heavyMultiplier = 2, int? kineticDistance = null,
+        int? stride = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
         return Walk(
-            unit.Resources, unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
+            unit.Resources, stride ?? unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
             heavyMultiplier);
     }
 

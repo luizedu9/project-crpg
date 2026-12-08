@@ -13,12 +13,13 @@ Damage = "3d6"
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("e_remove")
 ConditionId = "overheated"
+OnGraze = true
 
 [resource]
 script = ExtResource("1_spell")
 Id = "detonate"
 Name = "Detonate"
-Description = "Set off the heat in an Overheated enemy (2 Heat, 2 mana): 3d6 + Might Fire; on a Hit, Overheated ends."
+Description = "Set off the heat in an Overheated enemy (2 Heat, 2 mana): 3d6 + Might Fire; on a Hit or Graze, Overheated ends."
 DamageType = 1
 AttackAttribute = 1
 CostTokens = 2

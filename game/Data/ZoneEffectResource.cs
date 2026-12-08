@@ -6,8 +6,8 @@ namespace Crpg.Game.Data;
 
 /// <summary>
 /// Zone effect content (Rulebook §4.9, §11, §13): the zone the spell leaves over its area and its round ends — Lighten
-/// (<c>Lighten</c>), Press (<c>Press</c>), Gravity Well (<c>GravityWell</c>, with its draw effect), Downpour
-/// (<c>Downpour</c>), Heat Wave (<c>HeatWave</c>), Tempest (<c>Tempest</c>).
+/// (<c>Lighten</c>), Press (<c>Press</c>), Gravity Well (<c>GravityWell</c>, with its draw effect), Cyclone
+/// (<c>Cyclone</c>, with its draw effect), Heat Wave (<c>HeatWave</c>), Tempest (<c>Tempest</c>).
 /// </summary>
 [GlobalClass]
 public partial class ZoneEffectResource : SpellEffectResource

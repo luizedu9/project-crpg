@@ -169,7 +169,7 @@ public sealed class BattleEngine
         var definition = RequireAbility(user, ability);
         return definition.Spell?.Area is { } area
             && (target != user.Position || definition.TargetRule == TargetRule.Self) // Resonant Pulse: around its caster
-            ? area.Cells(_state.MapFor(definition), user.Position, target) // melee areas ignore steam, sound walls
+            ? area.Cells(_state.AreaMapFor(definition), user.Position, target) // steam doesn't stop an area, walls do
             : [];
     }
 

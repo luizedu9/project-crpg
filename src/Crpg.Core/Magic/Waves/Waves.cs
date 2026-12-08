@@ -39,7 +39,7 @@ public static class Waves
             return [];
         }
 
-        return area.Cells(state.MapFor(ability), caster.Position, cell)
+        return area.Cells(state.AreaMapFor(ability), caster.Position, cell)
             .Select(state.UnitAt)
             .OfType<Unit>()
             .Where(u => u.IsAlive && !u.IsObject)

@@ -49,14 +49,8 @@ public static class CellChoices
                 .Select(u => u.Position).ToList();
         }
 
-        if (spell.Effects.OfType<WindEffect>().FirstOrDefault() is { } wind)
-        {
-            return Weather.Clouds(state, caster.Position, wind.Reach).SelectMany(c => c.Cells)
-                .Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
-        }
-
         return spell.Effects.Any(e => e is ChosenBoilEffect) && spell.Area is { } area
-            ? area.Cells(state.MapFor(ability), caster.Position, target).Where(state.IsWet)
+            ? area.Cells(state.AreaMapFor(ability), caster.Position, target).Where(state.IsWet)
                 .Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToList()
             : [];
     }
@@ -104,7 +98,7 @@ public static class CellChoices
         }
         else if (spell.Area is { } area)
         {
-            var cells = area.Cells(state.MapFor(ability.Delivery), caster.Position, target).ToHashSet();
+            var cells = area.Cells(state.AreaMapFor(ability), caster.Position, target).ToHashSet();
             units = state.Units.Where(u => cells.Contains(u.Position));
         }
         else
