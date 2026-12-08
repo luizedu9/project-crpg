@@ -10,7 +10,7 @@ namespace Crpg.Game.UI;
 /// The dice HUD in the screen center: presents every <see cref="DiceRolled"/> as a <see cref="DiceCard"/> (roll, land,
 /// hold), blocking the event player so the board waits. Initiative rolls all tumble at once and land together (one roll
 /// time and one hold for the whole battle start). Rolls of one action line up left to right (to hit, then
-/// damage); the row clears when the next action starts or after <see cref="LingerSeconds"/> without a roll. Space while
+/// damage); an area's one d20 and damage roll show once (repeats for later units are skipped); the row clears when the next action starts or after <see cref="LingerSeconds"/> without a roll. Space while
 /// a card rolls skips to its result; with <see cref="DiceAdvance.WaitForKey"/> each landed card waits for Space.
 /// </summary>
 public partial class DiceTray : Control, IEventPresenter<DiceRolled>
@@ -74,9 +74,9 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     public async Task PresentAsync(DiceRolled battleEvent)
     {
         ArgumentNullException.ThrowIfNull(battleEvent);
-        if (!Shows(battleEvent.Purpose))
+        if (!Shows(battleEvent.Purpose) || battleEvent.Repeat)
         {
-            return;
+            return; // an area's roll again for a later unit: its card is already on the tray (Rulebook §4.7)
         }
 
         StopFade();

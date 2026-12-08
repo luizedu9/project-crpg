@@ -437,176 +437,22 @@ public static class TooltipText
 
     /// <summary>
     /// Spell description for the action bar tooltip, below the cost line (which has the name, turn resource, mana and
-    /// kinetic): school and delivery, range, roll, effects, requirements, what the caster gains, text.
+    /// the school's resource): school and delivery, range and roll, then the spell's one line of text.
     /// </summary>
     public static string ForSpell(AbilityDefinition ability)
     {
         ArgumentNullException.ThrowIfNull(ability);
         var spell = ability.Spell ?? throw new ArgumentException($"'{ability.Id}' is not a spell.", nameof(ability));
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
-        var effects = string.Join(", ", spell.Effects.Select(e => e switch
-        {
-            DamageEffect { BoostCondition: { } boost, BoostedDamage: { } boosted } d =>
-                $"{d.Damage} damage ({boosted} against a {ConditionName(boost)} target)",
-            DamageEffect { ObjectMultiplier: > 1 } d => $"{d.Damage} damage (objects: ×{d.ObjectMultiplier})",
-            DamageEffect { AddsMight: false } d => $"{d.Damage} damage (no Might)",
-            DamageEffect d => $"{d.Damage} damage",
-            QuicklimeEffect q => $"a Wet unit also takes {q.FireDamage} Fire and apply Scorched; the area's water dries "
-                + "without steam and its oil ignites",
-            OilEffect => "the cells become oiled (oil on a fire catches at once)",
-            ToxicCloudEffect => "a Toxic Cloud fills the area: Poisoned on entering or starting a turn inside",
-            GainComponentEffect g => $"gain {g.Amount} {g.Component}",
-            DistillEffect d => $"gain {d.Amount} Solvent from an adjacent Poisoned unit (Poisoned ends), the Toxic Cloud you "
-                + "stand in (it disperses) or an adjacent wet cell (it dries)",
-            ChainReactionEffect => "on a Hit, each gains every Poisoned or Corroded any enemy in the area had",
-            ReactiveSalveEffect s => $"an ally within {s.Reach} has just taken damage: heal it {s.Amount} + Might",
-            PullEffect p => $"pull up to {p.Cells} toward you, stopping beside you (Graze {p.GrazeCells}; collision "
-                + $"{p.CollisionDamage} + Might)",
-            GravityWellEffect g => $"each unit slides up to {g.Cells} toward the center, farthest first (Graze "
-                + $"{g.GrazeCells}); each one moved takes {g.Damage} + Might (no collision damage)",
-            DropEffect d => $"each chosen {ConditionName(d.Condition)} unit within {d.Reach} you see falls: automatic "
-                + $"Hit, {d.Damage} + Might ({d.HeavyDamage} + Might if {ConditionName(d.HeavyCondition)}); each enemy "
-                + $"within {d.Radius} of a landing is rolled against for {d.Shockwave}",
-            AnchorEffect => "none of you and your allies within range move for the rest of that spell",
-            ZoneEffect z => $"{ForAreaEffect(z.Zone)} for {z.Rounds} round ends: " + z.Zone switch
-            {
-                AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
-                AreaEffect.Press => "entering costs double movement; units inside lose Buoyant and Levitated",
-                AreaEffect.GravityWell => "every unit inside slides 1 cell toward the centre at each round end",
-                AreaEffect.Cyclone => "a unit that enters or ends its turn inside gets Chilled applied (no roll); entering a "
-                    + "cell costs double movement; every unit inside is pulled 1 cell toward the centre at each round end",
-                AreaEffect.HeatWave => "a unit that enters or ends its turn inside gets Scorched applied (no roll); "
-                    + "its ice thaws into water, water boils into steam, oil ignites",
-                AreaEffect.Tempest => "a unit that enters or ends its turn inside becomes Wet and Charged (no roll)",
-                AreaEffect.Hush => "units inside can't cast spells, Reaction spells included",
-                AreaEffect.Slipstream => "a tailwind: your side's units inside provoke no Opportunity Attacks when they "
-                    + "move and get +2 to each Stride; enemies inside get −2",
-                _ => "",
-            },
-            ShatterBonusEffect s => $"a {ConditionName(s.Condition)} target takes +{s.Bonus} and its "
-                + $"{ConditionName(s.Condition)} ends (it shatters)",
-            HeatingEffect => "apply Scorched (a Scorched target overloads into Overheated; an Overheated one is unaffected)",
-            ChillingEffect => "apply Chilled (a Chilled target overloads into Frostbite; a Frostbitten one is unaffected; twice on a Wet one)",
-            GainHeatEffect { Max: > 0 } g => (g.Fixed > 0 ? $"gain {g.Fixed} Heat, plus " : "gain ")
-                + $"{g.Hit} Heat per unit Hit or Grazed (at most {g.Max})",
-            GainHeatEffect g => $"gain {g.Hit + g.Fixed} Heat",
-            SiphonHeatEffect s => $"ends a unit's Overheated (gain {s.OverheatedHeat} Heat) or Scorched, or puts out the "
-                + $"cell's fire (gain {s.Heat} Heat)",
-            BurnCellsEffect { BurnsNow: true } b => $"the cells burn for {b.Rounds} round ends; units on them take the "
-                + $"burning effect at once (at most {b.MaxBurns} times from this line)",
-            BurnCellsEffect b => $"every cell in the area burns for {b.Rounds} round ends",
-            PushEffect p => $"push {p.Cells} (collision {p.CollisionDamage} + Might; Graze: half, you slide back "
-                + $"{p.GrazeRecoil})",
-            SwingEffect s => "move it to a free cell beside you that you pick (Graze or Heavy: one also beside where it "
-                + $"stood); on oil or ice it slides 2 more away from you (collision {s.CollisionDamage} + Might)",
-            LaunchEffect l => $"throw the ally up to {l.Cells} cells in a straight line you pick, to the farthest free "
-                + $"cell; landing beside an enemy it becomes {ConditionName(l.ConditionId)}",
-            WeaponStrikeEffect => "a melee weapon blow on each (weapon dice + Might; no Kinetic from the hits)",
-            BounceEffect b => $"on a Hit, bounces to another enemy within {b.Range} of the first that it sees: a new "
-                + $"roll for {b.Damage} + Might",
-            ChargeEffect c => $"charge up to {c.Cells} cells in a straight line through enemies to a free cell (no "
-                + "Opportunity Attacks, no Kinetic); each enemy passed is rolled against",
-            RestoreTokensEffect r => $"regain up to {r.Tokens} action tokens spent this turn, only for Strides and weapon attacks (they give no Kinetic)",
-            LoseReactionEffect => "on a Hit, it loses its reaction until its next turn",
-            SurgeEffect h => $"+{h.MovePoints} movement points to each Stride this turn (no Kinetic from them)",
-            MomentumStrikeEffect m => $"melee weapon hit + {m.BonusDie} per {m.KineticPerDie} Kinetic spent "
-                + "(no Kinetic from the hit)",
-            ApplyConditionEffect c => $"target becomes {ConditionName(c.ConditionId)}",
-            DeflectEffect d => $"+{d.DefenseBonus} Defense against the projectile, recalculated (a natural-20 "
-                + "Critical becomes a Hit)",
-            CryoSnapEffect c => $"apply Chilled to the attacker (no roll); gain {c.Heat} Heat",
-            RemoveConditionEffect r => $"ends {ConditionName(r.ConditionId)}{(r.OnGraze ? " (on a Hit or Graze)" : "")}",
-            HealingEffect h => $"heal {h.Amount} + Might",
-            JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric and, still Charged, is "
-                + "grounded",
-            ArcStepEffect => "teleport to a free cell adjacent to the target you pick (no Opportunity Attacks)",
-            ElectrifyEffect l => "the cells, and the wet cells connected to them, are electrified until the end of the "
-                + $"next round: a unit that enters or starts its turn there takes {l.Damage} Electric and becomes Charged "
-                + "(once per unit)",
-            BallLightningEffect b => $"an orb that strikes at each of the next {b.Strikes} round ends the nearest Charged "
-                + $"or Wet enemy within {b.Radius}: {b.Damage} + Might Electric",
-            SlideEffect s => $"slides {s.Cells} away from you (collision {s.CollisionDamage}"
-                + $"{(s.AddsMight ? " + Might" : "")})",
-            CondenseEffect => "every dry cell in the area becomes wet",
-            VaporizeEffect => "the wet and icy cells boil into steam; only the units on them are affected",
-            RimeEffect r => $"wet cells become ice first; you gain {r.HeatPerCell} Heat per cell frozen (at most {r.MaxHeat})",
-            WindEffect => "first, the steam and Toxic Cloud in the area blow away, and so does every weather zone "
-                + "(Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in it — the whole zone; its edge alone does nothing",
-            QuenchEffect => "cancel the Scorched it applies to you and your allies in range for the rest of that spell; each "
-                + "protected unit becomes Wet and you gain 1 Heat for it",
-            ChosenBoilEffect b => $"ignites the oil; up to {b.MaxCells} wet cells you pick boil",
-            FlareEffect { Unveils: true } f => $"lights the darkness within {f.Radius} of the target and ends Veiled "
-                + "in the area",
-            FlareEffect f => $"lights the darkness within {f.Radius} of the target",
-            DarknessEffect => "darkness fills the area",
-            MirageEffect => "the attack drops one tier",
-            TransmuteEffect t => $"the state at the cell changes on its connected cells within {t.Reach} (water → oil or "
-                + "ice, oil → water, ice → water), or a whole cloud (steam ↔ Toxic Cloud)",
-            TransposeEffect t => $"moves up to {t.MaxCells} cells of the water, oil or ice field to the cells you pick "
-                + $"within {t.Reach} of you",
-            FixationEffect f => $"removes the chemical states you pick; an enemy loses them on a Hit and takes {f.Damage} "
-                + $"+ Might; 1 Precipitate per 2 removed (at most {f.MaxPrecipitate})",
-            ExchangeEffect => "the units holding the condition you pick lose it; the units you pick gain it",
-            EquivalenceEffect q => $"the attacker receives the conditions, heat and cold meant for you and your allies "
-                + $"within {q.Reach}, and half of the damage",
-            SolidifyEffect s => $"up to {s.Cells} connected cells of water, ice or oil become walls "
-                + $"({s.SectionHp} HP per {s.SectionCells} cells)",
-            PermuteEffect => "you and the allies you pick swap places in order",
-            FissionEffect f => $"+{f.PerState} per chemical state on each enemy (at most {f.MaxBonus}); then the area's "
-                + "chemical states are consumed",
-            _ => e.GetType().Name,
-        }));
-        var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
-        var consequence = spell.CasterCondition is { } gained ? $"\nAfterwards: you become {ConditionName(gained)}" : "";
-        consequence += spell.Grounds
-            ? "\nOn a Hit, a Charged target is grounded: it loses Charged and gets Scorched applied"
-            : "";
-        consequence += spell.CheapTokens is { } cheapTokens
-            ? $"\nCosts {ForTokens(cheapTokens.Tokens)} {DiscountText(cheapTokens.When)}"
-            : "";
-        consequence += spell.AlliesOnly ? "\nAffects only you and your allies in the area" : "";
-        consequence += spell.ChoosesUnits
-            ? "\nYou choose the units it affects (none chosen: every enemy); chosen allies aren't rolled against"
-            : "";
-        consequence += spell.EnemiesOnly ? "\nAffects only enemies in the area" : "";
-        consequence += spell.SpendsTargetCondition && spell.TargetCondition is { } spent
-            ? $"\nSpends the target's {ConditionName(spent)}"
-            : spell.Cost is ChargeCost charge
-                ? $"\nDraws {charge.Draw} {ConditionName(charge.ConditionId)}: yours or units' within {charge.Reach}"
-            : spell.Cost is DiscountedCost { Cheap: var cheap, When: var when }
-                ? $"\nCosts {ForListedCost(cheap)} {DiscountText(when)}"
-                : "";
         var kind = ability.Delivery == Delivery.Melee ? "melee" : "ranged";
-        var ammo = ability.Ammunition is { } type
-            ? $"\nSpends one {type.ToString().ToLowerInvariant()} (hit or miss)"
-            : "";
-        var allKinetic = spell.Cost is AllKineticAndManaCost all
-            ? $"\nSpends all your Kinetic (at least {all.Minimum})"
-            : "";
-        var requirement = spell.TargetCondition is { } needed
-            ? spell.SecondTarget
-                ? $"\nTwo targets, both {ConditionName(needed)}, in sight of each other"
-                : $"\nOnly against a target that is {ConditionName(needed)}"
-            : spell.PairRange > 0 ? $"\nTwo targets within {spell.PairRange} of each other"
-            : spell.AreaCondition is { } only ? $"\nOnly the {ConditionName(only)} units in the area"
-            : "";
-        var lightning = spell.Conductor is { } conductor
-            ? $"\nLightning: ends {ConditionName(conductor)} on every unit it hits"
-                + (spell.JumpRange > 0
-                    ? $"; on a Hit, jumps up to {spell.MaxJumps} times to a {ConditionName(conductor)} or Wet enemy "
-                        + $"within {spell.JumpRange} of the last one hit ({spell.JumpDamage} + Might, a roll each; "
-                        + "a Graze or Miss stops it)"
-                    : "")
-            : "";
-        var roll = ability.IsReaction ? $"Reaction ({ForTrigger(spell)})"
+        var roll = ability.IsReaction ? "Reaction"
             : spell.Area is { } noRoll && ability.Attack == AttackAttribute.None ? $"{ForArea(noRoll)} · no roll"
             : spell.Area is { } area ? $"{ForArea(area)} · d20 vs Defense per unit"
             : ability.Attack == AttackAttribute.None ? "no roll"
-            : spell.SecondTarget && spell.Conductor is not null ? "the line between them · d20 vs Defense per unit"
-            : spell.SecondTarget ? "d20 vs Defense per enemy target"
+            : spell.SecondTarget ? "d20 vs Defense per target"
             : "d20 vs Defense against enemies";
-        return $"{spell.School} · {kind}\nRange {range} · {roll}\n{effects}" +
-            $"{allKinetic}{ammo}{requirement}{lightning}{consequence}{description}";
+        var description = ability.Description.Length > 0 ? $"\n{ability.Description}" : "";
+        return $"{spell.School} · {kind}\nRange {range} · {roll}{description}";
     }
 
     /// <summary>
@@ -676,27 +522,12 @@ public static class TooltipText
         _ => effect.ToString(),
     };
 
-    /// <summary>When a refill spell is cheaper (Rulebook §16).</summary>
-    public static string DiscountText(CostDiscount when) => when switch
-    {
-        CostDiscount.NearHeat => "within 1 of a burning cell or a Scorched or Overheated unit",
-        _ => "on or next to ice, or while Chilled",
-    };
-
     /// <summary>A component's hover text (Rulebook §9.8): its amount and that it is full again every combat.</summary>
     public static string ForComponent(string name, ResourcePool pool)
     {
         ArgumentNullException.ThrowIfNull(pool);
         return $"{name} {pool.Value}/{pool.Max}: spent by Chemistry spells; full again at every combat's start and end";
     }
-
-    /// <summary>A cost's listed Mana and components (<c>1 Mana</c>, <c>1 Catalyst + 1 Mana</c>).</summary>
-    private static string ForListedCost(EnergyCost cost) => cost switch
-    {
-        ComponentCost c => string.Join(" + ", c.Components.Select(p => $"{p.Delta} {p.Pool}").Append($"{c.Mana} Mana")),
-        ManaCost m => $"{m.Mana} Mana",
-        _ => cost.ToString(),
-    };
 
     /// <summary>
     /// The Charged pick of a Light spell (Rulebook §15): <c>Charged: click the unit that pays, or the target to cast

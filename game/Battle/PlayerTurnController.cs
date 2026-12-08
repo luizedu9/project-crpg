@@ -550,8 +550,7 @@ public sealed class PlayerTurnController
     private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargeCost;
 
     /// <summary>
-    /// A spell with a second click: Conduit Line's second unit (Rulebook §14); the destination of Swing and Launch (§10),
-    /// or of the caster for Arc Step (§14).
+    /// A spell with a second click: Conduit Line's second unit (Rulebook §14), or the caster's landing for Arc Step (§14).
     /// </summary>
     private static bool IsTwoStep(AbilityDefinition ability) =>
         ability.Spell is { } spell && (spell.SecondTarget || SpellMoves.PicksDestination(spell));
@@ -729,7 +728,7 @@ public sealed class PlayerTurnController
 
         if (SpellMoves.PicksDestination(pair.Spell!))
         {
-            // Swing, Launch (Rulebook §10), Arc Step (§14): the path to the hovered destination, when it is one
+            // Arc Step (Rulebook §14): the jump to the hovered landing, when it is one
             var moved = _engine.State.UnitAt(first);
             var path = moved is null ? null : SpellMoves.Path(_engine.State, Self, pair.Spell!, moved, hovered);
             _highlights.ShowArea(path ?? [first]);

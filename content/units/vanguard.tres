@@ -19,10 +19,10 @@
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
 [ext_resource type="Resource" uid="uid://cvsdd1bj4y3xv" path="res://content/spells/brace.tres" id="k_brace"]
 [ext_resource type="Resource" uid="uid://2rlmfy22blq4" path="res://content/spells/accelerate.tres" id="k_accelerate"]
-[ext_resource type="Resource" path="res://content/spells/swing.tres" id="k_swing"]
+[ext_resource type="Resource" path="res://content/spells/knockback.tres" id="k_knockback"]
 [ext_resource type="Resource" path="res://content/spells/sweep.tres" id="k_sweep"]
 [ext_resource type="Resource" path="res://content/spells/ricochet.tres" id="k_ricochet"]
-[ext_resource type="Resource" path="res://content/spells/launch.tres" id="k_launch"]
+[ext_resource type="Resource" path="res://content/spells/dash_strike.tres" id="k_dash_strike"]
 [ext_resource type="Resource" path="res://content/spells/shockwave.tres" id="k_shockwave"]
 [ext_resource type="Resource" path="res://content/spells/juggernaut.tres" id="k_juggernaut"]
 [ext_resource type="Resource" path="res://content/spells/haste.tres" id="k_haste"]
@@ -115,7 +115,7 @@ Might = 2
 Finesse = 3
 Resilience = 1
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_1"), SubResource("ItemStack_2"), SubResource("ItemStack_3"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_chain_shirt"), SubResource("ItemStack_buckler"), SubResource("ItemStack_momentum_greaves"), SubResource("ItemStack_kinetic_tonic")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_brace"), ExtResource("k_swing"), ExtResource("k_sweep"), ExtResource("k_ricochet"), ExtResource("k_launch"), ExtResource("k_shockwave"), ExtResource("k_juggernaut"), ExtResource("k_haste"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_press"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("21_push"), ExtResource("22_fling"), ExtResource("k_surge"), ExtResource("k_momentum"), ExtResource("k_arrest"), ExtResource("k_accelerate"), ExtResource("k_deflect"), ExtResource("k_brace"), ExtResource("k_knockback"), ExtResource("k_sweep"), ExtResource("k_ricochet"), ExtResource("k_dash_strike"), ExtResource("k_shockwave"), ExtResource("k_juggernaut"), ExtResource("k_haste"), ExtResource("g_weigh_down"), ExtResource("g_lighten"), ExtResource("g_gravitic_pull"), ExtResource("g_crush"), ExtResource("g_press"), ExtResource("g_levitate"), ExtResource("g_drop"), ExtResource("g_gravity_well"), ExtResource("g_anchor")])
 MaxMana = 10
 Gold = 50
 VisualScene = ExtResource("9_visual")

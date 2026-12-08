@@ -204,7 +204,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(32, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
+        Assert.Equal(31, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
         Assert.Contains("corruption", ids);
         Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
         Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);

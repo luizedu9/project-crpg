@@ -29,7 +29,6 @@ in `ConditionRules`).
 | `HpCastingMultiplier.cs` | No effect by itself: each stack multiplies the HP a unit pays to cast with HP (Corruption, Rulebook §9.3) —… |
 | `IgnoresGroundStates.cs` | The holder ignores ground states (Buoyant, Levitated; Rulebook §4.1): no oil slip, no soaking from water, no burning… |
 | `IncomingAttackModifier.cs` | Attack rolls of `Delivery` against the holder get `Bonus` (Levitated: ranged +2). |
-| `MeleeBonusDamage.cs` | The bearer's next melee attack — a weapon, unarmed, natural or opportunity attack, or a melee spell aimed at one… |
 | `NoForcedMovement.cs` | The holder can't be shoved, pulled or slid (Pinned; Rulebook §4.4). |
 | `NoMeleeAttacks.cs` | The holder can neither make nor receive melee attacks (Levitated, Rulebook §7): no melee weapon, unarmed or natural… |
 | `NoRangedAttacks.cs` | The holder can't use ranged abilities — weapon shots, throws or ranged spells (Blind, Rulebook §4.9); melee and… |

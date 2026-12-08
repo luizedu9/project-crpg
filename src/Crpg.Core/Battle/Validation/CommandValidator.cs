@@ -309,11 +309,15 @@ internal sealed class CommandValidator
                     .Any(e => !Magic.Chemistry.CanGain(
                         unit, e is Magic.GainComponentEffect g ? g.Component : Magic.PoolKind.Solvent))
                 ? ValidationReason.NoEffect // Refine, Crystallize, Distill with that component full (Rulebook §16)
-            : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect or Magic.WeaponStrikeEffect)
+            : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect or Magic.WeaponStrikeEffect or Magic.DashEffect)
                 && OpportunityAttacks.MeleeWeaponAttack(unit, _state.Rules) is null ? ValidationReason.NoMeleeAttack
             : ability.Spell is { } juggernaut && juggernaut.Effects.OfType<Magic.ChargeEffect>().FirstOrDefault() is { } charge
                 && Magic.SpellMoves.ChargePath(_state, unit, target, charge.Cells) is null
                 ? ValidationReason.InvalidDestination // Juggernaut (Rulebook §10)
+            : ability.Spell is { } dashing && dashing.Effects.OfType<Magic.DashEffect>().FirstOrDefault() is { } dash
+                && (_state.UnitAt(target) is not { } struck
+                    || Magic.SpellMoves.DashPath(_state, unit, struck, dash.Cells) is null)
+                ? ValidationReason.InvalidDestination // Dash Strike: a straight, clear line (Rulebook §10)
             : ability.Spell is { ChoosesUnits: true }
                 && Magic.CellChoices.ChosenUnits(_state, unit, ability, target, use.Chosen ?? []).Count == 0
                 && use.Chosen is not { Count: > 0 }
@@ -348,7 +352,7 @@ internal sealed class CommandValidator
     {
         if (Magic.SpellMoves.PicksDestination(spell))
         {
-            // Swing, Launch (Rulebook §10): the destination picked for the target
+            // Arc Step (Rulebook §14): the landing picked beside the target
             return use.SecondTarget is not { } to ? ValidationReason.SecondTargetMissing
                 : _state.UnitAt(use.Target) is not { } carried
                     || Magic.SpellMoves.Path(_state, unit, spell, carried, to) is null

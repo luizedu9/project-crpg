@@ -79,7 +79,7 @@ public sealed class ElectricSpellTests
     public void ArcDischarge_ChainsFromTheLastUnitHit_EachJumpWithItsOwnRollFor1d6_AndGroundsEveryUnitHit()
     {
         // c is hit for 2d6 + 2; d (2 from c) and e (2 from d) are jumped to, a d20 and 1d6 + 2 each
-        var battle = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 3, 3, 15, 4, 15, 1),
+        var battle = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 15, 3, 3, 15, 4, 15, 1),
             ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'), Foe('e'));
         battle.Use('A', TestContent.ChargeField(2), new GridPos(5, 0)); // c, d, e
@@ -101,7 +101,7 @@ public sealed class ElectricSpellTests
     {
         // B (a Charged ally beside c) is skipped; c → d → e → f, and g is never reached
         var battle = Started(["A..cBdefg"], new FixedDiceRoller(
-                20, 1, 1, 1, 1, 1, 1, 20, 20, 20, 20, 20, 20, 15, 1, 1, 15, 1, 15, 1, 15, 1),
+                20, 1, 1, 1, 1, 1, 1, 20, 15, 1, 1, 15, 1, 15, 1, 15, 1),
             ('A', TestContent.Electrician(TestContent.ChargeField(3), TestContent.ArcDischarge), P), Foe('c'),
             ('B', TestContent.Dummy(hp: 30), P), Foe('d'), Foe('e'), Foe('f'), Foe('g'));
         battle.Use('A', TestContent.ChargeField(3), new GridPos(6, 0)); // c, B, d, e, f, g (the ally rolls too)
@@ -120,7 +120,7 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ArcDischarge_AGrazedJump_DealsHalf_AndStopsTheChain_AMissedOneDealsNothing()
     {
-        var grazed = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 3, 3, 10, 4),
+        var grazed = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 15, 3, 3, 10, 4),
             ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'), Foe('e'));
         grazed.Use('A', TestContent.ChargeField(2), new GridPos(5, 0));
@@ -132,7 +132,7 @@ public sealed class ElectricSpellTests
         Assert.True(grazed.UnitOf('d').HasCondition(Charged)); // a Graze doesn't ground
         Assert.True(grazed.UnitOf('e').HasCondition(Charged));
 
-        var missed = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 3, 3, 2),
+        var missed = Started(["A..c.d.e"], new FixedDiceRoller(20, 1, 1, 1, 20, 15, 3, 3, 2),
             ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ArcDischarge), P), Foe('c'),
             Foe('d'), Foe('e'));
         missed.Use('A', TestContent.ChargeField(2), new GridPos(5, 0));
@@ -377,7 +377,7 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ConduitLine_HitsEveryUnitOnTheLine_AlliesIncluded_AndGroundsEveryUnitHit()
     {
-        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 20, 20, 20, 15, 15, 15, 15, 5),
+        var battle = Started(["A.cfBd"], new FixedDiceRoller(20, 1, 1, 1, 1, 20, 15, 15, 15, 15, 5),
             ('A', TestContent.Electrician(TestContent.ChargeField(2), TestContent.ConduitLine), P), Foe('c'), Foe('f'),
             ('B', TestContent.Dummy(hp: 30), P), Foe('d'));
         battle.Use('A', TestContent.ChargeField(2), new GridPos(4, 0)); // c, f, B, d (the ally rolls too)
@@ -393,7 +393,7 @@ public sealed class ElectricSpellTests
     [Fact]
     public void ConduitLine_AUnitItMisses_IsUnharmed_AndStaysCharged()
     {
-        var battle = Started(["A.cfd"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20, 15, 2, 15, 5),
+        var battle = Started(["A.cfd"], new FixedDiceRoller(20, 1, 1, 1, 20, 15, 2, 15, 5),
             ('A', TestContent.Electrician(TestContent.ChargeField(1), TestContent.ConduitLine), P), Foe('c'), Foe('f'),
             Foe('d'));
         battle.Use('A', TestContent.ChargeField(1), new GridPos(3, 0)); // c, f, d

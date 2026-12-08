@@ -12,10 +12,10 @@
 [ext_resource type="PackedScene" path="res://content/vfx/deflect.tscn" id="s_deflect"]
 [ext_resource type="PackedScene" path="res://content/vfx/accelerate.tscn" id="s_accelerate"]
 [ext_resource type="PackedScene" path="res://content/vfx/brace.tscn" id="s_brace"]
-[ext_resource type="PackedScene" path="res://content/vfx/swing.tscn" id="s_swing"]
+[ext_resource type="PackedScene" path="res://content/vfx/knockback.tscn" id="s_knockback"]
 [ext_resource type="PackedScene" path="res://content/vfx/sweep.tscn" id="s_sweep"]
 [ext_resource type="PackedScene" path="res://content/vfx/ricochet.tscn" id="s_ricochet"]
-[ext_resource type="PackedScene" path="res://content/vfx/launch.tscn" id="s_launch"]
+[ext_resource type="PackedScene" path="res://content/vfx/dash_strike.tscn" id="s_dash_strike"]
 [ext_resource type="PackedScene" path="res://content/vfx/shockwave.tscn" id="s_shockwave"]
 [ext_resource type="PackedScene" path="res://content/vfx/juggernaut.tscn" id="s_juggernaut"]
 [ext_resource type="PackedScene" path="res://content/vfx/haste.tscn" id="s_haste"]
@@ -115,10 +115,10 @@ Effects = Dictionary[String, PackedScene]({
 "deflect": ExtResource("s_deflect"),
 "accelerate": ExtResource("s_accelerate"),
 "brace": ExtResource("s_brace"),
-"swing": ExtResource("s_swing"),
+"knockback": ExtResource("s_knockback"),
 "sweep": ExtResource("s_sweep"),
 "ricochet": ExtResource("s_ricochet"),
-"launch": ExtResource("s_launch"),
+"dash_strike": ExtResource("s_dash_strike"),
 "shockwave": ExtResource("s_shockwave"),
 "juggernaut": ExtResource("s_juggernaut"),
 "haste": ExtResource("s_haste"),

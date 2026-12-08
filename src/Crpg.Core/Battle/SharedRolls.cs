@@ -4,14 +4,17 @@ using Crpg.Core.Dice;
 namespace Crpg.Core.Battle;
 
 /// <summary>
-/// An area's damage, rolled once per cast (Rulebook §4.7): each dice expression is rolled the first time a unit of the
-/// area needs it, and every later unit gets the same faces. Each unit still rolls its own attack, so a Critical doubles
-/// those faces for it and a Graze halves its total. Rolls are kept apart by damage type (Quicklime's Chemical and Fire
+/// An area's rolls, made once per cast (Rulebook §4.7): its attack d20 (<see cref="AttackDie"/>), checked against each
+/// unit's Defense with that unit's own modifiers, and its damage — each dice expression is rolled the first time a unit of
+/// the area needs it, and every later unit gets the same faces; a Critical doubles those faces for a unit and a Graze
+/// halves its total. Rolls are kept apart by damage type (Quicklime's Chemical and Fire
 /// <c>1d6</c> are two rolls), and the same expression needed twice by one unit (Fission's <c>1d6</c> per state) is two
 /// rolls, each shared in turn.
 /// </summary>
 internal sealed class SharedRolls
 {
+    private int? _attackDie;
+
     private readonly Dictionary<(DamageType Type, DiceExpression Expression, int Occurrence), List<DieResult>> _faces = [];
 
     /// <summary>
@@ -20,6 +23,20 @@ internal sealed class SharedRolls
     /// counted <paramref name="multiplier"/> times (a Critical: 2), plus its flat bonus once; the faces are appended to
     /// <paramref name="faces"/>.
     /// </summary>
+    /// <summary>The area's one attack d20: rolled for its first unit, the same face for every later one.</summary>
+    /// <summary>Whether the area's attack d20 was already rolled (for an earlier unit).</summary>
+    internal bool HasAttackDie => _attackDie is not null;
+
+    /// <summary>Whether <paramref name="expression"/>'s <paramref name="occurrence"/>-th use for <paramref name="type"/> was already rolled.</summary>
+    internal bool Has(DamageType type, DiceExpression expression, int occurrence) =>
+        _faces.ContainsKey((type, expression, occurrence));
+
+    internal int AttackDie(IDiceRoller dice, RulesConfig rules)
+    {
+        _attackDie ??= dice.Roll(rules.AttackDieSides);
+        return _attackDie.Value;
+    }
+
     internal int Roll(
         DamageType type,
         DiceExpression expression,

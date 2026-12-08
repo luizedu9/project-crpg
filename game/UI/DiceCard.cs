@@ -54,9 +54,10 @@ public partial class DiceCard : PanelContainer
         row.AddChild(sum);
         card._sum = sum;
 
-        card._result = MakeLabel(DiceRollText.Outcome(roll.Check), 20, Colors.White);
+        var verdict = DiceRollText.Outcome(roll);
+        card._result = MakeLabel(verdict, 20, Colors.White);
         card._result.Modulate = Colors.Transparent;
-        card._result.Visible = roll.Check is not null;
+        card._result.Visible = verdict.Length > 0;
         column.AddChild(card._result);
         return card;
     }

@@ -31,7 +31,7 @@
 | `Reactions.cs` | The to-hit result of an attack after its reactions, and the dice they add to its damage. |
 | `RollEvents.cs` | Rolls that also record a `DiceRolled` event (same dice order as the plain rolls). |
 | `SetupValidator.cs` | Rejects malformed battle setups with exceptions (programmer/content errors, PROJECT_SPEC §10 "fail loudly"). |
-| `SharedRolls.cs` | An area's damage, rolled once per cast (Rulebook §4.7): each dice expression is rolled the first time a unit of the… |
+| `SharedRolls.cs` | An area's rolls, made once per cast (Rulebook §4.7): its attack d20 (`AttackDie`), checked against each unit's Defense… |
 | `StateOps.cs` | Small state changes shared by weapon attacks and spells, each recording its event. |
 | `TargetingArea.cs` | Highlight data for ability targeting (PROJECT_SPEC §5), computed with the same rules as execution. |
 | `TerrainEffects.cs` | How ground states and area effects act on units and on each other (Rulebook §4.9, §5.4, §18): soaking and burning… |

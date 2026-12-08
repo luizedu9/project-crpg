@@ -12,7 +12,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The Kinetic spells that move units (Rulebook §10) — Swing, Launch, Juggernaut, Shockwave — and Lubrication (§4.4). 'K'
+/// The Kinetic spells that move units (Rulebook §10) — Knockback, Dash Strike, Juggernaut, Shockwave — and Lubrication (§4.4). 'K'
 /// is the test kineticist (Might 2, Finesse 0, 10 mana, Longsword) casting lab versions that cost no kinetic; the others are
 /// 10 HP dummies (Defense 12). A d20 of 15 hits, 11 grazes.
 /// </summary>
@@ -29,126 +29,76 @@ public sealed class KineticMoveTests
     private static UnitPushed PushOf(CommandResult result, char unit) =>
         result.Events.OfType<UnitPushed>().First(p => p.Unit == Id(unit));
 
-    // ---- Swing
+    // ---- Knockback
 
     [Fact]
-    public void Swing_MovesTheTarget_AroundYou_ToTheFreeCellYouPick()
+    public void Knockback_StrikesWithTheWeapon_ThenShovesTheTargetTwoCellsAway()
     {
-        var battle = Started(["...", ".Kc", "..."], new FixedDiceRoller(20, 1, 15),
-            ('K', Caster(TestContent.Swing), P), ('c', TestContent.Dummy(), E));
+        // initiative K 20, c 1; hit 15; Longsword d8 5 + Might 2
+        var battle = Started(["Kc..."], new FixedDiceRoller(20, 1, 15, 5),
+            ('K', Caster(TestContent.Knockback), P), ('c', TestContent.Dummy(hp: 20), E));
 
-        var result = Cast(battle, TestContent.Swing, 'c', new GridPos(0, 1));
+        var result = battle.Use('K', TestContent.Knockback, 'c');
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal(new GridPos(0, 1), battle.UnitOf('c').Position);
-        Assert.Equal(
-            [new GridPos(2, 1), new GridPos(2, 2), new GridPos(1, 2), new GridPos(0, 2), new GridPos(0, 1)],
-            PushOf(result, 'c').Path); // the short way round, clockwise on a tie
-        Assert.Equal(9, battle.UnitOf('K').Mana.Value);
+        Assert.Equal(new GridPos(3, 0), battle.UnitOf('c').Position);
+        Assert.Equal(20 - 7, battle.UnitOf('c').Hp);
+        Assert.Equal(0, battle.UnitOf('K').Kinetic.Value); // the blow gives no kinetic
     }
 
     [Fact]
-    public void Swing_OnAGraze_LandsOnACellAlsoBesideWhereItStood()
+    public void Knockback_AgainstAWall_Collides_AndAGrazeDealsHalfWithoutAShove()
     {
-        var battle = Started(["...", ".Kc", "..."], new FixedDiceRoller(20, 1, 11),
-            ('K', Caster(TestContent.Swing), P), ('c', TestContent.Dummy(), E));
+        var wall = Started(["Kc.#"], new FixedDiceRoller(20, 1, 15, 5, 4),
+            ('K', Caster(TestContent.Knockback), P), ('c', TestContent.Dummy(hp: 20), E));
+        var graze = Started(["Kc..."], new FixedDiceRoller(20, 1, 11, 5),
+            ('K', Caster(TestContent.Knockback), P), ('c', TestContent.Dummy(hp: 20), E));
 
-        Cast(battle, TestContent.Swing, 'c', new GridPos(0, 1));
+        wall.Use('K', TestContent.Knockback, 'c');
+        graze.Use('K', TestContent.Knockback, 'c');
 
-        Assert.Equal(new GridPos(1, 0), battle.UnitOf('c').Position); // nearest to the pick, above you first
+        Assert.Equal(new GridPos(2, 0), wall.UnitOf('c').Position);
+        Assert.Equal(20 - 7 - (4 + 2), wall.UnitOf('c').Hp); // the blow, then the collision 1d6 + Might
+        Assert.Equal(new GridPos(1, 0), graze.UnitOf('c').Position);
+        Assert.Equal(20 - 4, graze.UnitOf('c').Hp); // half of 7, rounded up
+    }
+
+    // ---- Dash Strike
+
+    [Theory]
+    [InlineData(4, 3, 4)] // dashes 3 cells: +1d6
+    [InlineData(2, 1, 0)] // dashes 1 cell: no bonus
+    public void DashStrike_DashesToTheCellBeforeTheEnemy_ThenStrikes(int x, int dashed, int bonus)
+    {
+        var rolls = new[] { 20, 1, 15, 5 }.Concat(bonus > 0 ? [bonus] : Array.Empty<int>()).ToArray();
+        var row = "K" + new string('.', x - 1) + "c.";
+        var battle = Started([row], new FixedDiceRoller(rolls),
+            ('K', Caster(TestContent.DashStrike), P), ('c', TestContent.Dummy(hp: 20), E));
+
+        var result = battle.Use('K', TestContent.DashStrike, 'c');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(dashed, 0), battle.UnitOf('K').Position);
+        Assert.Equal(dashed + 1, PushOf(result, 'K').Path.Count);
+        Assert.Equal(20 - (5 + 2 + bonus), battle.UnitOf('c').Hp);
+        Assert.Equal(0, battle.UnitOf('K').Kinetic.Value); // the dash and the blow give no kinetic
     }
 
     [Fact]
-    public void Swing_AnAlly_NeedsNoRoll()
+    public void DashStrike_RefusesABlockedOrCrookedLine_AndAnAdjacentEnemy()
     {
-        var battle = Started(["....e", ".KA..", "....."], new FixedDiceRoller(20, 1, 1),
-            ('K', Caster(TestContent.Swing), P), ('A', TestContent.Dummy(), P), ('e', TestContent.Dummy(), E));
+        ValidationReason Reason(string[] rows, params (char, UnitDefinition, Faction)[] units)
+        {
+            var battle = Started(rows, new FixedDiceRoller(20, 1, 1), [('K', Caster(TestContent.DashStrike), P), .. units]);
+            return battle.Engine.Validate(
+                new UseAbilityCommand(Id('K'), TestContent.DashStrike.Id, battle.UnitOf('c').Position)).Reason;
+        }
 
-        var result = Cast(battle, TestContent.Swing, 'A', new GridPos(1, 2));
-
-        Assert.Empty(result.Events.OfType<AttackRolled>());
-        Assert.Equal(new GridPos(1, 2), battle.UnitOf('A').Position);
-    }
-
-    [Fact]
-    public void Swing_RefusesACellNotBesideYou_OrTaken()
-    {
-        var battle = Started(["....", ".Kcd", "...."], new FixedDiceRoller(20, 1, 1),
-            ('K', Caster(TestContent.Swing), P), ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(), E));
-
-        var far = battle.Engine.Validate(new UseAbilityCommand(Id('K'), TestContent.Swing.Id, new GridPos(2, 1), new GridPos(3, 0)));
-        var none = battle.Engine.Validate(new UseAbilityCommand(Id('K'), TestContent.Swing.Id, new GridPos(2, 1)));
-
-        Assert.Equal(ValidationReason.InvalidDestination, far.Reason);
-        Assert.Equal(ValidationReason.SecondTargetMissing, none.Reason);
-        Assert.Equal(7, battle.Engine.GetSecondTargetingArea(Id('K'), TestContent.Swing.Id, new GridPos(2, 1)).ValidTargets.Count);
-    }
-
-    [Fact]
-    public void Swing_OntoIce_SlidesTwoMoreCellsAwayFromYou()
-    {
-        var battle = Started([".....", "..=Kc", "....."], new FixedDiceRoller(20, 1, 15),
-            ('K', Caster(TestContent.Swing), P), ('c', TestContent.Dummy(), E));
-
-        var result = Cast(battle, TestContent.Swing, 'c', new GridPos(2, 1));
-
-        Assert.Equal(new GridPos(0, 1), battle.UnitOf('c').Position);
-        Assert.Equal(2, result.Events.OfType<UnitPushed>().Count());
-        Assert.DoesNotContain(result.Events, e => e is DamageDealt);
-    }
-
-    [Fact]
-    public void Swing_OntoOil_AgainstAWall_Collides_1d6PlusMight()
-    {
-        var battle = Started(["....", "#&Kc", "...."], new FixedDiceRoller(20, 1, 15, 3),
-            ('K', Caster(TestContent.Swing), P), ('c', TestContent.Dummy(), E));
-
-        var result = Cast(battle, TestContent.Swing, 'c', new GridPos(1, 1));
-
-        Assert.Equal(new GridPos(1, 1), battle.UnitOf('c').Position);
-        Assert.True(result.Events.OfType<UnitPushed>().Last().StoppedEarly);
-        Assert.Equal(10 - 5, battle.UnitOf('c').Hp); // 3 + Might 2, full against a wall
-    }
-
-    // ---- Launch
-
-    [Fact]
-    public void Launch_ThrowsTheAlly_ToTheFarthestFreeCell_AndBesideAnEnemy_ItsNextMeleeAttackDealsPlus1d6()
-    {
-        // initiative K 20, A 10, e 1; A's Strike: hit, 1d6 3 + Launched 1d6 4
-        var battle = Started(["KA.....e"], new FixedDiceRoller(20, 10, 1, 15, 3, 4),
-            ('K', Caster(TestContent.Launch), P), ('A', TestContent.Dummy(), P), ('e', TestContent.Dummy(hp: 20), E));
-
-        var launch = Cast(battle, TestContent.Launch, 'A', new GridPos(6, 0)); // the landing to the east
-
-        Assert.True(launch.IsAccepted, launch.Reason.ToString());
-        Assert.Empty(launch.Events.OfType<AttackRolled>());
-        Assert.Equal(new GridPos(6, 0), battle.UnitOf('A').Position); // 5 cells, before e
-        Assert.Contains(launch.Events, e => e is ConditionApplied { ConditionId: "launched" });
-        battle.EndTurn('K');
-
-        var strike = battle.Use('A', TestContent.Strike, 'e');
-
-        Assert.Contains(new ConditionRemoved(Id('A'), "launched", "Launched"), strike.Events);
-        Assert.Equal(20 - (3 + 2 + 4), battle.UnitOf('e').Hp);
-    }
-
-    [Fact]
-    public void Launch_StopsBeforeAUnit_IgnoresTheOilOnTheWay_AndAwayFromEnemiesGivesNothing()
-    {
-        var battle = Started(["KA&&.B", "......", ".....e"], new FixedDiceRoller(20, 10, 1, 1),
-            ('K', Caster(TestContent.Launch), P), ('A', TestContent.Dummy(), P), ('B', TestContent.Dummy(), P),
-            ('e', TestContent.Dummy(), E));
-
-        var tooShort = battle.Engine.Validate(
-            new UseAbilityCommand(Id('K'), TestContent.Launch.Id, new GridPos(1, 0), new GridPos(3, 0)));
-
-        var launch = Cast(battle, TestContent.Launch, 'A', new GridPos(4, 0));
-
-        Assert.Equal(ValidationReason.InvalidDestination, tooShort.Reason); // only the landing can be picked
-        Assert.True(launch.IsAccepted, launch.Reason.ToString());
-        Assert.Equal(new GridPos(4, 0), battle.UnitOf('A').Position);
-        Assert.DoesNotContain(launch.Events, e => e is ConditionApplied);
+        var enemy = ('c', TestContent.Dummy(), E);
+        Assert.Equal(ValidationReason.InvalidDestination, Reason(["KAc.."], ('A', TestContent.Dummy(), P), enemy));
+        Assert.Equal(ValidationReason.InvalidDestination, Reason(["K#c.."], enemy));
+        Assert.Equal(ValidationReason.InvalidDestination, Reason(["K....", "...c."], enemy));
+        Assert.Equal(ValidationReason.OutOfRange, Reason(["Kc..."], enemy));
     }
 
     // ---- Juggernaut
@@ -157,7 +107,7 @@ public sealed class KineticMoveTests
     public void Juggernaut_ChargesThroughEnemies_HittingEach_AndShovingThemAside()
     {
         // K charges east from (0,1) to (5,1) through c (2,1) and d (3,1); a wall under c sends it to its left (north)
-        var battle = Started(["......", "K.cd..", "..#..."], new FixedDiceRoller(20, 5, 1, 15, 15, 3, 3),
+        var battle = Started(["......", "K.cd..", "..#..."], new FixedDiceRoller(20, 5, 1, 15, 3, 3),
             ('K', Caster(TestContent.Juggernaut), P), ('c', TestContent.Dummy(), E), ('d', TestContent.Dummy(hp: 30), E));
 
         var result = battle.Use('K', TestContent.Juggernaut, new GridPos(5, 1));

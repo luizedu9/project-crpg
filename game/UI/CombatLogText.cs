@@ -16,6 +16,7 @@ public static class CombatLogText
     {
         BattleStarted e => $"Turn order: {string.Join(", ", e.TurnOrder.Select(id => Name(state, id)))}",
         DiceRolled { Purpose: RollPurpose.Initiative } e => Initiative(state, e),
+        DiceRolled { Repeat: true } => null, // an area's one roll again: logged once (Rulebook §4.7)
         DiceRolled { Purpose: RollPurpose.Damage or RollPurpose.CollisionDamage or RollPurpose.OverloadDamage } e =>
             $"  {DiceRollText.Title(e)}: {Dice(e)}",
         RoundStarted e => $"— Round {e.Round} —",

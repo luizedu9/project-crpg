@@ -10,7 +10,8 @@ internal static class RollEvents
 {
     /// <summary>
     /// The d20 against <paramref name="armor"/> (current Defense) with <paramref name="bonus"/> (the ability's attack
-    /// attribute, + Accelerated); records the roll (the caller records <see cref="AttackRolled"/>).
+    /// attribute, + Accelerated); records the roll (the caller records <see cref="AttackRolled"/>). With
+    /// <paramref name="shared"/> (an area, Rulebook §4.7) the d20 is the area's one die.
     /// </summary>
     internal static AttackRoll Attack(
         Unit attacker,
@@ -19,9 +20,13 @@ internal static class RollEvents
         int armor,
         IDiceRoller dice,
         RulesConfig rules,
-        List<IBattleEvent> events)
+        List<IBattleEvent> events,
+        SharedRolls? shared = null)
     {
-        var roll = AttackResolver.RollToHit(bonus, armor, dice, rules);
+        var repeat = shared?.HasAttackDie == true;
+        var roll = shared is null
+            ? AttackResolver.RollToHit(bonus, armor, dice, rules)
+            : AttackResolver.WithDie(shared.AttackDie(dice, rules), bonus, armor, rules);
         events.Add(new DiceRolled(
             attacker.Id,
             target.Id,
@@ -29,7 +34,9 @@ internal static class RollEvents
             [new DieResult(rules.AttackDieSides, roll.NaturalRoll)],
             bonus,
             roll.Total,
-            new RollCheck(armor, roll.Outcome)));
+            new RollCheck(armor, roll.Outcome),
+            Shared: shared is not null,
+            Repeat: repeat));
         return roll;
     }
 
@@ -51,7 +58,7 @@ internal static class RollEvents
         Damage(roller, target, purpose, damage, outcome, extraDice is { } e ? [e] : [], 0, type, dice, rules, events);
 
     /// <summary>
-    /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerated, Launched) and a
+    /// Hit damage with several <paramref name="extraDice"/> (ammunition, Accelerated) and a
     /// <paramref name="flatBonus"/> added to the roller's Might (Momentum Strike; never doubled). With
     /// <paramref name="shared"/> (an area, Rulebook §4.7) the dice come from the cast's one roll.
     /// </summary>
@@ -73,12 +80,15 @@ internal static class RollEvents
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
         var critical = outcome == RollOutcome.Critical || doubleDice; // two doublings never stack (Rulebook §2.3)
+        var repeat = false;
         var total = shared is null
             ? AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces)
             : SharedDamage(shared, type, [damage, .. extraDice], bonus, critical ? rules.CriticalDiceMultiplier : 1, dice,
-                rules, faces);
+                rules, faces, out repeat);
         var modifier = damage.Bonus + extraDice.Sum(e => e.Bonus) + bonus;
-        events.Add(new DiceRolled(roller.Id, target.Id, purpose, faces, modifier, total, DamageType: type));
+        events.Add(new DiceRolled(
+            roller.Id, target.Id, purpose, faces, modifier, total, DamageType: type, Shared: shared is not null,
+            Repeat: repeat));
         return AttackResolver.Graze(total, outcome);
     }
 
@@ -94,14 +104,17 @@ internal static class RollEvents
         int multiplier,
         IDiceRoller dice,
         RulesConfig rules,
-        List<DieResult> faces)
+        List<DieResult> faces,
+        out bool repeat)
     {
         var seen = new Dictionary<DiceExpression, int>();
         var rolled = 0;
+        repeat = true; // every expression already rolled for an earlier unit: the same faces again
         foreach (var expression in expressions)
         {
             var occurrence = seen.GetValueOrDefault(expression);
             seen[expression] = occurrence + 1;
+            repeat &= shared.Has(type, expression, occurrence);
             rolled += shared.Roll(type, expression, occurrence, multiplier, dice, faces);
         }
 

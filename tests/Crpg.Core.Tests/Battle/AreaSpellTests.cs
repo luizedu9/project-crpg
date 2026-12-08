@@ -117,12 +117,12 @@ public sealed class AreaSpellTests
     public void Flashpoint_RollsAgainstEveryUnit_AlliesToo_AndCostsAFlat5Heat()
     {
         var warm = TestContent.Stoke(5);
-        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 2, 15, 2, 2, 2),
+        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 2, 2, 2),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
-            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), P));
+            ('c', TestContent.Dummy(hp: 30, defense: 30), E), ('d', TestContent.Dummy(hp: 30), P));
         battle.Use('A', warm, 'A');
 
-        var result = battle.Use('A', TestContent.Flashpoint, 'c'); // b hit (15), c missed (2), the ally d hit (15)
+        var result = battle.Use('A', TestContent.Flashpoint, 'c'); // one d20 (15): b hit, c (Defense 30) missed, ally d hit
 
         Assert.True(result.IsAccepted);
         Assert.Equal(3, result.Events.OfType<AttackRolled>().Count()); // harmful areas roll against allies (Rulebook §2.4)
@@ -154,13 +154,14 @@ public sealed class AreaSpellTests
     }
 
     [Fact]
-    public void AnArea_RollsItsDamageOnce_EachUnitItsOwnAttack_ACriticalDoublesTheDice_AGrazeHalves()
+    public void AnArea_RollsOneAttackDie_JudgedAgainstEachDefense_AndItsDamageOnce_AGrazeHalves()
     {
-        // one 3d6 roll (2, 2, 2) for everyone: b crit (natural 20) 12 + 2, c hit 6 + 2, d grazed (6 + 2) / 2
+        // one d20 (15) and one 3d6 roll (2, 2, 2) for everyone: b (Defense 12) hit 6 + 2, c (17) grazed (6 + 2) / 2,
+        // d (30) missed
         var warm = TestContent.Stoke(5);
-        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 20, 15, 10, 2, 2, 2),
+        var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 2, 2, 2),
             ('A', TestContent.Thermalist(warm, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E),
-            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E));
+            ('c', TestContent.Dummy(hp: 30, defense: 17), E), ('d', TestContent.Dummy(hp: 30, defense: 30), E));
         battle.Use('A', warm, 'A');
 
         var result = battle.Use('A', TestContent.Flashpoint, 'c');
@@ -170,7 +171,12 @@ public sealed class AreaSpellTests
         var events = result.Events.ToList();
         var lastAttack = events.FindLastIndex(e => e is AttackRolled);
         Assert.True(lastAttack < events.FindIndex(e => e is DiceRolled { Purpose: RollPurpose.Damage })); // attacks first
-        Assert.Equal((30 - 14, 30 - 8, 30 - 4), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp));
+        Assert.All(result.Events.OfType<AttackRolled>(), a => Assert.Equal(15, a.NaturalRoll));
+        var rolls = result.Events.OfType<DiceRolled>().Where(d => d.Purpose is RollPurpose.Attack or RollPurpose.Damage).ToList();
+        Assert.All(rolls, d => Assert.True(d.Shared));
+        Assert.Equal( // shown once each: the d20, then the damage; the rest are repeats
+            [RollPurpose.Attack, RollPurpose.Damage], rolls.Where(d => !d.Repeat).Select(d => d.Purpose));
+        Assert.Equal((30 - 8, 30 - 4, 30), (battle.UnitOf('b').Hp, battle.UnitOf('c').Hp, battle.UnitOf('d').Hp));
     }
 
     // ---- Endothermic Cone
@@ -178,7 +184,7 @@ public sealed class AreaSpellTests
     [Fact]
     public void EndothermicCone_HitsAndChillsTheUnitsInTheCone_AndGainsTwoHeatPlusOneEach()
     {
-        var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 15, 3),
+        var battle = Started(["....", "Ab..", ".e.c"], new FixedDiceRoller(20, 15, 10, 5, 15, 3),
             ('A', TestContent.Thermalist(TestContent.EndothermicCone), P), ('b', TestContent.Dummy(hp: 30), E),
             ('c', TestContent.Dummy(hp: 30), E), ('e', TestContent.Dummy(hp: 30), E));
 

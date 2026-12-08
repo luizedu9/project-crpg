@@ -57,8 +57,8 @@ internal static class AiScoring
 
     /// <summary>
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
-    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Lighten, Press, Slipstream, Hush —, Surge, Swing,
-    /// Launch, Juggernaut, Haste, Arc Step, and
+    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Lighten, Press, Slipstream, Hush —, Surge,
+    /// Dash Strike, Juggernaut, Haste, Arc Step, and
     /// Transmutation's board and exchange spells — Transmute, Transpose, Fixation, Exchange, Solidify, Permute).
     /// </summary>
     internal static IEnumerable<AbilityDefinition> ScorableSpells(Unit self) =>
@@ -74,7 +74,7 @@ internal static class AiScoring
 
     private static bool Unscored(SpellEffect effect) =>
         effect is DarknessEffect or DistillEffect or CondenseEffect or WindEffect or SurgeEffect or ReactionEffect
-            or SwingEffect or LaunchEffect or ChargeEffect or RestoreTokensEffect or ArcStepEffect
+            or DashEffect or ChargeEffect or RestoreTokensEffect or ArcStepEffect
             or TransmuteEffect or TransposeEffect or FixationEffect or ExchangeEffect or SolidifyEffect or PermuteEffect;
 
     /// <summary>

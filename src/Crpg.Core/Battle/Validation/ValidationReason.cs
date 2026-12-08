@@ -88,7 +88,7 @@ public enum ValidationReason
     TargetVeiled,
 
     /// <summary>
-    /// The destination picked for a moved unit (Swing, Launch, Juggernaut — Rulebook §10; Arc Step, §14) isn't one it can
+    /// The destination picked for a moved unit (Dash Strike, Juggernaut — Rulebook §10; Arc Step, §14) isn't one it can
     /// reach (<c>Magic.SpellMoves.Destinations</c>), or something is in the way.
     /// </summary>
     InvalidDestination,

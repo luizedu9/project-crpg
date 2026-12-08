@@ -370,7 +370,7 @@ public static class ContentMapper
         var area = ToArea(spell);
         return new AbilityDefinition(
             new AbilityId(spell.Id), spell.Name, spell.Description, AbilitySource.Spell,
-            SpellDelivery.For(spell.MaxRange, area), spell.MinRange, // Rulebook §4.6
+            SpellDelivery.For(spell.MaxRange, area, effects), spell.MinRange, // Rulebook §4.6
             spell.MaxRange, spell.RequiresLineOfSight, spell.TargetRule, shown, spell.DamageType, spell.Cost,
             spell.VisualId,
             Spell: new SpellDefinition(spell.School, ToCost(spell), effects)
@@ -421,7 +421,7 @@ public static class ContentMapper
     }
 
     /// <summary>
-    /// Every spell costs mana; Kinetic spells cost kinetic too (all of it with <c>SpendAllKinetic</c>; none for a spell
+    /// Every spell costs mana; Kinetic spells cost kinetic too (in whole steps of <c>CostKinetic</c> with <c>SpendKineticInSteps</c>; none for a spell
     /// that produces kinetic, which Core's setup checks); Thermal and Atmosphere spells Heat too (<c>CostHeat</c>, Rulebook §9.5);
     /// Electric and Waves spells may Draw Charged (<c>CostDraw</c>, §9.7; a Waves area spell from its own area too, §15); Chemistry spells may spend components
     /// (<c>CostCatalyst</c>, <c>CostSolvent</c>, <c>CostPrecipitate</c>, §9.8) and cost less Mana near heat
@@ -449,12 +449,12 @@ public static class ContentMapper
             "is not a Thermal or Atmosphere spell but costs Heat");
         if (spell.School is SpellSchool.Kinetic or SpellSchool.Gravity)
         {
-            return spell.SpendAllKinetic ? new AllKineticAndManaCost(spell.CostKinetic, spell.CostMana)
+            return spell.SpendKineticInSteps ? new KineticStepsAndManaCost(spell.CostKinetic, spell.CostMana)
                 : spell.CostKinetic == 0 ? new ManaCost(spell.CostMana) // produces kinetic instead (Brace)
                 : new ResourceAndManaCost(EnergyKind.Kinetic, spell.CostKinetic, spell.CostMana);
         }
 
-        Require(spell.CostKinetic == 0 && !spell.SpendAllKinetic, spell, "is not a Kinetic or Gravity spell but costs kinetic");
+        Require(spell.CostKinetic == 0 && !spell.SpendKineticInSteps, spell, "is not a Kinetic or Gravity spell but costs kinetic");
         Require(spell.CostDraw >= 0 && (spell.School is SpellSchool.Electric or SpellSchool.Waves || spell.CostDraw == 0),
             spell, "draws Charged but is not an Electric or Waves spell");
         var components = spell.CostCatalyst + spell.CostSolvent + spell.CostPrecipitate;

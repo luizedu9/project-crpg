@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://c2j6cnmlapaie" path="res://assets/placeholder/spells/kinetic/knockback.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/WeaponStrikeEffectResource.cs" id="e_strike"]
+[ext_resource type="Script" path="res://game/Data/PushEffectResource.cs" id="e_push"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_strike")
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("e_push")
+Cells = 2
+CollisionDamage = "1d6"
+GrazeRecoil = 0
+GrazeShoves = false
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "knockback"
+Name = "Knockback"
+Description = "A melee weapon blow, then the target is shoved 2 cells away (collision 1d6 + Might); a Graze deals half and doesn't shove."
+CostTokens = 2
+CostMana = 1
+CostKinetic = 3
+Tier = 3
+VisualId = "knockback"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0"), SubResource("Resource_1")])

@@ -535,7 +535,7 @@ public sealed class ChemistryTests
         var poison = Mark("poisoned");
         var corrode = Mark("corroded");
         // c and d stand in the area around (5,0); b (an ally) too, and is spared
-        var battle = Started(["A....cd", ".....b."], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 2),
+        var battle = Started(["A....cd", ".....b."], new FixedDiceRoller(20, 1, 1, 1, 15, 2),
             Caster(poison, corrode, ChainReaction), Foe('c'), Foe('d'), Friend('b'));
         battle.Use('A', poison, 'c');
         battle.Use('A', corrode, 'd');
@@ -676,7 +676,7 @@ public sealed class ChemistryTests
         var blast = TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
             "lab_blast", SpellSchool.Electric, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d4", new ManaCost(1),
             new DamageEffect(DiceExpression.Parse("1d4"))));
-        var battle = Started(["b.A", "...", "..z"], new FixedDiceRoller(20, 10, 15, 15, 15, 3, 3, 2),
+        var battle = Started(["b.A", "...", "..z"], new FixedDiceRoller(20, 10, 15, 15, 3, 3, 2),
             Caster(ReactiveSalve), Friend('b'), ('z', Chemist(blast), E));
         battle.EndTurn('A');
 

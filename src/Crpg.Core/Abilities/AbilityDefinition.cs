@@ -68,11 +68,11 @@ public sealed record AbilityDefinition(
 
     /// <summary>
     /// Whether it deals damage (of <see cref="DamageType"/>): every weapon and innate attack, and spells with a damage,
-    /// Momentum Strike, push, pull or slide effect (collisions), Gravity Well or Drop. Overheated and Frostbite downgrade
-    /// only these (Rulebook §7).
+    /// weapon blow (Momentum Strike, Dash Strike), push, pull or slide effect (collisions), Gravity Well or Drop.
+    /// Overheated and Frostbite downgrade only these (Rulebook §7).
     /// </summary>
     public bool DealsDamage => IsAttack || Spell?.Effects.Any(e =>
-        e is DamageEffect or MomentumStrikeEffect or PushEffect or PullEffect or SlideEffect or GravityWellEffect
+        e is DamageEffect or MomentumStrikeEffect or DashEffect or PushEffect or PullEffect or SlideEffect or GravityWellEffect
             or DropEffect) == true;
 
     /// <summary>True for abilities offered as reactions (never used with a command).</summary>

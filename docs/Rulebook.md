@@ -40,12 +40,12 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Outcomes | Critical: natural 20 · Hit: ≥ Defense · Graze: Defense − 4 to − 1 · Miss: natural 1 or ≤ Defense − 5 | 2.2 |
 | Graze | Half damage (round up, min 1), reduced listed effects, **never a condition** | 2.2 |
 | Critical | Double all damage dice, flat bonuses once | 2.3 |
-| Downgrades | Overheated, Frostbite, Mirage, Deflect; max one per attack | 2.2 |
+| Downgrades | Overheated, Frostbite, Mirage; max one per attack (Deflect re-judges by total, even a natural 20) | 2.2 |
 | Defense bonuses | Only the highest applies; penalties apply in full | 2.2 |
 | Defense | `10 +` armor `+` natural armor `+` shield | 3.2, 8.8 |
 | Who rolls | Harmful effects roll against everyone, allies included; beneficial effects and spells aimed at self or an ally auto-succeed | 2.4 |
 | Damage | Dice + Might; then Resistance / Vulnerability per type | 2.3 |
-| Area damage | One damage roll per cast, shared by every unit; each unit rolls its own attack (Critical doubles, Graze halves, Miss nothing) | 4.7 |
+| Area rolls | One d20 and one damage roll per cast, shared by every unit; the d20 is judged against each unit's Defense (Critical doubles, Graze halves, Miss nothing); lightning rolls per unit | 4.7 |
 | Damage types | Physical, Fire, Ice, Electric, Chemical, Luminous | 2.3 |
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` (`+3` per level after the first) · `base + FIN` · `base + 2×INT` (`+1` per level after the first) | 3.2, 3.4 |
@@ -117,7 +117,7 @@ Roll `d20 +` the attribute in the ability's **Attack** column (`Finesse`, `Intel
 * In ability text, **"on a Hit" includes Criticals.**
 * **Grazes never apply conditions to the target.** An ability whose only target effect is a condition does nothing on a Graze. Conditions the caster gains itself (such as Charged) are unaffected.
 * Only a natural 20 is a Critical, even against a very high Defense. A natural 1 always misses.
-* **Downgrades:** Overheated, Frostbite, Mirage, and Deflect's Critical rule lower the outcome one tier (`Critical → Hit → Graze → Miss`). **At most one downgrade applies per attack.**
+* **Downgrades:** Overheated, Frostbite, and Mirage lower the outcome one tier (`Critical → Hit → Graze → Miss`). **At most one downgrade applies per attack.** Deflect is not a downgrade: it judges the roll again by its total, and a natural 20 loses its Critical.
 * **One Defense:** a unit has a single Defense against every attack, melee or ranged. Only a Reaction raises it against one attack of a kind (Deflect: a physical projectile).
 * **Defense bonuses do not stack:** against one attack only the highest Defense bonus applies (Hardened, Deflect). Penalties such as Corroded always apply in full.
 
@@ -135,8 +135,8 @@ Whether a unit is rolled against depends on the effect:
 
 * **Harmful effects** (damage, forced movement, hindering conditions) roll against **every unit they affect, allies included**, unless the spell excludes allies.
 * **Beneficial effects** (healing, protective or enhancing conditions, helpful movement) always succeed.
-* **Willing targets:** a single-target spell aimed at yourself or an ally always succeeds, even if the same effect harms an enemy (Push, Swing, Exchange…). Damage aimed at an ally still rolls.
-* A spell affecting several units rolls once per unit; one result never decides another.
+* **Willing targets:** a single-target spell aimed at yourself or an ally always succeeds, even if the same effect harms an enemy (Push, Exchange…). Damage aimed at an ally still rolls.
+* A spell aimed at several units (Forked Spark) or lightning rolls once per unit; an area spell rolls one d20 for all its units (§4.7).
 * A unit hit as a side effect (such as the other unit in a collision) uses the result of the originating attack and is not rolled against again.
 * **Objects** are hit automatically: no roll, no Critical, no Kinetic gain.
 * An **automatic Hit** cannot be a Critical unless the ability says so.
@@ -265,7 +265,7 @@ A **collision** happens when forced movement stops early at a wall, map edge, bl
 
 * Every ability has a minimum and a maximum range. Melee is range 1.
 * **Ranged weapons have a minimum range of 2**; spells use their printed range (`0–X`, `1–X`…).
-* **Spell delivery:** every spell is melee or ranged, which decides Blind, Levitated's `+2`, Jolt, and Cryo Snap. A spell is **ranged** if it can target beyond distance 1; cones, lines, `Self`, and `Self, radius` spells are melee. Sound spells (§15) can be cast while Blind.
+* **Spell delivery:** every spell is melee or ranged, which decides Blind, Levitated's `+2`, Jolt, and Cryo Snap. A spell is **ranged** if it can target beyond distance 1; cones, lines, `Self`, and `Self, radius` spells are melee, and so is Dash Strike (its blow lands from beside the target). Sound spells (§15) can be cast while Blind.
 * Range above 1 requires line of sight unless the ability says otherwise.
 
 ### 4.7 Areas
@@ -281,8 +281,11 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 
 * **Walls shelter:** a cell is affected only if the origin sees it (the target cell for radius and square; the caster for cones and lines).
   Only walls and objects shelter: steam limits which cell can be targeted, not how far the area spreads from it.
-* **One damage roll:** an area spell first rolls its attack against every unit in the area, then rolls its damage once;
-  each unit takes that damage on a Hit, double the dice on a Critical, half on a Graze, nothing on a Miss. Different damage types
+* **One attack roll, one damage roll:** an area spell rolls one d20; with each unit's own modifiers it is judged
+  against that unit's Defense (a natural 20 is a Critical against all, a natural 1 misses all, and each unit's reactions
+  still apply to it). Then it rolls its damage once; each unit takes that damage on a Hit, double the dice on a Critical,
+  half on a Graze, nothing on a Miss. Juggernaut's charge, Sweep and Drop's landings roll the same way. Lightning
+  (Conduit Line, Grid Collapse, Arc Discharge's jumps) keeps one attack roll per unit. Different damage types
   are separate rolls (Quicklime's Chemical and Fire). Collisions roll on their own.
 * Area damage is never a melee hit (Braced doesn't reduce it; it doesn't trigger Cryo Snap or Jolt).
 * A caster inside its own area is affected without a roll, unless the spell excludes it (Shockwave, Resonant Pulse).
@@ -367,7 +370,7 @@ Reaction spells (`↺`) are listed in their school's table.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
-* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Launch, Juggernaut, Permute), or being moved instead of walking.
+* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Dash Strike, Juggernaut, Permute), or being moved instead of walking.
 
 ## 7. Conditions
 
@@ -390,7 +393,6 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Blind** | Cannot make ranged attacks or cast ranged spells (sound spells can still be cast, §15). | While in steam; 1 turn from Blinding Flash (leaving steam doesn't end it) |
 | **Accelerated** | Its next physical projectile gets `+2` to the roll and `+1d4` Physical damage. | Until used, or the end of its next turn |
 | **Braced** | Each melee or collision damage it takes is reduced by `1d4`; it gains Kinetic equal to the damage absorbed (a gain, §9.4). | Until the start of its next turn |
-| **Launched** | Its next melee attack deals `+1d6` (Launch, §10). | Until used, or the end of its next turn |
 | **Static Charge** | Its next weapon attack, melee or projectile, makes the target Charged on a Hit. | Until used, or the end of the caster's next turn |
 | **Charged** | No effect by itself. Lightning travels through it and grounds it; spells spend it (§9.7). | 2 turns |
 | **Superconductor** | Counts as Charged for lightning but is never grounded or damaged by its caster's lightning. It can be a jump of the caster's Arc Discharge and an endpoint of Conduit Line. Each jump that leaves it deals `+1d6`. | 2 turns |
@@ -623,8 +625,8 @@ track it at all.
   combat and when its owner is Downed.
 * **Gains:** `+2` once per Stride action that ends at least 2 cells (§4.2) from where it began (`+3` with Momentum
   Greaves, §8.9); weapon Hits and Grazes (§8.2); damage absorbed while Braced (§7). Gains stop at the maximum.
-* **No gain** from forced movement, Launch, Juggernaut's charge, spell hits, misses, Surge's extra movement, Momentum
-  Strike, or Sweep.
+* **No gain** from forced movement, Dash Strike, Juggernaut's charge, spell hits, misses, Surge's extra movement,
+  Momentum Strike, Knockback, or Sweep.
 * **Friction** (§9.9): reaching maximum Kinetic through a gain, or spending 5 or more Kinetic on one spell, makes the
   unit **Charged**.
 
@@ -756,16 +758,16 @@ Kinetic (§9.4).
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | I | **Push** | `◆ ◆` · 4 Kinetic + 1 Mana | FIN | 1, any other unit | Shove up to 4 cells away. Graze: the target slides up to 2 and you slide back up to 2 (your slide deals no collision damage). Collision `2d6 + Might`. |
 | I | **Surge** | `◆` · 2 Kinetic + 1 Mana | — | Self | `+2` movement points to each Stride action this turn. |
-| I | **Momentum Strike** | `◆ ◆` · all Kinetic (min 3) + 1 Mana | FIN | 1, enemy; a melee weapon (not the unarmed Strike) | Weapon dice + Might + `1d4` per 3 Kinetic spent. A spell, not a Basic Weapon Attack. |
-| II | **Fling** | `◆ ◆` · 2 Kinetic + 1 Mana + 1 Shot | FIN | 2–6, enemy | `1d6 + Might` Physical, plus the Shot's bonus. |
+| I | **Fling** | `◆ ◆` · 2 Kinetic + 1 Mana + 1 Shot | FIN | 2–6, enemy | `1d6 + Might` Physical, plus the Shot's bonus. |
+| II | **Momentum Strike** | `◆ ◆` · 3 Kinetic per step (as many steps as you have) + 1 Mana | FIN | 1, enemy; a melee weapon (not the unarmed Strike) | Weapon dice + Might + `1d4` per step. The Kinetic left over stays. A spell, not a Basic Weapon Attack. |
 | II | **Arrest** | `◆` · 3 Kinetic + 1 Mana | FIN | 1, enemy | Arrested. |
-| II | **Deflect** `↺` | 2 Kinetic + 1 Mana | — | A physical projectile would Hit, Graze, or Crit you or an adjacent ally | `+4` Defense against it; recalculate. A natural-20 Critical becomes a Hit. |
+| II | **Deflect** `↺` | 2 Kinetic + 1 Mana | — | A physical projectile would Hit, Graze, or Crit you or an adjacent ally | `+4` Defense against it; recalculate by the roll's total (a natural 20 loses its Critical). |
 | III | **Accelerate** | `◆` · 2 Kinetic + 1 Mana | — | 0–6, you or an ally | Accelerated. |
 | III | **Brace** | `◆` · 1 Mana | — | Self | Braced. |
-| III | **Swing** | `◆ ◆` · 3 Kinetic + 1 Mana | FIN | 1, any other unit | Move it to another free cell adjacent to you (Graze: one that is also adjacent to where it stood). It is a shove: Anchor stops it, a Heavy unit moves as on a Graze, and the cell's ground state applies. On oil or ice it slides 2 more cells directly away from you (Lubrication); collision `1d6 + Might`. |
+| III | **Knockback** | `◆ ◆` · 3 Kinetic + 1 Mana | FIN | 1, enemy; a melee weapon | Weapon dice + Might, then the target is shoved 2 cells away (collision `1d6 + Might`). Graze: half damage, no shove. A spell, not a Basic Weapon Attack. |
 | IV | **Sweep** | `◆ ◆ ◆` · 4 Kinetic + 2 Mana | FIN | Every enemy within 1; a melee weapon | Weapon dice + Might against each, one roll each. |
 | IV | **Ricochet** | `◆ ◆` · 3 Kinetic + 2 Mana + 1 Shot | FIN | 2–6, enemy | `1d6 + Might` Physical plus the Shot's bonus. On a Hit it bounces to another enemy within 3 of the first that the first can see: a new roll, `1d6 + Might`. |
-| IV | **Launch** | `◆ ◆` · 4 Kinetic + 2 Mana | — | 1, an ally | Throw it up to 5 cells in a straight line (8 directions). It lands on the farthest free cell before a wall or unit, ignoring ground states on the way, with no Opportunity Attacks. If it lands adjacent to an enemy, it is Launched (§7): its next melee attack before the end of its next turn deals `+1d6`. |
+| IV | **Dash Strike** | `◆ ◆` · 4 Kinetic + 2 Mana | FIN | 2–5, enemy in a straight line (8 directions); a melee weapon | Dash to the cell before it, with no Opportunity Attacks; every cell on the way must be free (no unit, wall, or object), and only the cell you end on applies its ground state. Then weapon dice + Might, `+1d6` if you moved 2 or more cells. A melee spell, not a Basic Weapon Attack. |
 | V | **Shockwave** | `◆ ◆ ◆` · 5 Kinetic + 2 Mana | FIN | Self, radius 1 | Every other unit, allies included, is shoved 2 cells away (Graze 1). Collision `2d6 + Might`. |
 | V | **Juggernaut** | `◆ ◆ ◆` · 6 Kinetic + 3 Mana | FIN | Line 6 | Charge up to 6 cells in a straight line, passing through enemies (not allies, walls, or objects) and ending on a free cell, with no Opportunity Attacks. Each enemy passed takes `2d6 + Might` Physical and is shoved 1 cell aside (collision `1d6 + Might`). |
 | V | **Haste** | `◆` · 6 Kinetic + 3 Mana | — | Self | Regain up to 2 action tokens you spent this turn (this spell's own included). They pay only for Stride actions and weapon attacks, and those give no Kinetic. |

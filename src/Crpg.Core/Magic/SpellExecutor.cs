@@ -363,6 +363,13 @@ internal static class SpellExecutor
                 yield return pending;
             }
         }
+        else if (spell.Effects.OfType<DashEffect>().FirstOrDefault() is { } dash && target is not null)
+        {
+            foreach (var pending in Dash(state, reactions, caster, target, ability, spell, dash, plan, dice, events))
+            {
+                yield return pending;
+            }
+        }
         else if (!cellSpell && target is not null)
         {
             var cast = new CastContext(
@@ -522,7 +529,8 @@ internal static class SpellExecutor
         {
             var armor = target.CurrentDefense();
             foreach (var pending in cast.Reactions.RollAttack(
-                caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump))
+                caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump,
+                shared: cast.IsArea && cast.Spell.Conductor is null ? cast.Shared : null)) // one d20 per area (§4.7)
             {
                 yield return pending;
             }
@@ -691,17 +699,6 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case SwingEffect swing when cast.Destination is { } swingTo:
-                foreach (var pending in PushResolver.Swing(
-                    state, cast.Reactions, caster, target, ability, swing, swingTo, cast.Outcome, cast.Dice, cast.Events))
-                {
-                    yield return pending;
-                }
-
-                break;
-            case LaunchEffect launch when cast.Destination is { } launchTo:
-                PushResolver.Launch(state, caster, target, launch, launchTo, cast.Dice, cast.Events);
-                break;
             case ArcStepEffect when cast.Destination is { } stepTo && caster.IsAlive && state.UnitAt(stepTo) is null:
                 var stepFrom = caster.Position; // a teleport: no Opportunity Attacks (Rulebook §14)
                 caster.Position = stepTo;
@@ -714,6 +711,13 @@ internal static class SpellExecutor
                 break;
             case WeaponStrikeEffect:
                 foreach (var pending in WeaponBlow(cast, null))
+                {
+                    yield return pending;
+                }
+
+                break;
+            case DashEffect dash:
+                foreach (var pending in WeaponBlow(cast, cast.Dashed >= dash.BonusFrom ? dash.Bonus : null))
                 {
                     yield return pending;
                 }
@@ -838,8 +842,6 @@ internal static class SpellExecutor
             case VaporizeEffect:
             case RimeEffect:
             case WindEffect:
-            case SwingEffect:
-            case LaunchEffect:
             case BounceEffect:
             case ChargeEffect:
                 break;
@@ -974,7 +976,7 @@ internal static class SpellExecutor
             {
                 var attack = new AttackResult();
                 foreach (var pending in reactions.RollAttack(
-                    caster, unit, ability, unit.CurrentDefense(), attack, events, aimed: false))
+                    caster, unit, ability, unit.CurrentDefense(), attack, events, aimed: false, shared))
                 {
                     yield return pending;
                 }
@@ -1062,10 +1064,11 @@ internal static class SpellExecutor
         var receivers = chosen.Select(state.UnitAt).OfType<Unit>()
             .Where(u => area.Contains(u) && !u.HasCondition(condition.Id)).ToList();
         var lost = new List<Conditions.ActiveCondition>();
+        var shared = new SharedRolls(); // one attack d20 for the area (Rulebook §4.7)
         foreach (var holder in area.Where(u => u.HasCondition(condition.Id)).ToList())
         {
             var landed = true;
-            foreach (var pending in Landed(state, reactions, caster, holder, ability, events, r => landed = r))
+            foreach (var pending in Landed(state, reactions, caster, holder, ability, events, shared, r => landed = r))
             {
                 yield return pending;
             }
@@ -1087,7 +1090,7 @@ internal static class SpellExecutor
             }
 
             var landed = true;
-            foreach (var pending in Landed(state, reactions, caster, receiver, ability, events, r => landed = r))
+            foreach (var pending in Landed(state, reactions, caster, receiver, ability, events, shared, r => landed = r))
             {
                 yield return pending;
             }
@@ -1117,6 +1120,7 @@ internal static class SpellExecutor
         Unit unit,
         AbilityDefinition ability,
         List<IBattleEvent> events,
+        SharedRolls shared,
         Action<bool> report)
     {
         if (unit.Faction == caster.Faction || state.Phase == BattlePhase.Ended)
@@ -1126,7 +1130,8 @@ internal static class SpellExecutor
         }
 
         var attack = new AttackResult();
-        foreach (var pending in reactions.RollAttack(caster, unit, ability, unit.CurrentDefense(), attack, events, aimed: false))
+        foreach (var pending in reactions.RollAttack(
+            caster, unit, ability, unit.CurrentDefense(), attack, events, aimed: false, shared))
         {
             yield return pending;
         }
@@ -1266,9 +1271,9 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// A blow with the caster's melee weapon (Rulebook §10: Momentum Strike, Sweep): its dice and type + Might +
-    /// <paramref name="bonus"/> (Momentum Strike's dice for the kinetic spent, <see cref="MomentumStrikeEffect.BonusDice"/>;
-    /// doubled on a Critical). A melee hit, even as one of Sweep's; no kinetic gain.
+    /// A blow with the caster's melee weapon (Rulebook §10: Momentum Strike, Knockback, Dash Strike, Sweep): its dice and
+    /// type + Might + <paramref name="bonus"/> (Momentum Strike's dice for the kinetic spent,
+    /// <see cref="MomentumStrikeEffect.BonusDice"/>; Dash Strike's after a long dash; doubled on a Critical). A melee hit, even as one of Sweep's; no kinetic gain.
     /// </summary>
     private static IEnumerable<PendingReaction> WeaponBlow(CastContext cast, DiceExpression? bonus)
     {
@@ -1413,6 +1418,56 @@ internal static class SpellExecutor
         }
 
         StateOps.ResolveDefeats(state, passed, events);
+    }
+
+    /// <summary>
+    /// Dash Strike (Rulebook §10): the caster dashes along <see cref="SpellMoves.DashPath"/> to the cell before
+    /// <paramref name="target"/> (<see cref="UnitPushed"/>; only the cell it ends on soaks or burns it; no kinetic, no
+    /// Opportunity Attacks), then the target is resolved like one target: a roll and the weapon blow.
+    /// </summary>
+    private static IEnumerable<PendingReaction> Dash(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit target,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        DashEffect dash,
+        CostPlan plan,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        if (SpellMoves.DashPath(state, caster, target, dash.Cells) is not { } path)
+        {
+            yield break; // validated; the cost's reactions can't block the way
+        }
+
+        if (path.Count > 1)
+        {
+            caster.Position = path[^1];
+            events.Add(new UnitPushed(caster.Id, path, StoppedEarly: false, BlockedBy: null));
+            TerrainEffects.AfterSlide(state, caster, [path[0], path[^1]], dice, events);
+        }
+
+        if (!caster.IsAlive || !target.IsPresent || state.Phase == BattlePhase.Ended)
+        {
+            yield break; // the landing burned it down
+        }
+
+        var cast = new CastContext(
+            state, reactions, caster, target, ability, spell, null, KineticSpent(plan), dice, events)
+        {
+            Dashed = path.Count - 1,
+        };
+        foreach (var pending in Resolve(cast))
+        {
+            yield return pending;
+        }
+
+        if (cast.Hit)
+        {
+            StateOps.ResolveDefeats(state, [target], events);
+        }
     }
 
     /// <summary>
@@ -1594,10 +1649,13 @@ internal static class SpellExecutor
         public GridPos? Center { get; init; }
 
         /// <summary>
-        /// The destination picked for the target (<c>UseAbilityCommand.SecondTarget</c>: Swing, Launch); null
-        /// for other spells.
+        /// The destination picked for the caster (<c>UseAbilityCommand.SecondTarget</c>: Arc Step); null for other
+        /// spells.
         /// </summary>
         public GridPos? Destination { get; init; }
+
+        /// <summary>The cells the caster dashed before its blow (Dash Strike); 0 for other spells.</summary>
+        public int Dashed { get; init; }
 
         /// <summary>The Heat an area's units have given the caster so far (Endothermic Cone's cap); null for one target.</summary>
         public HeatTally? HeatTally { get; init; }

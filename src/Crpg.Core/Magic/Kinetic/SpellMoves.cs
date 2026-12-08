@@ -6,9 +6,9 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Where Kinetic spells move units (Rulebook §10) — Swing, Launch, Juggernaut's charge and the units it shoves aside,
-/// Ricochet's bounce — and the destinations a caster picks for a spell that carries its target (Swing,
-/// Launch). Validator, execution, previews, the UI and the AI share it.
+/// Where Kinetic spells move units (Rulebook §10) — Dash Strike's dash, Juggernaut's charge and the units it shoves
+/// aside, Ricochet's bounce — and the destinations a caster picks (Arc Step, §14). Validator, execution, previews, the UI
+/// and the AI share it.
 /// </summary>
 public static class SpellMoves
 {
@@ -17,13 +17,12 @@ public static class SpellMoves
         [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
 
     /// <summary>
-    /// Whether the spell's second click is a destination: for its target (Swing, Launch) or for the caster
-    /// beside it (Arc Step, Rulebook §14).
+    /// Whether the spell's second click is a destination: for the caster beside its target (Arc Step, Rulebook §14).
     /// </summary>
     public static bool PicksDestination(SpellDefinition spell)
     {
         ArgumentNullException.ThrowIfNull(spell);
-        return spell.Effects.Any(e => e is SwingEffect or LaunchEffect or ArcStepEffect);
+        return spell.Effects.Any(e => e is ArcStepEffect);
     }
 
     /// <summary>
@@ -37,22 +36,13 @@ public static class SpellMoves
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(moved);
-        IEnumerable<GridPos> cells = spell.Effects
-            .FirstOrDefault(e => e is SwingEffect or LaunchEffect or ArcStepEffect)
-            switch
-            {
-                SwingEffect => SwingCells(state, caster, moved),
-                LaunchEffect launch => LaunchCells(state, moved, launch.Cells),
-                ArcStepEffect => ArcStepCells(state, moved),
-                _ => [],
-            };
+        IEnumerable<GridPos> cells = spell.Effects.Any(e => e is ArcStepEffect) ? ArcStepCells(state, moved) : [];
         return cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
     }
 
     /// <summary>
-    /// The cells <paramref name="moved"/> would pass from its cell to <paramref name="to"/> (both included) — Launch's
-    /// straight line, Swing's arc around the caster — or null when <paramref name="to"/> isn't one of its
-    /// <see cref="Destinations"/>.
+    /// The cells the caster passes to <paramref name="to"/> (both included) — Arc Step's jump beside
+    /// <paramref name="moved"/> — or null when <paramref name="to"/> isn't one of its <see cref="Destinations"/>.
     /// </summary>
     public static IReadOnlyList<GridPos>? Path(
         IReadOnlyBattleState state, Unit caster, SpellDefinition spell, Unit moved, GridPos to)
@@ -61,14 +51,9 @@ public static class SpellMoves
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(moved);
-        return spell.Effects.FirstOrDefault(e => e is SwingEffect or LaunchEffect or ArcStepEffect)
-            switch
-        {
-            ArcStepEffect when ArcStepCells(state, moved).Contains(to) => [caster.Position, to], // the caster teleports
-            SwingEffect when SwingCells(state, caster, moved).Contains(to) => SwingArc(caster.Position, moved.Position, to),
-            LaunchEffect launch when LaunchCells(state, moved, launch.Cells).Contains(to) => Straight(moved.Position, to),
-            _ => null,
-        };
+        return spell.Effects.Any(e => e is ArcStepEffect) && ArcStepCells(state, moved).Contains(to)
+            ? [caster.Position, to] // the caster teleports
+            : null;
     }
 
     /// <summary>Arc Step's landings (Rulebook §14): every free cell adjacent to the Charged <paramref name="unit"/>.</summary>
@@ -80,93 +65,37 @@ public static class SpellMoves
     }
 
     /// <summary>
-    /// Swing's destinations (Rulebook §10): every free cell adjacent to <paramref name="caster"/> — inside the map,
-    /// walkable, with no unit or object — other than <paramref name="moved"/>'s own.
+    /// Dash Strike's dash (Rulebook §10) from <paramref name="caster"/>'s cell to the cell before <paramref name="target"/>,
+    /// both included: the target lies 1 to <paramref name="maxCells"/> + 1 steps away in one of the 8 directions, and every
+    /// step is walkable (no wall, blocked corner or map edge) onto a cell with no unit or object. Null otherwise; a target
+    /// already adjacent gives the caster's cell alone.
     /// </summary>
-    public static IReadOnlyList<GridPos> SwingCells(IReadOnlyBattleState state, Unit caster, Unit moved)
+    public static IReadOnlyList<GridPos>? DashPath(IReadOnlyBattleState state, Unit caster, Unit target, int maxCells)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(moved);
-        return Ring.Select(d => caster.Position.Offset(d.Dx, d.Dy))
-            .Where(c => c != moved.Position && IsFree(state, c))
-            .ToList();
-    }
-
-    /// <summary>
-    /// Where a Swing of <paramref name="moved"/> toward <paramref name="chosen"/> lands (Rulebook §10): the chosen cell, if
-    /// still free; when <paramref name="reduced"/> (a Graze, or a Heavy target) only a cell also adjacent to where it stood —
-    /// the chosen one if it is, else the free one nearest to it (ties: clockwise from above the caster). Null when none.
-    /// </summary>
-    public static GridPos? SwingLanding(
-        IReadOnlyBattleState state, Unit caster, Unit moved, GridPos chosen, bool reduced)
-    {
-        var cells = SwingCells(state, caster, moved)
-            .Where(c => !reduced || Octagonal.Distance(c, moved.Position) == 1)
-            .ToList();
-        return cells.Contains(chosen) ? chosen
-            : !reduced || cells.Count == 0 ? null
-            : cells.OrderBy(c => Octagonal.Distance(c, chosen)).First();
-    }
-
-    /// <summary>
-    /// The cells around <paramref name="center"/> from <paramref name="from"/> to <paramref name="to"/>, both included, the
-    /// short way round (clockwise on a tie): the arc a Swing draws. A straight pair when either isn't adjacent to the center.
-    /// </summary>
-    public static IReadOnlyList<GridPos> SwingArc(GridPos center, GridPos from, GridPos to)
-    {
-        var start = Array.IndexOf(Ring, (from.X - center.X, from.Y - center.Y));
-        var end = Array.IndexOf(Ring, (to.X - center.X, to.Y - center.Y));
-        if (start < 0 || end < 0)
+        ArgumentNullException.ThrowIfNull(target);
+        if (Direction(caster.Position, target.Position) is not { } direction || direction.Steps > maxCells + 1)
         {
-            return [from, to];
+            return null;
         }
 
-        var clockwise = (end - start + Ring.Length) % Ring.Length;
-        var step = clockwise <= Ring.Length / 2 ? 1 : -1;
-        var arc = new List<GridPos>();
-        for (var i = start; ; i = (i + step + Ring.Length) % Ring.Length)
-        {
-            arc.Add(center.Offset(Ring[i].Dx, Ring[i].Dy));
-            if (i == end)
-            {
-                return arc;
-            }
-        }
-    }
-
-    /// <summary>Launch's destinations (Rulebook §10): the landing in each of the 8 directions that moves it at all.</summary>
-    public static IReadOnlyList<GridPos> LaunchCells(IReadOnlyBattleState state, Unit moved, int maxCells)
-    {
-        ArgumentNullException.ThrowIfNull(moved);
-        return Ring.Select(d => LaunchLanding(state, moved, d.Dx, d.Dy, maxCells))
-            .Where(c => c != moved.Position)
-            .ToList();
-    }
-
-    /// <summary>
-    /// Where a unit thrown along (dx, dy) lands (Launch, Rulebook §10): the farthest cell, at most
-    /// <paramref name="maxCells"/> away, before a wall, a blocked corner, the map edge, an object or a unit; its own cell
-    /// when the first step is blocked. Ground states don't stop it.
-    /// </summary>
-    public static GridPos LaunchLanding(IReadOnlyBattleState state, Unit moved, int dx, int dy, int maxCells)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(moved);
-        var current = moved.Position;
-        for (var i = 0; i < maxCells; i++)
+        var (dx, dy, steps) = direction;
+        var path = new List<GridPos> { caster.Position };
+        var current = caster.Position;
+        for (var i = 1; i < steps; i++)
         {
             var next = current.Offset(dx, dy);
-            if (!state.Map.Contains(next) || !GridDirection.CanStep(state.Map, current, dx, dy)
-                || state.UnitAt(next) is { } other && other.Id != moved.Id)
+            if (!GridDirection.CanStep(state.Map, current, dx, dy) || !IsFree(state, next))
             {
-                break;
+                return null;
             }
 
+            path.Add(next);
             current = next;
         }
 
-        return current;
+        return GridDirection.CanStep(state.Map, current, dx, dy) ? path : null; // it can reach the target from there
     }
 
     /// <summary>
@@ -267,13 +196,6 @@ public static class SpellMoves
     /// <summary>Whether a unit could be put on <paramref name="cell"/>: inside the map, walkable, with no unit or object.</summary>
     private static bool IsFree(IReadOnlyBattleState state, GridPos cell) =>
         state.Map.Contains(cell) && state.Map.IsWalkable(cell) && state.UnitAt(cell) is null;
-
-    /// <summary>The cells from <paramref name="from"/> to <paramref name="to"/> on a straight line, both included.</summary>
-    private static List<GridPos> Straight(GridPos from, GridPos to)
-    {
-        var (dx, dy, steps) = Direction(from, to) ?? (0, 0, 0);
-        return Enumerable.Range(0, steps + 1).Select(i => from.Offset(dx * i, dy * i)).ToList();
-    }
 
     /// <summary>The unit step and step count from <paramref name="from"/> to <paramref name="to"/> on one of the 8 lines; null otherwise.</summary>
     private static (int Dx, int Dy, int Steps)? Direction(GridPos from, GridPos to)

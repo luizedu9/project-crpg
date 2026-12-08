@@ -74,8 +74,6 @@ def _weapon(st, h, e):
         addc(st, e, 'charged', hit); h.fl['stc'] = 0
     if h.fl.get('ven'):
         addc(st, e, 'poisoned', hit); h.fl['ven'] = 0
-    if h.fl.get('launch') and melee:
-        damage(st, e, scale(AUTO, hit) if st.ev else (AUTO if hit >= .5 else (0, 0, 0, 1)), [(1, 6)], 0, 'phys'); h.fl['launch'] = 0
     if h.kpool:
         g = (4 * hit + 2 * w[2]) if melee else (2 * hit + 1 * w[2])
         hgain(h, 'K', g, h.Kmax)
@@ -114,14 +112,14 @@ def _push(st, h, e):
 S('Push', 'kin', 1, 2, mana=1, K=4, tgt='M', run=_push)
 
 def _mstrike(st, h, e):
-    k = h.K + 0  # already paid min 3 below; spend all
-    h.K = 0
+    k = int(h.K) // 3 * 3  # whole steps of 3; the rest stays
+    h.K -= k
     w = roll(st, h.fin, e)
-    damage(st, e, w, [(1, 8), (k // 3 if not st.ev else k / 3, 4)], h.mig, 'phys')
+    damage(st, e, w, [(1, 8), (k // 3, 4)], h.mig, 'phys')
     if k >= 5: h.c['charged'] = 1.0; h.d['charged'] = 2
-S('Momentum Strike', 'kin', 1, 2, mana=1, tgt='M', extra=lambda st, h: h.K >= 3, run=_mstrike)
+S('Momentum Strike', 'kin', 2, 2, mana=1, tgt='M', extra=lambda st, h: h.K >= 3, run=_mstrike)
 
-S('Fling', 'kin', 2, 2, mana=1, K=2, tgt='E',
+S('Fling', 'kin', 1, 2, mana=1, K=2, tgt='E',
   run=lambda st, h, e: damage(st, e, roll(st, h.fin, e, True), [(1, 6)], h.mig, 'phys'))
 S('Arrest', 'kin', 2, 1, mana=1, K=3, tgt='M', dmg=False,
   run=lambda st, h, e: addc(st, e, 'arrested', onhit(roll(st, h.fin, e))))
@@ -135,12 +133,13 @@ S('Accelerate', 'kin', 3, 1, mana=1, K=2, run=_assist(2.2), dmg=False)
 S('Brace', 'kin', 3, 1, mana=1, run=lambda st, h, e: h.fl.__setitem__('brace', 1), dmg=False,
   extra=lambda st, h: h.engaged and not h.fl.get('brace'))
 
-def _swing(st, h, e):
+def _knockback(st, h, e):
     w = roll(st, h.fin, e)
-    slick = max(e.p('oil') if False else e.on.get('oil', 0), e.on.get('ice', 0))
-    pc = gw(st, slick * coll_p(st, e))
+    damage(st, e, w, [(1, 8)], h.mig, 'phys')
+    pc = gw(st, coll_p(st, e))
     damage(st, e, scale(w, pc), [(heavy_n(e, 1), 6)], h.mig, 'phys')
-S('Swing', 'kin', 3, 2, mana=1, K=3, tgt='M', run=_swing)
+    addc(st, e, 'displaced', onhit(w))
+S('Knockback', 'kin', 3, 2, mana=1, K=3, tgt='M', run=_knockback)
 
 def _sweep(st, h, e):
     for t in area(st, 'adj'):
@@ -155,7 +154,10 @@ def _rico(st, h, e):
         t = others[0]
         damage(st, t, roll(st, h.fin, t, True, need=onhit(w)), [(1, 6)], h.mig, 'phys')
 S('Ricochet', 'kin', 4, 2, mana=2, K=3, tgt='E', run=_rico)
-S('Launch', 'kin', 4, 2, mana=2, K=4, run=_assist(2.1), dmg=False)
+def _dash(st, h, e):
+    h.engaged = True
+    damage(st, e, roll(st, h.fin, e), [(1, 8), (1, 6)], h.mig, 'phys')  # most dashes cover 2+ cells
+S('Dash Strike', 'kin', 4, 2, mana=2, K=4, tgt='E', run=_dash)
 
 def _friction(h, spent):
     if spent >= 5: h.c['charged'] = 1.0; h.d['charged'] = 2

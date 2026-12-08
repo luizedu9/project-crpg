@@ -6,16 +6,15 @@ Kinetic school: motion, forced movement, weapon strikes.
 
 | File | What |
 |---|---|
-| `AllKineticAndManaCost.cs` | all kinetic (min N) + mana — Momentum Strike |
+| `KineticStepsAndManaCost.cs` | kinetic in whole steps of N (as many as held) + mana — Momentum Strike |
 | `PushEffect.cs` | Push / Wind / Shockwave shove |
-| `PushResolver.cs` | forced movement: slide, push, pull, swing, launch, collisions |
+| `PushResolver.cs` | forced movement: slide, push, pull, collisions |
 | `SlideEffect.cs` | Juggernaut: passed enemies slide aside |
 | `SurgeEffect.cs` | extra Stride move points this turn |
 | `MomentumStrikeEffect.cs` | melee hit + bonus dice per kinetic spent |
-| `SwingEffect.cs` | target moves round the caster |
-| `WeaponStrikeEffect.cs` | Sweep: weapon hit on each unit in the area |
+| `WeaponStrikeEffect.cs` | Sweep, Knockback: weapon hit on each unit reached |
 | `BounceEffect.cs` | Ricochet: bounce to a second enemy |
-| `LaunchEffect.cs` | fling an ally to a landing cell |
+| `DashEffect.cs` | Dash Strike: dash in a line, then a weapon blow |
 | `ChargeEffect.cs` | Juggernaut: caster charges to a cell |
 | `RestoreTokensEffect.cs` | Haste: regain spent action tokens |
 | `DeflectEffect.cs` | reaction: Defense bonus vs a projectile |

@@ -27,6 +27,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `ContentMapper.cs` | Converts Godot content into Core definitions (PROJECT_SPEC §7). |
 | `CryoSnapEffectResource.cs` | Cryo Snap effect content (Rulebook §12): a chilling effect on the attacker and Heat for the caster. |
 | `DamageEffectResource.cs` | Spell damage effect content: dice like a weapon (rolled twice on a critical). |
+| `DashEffectResource.cs` | Dash Strike effect content (Rulebook §10): how far the caster dashes before its weapon blow, and the bonus die… |
 | `DarknessEffectResource.cs` | Darkness effect content (Shroud, Rulebook §15): darkness fills the spell's area. |
 | `DeflectEffectResource.cs` | Deflect effect content (Rulebook §10): Defense added against one projectile that hit. |
 | `DistillEffectResource.cs` | Distill (Rulebook §16): Solvent from an adjacent Poisoned unit, the Toxic Cloud the caster stands in, or an adjacent… |
@@ -49,7 +50,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `ItemResource.cs` | Base of item content (Rulebook §8): weapons and ammunition derive from it. |
 | `ItemStackResource.cs` | A starting item of a unit (Rulebook §8): the item, how many, and whether it starts equipped. |
 | `JoltEffectResource.cs` | Jolt effect content (Rulebook §14): an enemy about to attack the reactor in melee loses the attack and takes… |
-| `LaunchEffectResource.cs` | Launch effect content (Rulebook §10): how far the ally flies, and the condition it lands with beside an enemy. |
 | `LoseReactionEffectResource.cs` | Resonant Pulse's effect content (Rulebook §15): on a Hit the target loses its reaction until its next turn. |
 | `MapEntryResource.cs` | Where the party stands when it arrives on a campaign map through an exit (Rulebook §18). |
 | `MapExitResource.cs` | A way off a campaign map (Rulebook §18): its highlighted cells, the map it leads to and the entry of that map the… |
@@ -75,7 +75,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `SpellEffectResource.cs` | Base of a spell effect in content (PROJECT_SPEC §4.5); subclasses map to Core `SpellEffect`s. |
 | `SpellResource.cs` | Spell content (PROJECT_SPEC §4.5, Rulebook §9) edited as `content/spells/*.tres`; mapped by `ContentMapper`. |
 | `SurgeEffectResource.cs` | Surge effect content (Rulebook §10): movement points the caster gains this turn. |
-| `SwingEffectResource.cs` | Swing effect content (Rulebook §10): the collision dice of the slide on oil or ice after the swing. |
 | `ToxicCloudEffectResource.cs` | Toxic Cloud effect content (Rulebook §16, §4.9): a Toxic Cloud fills the spell's area. |
 | `TransmuteEffectResource.cs` | Transmute (Rulebook §17): converts the target's ground state on its connected cells within `Reach`, or a whole… |
 | `TransposeEffectResource.cs` | Transpose (Rulebook §17): moves up to `MaxCells` cells of a water, oil or ice field onto chosen connected cells… |
@@ -83,7 +82,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `UnitSpawnResource.cs` | One unit placed by an encounter: which unit, which side, which starting cell. |
 | `VaporizeEffectResource.cs` | Vaporize (Rulebook §13): the area's wet and icy cells boil; only the units on them are scalded. |
 | `WeaponResource.cs` | Weapon content edited as `content/weapons/*.tres`: a source of abilities, held in the right hand. |
-| `WeaponStrikeEffectResource.cs` | Weapon strike effect content (Sweep, Rulebook §10): a blow with the caster's melee weapon on each unit hit. |
+| `WeaponStrikeEffectResource.cs` | Weapon strike effect content (Sweep, Knockback, Rulebook §10): a blow with the caster's melee weapon on each unit hit. |
 | `WindEffectResource.cs` | Wind (Rulebook §13): its gust blows every airborne effect (clouds, weather zones) out of the spell's area. |
 | `ZoneEffectResource.cs` | Zone effect content (Rulebook §4.9, §11, §13): the zone the spell leaves over its area and its round ends — Lighten… |
 

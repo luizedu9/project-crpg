@@ -255,7 +255,7 @@ public sealed class BattleEngine
         var user = _state.GetUnit(unit);
         if (RequireAbility(user, ability).Spell is { } spell && SpellMoves.PicksDestination(spell))
         {
-            // Swing, Launch (Rulebook §10): the destinations of the first target, not the spell's range
+            // Arc Step (Rulebook §14): the landings beside the first target, not the spell's range
             cells = _state.UnitAt(first) is { } carried ? SpellMoves.Destinations(_state, user, spell, carried) : [];
             var destinations = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
             return new TargetingArea(destinations, [], destinations);
@@ -405,7 +405,7 @@ public sealed class BattleEngine
         ability.Spell is not { } spell
         ? ability.Damage
         : spell.Effects.OfType<DamageEffect>().Select(e => (DiceExpression?)e.Damage).FirstOrDefault()
-            ?? (spell.Effects.OfType<MomentumStrikeEffect>().Any()
+            ?? (spell.Effects.Any(e => e is MomentumStrikeEffect or DashEffect or WeaponStrikeEffect)
                 ? OpportunityAttacks.MeleeWeaponAttack(user, rules)?.Damage
                 : null)
             ?? spell.Effects.OfType<PushEffect>().Select(e => (DiceExpression?)e.CollisionDamage).FirstOrDefault()

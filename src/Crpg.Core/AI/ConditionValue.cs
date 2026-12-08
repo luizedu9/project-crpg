@@ -50,7 +50,6 @@ internal static class ConditionValue
         WeaponHeat => bearer.Abilities.Any(a => a.IsAttack) && CanAttackAfter(bearer) ? -1.5 : 0, // Searing Weapon
         ProjectileBoost b => HasProjectile(bearer) ? -(b.AttackBonus * 0.75) - 1 : 0, // Accelerated (Rulebook §10)
         AbsorbsImpact => Threatened(context, bearer) ? -1.5 : 0, // Braced
-        MeleeBonusDamage => -1, // Launched
         WeaponCondition => bearer.Abilities.Any(a => a.IsAttack) && CanAttackAfter(bearer) ? -1.5 : 0,
         TokenLoss t => t.Tokens * 3, // Stunned: an action lost (Rulebook §7)
         Superconducts => -1, // jumps through, harmless to its caster's lightning (Rulebook §7)

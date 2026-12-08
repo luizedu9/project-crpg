@@ -661,7 +661,7 @@ public sealed class ThermalSpellTests
     public void FrostNova_ChillsEveryOtherUnitWithinTwo_AlliesToo_AndGainsTwoHeatPlusOneEach()
     {
         // b (ally, 1 away) and c (enemy, 2 away) are reached; d (4 away) isn't; A itself is spared
-        var battle = Started(["Abc..", "....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 15, 3, 3),
+        var battle = Started(["Abc..", "....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3),
             ('A', TestContent.Thermalist(TestContent.FrostNova), P), ('b', TestContent.Dummy(hp: 30), P),
             ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E));
 

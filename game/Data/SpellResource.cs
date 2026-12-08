@@ -51,10 +51,10 @@ public partial class SpellResource : Resource
     [Export] public int CostKinetic { get; set; }
 
     /// <summary>
-    /// Spend <b>all</b> the caster's kinetic, with <see cref="CostKinetic"/> as the minimum (Momentum Strike); Kinetic
-    /// school only.
+    /// Spend the caster's kinetic in whole steps of <see cref="CostKinetic"/>, as many as it has (Momentum Strike); the
+    /// rest stays. Kinetic school only.
     /// </summary>
-    [Export] public bool SpendAllKinetic { get; set; }
+    [Export] public bool SpendKineticInSteps { get; set; }
 
     /// <summary>Heat paid on every cast, Thermal school only (Rulebook §9.5: Fire Bolt 1, Inferno 6); 0 = mana only.</summary>
     [Export] public int CostHeat { get; set; }

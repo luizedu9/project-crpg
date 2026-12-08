@@ -70,7 +70,7 @@ public sealed record CostLine(
             ManaCost c => line with { Mana = c.Mana },
             ResourceAndManaCost { Kind: EnergyKind.Heat } c => line with { Mana = c.Mana, Heat = c.Amount },
             ResourceAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Amount },
-            AllKineticAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Minimum, KineticAtLeast = true },
+            KineticStepsAndManaCost c => line with { Mana = c.Mana, Kinetic = c.Step, KineticAtLeast = true },
             ChargeCost c => line with { Mana = c.Mana, Charged = c.Draw },
             ComponentCost c => line with
             {

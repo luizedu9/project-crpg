@@ -146,16 +146,6 @@ public sealed record ConditionCatalog
     };
 
     /// <summary>
-    /// Launched next to an enemy (Rulebook §10): its next melee attack deals +1d6; until used or the end of its next turn.
-    /// </summary>
-    public ConditionDefinition Launched { get; init; } = new(
-        "launched", "Launched", "Its next melee attack deals +1d6 damage.", 1,
-        [new MeleeBonusDamage(new Dice.DiceExpression(1, 6))])
-    {
-        BearerClock = true,
-    };
-
-    /// <summary>
     /// The next weapon attack, melee or projectile, charges its target on a Hit (Static Charge, Rulebook §7, §14); until
     /// used or the end of the caster's next turn.
     /// </summary>
@@ -265,7 +255,7 @@ public sealed record ConditionCatalog
     [
         Arrested, Heavy, Buoyant, Lightened, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
         Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
-        Hardened, Unstable, VenomCoating, Poisoned, Corroded, Corruption, Accelerated, Braced, Launched,
+        Hardened, Unstable, VenomCoating, Poisoned, Corroded, Corruption, Accelerated, Braced,
     ];
 
     /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>

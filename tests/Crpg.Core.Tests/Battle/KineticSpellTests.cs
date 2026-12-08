@@ -66,10 +66,11 @@ public sealed class KineticSpellTests
     // ---- Momentum Strike
 
     [Theory]
-    [InlineData(6, 2)]
-    [InlineData(5, 1)] // the 2 points left over add nothing
-    [InlineData(3, 1)]
-    public void MomentumStrike_SpendsAllKinetic_AndAdds1d4PerThree_WithoutKineticFromTheHit(int steps, int dice)
+    [InlineData(6, 2, 0)]
+    [InlineData(5, 1, 2)] // the 2 points left over stay
+    [InlineData(3, 1, 0)]
+    public void MomentumStrike_SpendsKineticInStepsOfThree_AndAdds1d4PerStep_WithoutKineticFromTheHit(
+        int steps, int dice, int kept)
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = steps } };
         var rolls = new[] { 20, 1, 15, 5 }.Concat(Enumerable.Repeat(3, dice)).ToArray(); // d8 5, each d4 3
@@ -85,7 +86,7 @@ public sealed class KineticSpellTests
         var damage = result.Events.OfType<DamageDealt>().Single();
         Assert.Equal(5 + (3 * dice) + 2, damage.Amount);
         Assert.Equal(DamageType.Physical, damage.Type);
-        Assert.Equal(0, battle.UnitOf('K').Kinetic.Value);
+        Assert.Equal(kept, battle.UnitOf('K').Kinetic.Value);
         Assert.Equal(9, battle.UnitOf('K').Mana.Value);
     }
 
@@ -289,10 +290,10 @@ public sealed class KineticSpellTests
     // ---- Sweep
 
     [Fact]
-    public void Sweep_StrikesEveryEnemyWithin1_WithTheWeapon_AnAttackRollEach_OneDamageRoll_NotAllies()
+    public void Sweep_StrikesEveryEnemyWithin1_WithTheWeapon_OneAttackRoll_OneDamageRoll_NotAllies()
     {
         // K (1,0); enemies c (0,0) and d (1,1); ally A (2,0). c: hit, d8 5 + 2; d: hit, the same 5 + 2
-        var battle = Started(["cKA", ".d."], new FixedDiceRoller(5, 20, 3, 1, 15, 15, 5),
+        var battle = Started(["cKA", ".d."], new FixedDiceRoller(5, 20, 3, 1, 15, 5),
             ('c', TestContent.Dummy(), E), ('K', TestContent.Kineticist(TestContent.FreeKinetic(TestContent.Sweep)), P),
             ('A', TestContent.Dummy(), P), ('d', TestContent.Dummy(), E));
 
@@ -359,11 +360,17 @@ public sealed class KineticSpellTests
 
     // ---- Deflect
 
-    /// <summary>Kineticist 'K' (Deflect) walks 4 cells (2 kinetic after decay); the enemy Emberwarden 'S' shoots it next.</summary>
-    private static TestBattle DeflectorUnderFire(params int[] rolls)
+    /// <summary>
+    /// Kineticist 'K' (Deflect, Defense <paramref name="defense"/>) walks 4 cells (2 kinetic after decay); the enemy
+    /// Emberwarden 'S' shoots it next.
+    /// </summary>
+    private static TestBattle DeflectorUnderFire(params int[] rolls) => DeflectorWithDefense(12, rolls);
+
+    private static TestBattle DeflectorWithDefense(int defense, params int[] rolls)
     {
         var battle = Started(["K.........S"], new FixedDiceRoller([20, 1, .. rolls]),
-            ('K', TestContent.Kineticist(TestContent.Deflect), P), ('S', TestContent.Emberwarden, E));
+            ('K', TestContent.Kineticist(TestContent.Deflect) with { Defense = defense }, P),
+            ('S', TestContent.Emberwarden, E));
         battle.Move('K', new GridPos(4, 0));
         battle.EndTurn('K');
         return battle;
@@ -397,14 +404,17 @@ public sealed class KineticSpellTests
         Assert.True(battle.UnitOf('K').Hp < 20);
     }
 
-    [Fact]
-    public void Deflect_DowngradesANatural20Critical_ToAHit()
+    [Theory]
+    [InlineData(12, RollOutcome.Hit)]   // 20 + 4 = 24 hits Defense 16
+    [InlineData(22, RollOutcome.Graze)] // 24 grazes Defense 26
+    [InlineData(25, RollOutcome.Miss)]  // 24 misses Defense 29
+    public void Deflect_JudgesANatural20Critical_ByItsTotal(int defense, RollOutcome outcome)
     {
-        var battle = DeflectorUnderFire(20, 3); // without Deflect: two d6
+        var battle = DeflectorWithDefense(defense, 20, 3, 3); // without Deflect: a Critical
 
         var result = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'K');
 
-        Assert.Equal(RollOutcome.Hit, result.Events.OfType<AttackRolled>().Single().Outcome);
+        Assert.Equal(outcome, result.Events.OfType<AttackRolled>().Single().Outcome);
         Assert.Single(result.Events.OfType<AttackDeflected>());
     }
 

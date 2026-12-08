@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gthcr28p1h5t"
-path="res://.godot/imported/launch.png-118ee03df40d4d8be2bd8ddca85b47cd.ctex"
+path="res://.godot/imported/dash_strike.png-4afd85ae0fc6a21824fc1791e0b63e90.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/kinetic/launch.png"
-dest_files=["res://.godot/imported/launch.png-118ee03df40d4d8be2bd8ddca85b47cd.ctex"]
+source_file="res://assets/placeholder/spells/kinetic/dash_strike.png"
+dest_files=["res://.godot/imported/dash_strike.png-4afd85ae0fc6a21824fc1791e0b63e90.ctex"]
 
 [params]
 

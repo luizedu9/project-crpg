@@ -107,7 +107,7 @@ internal static class SetupValidator
                 Require(
                     spell.School == Magic.SpellSchool.Kinetic
                         ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic }
-                            or Magic.AllKineticAndManaCost
+                            or Magic.KineticStepsAndManaCost
                             || (spell.Cost is Magic.ManaCost && producesKinetic)
                         : spell.School == Magic.SpellSchool.Gravity
                             ? spell.Cost is Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Kinetic } or Magic.ManaCost

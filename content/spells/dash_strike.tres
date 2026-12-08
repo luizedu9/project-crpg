@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Texture2D" uid="uid://gthcr28p1h5t" path="res://assets/placeholder/spells/kinetic/dash_strike.png" id="icon"]
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="1_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="2_effect"]
+[ext_resource type="Script" path="res://game/Data/DashEffectResource.cs" id="e_dash"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("e_dash")
+Cells = 4
+Bonus = "1d6"
+BonusFrom = 2
+
+[resource]
+script = ExtResource("1_spell")
+Icon = ExtResource("icon")
+Id = "dash_strike"
+Name = "Dash Strike"
+Description = "Dash in a straight line to the cell before the enemy (the way must be free; no Opportunity Attacks), then a melee weapon blow, +1d6 if you moved 2 or more cells."
+CostTokens = 2
+MinRange = 2
+MaxRange = 5
+RequiresLineOfSight = false
+CostMana = 2
+CostKinetic = 4
+Tier = 4
+VisualId = "dash_strike"
+Effects = Array[ExtResource("2_effect")]([SubResource("Resource_0")])

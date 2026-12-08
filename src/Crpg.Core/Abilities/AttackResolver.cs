@@ -35,7 +35,13 @@ public static class AttackResolver
     {
         ArgumentNullException.ThrowIfNull(dice);
         ArgumentNullException.ThrowIfNull(rules);
-        var natural = dice.Roll(rules.AttackDieSides);
+        return WithDie(dice.Roll(rules.AttackDieSides), attackBonus, targetDefense, rules);
+    }
+
+    /// <summary>The attack of a d20 already rolled (<paramref name="natural"/>: an area's one die, Rulebook §4.7).</summary>
+    public static AttackRoll WithDie(int natural, int attackBonus, int targetDefense, RulesConfig rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
         var total = natural + attackBonus;
         return new AttackRoll(natural, total, Judge(natural, total, targetDefense, rules));
     }

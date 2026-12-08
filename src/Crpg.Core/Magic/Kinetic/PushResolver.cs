@@ -10,7 +10,7 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Forced movement (Rulebook §4.4): Push, Swing, slides (Juggernaut's shove aside) and pulls move a unit cell by cell without
+/// Forced movement (Rulebook §4.4): Push, slides (Juggernaut's shove aside) and pulls move a unit cell by cell without
 /// Striding; Heavy halves it, Buoyant doubles it, Pinned prevents it; entering oil or ice it slides farther (Lubrication);
 /// burning cells entered burn. Stopped early by a wall, the map edge, a blocked corner, an object or a unit, the unit takes
 /// the collision damage.
@@ -232,102 +232,6 @@ internal static class PushResolver
         events.Add(pushed);
         TerrainEffects.AfterSlide(state, unit, path, dice, events); // Wet from water, fire from burning cells
         return pushed;
-    }
-
-    /// <summary>
-    /// Swing (Rulebook §10), after its roll landed (or on a willing target): unless the target is an object, Downed or
-    /// Pinned, Anchor is offered; then it moves along <see cref="SpellMoves.SwingArc"/> to
-    /// <see cref="SpellMoves.SwingLanding"/> for <paramref name="chosen"/> (a Graze or a Heavy target: a cell also adjacent
-    /// to where it stood) — <see cref="UnitPushed"/>, and the landing cell soaks or burns it. Landing on oil or ice it then
-    /// slides <see cref="MagicRules.LubricationCells"/> directly away from the caster; stopped early, it takes the
-    /// collision dice + Might, split like Push.
-    /// </summary>
-    internal static IEnumerable<PendingReaction> Swing(
-        BattleState state,
-        Reactions reactions,
-        Unit caster,
-        Unit target,
-        AbilityDefinition ability,
-        SwingEffect swing,
-        GridPos chosen,
-        RollOutcome outcome,
-        IDiceRoller dice,
-        List<IBattleEvent> events)
-    {
-        if (target.IsObject || target.Id == caster.Id || !target.IsAlive || target.ForcedMovement(2) == 0)
-        {
-            yield break; // Pinned (or Downed): it doesn't move
-        }
-
-        foreach (var pending in reactions.OfferAnchor(caster, target, 1, events))
-        {
-            yield return pending;
-        }
-
-        var heavy = target.HasCondition(state.Rules.Conditions.Heavy.Id);
-        if (reactions.AnchoredLast || !target.IsAlive || state.Phase == BattlePhase.Ended
-            || SpellMoves.SwingLanding(state, caster, target, chosen, outcome == RollOutcome.Graze || heavy) is not { } to)
-        {
-            yield break;
-        }
-
-        var from = target.Position;
-        target.Position = to;
-        events.Add(new UnitPushed(target.Id, SpellMoves.SwingArc(caster.Position, from, to), StoppedEarly: false, BlockedBy: null));
-        TerrainEffects.AfterSlide(state, target, [from, to], dice, events);
-        if (!target.IsAlive || state.Phase == BattlePhase.Ended || target.IgnoresGroundStates || !IsSlick(state, to))
-        {
-            yield break;
-        }
-
-        var (dx, dy) = GridDirection.Snap(caster.Position, to);
-        var slid = Slide(state, target, dx, dy, state.Rules.Magic.LubricationCells, dice, events, lubricated: true);
-        if (!slid.StoppedEarly || !target.IsAlive || state.Phase == BattlePhase.Ended)
-        {
-            yield break;
-        }
-
-        var damage = RollEvents.Damage(
-            caster, target, RollPurpose.CollisionDamage, swing.CollisionDamage, outcome, [], 0, ability.DamageType,
-            dice, state.Rules, events, doubleDice: HeavyCollision(state, target, slid.BlockedBy));
-        foreach (var pending in Collide(state, reactions, caster, target, slid.BlockedBy, damage, events))
-        {
-            yield return pending;
-        }
-    }
-
-    /// <summary>
-    /// Launch (Rulebook §10): <paramref name="target"/> flies straight to <see cref="SpellMoves.LaunchLanding"/> in the
-    /// direction of <paramref name="chosen"/> (<see cref="UnitPushed"/>); only the landing cell's ground state applies.
-    /// Landing adjacent to a living enemy, it gains <see cref="LaunchEffect.ConditionId"/> (the caster's spell aimed at it).
-    /// </summary>
-    internal static void Launch(
-        BattleState state, Unit caster, Unit target, LaunchEffect launch, GridPos chosen, IDiceRoller dice, List<IBattleEvent> events)
-    {
-        if (target.IsObject || !target.IsAlive || chosen == target.Position)
-        {
-            return;
-        }
-
-        var (dx, dy) = GridDirection.Snap(target.Position, chosen);
-        var from = target.Position;
-        var to = SpellMoves.LaunchLanding(state, target, dx, dy, launch.Cells);
-        if (to == from)
-        {
-            return;
-        }
-
-        var steps = Octagonal.Distance(from, to);
-        target.Position = to;
-        events.Add(new UnitPushed(
-            target.Id, Enumerable.Range(0, steps + 1).Select(i => from.Offset(dx * i, dy * i)).ToList(), false, null));
-        TerrainEffects.AfterSlide(state, target, [from, to], dice, events);
-        if (target.IsAlive && state.Phase != BattlePhase.Ended
-            && state.Units.Any(u => u.IsAlive && !u.IsObject && u.Faction != target.Faction
-                && Octagonal.Distance(u.Position, to) == 1))
-        {
-            StateOps.ApplyCondition(state, target, state.Rules.Conditions.Get(launch.ConditionId), caster, events, aimed: true);
-        }
     }
 
     /// <summary>Whether forced movement slides on <paramref name="cell"/>: oil or ice (Lubrication, Rulebook §4.4).</summary>

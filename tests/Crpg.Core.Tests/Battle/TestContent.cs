@@ -119,10 +119,10 @@ public static class TestContent
         "surge", SpellSchool.Kinetic, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
         new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new SurgeEffect(2)) with { Cost = AbilityCost.Tokens };
 
-    /// <summary>Momentum Strike (Rulebook §10): melee 1, Enemy, all kinetic (at least 3) and 1 mana; weapon damage + 1d4 per 3 kinetic.</summary>
+    /// <summary>Momentum Strike (Rulebook §10): melee 1, Enemy, kinetic in steps of 3 (at least one) and 1 mana; weapon damage + 1d4 per 3 kinetic.</summary>
     public static readonly AbilityDefinition MomentumStrike = WithTokens(2, Spell(
         "momentum_strike", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
-        new AllKineticAndManaCost(3, 1), new MomentumStrikeEffect(3, DiceExpression.Parse("1d4"))));
+        new KineticStepsAndManaCost(3, 1), new MomentumStrikeEffect(3, DiceExpression.Parse("1d4"))));
 
     /// <summary>Arrest (Rulebook §10): melee touch 1, Enemy, 3 kinetic and 1 mana; the target is Arrested.</summary>
     public static readonly AbilityDefinition Arrest = Spell(
@@ -141,12 +141,13 @@ public static class TestContent
         new ManaCost(1), new ApplyConditionEffect("braced")) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Swing (Rulebook §10): 2 tokens, melee 1, any other unit, 3 kinetic and 1 mana, Finesse; it moves to the free cell
-    /// beside the caster picked as the second target (collision 1d6 + Might after a slide on oil or ice).
+    /// Knockback (Rulebook §10): 2 tokens, melee 1, an enemy, 3 kinetic and 1 mana; a melee weapon blow, then a shove of 2
+    /// cells away (collision 1d6 + Might); a Graze deals half and doesn't shove.
     /// </summary>
-    public static readonly AbilityDefinition Swing = WithTokens(2, Spell(
-        "swing", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.OtherUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new SwingEffect(DiceExpression.Parse("1d6"))));
+    public static readonly AbilityDefinition Knockback = WithTokens(2, Spell(
+        "knockback", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new WeaponStrikeEffect(),
+        new PushEffect(2, DiceExpression.Parse("1d6"), 0, GrazeShoves: false)));
 
     /// <summary>Sweep (Rulebook §10): 3 tokens, every enemy within 1, 4 kinetic and 2 mana; a melee weapon blow on each.</summary>
     public static readonly AbilityDefinition Sweep = AroundSelf(enemiesOnly: true, WithTokens(3, Spell(
@@ -163,13 +164,13 @@ public static class TestContent
         new BounceEffect(3, DiceExpression.Parse("1d6"))) with { Ammunition = AmmoType.Shot });
 
     /// <summary>
-    /// Launch (Rulebook §10): 2 tokens, melee 1, an ally, 4 kinetic and 2 mana, no roll; it flies up to 5 cells toward the
-    /// second target picked; beside an enemy it lands Launched.
+    /// Dash Strike (Rulebook §10): 2 tokens, an enemy 2–5 away in a straight line, 4 kinetic and 2 mana; the caster dashes
+    /// up to 4 cells to it, then a melee weapon blow, +1d6 after a dash of 2 or more.
     /// </summary>
-    public static readonly AbilityDefinition Launch = WithTokens(2, Spell(
-        "launch", SpellSchool.Kinetic, Delivery.Melee, 1, 1, TargetRule.Ally, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new LaunchEffect(5, "launched"))
-        with { Attack = AttackAttribute.None });
+    public static readonly AbilityDefinition DashStrike = WithTokens(2, Spell(
+        "dash_strike", SpellSchool.Kinetic, Delivery.Melee, 2, 5, TargetRule.Enemy, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new DashEffect(4, DiceExpression.Parse("1d6"), 2))
+        with { RequiresLineOfSight = false });
 
     /// <summary>Shockwave (Rulebook §10): 3 tokens, every other unit within 1, 5 kinetic and 2 mana; shoved 2 (Graze 1), collision 2d6.</summary>
     public static readonly AbilityDefinition Shockwave = AroundSelf(enemiesOnly: false, WithTokens(3, Spell(

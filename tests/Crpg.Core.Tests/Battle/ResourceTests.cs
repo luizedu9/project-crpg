@@ -148,12 +148,12 @@ public sealed class ResourceTests
     [Fact]
     public void SpendingFiveKineticOnOneSpell_ChargesTheCaster()
     {
-        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 5 } };
-        var battle = Started(["K....c"], new FixedDiceRoller(20, 1, 15, 3, 2), rules,
+        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 6 } };
+        var battle = Started(["K....c"], new FixedDiceRoller(20, 1, 15, 3, 2, 2), rules,
             ('K', TestContent.Kineticist(TestContent.MomentumStrike), P), ('c', TestContent.Dummy(hp: 30), E));
-        battle.Move('K', new GridPos(4, 0)); // 5 kinetic
+        battle.Move('K', new GridPos(4, 0)); // 6 kinetic
 
-        var result = battle.Use('K', TestContent.MomentumStrike, 'c'); // spends all 5
+        var result = battle.Use('K', TestContent.MomentumStrike, 'c'); // spends all 6
 
         Assert.Contains(result.Events, e => e is ConditionApplied { Unit.Value: "K", ConditionId: "charged" });
     }

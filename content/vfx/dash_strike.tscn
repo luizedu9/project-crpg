@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/Presentation/Feedback/PulseEffect.cs" id="1_effect"]
 
-[node name="LaunchEffect" type="Node2D"]
+[node name="DashStrikeEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 2

@@ -17,7 +17,7 @@ internal sealed class AttackResult
     /// <summary>Bonus to the d20 from the attacker's conditions used up by the attack (Accelerated's <c>+2</c>).</summary>
     internal int RollBonus { get; set; }
 
-    /// <summary>Bonus damage dice from the attacker's conditions used up by the attack (Accelerated, Launched).</summary>
+    /// <summary>Bonus damage dice from the attacker's conditions used up by the attack (Accelerated).</summary>
     internal List<DiceExpression> ExtraDice { get; } = [];
 
     /// <summary>The cold the shot carries (Frost Tip), with the unit that loaded it and gains its Heat.</summary>
@@ -253,11 +253,10 @@ internal sealed class Reactions
     /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/> (its
     /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A melee attack
     /// first offers the target Jolt (before the roll, Rulebook §6.1, §14; taken, the attack is lost: a Miss with no roll
-    /// and no <see cref="AttackRolled"/>); an <paramref name="aimed"/> melee attack that deals damage uses up the attacker's
-    /// Launched first (<see cref="MeleeBonusDamage"/>, whatever it rolls; Rulebook §10). A physical projectile first uses up
+    /// and no <see cref="AttackRolled"/>). A physical projectile first uses up
     /// the shooter's Frost Tip and Accelerated (<see cref="LoadShot"/>) and, once the outcome is
     /// known, offers Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
-    /// against the raised Defense (bonuses don't stack), and a natural-20 Critical becomes a Hit.
+    /// against the raised Defense (bonuses don't stack), a natural 20 by its total.
     /// </summary>
     internal IEnumerable<PendingReaction> RollAttack(
         Unit attacker,
@@ -266,7 +265,8 @@ internal sealed class Reactions
         int armor,
         AttackResult result,
         List<IBattleEvent> events,
-        bool aimed = true)
+        bool aimed = true,
+        SharedRolls? shared = null)
     {
         var physical = ability.IsPhysicalProjectile;
         var bonus = 0;
@@ -277,11 +277,6 @@ internal sealed class Reactions
         }
         else if (ability.Delivery == Delivery.Melee)
         {
-            if (aimed && ability.DealsDamage)
-            {
-                UseMeleeBonus(attacker, result, events); // Launched (Rulebook §10)
-            }
-
             foreach (var pending in OfferJolt(attacker, target, result, events))
             {
                 yield return pending;
@@ -303,7 +298,7 @@ internal sealed class Reactions
         bonus += ConditionRules.AttackRollBonus(attacker.Conditions) // Dazzled
             + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery); // Levitated: ranged +2
         var roll = RollEvents.Attack(
-            attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events);
+            attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events, shared);
 
         // Overheated / Frostbite (Rulebook §2.2, §7): one tier down; it is the attack's one downgrade
         var downgraded = ability.DealsDamage
@@ -399,20 +394,20 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// The roll against <paramref name="target"/>'s Defense raised by <paramref name="bonus"/> (Deflect): a natural-20
-    /// Critical is downgraded to a Hit, unless the attack was <paramref name="downgraded"/> already (one downgrade per
-    /// attack); anything else is judged again, keeping an earlier downgrade (Rulebook §2.2, §6.1).
+    /// The roll against <paramref name="target"/>'s Defense raised by <paramref name="bonus"/> (Deflect), judged again by
+    /// its total: a natural 20 loses its Critical and counts like any other roll (Rulebook §2.2, §10); an earlier
+    /// downgrade is kept.
     /// </summary>
     private AttackRoll Deflected(AttackRoll roll, Unit target, int bonus, bool downgraded)
     {
-        if (roll.NaturalRoll == _state.Rules.AttackDieSides)
-        {
-            return downgraded ? roll : roll.Downgraded(); // Deflect: a natural-20 Critical becomes a Hit
-        }
-
+        var defense = target.CurrentDefense(bonus);
         var judged = roll with
         {
-            Outcome = AttackResolver.Judge(roll.NaturalRoll, roll.Total, target.CurrentDefense(bonus), _state.Rules),
+            Outcome = roll.NaturalRoll == _state.Rules.CriticalRoll
+                ? (roll.Total >= defense ? RollOutcome.Hit
+                    : roll.Total >= defense - _state.Rules.GrazeBand ? RollOutcome.Graze
+                    : RollOutcome.Miss)
+                : AttackResolver.Judge(roll.NaturalRoll, roll.Total, defense, _state.Rules),
         };
         return downgraded ? judged.Downgraded() : judged;
     }
@@ -751,21 +746,6 @@ internal sealed class Reactions
                 result.RollBonus += boost.AttackBonus;
                 result.ExtraDice.Add(boost.Damage);
             }
-        }
-    }
-
-    /// <summary>
-    /// <paramref name="attacker"/> makes a melee attack: every condition of its with a <see cref="MeleeBonusDamage"/>
-    /// (Launched, Rulebook §10) is used up now, whatever the roll, and its dice join the attack's damage.
-    /// </summary>
-    private static void UseMeleeBonus(Unit attacker, AttackResult result, List<IBattleEvent> events)
-    {
-        foreach (var held in attacker.Conditions
-                     .Where(c => c.Definition.Effects.Any(e => e is MeleeBonusDamage)).ToList())
-        {
-            attacker.RemoveCondition(held.Definition.Id);
-            events.Add(new ConditionRemoved(attacker.Id, held.Definition.Id, held.Definition.Name));
-            result.ExtraDice.AddRange(held.Definition.Effects.OfType<MeleeBonusDamage>().Select(m => m.Damage));
         }
     }
 
