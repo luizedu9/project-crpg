@@ -11,7 +11,7 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Chemistry on the board and on units (Rulebook §9.8, §16): oil and Toxic Clouds laid by spells, drying, the
-/// components the refill spells gain (Refine, Crystallize, Distill), Chain Reaction's spread, Venom Coating's weapon and
+/// components Synthesize and Fixation gain, Chain Reaction's spread, Venom Coating's weapon and
 /// Poisoned's turn-start damage.
 /// </summary>
 internal static class Chemistry
@@ -51,7 +51,7 @@ internal static class Chemistry
         caster.HasPool(component) && caster.Pool(component).Value < caster.Pool(component).Max;
 
     /// <summary>
-    /// Refine, Crystallize, Distill (Rulebook §16): <paramref name="caster"/> gains <paramref name="amount"/> of
+    /// Synthesize, Fixation (Rulebook §16, §17): <paramref name="caster"/> gains <paramref name="amount"/> of
     /// <paramref name="component"/>, up to its maximum (<c>ResourceChanged</c>, cause <c>Gain</c>).
     /// </summary>
     internal static void Gain(Unit caster, PoolKind component, int amount, List<IBattleEvent> events)
@@ -62,70 +62,34 @@ internal static class Chemistry
         }
     }
 
-    /// <summary>What Distill draws its Solvent from (Rulebook §16).</summary>
-    internal enum DistillSource
-    {
-        /// <summary>Nothing there: the cast is refused.</summary>
-        None,
+    /// <summary>The three components, in the order Synthesize numbers them (Rulebook §9.8).</summary>
+    private static readonly PoolKind[] Components = [PoolKind.Catalyst, PoolKind.Solvent, PoolKind.Precipitate];
 
-        /// <summary>A Poisoned unit on an adjacent cell: its Poisoned ends.</summary>
-        Poisoned,
+    /// <summary>Whether <paramref name="caster"/> can gain any component now: one of them isn't full (Synthesize).</summary>
+    internal static bool CanGainAny(Unit caster) => Components.Any(c => CanGain(caster, c));
 
-        /// <summary>The Toxic Cloud on the caster's own cell: the connected cloud disperses.</summary>
-        Cloud,
-
-        /// <summary>An adjacent wet cell: it dries.</summary>
-        Water,
-    }
+    /// <summary>How many components <paramref name="caster"/> lacks in all, over the three pools it has.</summary>
+    internal static int Missing(Unit caster) =>
+        Components.Where(caster.HasPool).Sum(c => caster.Pool(c).Max - caster.Pool(c).Value);
 
     /// <summary>
-    /// What Distill aimed at <paramref name="cell"/> would draw from, in priority order: a Poisoned unit (not the caster)
-    /// on an adjacent cell, the Toxic Cloud on the caster's own cell, an adjacent wet cell.
+    /// Synthesize (Rulebook §16): <paramref name="amount"/> times, one die picks one of the components that aren't full
+    /// (Catalyst, Solvent, Precipitate in that order; a full one is skipped) and the caster gains 1 of it. Stops early
+    /// once all three are full.
     /// </summary>
-    internal static DistillSource Source(IReadOnlyBattleState state, Unit caster, GridPos cell)
+    internal static void Synthesize(Unit caster, int amount, IDiceRoller dice, List<IBattleEvent> events)
     {
-        var distance = Octagonal.Distance(caster.Position, cell);
-        if (distance == 1 && state.UnitAt(cell) is { IsAlive: true, IsObject: false } poisoned
-            && poisoned.HasCondition(state.Rules.Conditions.Poisoned.Id))
+        for (var i = 0; i < amount; i++)
         {
-            return DistillSource.Poisoned;
-        }
-
-        if (distance == 0 && state.AreaEffects.Has(cell, AreaEffect.ToxicCloud))
-        {
-            return DistillSource.Cloud;
-        }
-
-        return distance == 1 && state.IsWet(cell) ? DistillSource.Water : DistillSource.None;
-    }
-
-    /// <summary>
-    /// Distill (Rulebook §16): takes its source at <paramref name="cell"/> (<see cref="Source"/>) — Poisoned ends, the
-    /// Toxic Cloud the caster stands in disperses (every cloud cell connected to it in the 8 directions;
-    /// <see cref="AreaEffectChanged"/>), or the wet cell dries without steam — then the caster gains the Solvent.
-    /// </summary>
-    internal static void Distill(
-        BattleState state, Unit caster, GridPos cell, DistillEffect distill, List<IBattleEvent> events)
-    {
-        switch (Source(state, caster, cell))
-        {
-            case DistillSource.Poisoned:
-                var unit = state.UnitAt(cell)!;
-                var poisoned = state.Rules.Conditions.Poisoned;
-                unit.RemoveCondition(poisoned.Id);
-                events.Add(new ConditionRemoved(unit.Id, poisoned.Id, poisoned.Name));
-                break;
-            case DistillSource.Cloud:
-                Disperse(state, cell, events);
-                break;
-            case DistillSource.Water:
-                Dry(state, [cell], events);
-                break;
-            default:
+            var open = Components.Where(c => CanGain(caster, c)).ToList();
+            if (open.Count == 0)
+            {
                 return;
-        }
+            }
 
-        Gain(caster, PoolKind.Solvent, distill.Amount, events);
+            var pick = open.Count == 1 ? open[0] : open[dice.Roll(open.Count) - 1];
+            Gain(caster, pick, 1, events);
+        }
     }
 
     /// <summary>The Toxic Cloud on <paramref name="cell"/> and every cloud cell connected to it (8 directions) clear.</summary>

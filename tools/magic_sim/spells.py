@@ -584,7 +584,7 @@ def _acid(st, h, e):
     w = roll(st, h.int, e, True)
     damage(st, e, w, [(1, 6)], h.mig, 'chem'); addc(st, e, 'corroded', onhit(w))
 S('Acid Flask', 'chem', 1, 2, mana=1, cat=1, tgt='E', run=_acid)
-S('Purge', 'chem', 1, 1, mana=1, sol=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
+S('Purge', 'chem', 2, 1, mana=1, sol=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
 
 def _heal(st, amt):
     room = max(0.0, st.taken - st.healed)
@@ -594,7 +594,7 @@ S('Tincture', 'chem', 1, 2, mana=2, pre=1, run=_tinct, dmg=False, extra=lambda s
 
 def _oil(st, h, e):
     for t in area(st, 'r1')[:2]: t.on['oil'] = 1.0
-S('Oil Slick', 'chem', 2, 2, mana=1, cat=1, run=_oil, dmg=False)
+S('Oil Slick', 'chem', 1, 2, mana=1, cat=1, run=_oil, dmg=False)
 S('Venom Coating', 'chem', 2, 1, mana=1, sol=1, run=lambda st, h, e: h.fl.__setitem__('ven', 1), dmg=False,
   extra=lambda st, h: not h.fl.get('ven') and h.attacks == 0)
 S('Mineral Crust', 'chem', 2, 1, mana=1, pre=1, run=lambda st, h, e: st.party.__setitem__('hard', 1), dmg=False,
@@ -602,15 +602,17 @@ S('Mineral Crust', 'chem', 2, 1, mana=1, pre=1, run=lambda st, h, e: st.party.__
 
 def _dissolve(st, h, e):
     pc = e.p('corroded')
-    w = roll(st, h.int, e, need=pc)
-    damage(st, e, w, [(3, 6)], h.mig, 'chem')
-    remc(st, e, 'corroded', onhit(w) / max(pc, 1e-9) if st.ev else onhit(w))
-S('Dissolve', 'chem', 3, 2, mana=2, tgt='M', need='corroded', run=_dissolve)
+    w = roll(st, h.int, e)
+    damage(st, e, w, [(2, 6), (pc, 6)], h.mig, 'chem') # +1d6 against a Corroded enemy
+    remc(st, e, 'corroded', onhit(w))
+S('Dissolve', 'chem', 3, 2, mana=2, tgt='M', run=_dissolve)
 
-def _cryst_tok(st, h):
-    near_ice = h.engaged and any(t.on.get('ice', 0) >= 0.5 for t in area(st, 'adj'))
-    return 1 if (h.p('chilled') >= 0.5 or near_ice) else 3
-S('Crystallize', 'chem', 3, _cryst_tok, run=lambda st, h, e: hgain(h, 'pre', 1, 3), dmg=False, extra=lambda st, h: h.pre < 3)
+def _synth(st, h, e):
+    for _ in range(3): # one at a time, a random one that isn't full
+        open_ = [a for a in ('cat', 'sol', 'pre') if getattr(h, a) < 3]
+        if not open_: return
+        hgain(h, min(open_, key=lambda a: getattr(h, a)) if st.ev else st.rng.choice(open_), 1, 3)
+S('Synthesize', 'chem', 3, 3, mana=3, run=_synth, dmg=False, extra=lambda st, h: h.cat + h.sol + h.pre <= 6)
 S('Reactive Salve', 'chem', 3, 0, mana=1, pre=1, react=True, dmg=False)
 
 def _quick(st, h, e):
@@ -625,16 +627,17 @@ def _quick(st, h, e):
     friendly(st, n_allies(st, 'ally_r1'), h.int, [(1, 6)], h.mig)
 S('Quicklime', 'chem', 4, 3, mana=2, cat=1, run=_quick)
 
-def _distill_ok(st, h):
-    if not h.engaged or h.sol >= 3: return False
-    return any(t.p('poisoned') >= 0.5 or t.on.get('water', 0) >= 0.5 for t in area(st, 'adj')) or \
-        any(z.kind == 'toxic' for z in st.zones)
-S('Distill', 'chem', 4, 2, mana=1, run=lambda st, h, e: hgain(h, 'sol', 1, 3), dmg=False, extra=_distill_ok)
-def _refine_mana(st, h):
-    hot = h.engaged and any(max(t.p('scorched'), t.p('overheated'), t.on.get('burning', 0)) >= 0.5 for t in area(st, 'adj'))
-    return 1 if hot else 3
-S('Refine', 'chem', 4, 1, mana=_refine_mana, run=lambda st, h, e: hgain(h, 'cat', 1, 3), dmg=False,
-  extra=lambda st, h: h.cat < 3)
+def _etch(st, h, e):
+    w = roll(st, h.int, e, True)
+    damage(st, e, w, [(2, 6)], h.mig, 'chem'); addc(st, e, 'brittle', onhit(w)) # Physical Vulnerability 3: not modelled
+S('Etch', 'chem', 4, 2, mana=2, cat=1, tgt='E', run=_etch)
+
+def _cryogen(st, h, e):
+    for t in area(st, 'r1'):
+        w = roll(st, h.int, t, True)
+        damage(st, t, w, [(1, 6)], 0, 'chem'); addc(st, t, 'supercooled', onhit(w)) # Ice Vulnerability 3: not modelled
+    friendly(st, n_allies(st, 'ally_r1'), h.int, [(1, 6)], 0)
+S('Cryogen Flask', 'chem', 4, 2, mana=2, sol=1, run=_cryogen)
 
 def _toxic(st, h, e):
     st.zones.append(Zone('toxic', 3, {t.i: 1.0 for t in area(st, 'r1')}))
@@ -649,7 +652,8 @@ def _chainr(st, h, e):
         addc(st, t, 'poisoned', onhit(w) * pp); addc(st, t, 'corroded', onhit(w) * pk)
 S('Chain Reaction', 'chem', 5, 3, mana=3, cat=2, run=_chainr)
 def _panacea(st, h, e):
-    for _ in range(1 + int(round(st.sc.get('ally_self', 1)))): _heal(st, dsum(st, 1, 6) + h.mig)
+    amt = dsum(st, 1, 6) + h.mig # one roll for all
+    for _ in range(1 + int(round(st.sc.get('ally_self', 1)))): _heal(st, amt)
 S('Panacea', 'chem', 5, 3, mana=3, pre=2, run=_panacea, dmg=False, extra=lambda st, h: st.taken - st.healed > 8)
 
 # ================================================================ Transmutation

@@ -1,6 +1,6 @@
 # src/Crpg.Core/Magic/Costs
 
-Spell costs and discounts (Rulebook §9.2). School-specific costs live in their school folder.
+Spell costs (Rulebook §9.2). School-specific costs live in their school folder.
 
 **Namespace:** `Crpg.Core.Magic` (every Magic subfolder shares it). Rules: Rulebook §9.2.
 
@@ -13,7 +13,3 @@ Spell costs and discounts (Rulebook §9.2). School-specific costs live in their 
 | `EnergyCost.cs` | abstract cost with `Plan(...)` overloads |
 | `ManaCost.cs` | mana only |
 | `ResourceAndManaCost.cs` | one pool amount + mana |
-| `CostDiscount.cs` | enum: NearHeat, NearCold |
-| `Discounts.cs` | whether a `CostDiscount` applies |
-| `DiscountedCost.cs` | cheap cost while a discount applies |
-| `TokenDiscount.cs` | fewer action tokens while a discount applies |

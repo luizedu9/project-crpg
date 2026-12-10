@@ -9,7 +9,7 @@ import math, random
 
 R_FIGHT = 5
 
-DUR = dict(charged=2, wet=2, scorched=2, chilled=2, overheated=2, frostbite=2, corroded=2, poisoned=2,
+DUR = dict(charged=2, wet=2, scorched=2, chilled=2, overheated=2, frostbite=2, corroded=2, poisoned=2, brittle=2, supercooled=2,
            slow=2, arrested=1, pinned=1, dazzled=1, blind=1, silenced=1, stunned=1,
            unstable=1, displaced=1)
 

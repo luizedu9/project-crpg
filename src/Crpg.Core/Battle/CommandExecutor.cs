@@ -849,7 +849,7 @@ internal sealed class CommandExecutor
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        var tokens = user.TokenCost(ability, _state);
+        var tokens = user.TokenCost(ability);
         var restored = ability.IsAttack ? Math.Min(user.Resources.Restored, tokens) : 0; // Haste (Rulebook §10)
         user.Resources = user.Resources with
         {

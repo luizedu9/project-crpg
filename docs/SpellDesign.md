@@ -73,7 +73,7 @@ What each school is for, and what it must never do.
 | **Atmosphere** | Wet, water, ice, steam, weather zones, Charged (Tempest) | Toxic Cloud, burning cells, Heat | Persistent zones, the phase of water, moving clouds, reaching flyers | Move units, single-target burst, walls | Groups, chokepoints, long fights | One mobile enemy, short fights | **Cancelling elemental effects** (Quench) | **Tailwind** (Slipstream) |
 | **Electric** | Charged, heating (Resistance), Stunned, electrified cells | Wet, every source of Charged | Group burst, chains, teleporting | Heal, move others, lasting terrain | Clustered or wet groups | Spread-out enemies; Conduit Line hits allies | **Repelling** (Jolt) | **Riding the arc** (Arc Step) |
 | **Waves** | Dazzled, Blind, Veiled, Silenced, darkness | Charged, burning cells (light) | Perception, anti-magic, anti-Reaction, stealth | Heal, move, high damage | Casters, archers, stealthy enemies | Mindless brutes; runs out of charges | **Evading** (Mirage) | **Unseen** (Bend Light) |
-| **Chemistry** | Poisoned, Corroded, oil, Toxic Cloud, Hardened, healing | Heat (Refine), cold (Crystallize), water (Distill), Wet (Quicklime) | Attrition, healing, cleansing, −Defense | Move, burst without setup, refill quickly | Elites and long fights | Short fights; empty components | **Sustaining** (Reactive Salve, Mineral Crust) | — |
+| **Chemistry** | Poisoned, Corroded, oil, Toxic Cloud, Hardened, healing | Wet (Quicklime), Corroded (Dissolve) | Attrition, healing, cleansing, −Defense | Move, burst without setup, refill quickly | Elites and long fights | Short fights; empty components | **Sustaining** (Reactive Salve, Mineral Crust) | — |
 | **Transmutation** | Walls, Unstable, converted terrain | **Every** state: it converts and moves them | Convert and move terrain, exchange conditions, recycle components, release chemical states as damage | Act on an empty field, heal, move enemies | Messy battlefields, enemies that buff or curse | Clean fields, simple brutes, the first turn | **Returning the effect** (Equivalence) | **Swapping places** (Permute) |
 
 **Integration: one system**
@@ -116,11 +116,12 @@ The shared vocabulary. Every state has a maker and at least two readers.
 | State | Made by | Read by |
 | ----- | ----- | ----- |
 | **Charged** | Electric; Kinetic (Friction); Waves (darkness, silence); Atmosphere (Tempest) | Electric (lightning travels through it and grounds it; Draw), Waves (Draw, the target's Charged), Transmutation (Exchange moves it) |
-| **Wet** and water | Atmosphere (Condense, Tempest); the map; Transmutation (oil → water); thawed ice | Electric (conducts, Electrify), Thermal (double chill), Chemistry (Quicklime, Distill), Transmutation (converts it) |
-| **Scorched / Overheated**, burning | Thermal; burning cells; Atmosphere (Heat Wave, Vaporize); Electric (Resistance); Waves (Searing Beam) | Thermal (escalation, Detonate, Siphon Heat), Chemistry (Refine), Atmosphere (Quench) |
-| **Chilled / Frostbite**, ice | Thermal; Atmosphere (Rime, Cyclone, ice); Transmutation (water → ice) | Thermal (Shatter), Chemistry (Crystallize), Kinetic and Gravity (slides on ice) |
+| **Wet** and water | Atmosphere (Condense, Tempest); the map; Transmutation (oil → water); thawed ice | Electric (conducts, Electrify), Thermal (double chill), Chemistry (Quicklime), Transmutation (converts it) |
+| **Scorched / Overheated**, burning | Thermal; burning cells; Atmosphere (Heat Wave, Vaporize); Electric (Resistance); Waves (Searing Beam) | Thermal (escalation, Detonate, Siphon Heat), Atmosphere (Quench) |
+| **Chilled / Frostbite**, ice | Thermal; Atmosphere (Rime, Cyclone, ice); Transmutation (water → ice) | Thermal (Shatter), Kinetic and Gravity (slides on ice) |
 | **Oil** | Chemistry; Transmutation (water → oil) | Thermal (ignites it), Kinetic and Gravity (slides), Transmutation (Solidify, Fission) |
 | **Poisoned, Corroded, Toxic Cloud** | Chemistry; Transmutation (steam → Toxic Cloud) | Thermal (Corroded: Fire Vulnerability 3), Atmosphere (Wind blows the cloud away), Transmutation (Fixation, Fission); every attacker (Corroded is `−2` Defense) |
+| **Brittle, Supercooled** | Chemistry (Etch, Cryogen Flask) | Every Physical attacker and collision (Brittle); Thermal and Atmosphere's Ice damage (Supercooled) |
 | **Slow, Levitated, Pinned** | Gravity | Kinetic (collisions), Thermal (still targets for Flashpoint and Inferno), Atmosphere (zones reach flyers), Transmutation (Exchange) |
 | **Dazzled, Blind, Silenced**, darkness | Waves | Every attacker; Thermal's fire lights darkness |
 | **Steam** | Atmosphere; heat on a wet cell | Transmutation (steam → Toxic Cloud), Atmosphere (Wind) |
@@ -132,7 +133,7 @@ Advanced schools reach across the ring, outside their own pair:
 * **Gravity → Thermal and Chemistry.** Pinned and Slow targets, and those that act last, hold still for Flashpoint and
   Inferno. Pull and Gravity Well drag enemies into oil (Lubrication) and Toxic Clouds.
 * **Atmosphere → Electric, Chemistry and Kinetic.** Tempest makes whole groups Wet and Charged. Cyclone gathers enemies for
-  any area. Wind blows clouds away, and weather zones when it hits their centre; never gravity zones. Water feeds Distill. Rime's ice is slick ground.
+  any area. Wind blows clouds away, and weather zones when it hits their centre; never gravity zones. Rime's ice is slick ground.
 * **Waves → Thermal and everyone.** Searing Beam applies Scorched. Dazzled, Blind and Silenced protect the whole
   party.
 * **Transmutation → all.** It converts water, oil, ice and clouds into one another, moves any condition, turns

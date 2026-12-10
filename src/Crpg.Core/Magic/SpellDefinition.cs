@@ -47,12 +47,6 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public bool AlliesOnly { get; init; }
 
     /// <summary>
-    /// Fewer action tokens while another school helps (Crystallize: `◆` on or next to ice, or Chilled; Rulebook §16).
-    /// Null = always the ability's own tokens.
-    /// </summary>
-    public TokenDiscount? CheapTokens { get; init; }
-
-    /// <summary>
     /// The area affects only units holding this condition (e.g. every Scorched enemy; no content uses it now); null = any.
     /// </summary>
     public string? AreaCondition { get; init; }

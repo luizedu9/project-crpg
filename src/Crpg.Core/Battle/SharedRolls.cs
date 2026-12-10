@@ -9,11 +9,20 @@ namespace Crpg.Core.Battle;
 /// the area needs it, and every later unit gets the same faces; a Critical doubles those faces for a unit and a Graze
 /// halves its total. Rolls are kept apart by damage type (Quicklime's Chemical and Fire
 /// <c>1d6</c> are two rolls), and the same expression needed twice by one unit (Fission's <c>1d6</c> per state) is two
-/// rolls, each shared in turn.
+/// rolls, each shared in turn. An area's healing is rolled once too (<see cref="Healing"/>, Panacea).
 /// </summary>
 internal sealed class SharedRolls
 {
     private int? _attackDie;
+
+    private int? _healing;
+
+    /// <summary>The area's one healing roll: <paramref name="roll"/> for its first unit, the same total for every later one.</summary>
+    internal int Healing(Func<int> roll)
+    {
+        _healing ??= roll();
+        return _healing.Value;
+    }
 
     private readonly Dictionary<(DamageType Type, DiceExpression Expression, int Occurrence), List<DieResult>> _faces = [];
 

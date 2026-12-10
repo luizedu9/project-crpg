@@ -235,7 +235,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Pools | `ResourcePool` values owned by each runtime `Unit`; every change emits `ResourceChanged(…, cause)` |
 | Rule numbers | `RulesConfig.Magic` (`MagicRules`); spell numbers in spell content |
 | Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, area, targeting extras) |
-| Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Transmutation components; a `DiscountedCost` picks a cheaper form while `Discounts.Applies`), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
+| Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Transmutation components), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
 | Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
@@ -331,7 +331,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   and Wet for lightning, Slow for Drop, Overheated / Frostbite / Levitated for their payoffs, Scorched / Chilled for an overload, oil for heat), and
   subtracts its cost to the caster (Mana, Heat, other resources), adding the Heat a cold spell gives. Options are compared **per action token**; a cast
   needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
-  needing real planning (Shroud, Distill, Condense, Surge, Conduit Line, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
+  needing real planning (Shroud, Condense, Surge, Conduit Line, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
   Exchange, Solidify, Permute) are not used.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,

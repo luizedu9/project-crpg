@@ -11,7 +11,6 @@ Chemistry school: components, oil, toxins, chemical states.
 | `OilEffect.cs` | Oil Slick: oil the area |
 | `ToxicCloudEffect.cs` | Toxic Cloud on the area |
 | `QuicklimeEffect.cs` | fire vs Wet units, dries the area |
-| `GainComponentEffect.cs` | Refine / Crystallize: gain a component |
-| `DistillEffect.cs` | gain Solvent from poison, cloud or water |
+| `SynthesizeEffect.cs` | Synthesize: gain random components that aren't full |
 | `ChainReactionEffect.cs` | spread chemical conditions between enemies |
 | `ReactiveSalveEffect.cs` | reaction: heal a hurt ally |

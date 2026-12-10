@@ -117,7 +117,7 @@ internal static class SetupValidator
                         : spell.School == Magic.SpellSchool.Waves
                             ? spell.Cost is Magic.ManaCost or Magic.ChargeCost
                         : spell.School == Magic.SpellSchool.Chemistry
-                            ? spell.Cost is Magic.ManaCost or Magic.ComponentCost or Magic.DiscountedCost
+                            ? spell.Cost is Magic.ManaCost or Magic.ComponentCost
                         : spell.School == Magic.SpellSchool.Transmutation
                             ? spell.Cost is Magic.ManaCost or Magic.ComponentCost
                         : spell.School == Magic.SpellSchool.Thermal
@@ -133,9 +133,6 @@ internal static class SetupValidator
                         || (components is { Catalyst: >= 0, Solvent: >= 0, Precipitate: >= 0 }
                             && components.Catalyst + components.Solvent + components.Precipitate > 0),
                     $"Spell '{ability.Id}' of '{placement.Id}' costs components, so it needs at least one, none negative.");
-                Require(
-                    spell.CheapTokens is not { } cheap || cheap.Tokens is >= 1 and <= 3,
-                    $"Spell '{ability.Id}' of '{placement.Id}' has a token discount outside 1 to 3.");
                 Require(
                     spell.Cost is not Magic.ChargeCost { FromArea: true }
                         || (spell.School == Magic.SpellSchool.Waves && spell.Area is not null),

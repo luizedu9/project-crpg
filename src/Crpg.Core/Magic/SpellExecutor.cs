@@ -124,13 +124,6 @@ internal static class SpellExecutor
             }
         }
 
-        // Distill (Rulebook §16): the Poisoned, the cloud or the water at the cell gives the caster Solvent; no roll
-        var distill = spell.Effects.OfType<DistillEffect>().FirstOrDefault();
-        if (distill is not null)
-        {
-            Chemistry.Distill(state, caster, cell, distill, events);
-        }
-
         // Transmute, Transpose, Solidify, Permute (Rulebook §17): the board or the allies' places change; no roll
         var transmuted = Transmutation.Cast(state, caster, ability, spell, cell, option, chosen, dice, events);
 
@@ -175,7 +168,7 @@ internal static class SpellExecutor
             TerrainEffects.Heat(state, [cell], events);
         }
 
-        var cellSpell = board is not null || distill is not null || siphon is not null || kindled
+        var cellSpell = board is not null || siphon is not null || kindled
             || orb is not null || transmuted || spell.Effects.Any(e => e is CondenseEffect);
 
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
@@ -635,7 +628,10 @@ internal static class SpellExecutor
             case RemoveConditionEffect:
                 break;
             case HealingEffect heal:
-                var healed = RollEvents.Roll(caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events)
+                var healed = (cast.Shared is { } sharedHeal // an area heals one roll for all (Panacea, Rulebook §4.7)
+                        ? sharedHeal.Healing(() => RollEvents.Roll(
+                            caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events, shared: true))
+                        : RollEvents.Roll(caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events))
                     + caster.Attributes.Might; // healing adds Might (Rulebook §2.3), not an Elite's damage bonus
                 var hpAfter = Math.Min(target.MaxHp, target.Hp + Math.Max(0, healed));
                 cast.Events.Add(new UnitHealed(target.Id, hpAfter - target.Hp, hpAfter));
@@ -800,8 +796,8 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case GainComponentEffect gain:
-                Chemistry.Gain(caster, gain.Component, gain.Amount, cast.Events); // Refine, Crystallize (Rulebook §16)
+            case SynthesizeEffect synthesize:
+                Chemistry.Synthesize(caster, synthesize.Amount, cast.Dice, cast.Events); // Rulebook §16
                 break;
             case ChainReactionEffect when cast.Graze || target.IsObject || !target.IsAlive:
                 break;
@@ -821,7 +817,6 @@ internal static class SpellExecutor
             case PermuteEffect:
             case OilEffect:
             case ToxicCloudEffect:
-            case DistillEffect:
             case ReactiveSalveEffect:
             case GravityWellEffect:
             case FlareEffect:

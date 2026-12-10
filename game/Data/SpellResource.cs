@@ -74,21 +74,6 @@ public partial class SpellResource : Resource
     /// <summary>Precipitate spent on every cast, Chemistry school only (Panacea: 2; Rulebook §9.8); 0 = none.</summary>
     [Export] public int CostPrecipitate { get; set; }
 
-    /// <summary>
-    /// The Mana it costs instead of <see cref="CostMana"/> while <see cref="CheapWhen"/> holds (Refine: 1 near heat;
-    /// Rulebook §16); −1 = no discount.
-    /// </summary>
-    [Export] public int CheapMana { get; set; } = -1;
-
-    /// <summary>
-    /// The action tokens it costs instead of <see cref="Tokens"/> while <see cref="CheapWhen"/> holds (Crystallize: 1 near
-    /// ice or Chilled; Rulebook §16); 0 = no discount.
-    /// </summary>
-    [Export] public int CheapTokens { get; set; }
-
-    /// <summary>When <see cref="CheapMana"/> / <see cref="CheapTokens"/> apply: near heat or near cold (Rulebook §16).</summary>
-    [Export] public CostDiscount CheapWhen { get; set; }
-
     /// <summary>The cost includes the target's <see cref="TargetCondition"/>, spent whatever the roll (Flare, Rulebook §15).</summary>
     [Export] public bool SpendsTargetCondition { get; set; }
 

@@ -83,11 +83,11 @@
 [ext_resource type="PackedScene" path="res://content/vfx/venom_coating.tscn" id="s_venom_coating"]
 [ext_resource type="PackedScene" path="res://content/vfx/mineral_crust.tscn" id="s_mineral_crust"]
 [ext_resource type="PackedScene" path="res://content/vfx/dissolve.tscn" id="s_dissolve"]
-[ext_resource type="PackedScene" path="res://content/vfx/crystallize.tscn" id="s_crystallize"]
+[ext_resource type="PackedScene" path="res://content/vfx/synthesize.tscn" id="s_synthesize"]
 [ext_resource type="PackedScene" path="res://content/vfx/reactive_salve.tscn" id="s_reactive_salve"]
 [ext_resource type="PackedScene" path="res://content/vfx/quicklime.tscn" id="s_quicklime"]
-[ext_resource type="PackedScene" path="res://content/vfx/distill.tscn" id="s_distill"]
-[ext_resource type="PackedScene" path="res://content/vfx/refine.tscn" id="s_refine"]
+[ext_resource type="PackedScene" path="res://content/vfx/etch.tscn" id="s_etch"]
+[ext_resource type="PackedScene" path="res://content/vfx/cryogen_flask.tscn" id="s_cryogen_flask"]
 [ext_resource type="PackedScene" path="res://content/vfx/toxic_cloud.tscn" id="s_toxic_cloud"]
 [ext_resource type="PackedScene" path="res://content/vfx/chain_reaction.tscn" id="s_chain_reaction"]
 [ext_resource type="PackedScene" path="res://content/vfx/panacea.tscn" id="s_panacea"]
@@ -186,11 +186,11 @@ Effects = Dictionary[String, PackedScene]({
 "venom_coating": ExtResource("s_venom_coating"),
 "mineral_crust": ExtResource("s_mineral_crust"),
 "dissolve": ExtResource("s_dissolve"),
-"crystallize": ExtResource("s_crystallize"),
+"synthesize": ExtResource("s_synthesize"),
 "reactive_salve": ExtResource("s_reactive_salve"),
 "quicklime": ExtResource("s_quicklime"),
-"distill": ExtResource("s_distill"),
-"refine": ExtResource("s_refine"),
+"etch": ExtResource("s_etch"),
+"cryogen_flask": ExtResource("s_cryogen_flask"),
 "toxic_cloud": ExtResource("s_toxic_cloud"),
 "chain_reaction": ExtResource("s_chain_reaction"),
 "panacea": ExtResource("s_panacea"),

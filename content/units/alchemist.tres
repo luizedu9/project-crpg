@@ -18,11 +18,11 @@
 [ext_resource type="Resource" path="res://content/spells/venom_coating.tres" id="c_venom_coating"]
 [ext_resource type="Resource" path="res://content/spells/mineral_crust.tres" id="c_mineral_crust"]
 [ext_resource type="Resource" path="res://content/spells/dissolve.tres" id="c_dissolve"]
-[ext_resource type="Resource" path="res://content/spells/crystallize.tres" id="c_crystallize"]
+[ext_resource type="Resource" path="res://content/spells/synthesize.tres" id="c_synthesize"]
 [ext_resource type="Resource" path="res://content/spells/reactive_salve.tres" id="c_reactive_salve"]
 [ext_resource type="Resource" path="res://content/spells/quicklime.tres" id="c_quicklime"]
-[ext_resource type="Resource" path="res://content/spells/distill.tres" id="c_distill"]
-[ext_resource type="Resource" path="res://content/spells/refine.tres" id="c_refine"]
+[ext_resource type="Resource" path="res://content/spells/etch.tres" id="c_etch"]
+[ext_resource type="Resource" path="res://content/spells/cryogen_flask.tres" id="c_cryogen_flask"]
 [ext_resource type="Resource" path="res://content/spells/toxic_cloud.tres" id="c_toxic_cloud"]
 [ext_resource type="Resource" path="res://content/spells/chain_reaction.tres" id="c_chain_reaction"]
 [ext_resource type="Resource" path="res://content/spells/panacea.tres" id="c_panacea"]
@@ -95,7 +95,7 @@ Finesse = 1
 Intellect = 3
 Resilience = 3
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_alembic_bracers"), SubResource("ItemStack_tower_shield"), SubResource("ItemStack_hardening_draught")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("c_acid_flask"), ExtResource("c_purge"), ExtResource("c_tincture"), ExtResource("c_oil_slick"), ExtResource("c_venom_coating"), ExtResource("c_mineral_crust"), ExtResource("c_dissolve"), ExtResource("c_crystallize"), ExtResource("c_reactive_salve"), ExtResource("c_quicklime"), ExtResource("c_distill"), ExtResource("c_refine"), ExtResource("c_toxic_cloud"), ExtResource("c_chain_reaction"), ExtResource("c_panacea"), ExtResource("t_transmute"), ExtResource("t_transpose"), ExtResource("t_fixation"), ExtResource("t_exchange"), ExtResource("t_half_life"), ExtResource("t_equivalence"), ExtResource("t_solidify"), ExtResource("t_permute"), ExtResource("t_fission")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("c_acid_flask"), ExtResource("c_oil_slick"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_venom_coating"), ExtResource("c_mineral_crust"), ExtResource("c_dissolve"), ExtResource("c_synthesize"), ExtResource("c_reactive_salve"), ExtResource("c_quicklime"), ExtResource("c_etch"), ExtResource("c_cryogen_flask"), ExtResource("c_toxic_cloud"), ExtResource("c_chain_reaction"), ExtResource("c_panacea"), ExtResource("t_transmute"), ExtResource("t_transpose"), ExtResource("t_fixation"), ExtResource("t_exchange"), ExtResource("t_half_life"), ExtResource("t_equivalence"), ExtResource("t_solidify"), ExtResource("t_permute"), ExtResource("t_fission")])
 MaxMana = 8
 Gold = 50
 VisualScene = ExtResource("9_visual")

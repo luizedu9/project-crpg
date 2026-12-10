@@ -278,7 +278,7 @@ internal sealed class CommandValidator
 
         var target = use.Target;
         var reason = ability.IsReaction ? ValidationReason.ReactionOnly
-            : (ability.IsAttack ? unit.Resources.Tokens : unit.Resources.FreeTokens) < unit.TokenCost(ability, _state)
+            : (ability.IsAttack ? unit.Resources.Tokens : unit.Resources.FreeTokens) < unit.TokenCost(ability)
                 ? ValidationReason.NoTokensLeft // Haste's restored tokens pay only Strides and weapon attacks (§10)
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : ability.IsSpell && Magic.Waves.IsSilenced(_state, unit) ? ValidationReason.Silenced // Rulebook §15
@@ -302,14 +302,9 @@ internal sealed class CommandValidator
                 && (_state.UnitAt(target) is not null || !_state.Map.IsWalkable(target)
                     || _state.AreaEffects.Has(target, Terrain.AreaEffect.BallLightning))
                 ? ValidationReason.InvalidTarget // Ball Lightning: an empty cell with no orb (Rulebook §14)
-            : ability.Spell is { } distill && distill.Effects.Any(e => e is Magic.DistillEffect)
-                && Magic.Chemistry.Source(_state, unit, target) == Magic.Chemistry.DistillSource.None
-                ? ValidationReason.InvalidTarget // Distill: a Poisoned unit, your cloud or water (Rulebook §16)
-            : ability.Spell is { } refill
-                && refill.Effects.Where(e => e is Magic.GainComponentEffect or Magic.DistillEffect)
-                    .Any(e => !Magic.Chemistry.CanGain(
-                        unit, e is Magic.GainComponentEffect g ? g.Component : Magic.PoolKind.Solvent))
-                ? ValidationReason.NoEffect // Refine, Crystallize, Distill with that component full (Rulebook §16)
+            : ability.Spell is { } refill && refill.Effects.Any(e => e is Magic.SynthesizeEffect)
+                && !Magic.Chemistry.CanGainAny(unit)
+                ? ValidationReason.NoEffect // Synthesize with every component full (Rulebook §16)
             : ability.Spell is { } strike && strike.Effects.Any(e => e is Magic.MomentumStrikeEffect or Magic.WeaponStrikeEffect or Magic.DashEffect)
                 && OpportunityAttacks.MeleeWeaponAttack(unit, _state.Rules) is null ? ValidationReason.NoMeleeAttack
             : ability.Spell is { } juggernaut && juggernaut.Effects.OfType<Magic.ChargeEffect>().FirstOrDefault() is { } charge

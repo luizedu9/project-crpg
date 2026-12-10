@@ -312,7 +312,7 @@ public sealed class PlayerTurnController
     /// </summary>
     private ValidationReason? SpentReason(Unit self, AbilityDefinition ability) =>
         ability.IsReaction ? null
-        : (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability, _engine.State)
+        : (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability)
             ? ValidationReason.NoTokensLeft
         : ability.IsSpell && _engine.State.Phase != BattlePhase.Exploring && _engine.State.Rules.Magic.SpellOncePerTurn
             && self.Resources.HasCast(ability.Id)

@@ -204,7 +204,7 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(30, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one), Orbit Lock's link
+        Assert.Equal(32, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one), Orbit Lock's link
         Assert.Contains("corruption", ids);
         Assert.Contains("orbit_locked", ids);
     }

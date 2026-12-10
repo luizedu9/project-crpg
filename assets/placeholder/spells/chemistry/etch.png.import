@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://do70w5qr0ba47"
-path="res://.godot/imported/distill.png-3d5b59bda27f6bbae6109d16bd0f9ce3.ctex"
+uid="uid://dnlnstg343ike"
+path="res://.godot/imported/etch.png-4a5280e5bd468ba5140a3274b8720d66.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/chemistry/distill.png"
-dest_files=["res://.godot/imported/distill.png-3d5b59bda27f6bbae6109d16bd0f9ce3.ctex"]
+source_file="res://assets/placeholder/spells/chemistry/etch.png"
+dest_files=["res://.godot/imported/etch.png-4a5280e5bd468ba5140a3274b8720d66.ctex"]
 
 [params]
 

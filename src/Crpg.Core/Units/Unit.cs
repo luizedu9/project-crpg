@@ -412,20 +412,6 @@ public sealed class Unit
     }
 
     /// <summary>
-    /// Like <see cref="TokenCost(AbilityDefinition)"/>, reading the battle: a spell with
-    /// <see cref="SpellDefinition.CheapTokens"/> costs its cheaper tokens while the discount holds (Crystallize near ice,
-    /// Rulebook §16).
-    /// </summary>
-    public int TokenCost(AbilityDefinition ability, Battle.IReadOnlyBattleState state)
-    {
-        ArgumentNullException.ThrowIfNull(ability);
-        ArgumentNullException.ThrowIfNull(state);
-        return ability.Spell?.CheapTokens is { } cheap && !ability.IsReaction && Discounts.Applies(state, this, cheap.When)
-            ? Math.Min(cheap.Tokens, ability.Tokens)
-            : TokenCost(ability);
-    }
-
-    /// <summary>
     /// Abilities usable now: the equipped weapon's, then innate ones, then the unarmed Strike while the right hand is empty
     /// (Rulebook §8.1; not objects), then known spells, then a hero's aid abilities (Stabilize, Administer; Rulebook §3.3).
     /// </summary>

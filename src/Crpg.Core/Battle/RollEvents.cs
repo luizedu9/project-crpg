@@ -127,11 +127,12 @@ internal static class RollEvents
         DiceExpression expression,
         IDiceRoller dice,
         List<IBattleEvent> events,
-        DamageType? type = null)
+        DamageType? type = null,
+        bool shared = false)
     {
         var faces = new List<DieResult>();
         var total = expression.Roll(dice, faces: faces);
-        events.Add(new DiceRolled(roller, null, purpose, faces, expression.Bonus, total, DamageType: type));
+        events.Add(new DiceRolled(roller, null, purpose, faces, expression.Bonus, total, DamageType: type, Shared: shared));
         return total;
     }
 }

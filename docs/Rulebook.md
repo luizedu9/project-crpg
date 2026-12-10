@@ -58,7 +58,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; always the full amount, even on a Graze or Miss; no decay, no self-overload | 9.5 |
 | Temperature | Apply Scorched: Scorched; already Scorched → overload (`1d4` Fire, Overheated). Apply Chilled: Chilled; already Chilled → overload (`1d4` Ice, Frostbite). The opposite ends Scorched / Chilled; Overheated can't be Scorched, Frostbite can't be Chilled; Wet doubles Apply Chilled | 9.6 |
 | Charged | Friction: max Kinetic, or 5+ Kinetic spent on one spell; spent as the target's Charged or Draw N (units within 2); a lightning Hit grounds it (apply Scorched) | 9.4, 9.7 |
-| Components | Catalyst, Solvent, Precipitate `0 … 3`; full at every combat start; slow refills (Refine, Crystallize, Distill) | 9.8 |
+| Components | Catalyst, Solvent, Precipitate `0 … 3`; full at every combat start; one slow refill (Synthesize) | 9.8 |
 | Distance | `max(dx,dy) + floor(min(dx,dy)/2)`; all 8 neighbours = 1 | 4.2 |
 | Diagonals | 1, 2, 1, 2… across the turn; resets at end of turn | 4.3 |
 | Ranged minimum | 2 for ranged weapons; spells use their printed range | 4.6 |
@@ -406,6 +406,8 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Venom Coating** | Its next weapon attack (melee or projectile; unarmed, natural, and opportunity attacks too, not spells) applies Poisoned on a Hit; it ends with that attack, whatever it rolls. | Until used, or the end of the caster's next turn |
 | **Poisoned** | At the start of its turn, takes `1d4` Chemical damage (no Might). A chemical state (§9.8). | 2 turns |
 | **Corroded** | `−2` Defense and Fire Vulnerability 3: its Fire Resistance is lowered by 3 while it lasts (a Resistance 5 becomes 2, none becomes Vulnerability 3; §2.3). A chemical state. | 2 turns |
+| **Brittle** | Physical Vulnerability 3: its Physical Resistance is lowered by 3 while it lasts (§2.3). | 2 turns |
+| **Supercooled** | Ice Vulnerability 3: its Ice Resistance is lowered by 3 while it lasts (§2.3). | 2 turns |
 | **Unstable** | At the end of its next turn it takes `3d6 + Might` Chemical (the caster's Might), and each other unit within 1 takes `1d6` Chemical (no roll, no Might); then it ends. A chemical state. | Until it goes off |
 | **Corruption** | No effect by itself. Stacks; sets the HP cost of casting with HP (§9.3). | Until combat ends |
 
@@ -713,9 +715,8 @@ through it into the ground:
 
 * A unit with the component pools (§9.2) has each component `0 … 3` (Alembic Bracers raise one, §8.9).
 * All three **start every combat full** and refill at the end of every combat. They are not items (§8.5).
-* **Refilling in combat is slow on purpose**, and each component is slow in a different way: Refine costs **Mana**,
-  Crystallize costs **actions**, Distill needs a **sequence** (§16). Other schools make each one cheaper (heat, cold,
-  water). Transmutation adds Fixation (§17).
+* **Refilling in combat is slow on purpose:** Synthesize (§16) spends a whole turn and 3 Mana for 3 random
+  components. Transmutation adds Fixation (§17).
 * **Chemical states:** Poisoned, Corroded, and Unstable on units, oiled cells, and Toxic Clouds. Transmutation (§17) reads
   them.
 
@@ -891,31 +892,23 @@ sound (darkness, silence) makes you Charged.***
 *Mix and apply: acid, poison, oil, and remedies.* Chemistry starts every fight with everything it needs (§9.8); once a
 component runs out, getting it back is costly.
 
-**Refilling in combat**, each slow in its own way and each made cheaper by another school:
-
-| Component | Spell | Normal cost | Cheaper when… |
-| ----- | ----- | ----- | ----- |
-| Catalyst | **Refine** | `◆` · **3 Mana** | You are within 1 of a burning cell or of a Scorched or Overheated unit: **1 Mana**. Heat activates the catalyst. |
-| Precipitate | **Crystallize** | `◆ ◆ ◆` (your whole turn) | You stand on or next to ice, or you are Chilled: **`◆`**. Cold makes crystals form. |
-| Solvent | **Distill** | `◆ ◆` · 1 Mana, from an adjacent Poisoned unit (Poisoned ends) or the Toxic Cloud you stand in (it disperses) | An adjacent **wet cell** also works (it dries): water is a solvent. |
-
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | I | **Acid Flask** | `◆ ◆` · 1 Catalyst + 1 Mana | INT | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`. |
-| I | **Purge** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Ends Poisoned, Corroded, Unstable, Wet, Charged, Scorched, and Chilled. |
+| I | **Oil Slick** | `◆ ◆` · 1 Catalyst + 1 Mana | — | 1–5, Square 2 | The four cells become oiled (not walls or objects). Oil on a burning cell catches fire at once. |
 | I | **Tincture** | `◆ ◆` · 1 Precipitate + 2 Mana | — | 0–1, you or an ally | Heal `1d4 + Might`; Poisoned ends. |
-| II | **Oil Slick** | `◆ ◆` · 1 Catalyst + 1 Mana | — | 1–5, Square 2 | The four cells become oiled (not walls or objects). Oil on a burning cell catches fire at once. |
+| II | **Purge** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Ends Poisoned, Corroded, Unstable, Wet, Charged, Scorched, and Chilled. |
 | II | **Venom Coating** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Venom Coating. |
 | II | **Mineral Crust** | `◆` · 1 Precipitate + 1 Mana | — | 0–1, you or an ally | Hardened. |
-| III | **Dissolve** | `◆ ◆` · 2 Mana | INT | 1, a Corroded enemy | `3d6 + Might` Chemical; on a Hit, Corroded ends. |
-| III | **Crystallize** | see the refill table | — | Self | **Gain 1 Precipitate.** |
+| III | **Dissolve** | `◆ ◆` · 2 Mana | INT | 1, an enemy | `2d6 + Might` Chemical, `+1d6` if it is Corroded; on a Hit, Corroded ends. |
+| III | **Synthesize** | `◆ ◆ ◆` · 3 Mana | — | Self | **Gain 3 components**, one at a time: each is a random one of those that aren't full. Illegal while all three are full. |
 | III | **Reactive Salve** `↺` | 1 Precipitate + 1 Mana | — | An ally within 3 has just taken damage | Heal it `1d4 + Might`. |
 | IV | **Quicklime** | `◆ ◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, radius 1 | `1d6 + Might` Chemical to each unit. Wet units also take `1d6` Fire (no Might) and get Scorched applied. Wet cells in the area dry without steam; the heat ignites oil. |
-| IV | **Distill** | see the refill table | — | 1 | **Gain 1 Solvent.** |
-| IV | **Refine** | see the refill table | — | Self | **Gain 1 Catalyst.** |
+| IV | **Etch** | `◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, enemy | `2d6 + Might` Chemical; Brittle: the acid eats into armor and bone. |
+| IV | **Cryogen Flask** | `◆ ◆` · 1 Solvent + 2 Mana | INT | 2–6, radius 1 | `1d6` Chemical to each unit (no Might); Supercooled: an endothermic brew drinks their warmth. |
 | V | **Toxic Cloud** | `◆ ◆` · 2 Solvent + 2 Mana | — | 2–6, radius 1 | A Toxic Cloud (§4.9) for 3 round ends. |
 | V | **Chain Reaction** | `◆ ◆ ◆` · 2 Catalyst + 3 Mana | INT | 3–8, radius 2 | Each enemy in the area takes `1d6 + Might` Chemical. On a Hit, it gains every chemical condition (Poisoned, Corroded) that any enemy in the area had before the cast. |
-| V | **Panacea** | `◆ ◆ ◆` · 2 Precipitate + 3 Mana | — | Self, radius 2 | You and each ally in the area heal `1d6 + Might`; Poisoned and Corroded end. |
+| V | **Panacea** | `◆ ◆ ◆` · 2 Precipitate + 3 Mana | — | Self, radius 2 | You and each ally in the area heal `1d6 + Might` (one roll for all); Poisoned and Corroded end. |
 
 ## 17. Transmutation
 
@@ -947,6 +940,8 @@ components (§9.8).
 | Arc Discharge or Grid Collapse → Flashpoint | Every grounded enemy is Scorched; Flashpoint overloads them all into Overheated | Electric → Thermal |
 | Acid Flask → Fire Bolt, Flashpoint, Inferno | Corrosion: `+3` to each Fire hit on a Corroded unit | Chemistry → Thermal |
 | Oil Slick → Push, Shockwave, Gravitic Pull | Lubrication slides them 2 more cells, into walls | Chemistry → Kinetic / Gravity |
+| Etch → weapon attacks, Push, collisions | Brittle: `+3` to each Physical hit | Chemistry → Kinetic / Gravity |
+| Cryogen Flask → Ice Grasp, Frost Nova, Shatter | Supercooled: `+3` to each Ice hit, on every enemy in the flask's area | Chemistry → Thermal / Atmosphere |
 | Tempest → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter | Atmosphere → Thermal |
 | Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |
 | Cyclone → Tempest, Rime, Vaporize, Flashpoint | The whirlwind gathers enemies for any area | Atmosphere |

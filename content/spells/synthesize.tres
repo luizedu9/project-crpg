@@ -2,28 +2,26 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
-[ext_resource type="Script" path="res://game/Data/GainComponentEffectResource.cs" id="s_gain"]
-[ext_resource type="Texture2D" uid="uid://dvk5esghsf2t7" path="res://assets/placeholder/spells/chemistry/refine.png" id="icon"]
+[ext_resource type="Script" path="res://game/Data/SynthesizeEffectResource.cs" id="s_synthesize"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/spells/chemistry/synthesize.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("s_gain")
-Component = 3
+script = ExtResource("s_synthesize")
+Amount = 3
 
 [resource]
 script = ExtResource("s_spell")
-Id = "refine"
-Name = "Refine"
+Id = "synthesize"
+Name = "Synthesize"
 AttackAttribute = 2
-Description = "Gain 1 Catalyst; costs 1 Mana instead of 3 within 1 of a burning cell or a Scorched or Overheated unit."
-Tier = 4
-CostTokens = 1
+Description = "Gain 3 components, one at a time, each a random one that isn't full."
+Tier = 3
+CostTokens = 3
 MinRange = 0
 MaxRange = 0
 TargetRule = 2
 CostMana = 3
-CheapMana = 1
-CheapWhen = 0
-VisualId = "refine"
+VisualId = "synthesize"
 School = 6
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
 Icon = ExtResource("icon")

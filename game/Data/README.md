@@ -31,7 +31,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `DarknessEffectResource.cs` | Darkness effect content (Shroud, Rulebook §15): darkness fills the spell's area. |
 | `DeflectEffectResource.cs` | Deflect effect content (Rulebook §10): Defense added against one projectile that hit. |
 | `DelayTurnEffectResource.cs` | Dilation's effect content (Rulebook §11): on a Hit the target's place in the initiative moves to the end, if… |
-| `DistillEffectResource.cs` | Distill (Rulebook §16): Solvent from an adjacent Poisoned unit, the Toxic Cloud the caster stands in, or an adjacent… |
 | `DropEffectResource.cs` | Drop effect content (Rulebook §11): the target holding `Condition` falls; the fall's dice (more against a Slow… |
 | `ElectrifyEffectResource.cs` | Electrify effect content (Rulebook §14): the area's cells, and the wet cells connected to them, shock a unit that… |
 | `EncounterContent.cs` | An encounter mapped for the battle: Core placements, each unit's visual scene (null = default) and each item's… |
@@ -41,7 +40,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `FissionEffectResource.cs` | Fission (Rulebook §17): `PerState` more damage per chemical state on each enemy, at most `MaxBonus`; then the area's… |
 | `FixationEffectResource.cs` | Fixation (Rulebook §17): removes the chosen chemical states in the area; an enemy's crystallizes for `Damage` +… |
 | `FlareEffectResource.cs` | Flare and Blinding Flash effect content (Rulebook §15): lights the darkness near its target; Flare also ends Veiled… |
-| `GainComponentEffectResource.cs` | Refine and Crystallize (Rulebook §16): the caster gains `Amount` of `Component`. |
 | `GainHeatEffectResource.cs` | The caster gains Heat (Rulebook §9.5): `Hit` on a Hit, Critical or Graze (or with no roll), per unit reached, at… |
 | `GearResource.cs` | Worn gear edited as `content/gear/*.tres` (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand) or a body… |
 | `GravityWellEffectResource.cs` | Gravity Well effect content (Rulebook §11), on an area spell: cells each unit slides toward the center, on a Graze,… |
@@ -76,6 +74,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `SpellEffectResource.cs` | Base of a spell effect in content (PROJECT_SPEC §4.5); subclasses map to Core `SpellEffect`s. |
 | `SpellResource.cs` | Spell content (PROJECT_SPEC §4.5, Rulebook §9) edited as `content/spells/*.tres`; mapped by `ContentMapper`. |
 | `SurgeEffectResource.cs` | Surge effect content (Rulebook §10): movement points the caster gains this turn. |
+| `SynthesizeEffectResource.cs` | Synthesize (Rulebook §16): the caster gains `Amount` random components that aren't full. |
 | `ToxicCloudEffectResource.cs` | Toxic Cloud effect content (Rulebook §16, §4.9): a Toxic Cloud fills the spell's area. |
 | `TransmuteEffectResource.cs` | Transmute (Rulebook §17): converts the target's ground state on its connected cells within `Reach`, or a whole… |
 | `TransposeEffectResource.cs` | Transpose (Rulebook §17): moves up to `MaxCells` cells of a water, oil or ice field onto chosen connected cells… |

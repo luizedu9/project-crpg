@@ -8,7 +8,9 @@
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_damage")
-Damage = "3d6"
+Damage = "2d6"
+BoostCondition = "corroded"
+BoostedDamage = "3d6"
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("s_remove")
@@ -20,14 +22,13 @@ Id = "dissolve"
 Name = "Dissolve"
 DamageType = 4
 AttackAttribute = 1
-Description = "Against a Corroded enemy: 3d6 + Might Chemical; on a Hit, its Corroded ends."
+Description = "2d6 + Might Chemical; against a Corroded enemy 3d6, and on a Hit its Corroded ends."
 Tier = 3
 CostTokens = 2
 MinRange = 1
 MaxRange = 1
 TargetRule = 0
 CostMana = 2
-TargetCondition = "corroded"
 VisualId = "dissolve"
 School = 6
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])

@@ -33,13 +33,13 @@ public sealed record CostLine(
 {
     /// <summary>
     /// The cost of <paramref name="ability"/> for <paramref name="caster"/>: what it would pay now when it can, otherwise
-    /// the spell's listed amounts (a refill spell's cheaper form while another school helps, Rulebook §16).
+    /// the spell's listed amounts.
     /// </summary>
     public static CostLine For(AbilityDefinition ability, Unit caster, IReadOnlyBattleState? state = null)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(caster);
-        var tokens = state is null ? caster.TokenCost(ability) : caster.TokenCost(ability, state);
+        var tokens = caster.TokenCost(ability);
         var line = new CostLine(ability.Cost, tokens, Ammunition: ability.Ammunition);
         if (ability.Spell is not { } spell)
         {
@@ -62,10 +62,7 @@ public sealed record CostLine(
             };
         }
 
-        var cost = spell.Cost is DiscountedCost discounted
-            ? state is null ? discounted.Full : discounted.Pick(caster, state)
-            : spell.Cost;
-        return cost switch
+        return spell.Cost switch
         {
             ManaCost c => line with { Mana = c.Mana },
             ResourceAndManaCost { Kind: EnergyKind.Heat } c => line with { Mana = c.Mana, Heat = c.Amount },

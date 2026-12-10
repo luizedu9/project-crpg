@@ -34,9 +34,23 @@ public sealed class ChemistryTests
             new ApplyConditionEffect("corroded")))));
 
     private static readonly AbilityDefinition Dissolve = Chemical(TestContent.WithIntellect(TestContent.WithTokens(2,
-        TestContent.RequireTargetCondition("corroded", TestContent.Spell(
-            "dissolve", SpellSchool.Chemistry, Delivery.Melee, 1, 1, TargetRule.Enemy, "3d6", new ManaCost(2),
-            new DamageEffect(DiceExpression.Parse("3d6")), new RemoveConditionEffect("corroded"))))));
+        TestContent.Spell(
+            "dissolve", SpellSchool.Chemistry, Delivery.Melee, 1, 1, TargetRule.Enemy, "2d6", new ManaCost(2),
+            new DamageEffect(DiceExpression.Parse("2d6"))
+            {
+                BoostCondition = "corroded", BoostedDamage = DiceExpression.Parse("3d6"),
+            },
+            new RemoveConditionEffect("corroded")))));
+
+    private static readonly AbilityDefinition Etch = Chemical(TestContent.WithIntellect(TestContent.WithTokens(2,
+        TestContent.Spell(
+            "etch", SpellSchool.Chemistry, Delivery.Ranged, 2, 6, TargetRule.Enemy, "2d6", new ComponentCost(1, 0, 0, 2),
+            new DamageEffect(DiceExpression.Parse("2d6")), new ApplyConditionEffect("brittle")))));
+
+    private static readonly AbilityDefinition CryogenFlask = Chemical(TestContent.WithIntellect(TestContent.WithTokens(2,
+        TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
+            "cryogen_flask", SpellSchool.Chemistry, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d6", new ComponentCost(0, 1, 0, 2),
+            new DamageEffect(DiceExpression.Parse("1d6")) { AddsMight = false }, new ApplyConditionEffect("supercooled"))))));
 
     private static readonly AbilityDefinition VenomCoating = TestContent.Spell(
         "venom_coating", SpellSchool.Chemistry, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1",
@@ -71,24 +85,9 @@ public sealed class ChemistryTests
         new[] { "poisoned", "corroded", "unstable", "wet", "charged", "scorched", "chilled" }
             .Select(c => (SpellEffect)new RemoveConditionEffect(c)).ToArray()) with { Attack = AttackAttribute.None };
 
-    private static readonly AbilityDefinition Refine = TestContent.Spell(
-        "refine", SpellSchool.Chemistry, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new DiscountedCost(new ManaCost(3), new ManaCost(1), CostDiscount.NearHeat),
-        new GainComponentEffect(PoolKind.Catalyst)) with { Attack = AttackAttribute.None };
-
-    private static readonly AbilityDefinition Crystallize = TestContent.WithTokens(3, TestContent.Spell(
-        "crystallize", SpellSchool.Chemistry, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ManaCost(0),
-        new GainComponentEffect(PoolKind.Precipitate))) is var crystallize
-        ? crystallize with
-        {
-            Attack = AttackAttribute.None,
-            Spell = crystallize.Spell! with { CheapTokens = new TokenDiscount(1, CostDiscount.NearCold) },
-        }
-        : null!;
-
-    private static readonly AbilityDefinition Distill = TestContent.WithTokens(2, TestContent.Spell(
-        "distill", SpellSchool.Chemistry, Delivery.Melee, 0, 1, TargetRule.Cell, "1d1", new ManaCost(1),
-        new DistillEffect())) with { Attack = AttackAttribute.None };
+    private static readonly AbilityDefinition Synthesize = TestContent.WithTokens(3, TestContent.Spell(
+        "synthesize", SpellSchool.Chemistry, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ManaCost(3),
+        new SynthesizeEffect())) with { Attack = AttackAttribute.None };
 
     private static readonly AbilityDefinition ReactiveSalve = TestContent.Spell(
         "reactive_salve", SpellSchool.Chemistry, Delivery.Melee, 0, 3, TargetRule.Self, "1d4",
@@ -314,11 +313,23 @@ public sealed class ChemistryTests
     }
 
     [Fact]
-    public void Dissolve_NeedsACorrodedEnemy_Deals3d6PlusMight_AndEndsCorroded_ForTwoMana()
+    public void Dissolve_Deals2d6PlusMight_ForTwoMana()
+    {
+        var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 1, 2), Caster(Dissolve), Foe('c'));
+
+        var result = battle.Use('A', Dissolve, 'c');
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(25, battle.UnitOf('c').Hp); // 1 + 2 + Might 2
+        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
+        Assert.Equal(3, Left(battle, 'A', PoolKind.Catalyst));
+    }
+
+    [Fact]
+    public void Dissolve_OnACorrodedEnemy_DealsOneMoreD6_AndEndsCorroded()
     {
         var corrode = Mark("corroded");
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1, 15, 1, 2, 3), Caster(corrode, Dissolve), Foe('c'));
-        Assert.Equal(ValidationReason.TargetLacksCondition, Reason(battle, 'A', Dissolve, battle.UnitOf('c').Position));
         battle.Use('A', corrode, 'c');
 
         var result = battle.Use('A', Dissolve, 'c');
@@ -326,8 +337,42 @@ public sealed class ChemistryTests
         Assert.True(result.IsAccepted);
         Assert.Equal(22, battle.UnitOf('c').Hp); // 1 + 2 + 3 + Might 2
         Assert.False(battle.UnitOf('c').HasCondition("corroded"));
+    }
+
+    // ---- Etch and Cryogen Flask (Rulebook §7, §16)
+
+    [Fact]
+    public void Etch_Deals2d6PlusMightChemical_AndMakesTheTargetBrittle_PhysicalVulnerabilityThree()
+    {
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 1, 2), Caster(Etch), Foe('c'));
+
+        var result = battle.Use('A', Etch, 'c');
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(25, battle.UnitOf('c').Hp); // 1 + 2 + Might 2
+        Assert.True(battle.UnitOf('c').HasCondition("brittle"));
+        Assert.Equal(-3, battle.UnitOf('c').Resistance(DamageType.Physical));
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Catalyst));
         Assert.Equal(8, battle.UnitOf('A').Mana.Value);
-        Assert.Equal(3, Left(battle, 'A', PoolKind.Catalyst));
+    }
+
+    [Fact]
+    public void CryogenFlask_HitsTheArea_AndMakesEachUnitHitSupercooled_IceVulnerabilityThree()
+    {
+        var battle = Started(["A....", "...cd"], new FixedDiceRoller(20, 1, 1, 15, 2), Caster(CryogenFlask), Foe('c'), Foe('d'));
+
+        var result = battle.Use('A', CryogenFlask, new GridPos(3, 0));
+
+        Assert.True(result.IsAccepted);
+        foreach (var foe in new[] { 'c', 'd' })
+        {
+            Assert.Equal(28, battle.UnitOf(foe).Hp); // 2, no Might, one roll for the area
+            Assert.True(battle.UnitOf(foe).HasCondition("supercooled"));
+            Assert.Equal(-3, battle.UnitOf(foe).Resistance(DamageType.Ice));
+            Assert.Equal(0, battle.UnitOf(foe).Resistance(DamageType.Physical));
+        }
+
+        Assert.Equal(2, Left(battle, 'A', PoolKind.Solvent));
     }
 
     // ---- Venom Coating, Poisoned and Mineral Crust (Rulebook §7)
@@ -524,7 +569,7 @@ public sealed class ChemistryTests
     public void Panacea_HealsYouAndYourAlliesWithinTwo_EndingPoisonedAndCorroded_ButNotEnemies()
     {
         var mark = Mark("poisoned", "corroded");
-        var battle = Started(["Ab.", "..z", "..."], new FixedDiceRoller(20, 1, 1, 1, 1, 1, 4, 5),
+        var battle = Started(["Ab.", "..z", "..."], new FixedDiceRoller(20, 1, 1, 1, 1, 1, 4),
             Caster(Hurt, mark, Panacea), Friend('b'), Foe('z'));
         battle.Use('A', Hurt, 'b');
         battle.Use('A', mark, 'b');
@@ -536,8 +581,11 @@ public sealed class ChemistryTests
 
         Assert.True(result.IsAccepted);
         Assert.DoesNotContain(result.Events, e => e is AttackRolled);
-        Assert.Equal(20, battle.UnitOf('A').Hp); // 17 + 4 + 2, capped at 20
-        Assert.Equal(30, battle.UnitOf('b').Hp); // 27 + 5 + 2, capped
+        Assert.Single(result.Events, e => e is DiceRolled { Purpose: RollPurpose.Healing, Shared: true }); // one roll for all
+        Assert.Contains(result.Events, e => e is UnitHealed { Amount: 3 } h && h.Unit == battle.UnitOf('A').Id); // 17 + 4 + 2, capped at 20
+        Assert.Contains(result.Events, e => e is UnitHealed { Amount: 3 } h && h.Unit == battle.UnitOf('b').Id); // 27 + 4 + 2, capped at 30
+        Assert.Equal(20, battle.UnitOf('A').Hp);
+        Assert.Equal(30, battle.UnitOf('b').Hp);
         Assert.False(battle.UnitOf('b').HasCondition("poisoned") || battle.UnitOf('b').HasCondition("corroded"));
         Assert.Equal(27, battle.UnitOf('z').Hp);
         Assert.True(battle.UnitOf('z').HasCondition("poisoned"));
@@ -572,101 +620,31 @@ public sealed class ChemistryTests
         Assert.Equal(1, Left(battle, 'A', PoolKind.Catalyst));
     }
 
-    // ---- Refilling: Refine, Crystallize, Distill (Rulebook §16)
+    // ---- Refilling: Synthesize (Rulebook §16)
 
     [Fact]
-    public void Refine_GainsACatalyst_ForThreeMana_AndIsRefusedWhileTheCatalystIsFull()
+    public void Synthesize_GainsThreeRandomComponents_OneAtATime_SkippingFullOnes_AndIsRefusedWhenAllAreFull()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 1, 1), Caster(AcidFlask, Refine), Foe('c'));
-        Assert.Equal(ValidationReason.NoEffect, Reason(battle, 'A', Refine, battle.UnitOf('A').Position));
-        battle.Use('A', AcidFlask, 'c');
+        var acid = AcidFlask with { Tokens = 0 };
+        var crust = MineralCrust with { Tokens = 0 };
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3, 2), Caster(acid, crust, Synthesize), Foe('c'));
+        Assert.Equal(ValidationReason.NoEffect, Reason(battle, 'A', Synthesize, battle.UnitOf('A').Position));
+        battle.Use('A', acid, 'c');
+        battle.Use('A', crust, 'A');
 
-        var result = battle.Use('A', Refine, 'A');
+        var result = battle.Use('A', Synthesize, 'A');
 
+        // Catalyst 2, Solvent 3, Precipitate 2: a d2 between Catalyst and Precipitate picks Precipitate (2); then only
+        // Catalyst is open, no roll; then all three are full and the third gain is lost
         Assert.True(result.IsAccepted);
-        Assert.Equal(3, Left(battle, 'A', PoolKind.Catalyst));
-        Assert.Equal(6, battle.UnitOf('A').Mana.Value); // 10 − 1 − 3
-        Assert.Contains(result.Events, e => e is ResourceChanged { Pool: PoolKind.Catalyst, Cause: ResourceChangeCause.Gain });
-    }
+        foreach (var component in Unit.Components)
+        {
+            Assert.Equal(3, Left(battle, 'A', component));
+        }
 
-    [Fact]
-    public void Refine_NextToABurningCell_CostsOneMana()
-    {
-        var battle = Started(["A*.c"], new FixedDiceRoller(20, 1, 1, 1), Caster(AcidFlask, Refine), Foe('c'));
-        battle.Use('A', AcidFlask, 'c');
-
-        battle.Use('A', Refine, 'A');
-
-        Assert.Equal(8, battle.UnitOf('A').Mana.Value); // 10 − 1 − 1
-        Assert.Equal(3, Left(battle, 'A', PoolKind.Catalyst));
-    }
-
-    [Fact]
-    public void Crystallize_TakesTheWholeTurn_ButOnlyOneTokenNextToIce()
-    {
-        var crust = MineralCrust;
-        var dry = Started(["A..", "...", "z.."], new FixedDiceRoller(20, 1), Caster(crust, Crystallize), Foe('z'));
-        dry.Use('A', crust, 'A');
-        Assert.Equal(3, dry.UnitOf('A').TokenCost(Crystallize, dry.State));
-        Assert.Equal(ValidationReason.NoTokensLeft, Reason(dry, 'A', Crystallize, dry.UnitOf('A').Position));
-
-        var cold = Started(["A=.", "...", "z.."], new FixedDiceRoller(20, 1), Caster(crust, Crystallize), Foe('z'));
-        cold.Use('A', crust, 'A');
-        Assert.Equal(1, cold.UnitOf('A').TokenCost(Crystallize, cold.State));
-
-        var result = cold.Use('A', Crystallize, 'A');
-
-        Assert.True(result.IsAccepted);
-        Assert.Equal(3, Left(cold, 'A', PoolKind.Precipitate));
-        Assert.Equal(1, cold.UnitOf('A').Resources.Tokens);
-    }
-
-    [Fact]
-    public void Distill_FromAnAdjacentPoisonedUnit_EndsItsPoisoned_AndGainsASolvent()
-    {
-        var poison = Mark("poisoned");
-        var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1), Caster(Purge, poison, Distill), Friend('b'), Foe('z'));
-        battle.Use('A', Purge, 'b');
-        battle.Use('A', poison, 'b');
-
-        var result = battle.Use('A', Distill, 'b');
-
-        Assert.True(result.IsAccepted);
-        Assert.False(battle.UnitOf('b').HasCondition("poisoned"));
-        Assert.Equal(3, Left(battle, 'A', PoolKind.Solvent));
-        Assert.Equal(8, battle.UnitOf('A').Mana.Value);
-    }
-
-    [Fact]
-    public void Distill_FromTheToxicCloudYouStandIn_DispersesTheWholeCloud()
-    {
-        var distill = Distill with { Tokens = 1 };
-        var battle = Started(["A.....", "......", "z....."], new FixedDiceRoller(20, 1), Caster(ToxicCloud, distill), Foe('z'));
-        battle.Use('A', ToxicCloud, new GridPos(3, 1));
-        battle.Move('A', new GridPos(2, 1));
-
-        var result = battle.Use('A', distill, 'A');
-
-        Assert.True(result.IsAccepted);
-        Assert.Empty(battle.State.AreaEffects.CellsWith(AreaEffect.ToxicCloud));
-        Assert.Contains(result.Events, e => e is AreaEffectChanged { Effect: AreaEffect.ToxicCloud, Removed.Count: 9 });
-        Assert.Equal(2, Left(battle, 'A', PoolKind.Solvent)); // 3 − 2 + 1
-    }
-
-    [Fact]
-    public void Distill_FromAnAdjacentWetCell_DriesIt_AndNeedsASource()
-    {
-        var battle = Started(["A,", "..", "z."], new FixedDiceRoller(20, 1), Caster(VenomCoating, Distill), Foe('z'));
-        Assert.Equal(ValidationReason.NoEffect, Reason(battle, 'A', Distill, new GridPos(1, 0))); // Solvent full
-        Assert.Equal(ValidationReason.InvalidTarget, Reason(battle, 'A', Distill, new GridPos(1, 1))); // nothing there
-        battle.Use('A', VenomCoating, 'A');
-
-        var result = battle.Use('A', Distill, new GridPos(1, 0));
-
-        Assert.True(result.IsAccepted);
-        Assert.False(battle.State.IsWet(new GridPos(1, 0)));
-        Assert.Contains(result.Events, e => e is GroundChanged { State: GroundState.Water, Cause: GroundChangeCause.Dried });
-        Assert.Equal(3, Left(battle, 'A', PoolKind.Solvent));
+        Assert.Equal(2, result.Events.Count(e => e is ResourceChanged { Cause: ResourceChangeCause.Gain }));
+        Assert.Equal(5, battle.UnitOf('A').Mana.Value); // 10 − 1 − 1 − 3
+        Assert.Equal(0, battle.UnitOf('A').Resources.Tokens);
     }
 
     // ---- Reactive Salve

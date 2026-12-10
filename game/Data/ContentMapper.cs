@@ -388,7 +388,6 @@ public static class ContentMapper
                 SparesCaster = spell.SparesCaster,
                 EnemiesOnly = spell.EnemiesOnly,
                 AlliesOnly = spell.AlliesOnly,
-                CheapTokens = spell.CheapTokens > 0 ? new TokenDiscount(spell.CheapTokens, spell.CheapWhen) : null,
                 AreaCondition = spell.AreaCondition.Length > 0 ? spell.AreaCondition : null,
                 SpendsTargetCondition = spell.SpendsTargetCondition,
                 Sound = spell.Sound,
@@ -423,24 +422,9 @@ public static class ContentMapper
     /// Every spell costs mana; Kinetic spells cost kinetic too (in whole steps of <c>CostKinetic</c> with <c>SpendKineticInSteps</c>; none for a spell
     /// that produces kinetic, which Core's setup checks); Thermal and Atmosphere spells Heat too (<c>CostHeat</c>, Rulebook §9.5);
     /// Electric and Waves spells may Draw Charged (<c>CostDraw</c>, §9.7; a Waves area spell from its own area too, §15); Chemistry spells may spend components
-    /// (<c>CostCatalyst</c>, <c>CostSolvent</c>, <c>CostPrecipitate</c>, §9.8) and cost less Mana near heat
-    /// (<c>CheapMana</c>, §16).
+    /// (<c>CostCatalyst</c>, <c>CostSolvent</c>, <c>CostPrecipitate</c>, §9.8).
     /// </summary>
     private static EnergyCost ToCost(SpellResource spell)
-    {
-        var full = FullCost(spell);
-        Require(spell.CheapMana < 0 || (spell.CheapMana < spell.CostMana && full is ManaCost or ComponentCost), spell,
-            "has a Mana discount that isn't below its Mana, or on a cost other than Mana or components");
-        Require(spell.CheapTokens is >= 0 and <= 3 && (spell.CheapTokens == 0 || spell.CheapTokens < spell.CostTokens), spell,
-            "has a token discount that isn't below its tokens");
-        return spell.CheapMana < 0 ? full
-            : new DiscountedCost(
-                full,
-                full is ComponentCost c ? c with { Mana = spell.CheapMana } : new ManaCost(spell.CheapMana),
-                spell.CheapWhen);
-    }
-
-    private static EnergyCost FullCost(SpellResource spell)
     {
         Require(spell.CostKinetic >= 0 && spell.CostMana >= 0, spell, "has a negative cost");
         Require(spell.CostHeat >= 0

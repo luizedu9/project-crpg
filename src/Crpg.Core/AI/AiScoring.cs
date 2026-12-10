@@ -53,12 +53,12 @@ internal static class AiScoring
     /// <summary>The chance a unit in a fresh Toxic Cloud is still there when its turn starts (it may walk out).</summary>
     private const double CloudOdds = 0.5;
 
-    /// <summary>A component gained by Refine or Crystallize (Rulebook §16): what it will pay for later.</summary>
+    /// <summary>A component gained by Synthesize (Rulebook §16): what it will pay for later.</summary>
     private const double RefillValue = 2.0;
 
     /// <summary>
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
-    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Warp Field, Slipstream, Hush —, Surge,
+    /// planning (Shroud, Condense, Wind, zone-only spells — Warp Field, Slipstream, Hush —, Surge,
     /// Dash Strike, Juggernaut, Haste, Arc Step, and
     /// Transmutation's board and exchange spells — Transmute, Transpose, Fixation, Exchange, Solidify, Permute).
     /// </summary>
@@ -74,7 +74,7 @@ internal static class AiScoring
             .ToList();
 
     private static bool Unscored(SpellEffect effect) =>
-        effect is DarknessEffect or DistillEffect or CondenseEffect or WindEffect or SurgeEffect or ReactionEffect
+        effect is DarknessEffect or CondenseEffect or WindEffect or SurgeEffect or ReactionEffect
             or DashEffect or ChargeEffect or RestoreTokensEffect or ArcStepEffect
             or TransmuteEffect or TransposeEffect or FixationEffect or ExchangeEffect or SolidifyEffect or PermuteEffect;
 
@@ -94,7 +94,7 @@ internal static class AiScoring
             .Select(c => (c.order, c.cell,
                 Scored: new Scored(
                     new UseAbilityCommand(self.Id, c.spell.Id, c.cell, Chosen: BoilUnderEnemies(context, self, c.spell, c.cell)),
-                    c.Gain!.Value - CasterCost(context, self, c.spell), self.TokenCost(c.spell, context.State))))
+                    c.Gain!.Value - CasterCost(context, self, c.spell), self.TokenCost(c.spell))))
             .OrderByDescending(c => c.Scored.PerToken)
             .ThenBy(c => context.State.UnitAt(c.cell)?.Hp ?? int.MaxValue)
             .ThenBy(c => Octagonal.Distance(self.Position, c.cell))
@@ -326,8 +326,8 @@ internal static class AiScoring
                 case DelayTurnEffect when !Acted(state, unit): // Dilation: it acts last (Rulebook §11)
                     harm += DelayHarm * hit;
                     break;
-                case GainComponentEffect g when unit.Id == self.Id && Chemistry.CanGain(self, g.Component):
-                    harm -= RefillValue * g.Amount; // Refine, Crystallize (Rulebook §16)
+                case SynthesizeEffect g when unit.Id == self.Id:
+                    harm -= RefillValue * Math.Min(g.Amount, Chemistry.Missing(self)); // Synthesize (Rulebook §16)
                     break;
                 case ElectrifyEffect e when !unit.IgnoresGroundStates: // shocked when its turn starts there (§14)
                     damage += Average(e.Damage) * ShockOdds;

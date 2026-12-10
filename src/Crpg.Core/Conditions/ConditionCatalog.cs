@@ -220,13 +220,23 @@ public sealed record ConditionCatalog
         Chemical = true,
     };
 
-    /// <summary>−2 Defense and Fire Vulnerability 3, 2 turns (Dissolve, Acid Flask; Rulebook §7, §16).</summary>
+    /// <summary>−2 Defense and Fire Vulnerability 3, 2 turns (Acid Flask; Rulebook §7, §16).</summary>
     public ConditionDefinition Corroded { get; init; } = new(
         "corroded", "Corroded", "-2 Defense and Fire Vulnerability 3 (a Fire Resistance is lowered by 3).", 2,
         [new DefenseModifier(-2), new ResistanceModifier(DamageType.Fire, -3)])
     {
         Chemical = true,
     };
+
+    /// <summary>Physical Vulnerability 3, 2 turns (Etch; Rulebook §7, §16).</summary>
+    public ConditionDefinition Brittle { get; init; } = new(
+        "brittle", "Brittle", "Physical Vulnerability 3 (a Physical Resistance is lowered by 3).", 2,
+        [new ResistanceModifier(DamageType.Physical, -3)]);
+
+    /// <summary>Ice Vulnerability 3, 2 turns (Cryogen Flask; Rulebook §7, §16).</summary>
+    public ConditionDefinition Supercooled { get; init; } = new(
+        "supercooled", "Supercooled", "Ice Vulnerability 3 (an Ice Resistance is lowered by 3).", 2,
+        [new ResistanceModifier(DamageType.Ice, -3)]);
 
     /// <summary>Stacks until the combat ends; sets the HP cost of casting with HP (Rulebook §9.3).</summary>
     public ConditionDefinition Corruption { get; init; } = new(
@@ -242,7 +252,7 @@ public sealed record ConditionCatalog
     [
         Arrested, Slow, OrbitLocked, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
         Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
-        Hardened, Unstable, VenomCoating, Poisoned, Corroded, Corruption, Accelerated, Braced,
+        Hardened, Unstable, VenomCoating, Poisoned, Corroded, Brittle, Supercooled, Corruption, Accelerated, Braced,
     ];
 
     /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>
