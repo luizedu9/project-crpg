@@ -220,9 +220,10 @@ public sealed record ConditionCatalog
         Chemical = true,
     };
 
-    /// <summary>−2 Defense, 2 turns (Dissolve, Acid Flask; Rulebook §7, §16).</summary>
+    /// <summary>−2 Defense and Fire Vulnerability 3, 2 turns (Dissolve, Acid Flask; Rulebook §7, §16).</summary>
     public ConditionDefinition Corroded { get; init; } = new(
-        "corroded", "Corroded", "-2 Defense.", 2, [new DefenseModifier(-2)])
+        "corroded", "Corroded", "-2 Defense and Fire Vulnerability 3 (a Fire Resistance is lowered by 3).", 2,
+        [new DefenseModifier(-2), new ResistanceModifier(DamageType.Fire, -3)])
     {
         Chemical = true,
     };

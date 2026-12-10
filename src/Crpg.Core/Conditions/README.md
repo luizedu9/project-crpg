@@ -36,6 +36,7 @@ in `ConditionRules`).
 | `NoStride.cs` | The unit can't Stride while it has this (Levitated, Pinned): each Stride action gives 0 points. |
 | `ProjectileBoost.cs` | The bearer's next physical projectile gets `AttackBonus` to its roll and `Damage` in its damage roll; the condition… |
 | `ProjectileChill.cs` | Frost Tip (Rulebook §12): the bearer's next ranged weapon attack (a physical projectile), on a Hit or Critical,… |
+| `ResistanceModifier.cs` | Adds `Amount` to the bearer's Resistance to `Type` while it lasts (Rulebook §2.3); negative is a Vulnerability… |
 | `StartOfTurnDamage.cs` | At the start of the bearer's turn it takes `Damage` of `Type` — no roll to hit, no Might (Poisoned: `1d4` Chemical,… |
 | `StrideModifier.cs` | Scales the unit's movement points at the start of its turn by `Numerator`/`Denominator`, rounded down (Arrested:… |
 | `Superconducts.cs` | Superconductor (Rulebook §7, §14): the bearer counts as Charged for lightning, but its clock's (the caster's) own… |

@@ -83,7 +83,7 @@ public sealed class MoveTests
         var result = battle.Move('A', new GridPos(7, 0)); // 1 step on the old point, then a new Stride for 3 more
 
         Assert.True(result.IsAccepted);
-        Assert.Equal(new TurnResources(1, 1, 0) { TurnTokens = 3, StrideOrigin = new GridPos(4, 0), StrideGained = true }, battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(1, 1, 0) { TurnTokens = 3, StrideGained = true }, battle.UnitOf('A').Resources);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class MoveTests
         battle.Move('A', new GridPos(4, 0));
         battle.Move('A', new GridPos(6, 0));
 
-        Assert.Equal(new TurnResources(0, 0, 0) { TurnTokens = 3, StrideOrigin = new GridPos(4, 0), StrideGained = true }, battle.UnitOf('A').Resources);
+        Assert.Equal(new TurnResources(0, 0, 0) { TurnTokens = 3, StrideGained = true }, battle.UnitOf('A').Resources);
         Assert.Equal(ValidationReason.NoTokensLeft, battle.Move('A', new GridPos(7, 0)).Reason);
     }
 

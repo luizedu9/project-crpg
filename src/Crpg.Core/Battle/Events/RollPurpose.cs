@@ -18,9 +18,6 @@ public enum RollPurpose
     /// <summary>Damage of an overload into Overheated or Frostbite (Rulebook §9.6).</summary>
     OverloadDamage,
 
-    /// <summary>Activation (Rulebook §9.6): Chemical damage a heating effect deals a Poisoned or Corroded unit.</summary>
-    ActivationDamage,
-
     /// <summary>Fire from a burning cell (Rulebook §4.9).</summary>
     BurnDamage,
 

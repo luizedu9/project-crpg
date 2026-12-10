@@ -120,7 +120,7 @@ public partial class BattleController : Node
         Board.Ground.SetAll(engine.State);
         Board.SpawnUnits(engine.State, content.Visuals, itemSprites);
         PlayerInput.Initialize(Board.Layout);
-        Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons);
+        Hud.Initialize(engine.State, content.Portraits, content.AbilityIcons, itemSprites.For);
         PlayerInput.Inspect = Hud.InspectCell; // right-click a unit: its sheet
         Hud.EndScreen.RestartRequested += Restart;
         Hud.MainMenuRequested += ReturnToMenu;

@@ -54,8 +54,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Aid | Stabilize `◆` (stops Bleeding) · Administer `◆ ◆` (own biggest Vitality Salve on the ally); adjacent Downed ally | 3.3 |
 | School pools | A unit has Kinetic, Heat, or components only if it knows a spell that uses them; conditions are not pools | 9.2 |
 | Once per turn | A unit casts each spell at most once per turn | 9.2 |
-| Kinetic | `0 … 8 + Might`; +2 per Stride ending ≥ 2 cells away; melee Hit +4 (Graze +2); ranged Hit +2 (Graze +1); no decay | 9.4 |
-| Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; a Graze gains the full amount; no decay, no self-overload | 9.5 |
+| Kinetic | `0 … 8 + Might`; +2 per Stride, except circling inside an enemy's reach; weapon attack +4 melee, +2 ranged, even on a Graze or Miss; no decay | 9.4 |
+| Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; always the full amount, even on a Graze or Miss; no decay, no self-overload | 9.5 |
 | Temperature | Apply Scorched: Scorched; already Scorched → overload (`1d4` Fire, Overheated). Apply Chilled: Chilled; already Chilled → overload (`1d4` Ice, Frostbite). The opposite ends Scorched / Chilled; Overheated can't be Scorched, Frostbite can't be Chilled; Wet doubles Apply Chilled | 9.6 |
 | Charged | Friction: max Kinetic, or 5+ Kinetic spent on one spell; spent as the target's Charged or Draw N (units within 2); a lightning Hit grounds it (apply Scorched) | 9.4, 9.7 |
 | Components | Catalyst, Solvent, Precipitate `0 … 3`; full at every combat start; slow refills (Refine, Crystallize, Distill) | 9.8 |
@@ -235,7 +235,7 @@ Distance between cells is `max(dx, dy) + floor(min(dx, dy) / 2)`. It is used for
 
 ### 4.3 Movement (Stride)
 
-* A Stride token (`◆`) grants movement points equal to Stride. A character may Stride several times in a turn; unused points are lost once it takes another action.
+* A Stride token (`◆`) grants movement points equal to Stride. A character may Stride several times in a turn. Unused points stay through other actions until they are spent or the turn ends; a new Stride token is spent only when the points left can't pay the next step.
 * An orthogonal step costs 1. Diagonal Stride steps alternate **1, 2, 1, 2…**: the first in a turn costs 1, the sequence continues across all Stride actions in that turn, and it resets at the end of the turn. Forced movement neither advances nor resets it.
 * A character cannot enter or pass through another character's cell and must end on an empty walkable cell. Walls and blocked cells stop movement.
 * **No corner cutting:** a diagonal step is illegal if either orthogonal cell beside it is blocked.
@@ -405,7 +405,7 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Hardened** | `+2` Defense. | 1 turn |
 | **Venom Coating** | Its next weapon attack (melee or projectile; unarmed, natural, and opportunity attacks too, not spells) applies Poisoned on a Hit; it ends with that attack, whatever it rolls. | Until used, or the end of the caster's next turn |
 | **Poisoned** | At the start of its turn, takes `1d4` Chemical damage (no Might). A chemical state (§9.8). | 2 turns |
-| **Corroded** | `−2` Defense. A chemical state. | 2 turns |
+| **Corroded** | `−2` Defense and Fire Vulnerability 3: its Fire Resistance is lowered by 3 while it lasts (a Resistance 5 becomes 2, none becomes Vulnerability 3; §2.3). A chemical state. | 2 turns |
 | **Unstable** | At the end of its next turn it takes `3d6 + Might` Chemical (the caster's Might), and each other unit within 1 takes `1d6` Chemical (no roll, no Might); then it ends. A chemical state. | Until it goes off |
 | **Corruption** | No effect by itself. Stacks; sets the HP cost of casting with HP (§9.3). | Until combat ends |
 
@@ -437,7 +437,7 @@ Each **Basic Weapon Attack** (weapon, unarmed, or natural) costs `◆ ◆`, so a
 | **Unarmed** | — | Strike — melee, `1d4` |
 | **Natural** | — | Bite — melee, `2d4` (Crag Hound) |
 
-**Kinetic from weapons:** a melee or unarmed Hit gives `+4` Kinetic (Graze `+2`); a ranged Hit gives `+2` (Graze `+1`).
+**Kinetic from weapons:** a melee or unarmed attack on a unit gives `+4` Kinetic; a ranged one gives `+2`. The gain is the same on a Critical, Hit, Graze, or Miss.
 
 ### 8.3 Ammunition
 
@@ -529,7 +529,7 @@ Worn gear works while equipped, needs no action, and fits one body slot. Each he
 
 | Item | Slot | Effect |
 | ----- | ----- | ----- |
-| **Momentum Greaves** | Feet | A Stride action ending at least 2 cells away gives `+3` Kinetic instead of `+2` (§9.4). |
+| **Momentum Greaves** | Feet | A Stride action's Kinetic is `+3` instead of `+2` (§9.4). |
 | **Salamander Torc** | Neck | Maximum Heat `+2` (§9.5). Taking it off lowers Heat to the new maximum. |
 | **Conductor's Circlet** | Head | Arc Discharge jumps up to 3 cells instead of 2 (§14). |
 | **Alembic Bracers** | Hands | `+1` maximum to one component, chosen when equipped (§9.8). |
@@ -624,9 +624,11 @@ track it at all.
 
 * A unit with the Kinetic pool (§9.2) has Kinetic `0 … 8 + Might`. It starts at 0, never decays, and resets to 0 after
   combat and when its owner is Downed.
-* **Gains:** `+2` once per Stride action that ends at least 2 cells (§4.2) from where it began (`+3` with Momentum
-  Greaves, §8.9); weapon Hits and Grazes (§8.2); damage absorbed while Braced (§7). Gains stop at the maximum.
-* **No gain** from forced movement, Dash Strike, Juggernaut's charge, spell hits, misses, Surge's extra movement,
+* **Gains:** `+2` once per Stride action, on its first step paid with the unit's own Stride points that doesn't
+  circle an enemy (`+3` with Momentum Greaves, §8.9). A step circles an enemy when both the cell it leaves and the
+  cell it enters are in that enemy's opportunity-attack reach (§6.2; whether or not its reaction is spent). Walking in,
+  backing away and moving freely all count. Three Strides give at most `+6`; weapon attacks on units, whatever the outcome (§8.2); damage absorbed while Braced (§7). Gains stop at the maximum.
+* **No gain** from forced movement, Dash Strike, Juggernaut's charge, spell hits, Surge's extra movement,
   Momentum Strike, Knockback, or Sweep.
 * **Friction** (§9.9): reaching maximum Kinetic through a gain, or spending 5 or more Kinetic on one spell, makes the
   unit **Charged**.
@@ -637,8 +639,8 @@ track it at all.
 * Heat starts at 0, never decays, and resets to 0 after combat and when its owner is Downed.
 * **Cold gains, fire spends.** Spells that take heat out of a target or the air (ice, condensing, freezing) give Heat.
   Spells that release heat (fire, steam, wind, heat waves) cost Heat.
-* A gain from an attack is the full amount on a Critical, a Hit, or a Graze; nothing on a Miss. A gain from a spell
-  with no roll always happens.
+* A gain is always the full amount, whatever the roll: Critical, Hit, Graze, or Miss. A gain per unit counts every
+  unit rolled against.
 * Gains stop at the maximum. **There is no self-overload**: a caster's own Heat never hurts it.
 
 ### 9.6 Temperature on units
@@ -662,8 +664,6 @@ Temperature on a unit is a condition, never a number.
 * A Graze never applies a condition (§2.2), so a Grazing Fire or Ice attack only deals damage.
 * Overheated and Frostbite are **not** ended by the opposite effect; Detonate and Shatter consume them. A unit
   can have both.
-* **Activation** (§9.9): applying Scorched to a unit that is Poisoned, Corroded, or Unstable also deals it `1d6` Chemical
-  damage (no Might), once per effect.
 * Objects have no temperature (§4.8).
 
 ### 9.7 Charged
@@ -716,15 +716,15 @@ through it into the ground:
 * **Refilling in combat is slow on purpose**, and each component is slow in a different way: Refine costs **Mana**,
   Crystallize costs **actions**, Distill needs a **sequence** (§16). Other schools make each one cheaper (heat, cold,
   water). Transmutation adds Fixation (§17).
-* **Chemical states:** Poisoned, Corroded, and Unstable on units, oiled cells, and Toxic Clouds. Activation (§9.6) and
-  Transmutation (§17) read them.
+* **Chemical states:** Poisoned, Corroded, and Unstable on units, oiled cells, and Toxic Clouds. Transmutation (§17) reads
+  them.
 
 ### 9.9 The Energy Cycle
 
 The four basic schools form a ring of energy conversions, one rule per link:
 
 ```
-Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ──Activation──▶ Chemistry ──Lubrication──▶ Kinetic
+Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ◀──Corrosion── Chemistry ──Lubrication──▶ Kinetic
 (motion)              (charge)                 (heat)                  (reaction)
 ```
 
@@ -732,7 +732,7 @@ Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ─�
 | ----- | ----- | ----- |
 | **Friction** (motion → charge) | Reaching maximum Kinetic through a gain, or spending 5+ Kinetic on one spell, makes the unit Charged. | 9.4 |
 | **Resistance** (charge → heat) | Scorched is applied to a grounded unit. | 9.7 |
-| **Activation** (heat → reaction) | Applying Scorched to a Poisoned, Corroded, or Unstable unit also deals `1d6` Chemical. | 9.6 |
+| **Corrosion** (reaction → heat) | A Corroded unit has Fire Vulnerability 3 (its Fire Resistance lowered by 3). | 7 |
 | **Lubrication** (reaction → motion) | Forced movement that enters an oiled or icy cell slides up to 2 more cells. | 4.4 |
 
 **The cycle in the starting party.** Each hero's ordinary play feeds the next one's:
@@ -740,7 +740,7 @@ Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ─�
 * The Vanguard (Kinetic) runs and strikes until it's Charged: a battery for the Arcwright.
 * The Arcwright (Electric) draws that charge (Jolt, Paralyze) and chains lightning through Charged enemies; every unit it
   grounds comes out Scorched.
-* The Emberwarden (Thermal) overloads Scorched enemies, and its heat burns the Alchemist's poisons.
+* The Emberwarden (Thermal) overloads Scorched enemies, and its fire bites deeper into the Alchemist's Corroded enemies.
 * The Alchemist (Chemistry) slicks the floor with oil, and the Vanguard's shoves now slide enemies into walls.
 
 ### 9.10 Spell design
@@ -799,7 +799,7 @@ Conditions: §9.6.
 
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| I | **Ice Grasp** | `◆ ◆` · 1 Mana | INT | 1, enemy | `1d8 + Might` Ice; apply Chilled. **Gain 3 Heat** (also on a Graze). |
+| I | **Ice Grasp** | `◆ ◆` · 1 Mana | INT | 1, enemy | `1d8 + Might` Ice; apply Chilled. **Gain 3 Heat.** |
 | I | **Frost Tip** | `◆` · 1 Mana | — | Self | **Gain 2 Heat.** Your next ranged attack this turn (a weapon's arrow, shot, or throw): on a Hit, apply Chilled to its target. |
 | I | **Fire Bolt** | `◆ ◆` · 1 Heat + 1 Mana | INT | 2–6, enemy | `1d8 + Might` Fire; apply Scorched. |
 | II | **Kindle** | `◆ ◆` · 1 Heat + 1 Mana | INT (units only) | 2–8, a cell or a unit | Apply Scorched, with no damage. On a cell, no roll: it ignites oil, boils water into steam, and thaws ice. |
@@ -812,7 +812,7 @@ Conditions: §9.6.
 | IV | **Flashpoint** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 2 | `3d6 + Might` Fire; apply Scorched (Graze: half damage). Whatever the rolls, it ignites oil in the area and boils up to 2 wet cells. |
 | IV | **Flame Line** | `◆ ◆` · 3 Heat + 2 Mana | — | Line 4 | The cells burn for 2 round ends. Units standing on them take the burning effect at once. A unit takes the burning effect from the same line at most twice. |
 | V | **Inferno** | `◆ ◆ ◆` · 6 Heat + 4 Mana | INT | 3–8, radius 1 | `3d6 + Might` Fire; apply Scorched (Graze: half damage). Every cell in the area burns for 2 round ends. |
-| V | **Absolute Zero** | `◆ ◆` · 4 Mana | INT | 1–4, enemy | `2d8 + Might` Ice and apply Chilled (Graze: half damage); a Chilled or Wet target goes to Frostbite (§9.6). **Gain 2 Heat** (also on a Graze). |
+| V | **Absolute Zero** | `◆ ◆` · 4 Mana | INT | 1–4, enemy | `2d8 + Might` Ice and apply Chilled (Graze: half damage); a Chilled or Wet target goes to Frostbite (§9.6). **Gain 2 Heat.** |
 | V | **Frost Nova** | `◆ ◆ ◆` · 4 Mana | INT | Self, radius 2 | Every other unit in the area, allies included: `2d6 + Might` Ice and apply Chilled (Graze: half damage). **Gain 2 Heat**, plus 1 per unit Hit or Grazed (at most 4). |
 
 **Rhythm:** chill up close to fill Heat, burn from afar to spend it. The alternation happens between targets, not inside
@@ -945,7 +945,7 @@ components (§9.8).
 | ----- | ----- | ----- |
 | The Vanguard reaches max Kinetic (Friction) within 2 of the caster → Jolt, Paralyze, Searing Beam | The Vanguard's charge is drawn as fuel | Kinetic → Electric / Waves |
 | Arc Discharge or Grid Collapse → Flashpoint | Every grounded enemy is Scorched; Flashpoint overloads them all into Overheated | Electric → Thermal |
-| Acid Flask, Venom Coating, Toxic Cloud → Flashpoint, Heat Wave, Inferno | Activation: `+1d6` each time Scorched is applied to a poisoned or corroded unit | Chemistry + Thermal |
+| Acid Flask → Fire Bolt, Flashpoint, Inferno | Corrosion: `+3` to each Fire hit on a Corroded unit | Chemistry → Thermal |
 | Oil Slick → Push, Shockwave, Gravitic Pull | Lubrication slides them 2 more cells, into walls | Chemistry → Kinetic / Gravity |
 | Tempest → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter | Atmosphere → Thermal |
 | Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |

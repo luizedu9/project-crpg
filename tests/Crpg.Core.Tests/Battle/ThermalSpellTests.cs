@@ -175,15 +175,15 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
-    public void Heating_AUnitInAChemicalState_Activates_For1d6Chemical()
+    public void Heating_AUnitInAChemicalState_DealsNoExtraChemical()
     {
-        var battle = Duel("A...c", new FixedDiceRoller(20, 1, 5));
+        var battle = Duel("A...c", new FixedDiceRoller(20, 1));
         battle.Use('A', Poison, 'c');
 
         var result = battle.Use('A', Scald, 'c');
 
-        Assert.Contains(result.Events, e => e is DamageDealt { Target.Value: "c", Amount: 5, Type: DamageType.Chemical });
-        Assert.Equal(30 - 5, C(battle).Hp);
+        Assert.DoesNotContain(result.Events, e => e is DamageDealt { Type: DamageType.Chemical });
+        Assert.Equal(30, C(battle).Hp);
     }
 
     // ---- The Heat pool (Rulebook §9.5)
@@ -263,8 +263,8 @@ public sealed class ThermalSpellTests
     [Theory]
     [InlineData(15, 3, true)] // a Hit: chilled, 3 Heat
     [InlineData(10, 3, false)] // a Graze: no condition, the full 3 Heat
-    [InlineData(2, 0, false)] // a Miss: nothing
-    public void IceGrasp_ChillsOnAHit_AndGainsHeatByOutcome(int d20, int heat, bool chilled)
+    [InlineData(2, 3, false)] // a Miss: no condition, the full 3 Heat (Rulebook §9.5)
+    public void IceGrasp_ChillsOnAHit_AndAlwaysGainsTheFullHeat(int d20, int heat, bool chilled)
     {
         var battle = Duel("Ac", new FixedDiceRoller(20, 1, d20, 4), TestContent.IceGrasp);
 

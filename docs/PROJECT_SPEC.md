@@ -470,9 +470,10 @@ All highlight and preview data comes from **Core queries** (§3.3), so visuals n
 **Controls**
 - Left click a cell → move. **Click** an action bar button → select an ability (no number-key shortcuts). Left click
   a target → use it. Clicking the selected button again, right click (not on a unit) or `Esc` cancels.
-- Right click a unit or a portrait → the **unit sheet** in the middle of the screen: portrait, HP, Defense, Stride,
-  attribute and resistance icons, pools, tokens and reaction, equipment, abilities, spells, conditions. ✕, `Esc`
-  or a right click on empty ground closes it.
+- Right click a unit or a portrait → the **unit sheet** in the middle of the screen, one column: portrait,
+  name in its faction's colour, Defense and reaction, level and XP; HP, Mana, Stride and pools; condition chips;
+  attributes; resistances and vulnerabilities; the inventory's equipment slots (read-only); ability and spell icons.
+  Every icon has its tooltip. ✕, `Esc` or a right click on empty ground closes it.
 - `Space` / **End Turn** → end the turn. `I` → inventory (own turn or exploring; click a bag item to equip,
   double-click a consumable to use it, click a filled slot to unequip). `L` → loot window (exploring). `Tab` → next
   leader (exploring).
@@ -487,7 +488,7 @@ button** opens a panel of the unit's reactions as toggles (on: the prompt asks; 
 trigger and each option with its cost (one column per reactor); one click resumes. The action bar is hidden meanwhile.
 
 **HUD:** the party on the left (a portrait per hero, its frame showing its state; the chain and formation buttons), the combat's turn order
-with portraits (top center, combat only; right-clicking a portrait or card opens the unit sheet), resource bars (each only with its pool),
+with portraits (top center, combat only; right-clicking a portrait or card opens the unit sheet),
 combat log (right), target tooltip (follows the mouse), dice tray (center), loot window, end screen with restart.
 
 **Feedback:** floating text for costs, resource changes, Heat gains, conditions gained and lost, reactions and pushes;

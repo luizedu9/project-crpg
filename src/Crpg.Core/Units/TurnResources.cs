@@ -9,7 +9,8 @@ namespace Crpg.Core.Units;
 /// turn. The reaction
 /// is not here: it lasts past the unit's turn (<see cref="Unit.HasReaction"/>).
 /// </summary>
-/// <param name="MovePoints">Points left in the current Stride action; 0 when none is under way.</param>
+/// <param name="MovePoints">Points left in the current Stride action (kept through other actions until spent or the
+/// turn ends, Rulebook §4.3); 0 when none is under way.</param>
 /// <param name="Tokens">Action tokens left this turn.</param>
 /// <param name="DiagonalParity">Diagonal-step parity this turn (0 = the next diagonal costs 1).</param>
 public readonly record struct TurnResources(int MovePoints, int Tokens, int DiagonalParity)
@@ -22,9 +23,6 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
 
     /// <summary>Extra movement points each Stride action gets this turn (Surge, Rulebook §10).</summary>
     public int StrideBonus { get; init; }
-
-    /// <summary>Where the current Stride action began (Rulebook §9.4); meaningful while one is under way.</summary>
-    public GridPos StrideOrigin { get; init; }
 
     /// <summary>Whether the current Stride action already earned its kinetic (once per Stride action).</summary>
     public bool StrideGained { get; init; }
@@ -67,11 +65,4 @@ public readonly record struct TurnResources(int MovePoints, int Tokens, int Diag
 
     /// <summary>Fresh resources at turn start: <paramref name="tokens"/> tokens, no Stride under way, parity 0.</summary>
     public static TurnResources ForTurnStart(int tokens) => new(0, tokens, DiagonalParity: 0) { TurnTokens = tokens };
-
-    /// <summary>
-    /// After an action other than walking: the current Stride action ends, so its unused points are lost
-    /// (Rulebook §4.3).
-    /// </summary>
-    public TurnResources EndStride() =>
-        this with { MovePoints = 0, SpellMovePoints = 0, StrideGained = false, StrideRestored = false };
 }

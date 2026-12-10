@@ -17,23 +17,17 @@ public sealed record MagicRules
     /// <summary>Kinetic pool maximum before Might (Rulebook §3.2: <c>8 + Might</c>; starts at 0, never decays).</summary>
     public int KineticMax { get; init; } = 8;
 
-    /// <summary>Kinetic gained once per Stride action that ends at least <see cref="StrideKineticDistance"/> cells away (Rulebook §9.4).</summary>
+    /// <summary>
+    /// Kinetic gained once per Stride action with a step that doesn't circle an enemy inside its opportunity-attack reach
+    /// (Rulebook §9.4).
+    /// </summary>
     public int KineticPerStride { get; init; } = 2;
 
-    /// <summary>How far (Rulebook §4.2) from its start a Stride action must end to give kinetic.</summary>
-    public int StrideKineticDistance { get; init; } = 2;
+    /// <summary>Kinetic for a melee or unarmed weapon attack on a unit, whatever the outcome (Rulebook §8.2).</summary>
+    public int KineticMelee { get; init; } = 4;
 
-    /// <summary>Kinetic for a melee or unarmed weapon Hit (Rulebook §8.2).</summary>
-    public int KineticMeleeHit { get; init; } = 4;
-
-    /// <summary>Kinetic for a melee or unarmed weapon Graze.</summary>
-    public int KineticMeleeGraze { get; init; } = 2;
-
-    /// <summary>Kinetic for a ranged weapon Hit.</summary>
-    public int KineticRangedHit { get; init; } = 2;
-
-    /// <summary>Kinetic for a ranged weapon Graze.</summary>
-    public int KineticRangedGraze { get; init; } = 1;
+    /// <summary>Kinetic for a ranged weapon attack on a unit, whatever the outcome.</summary>
+    public int KineticRanged { get; init; } = 2;
 
     /// <summary>
     /// Lubrication (Rulebook §4.4): forced movement that enters an oiled or icy cell goes this many cells farther, once per
@@ -57,11 +51,5 @@ public sealed record MagicRules
     /// one, Ice; no Might). The conditions it gives (Overheated / Frostbite) are in <c>RulesConfig.Conditions</c>.
     /// </summary>
     public DiceExpression OverloadDamage { get; init; } = new(1, 4);
-
-    /// <summary>
-    /// Activation (Rulebook §9.6, §9.9): Chemical damage (no Might) a heating effect also deals a unit in a chemical state
-    /// (Poisoned, Corroded), once per effect.
-    /// </summary>
-    public DiceExpression ActivationDamage { get; init; } = new(1, 6);
 
 }

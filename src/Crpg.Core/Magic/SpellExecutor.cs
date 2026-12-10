@@ -539,11 +539,22 @@ internal static class SpellExecutor
         cast.Outcome = rolled ? attack.Roll.Outcome : RollOutcome.Hit;
     }
 
-    /// <summary>The effects of a cast whose attack (<see cref="RollFor"/>) landed, on its target.</summary>
+    /// <summary>
+    /// The effects of a cast whose attack (<see cref="RollFor"/>) landed, on its target. On a Miss only the caster's
+    /// Heat gain still happens, in full (Rulebook §9.5).
+    /// </summary>
     private static IEnumerable<PendingReaction> Land(CastContext cast)
     {
         if (!cast.Landed)
         {
+            if (cast.State.Phase != BattlePhase.Ended && !cast.Target.IsObject)
+            {
+                foreach (var gain in cast.Spell.Effects.OfType<GainHeatEffect>())
+                {
+                    GainHeat(cast, gain);
+                }
+            }
+
             yield break;
         }
 
@@ -667,14 +678,7 @@ internal static class SpellExecutor
             case ChillingEffect:
                 break;
             case GainHeatEffect gain when !target.IsObject:
-                var heat = gain.Hit; // Rulebook §9.5: the full amount on a Hit, Critical or Graze
-                if (gain.Max > 0 && cast.HeatTally is { } tally)
-                {
-                    heat = Math.Min(heat, gain.Max - tally.Heat); // Endothermic Cone: at most 4 in all
-                    tally.Heat += heat;
-                }
-
-                StateOps.GainHeat(caster, heat, cast.Events);
+                GainHeat(cast, gain);
                 break;
             case GainHeatEffect or SiphonHeatEffect or BurnCellsEffect:
                 break; // an object gives no Heat; Siphon Heat and the fires act on the board
@@ -1727,6 +1731,22 @@ internal static class SpellExecutor
         public bool Graze => Outcome == RollOutcome.Graze;
 
         public List<DiceExpression> ExtraDice { get; } = [];
+    }
+
+    /// <summary>
+    /// The caster's Heat from one unit (Rulebook §9.5): the full amount whatever the outcome, Miss included; in an area
+    /// up to the spell's cap (Endothermic Cone: at most 4 in all).
+    /// </summary>
+    private static void GainHeat(CastContext cast, GainHeatEffect gain)
+    {
+        var heat = gain.Hit;
+        if (gain.Max > 0 && cast.HeatTally is { } tally)
+        {
+            heat = Math.Min(heat, gain.Max - tally.Heat);
+            tally.Heat += heat;
+        }
+
+        StateOps.GainHeat(cast.Caster, heat, cast.Events);
     }
 
     /// <summary>Heat gained across one area's units (<see cref="GainHeatEffect.Max"/>).</summary>

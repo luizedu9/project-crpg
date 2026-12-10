@@ -19,7 +19,7 @@ public partial class GearResource : ItemResource
     /// <summary>Added to Stride (heavy gear −1; Rulebook §8.8).</summary>
     [Export] public int Stride { get; set; }
 
-    /// <summary>Added to the kinetic a long Stride action gives (Momentum Greaves +1; Rulebook §8.9).</summary>
+    /// <summary>Added to the kinetic a Stride action gives (Momentum Greaves +1; Rulebook §8.9).</summary>
     [Export] public int KineticPerStride { get; set; }
 
     /// <summary>Added to maximum Heat (Salamander Torc +2; Rulebook §8.9).</summary>

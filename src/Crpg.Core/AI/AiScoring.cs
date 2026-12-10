@@ -376,8 +376,7 @@ internal static class AiScoring
     /// <summary>
     /// A heating effect on <paramref name="unit"/> (Rulebook §9.6), as harm: Scorched → an overload (its Fire, Overheated);
     /// Chilled → the mark ends (a loss to whoever set it up); else Scorched (<see cref="MarkValue"/>, plus a combo when the
-    /// side can heat it again). Removing Wet counts against; Activation's Chemical damage on a poisoned or corroded unit
-    /// counts for. Objects have no temperature.
+    /// side can heat it again). Removing Wet counts against. Objects have no temperature.
     /// </summary>
     internal static double HeatingHarm(AiContext context, Unit unit, bool hostile, IReadOnlySet<string> exploits)
     {
@@ -395,11 +394,6 @@ internal static class AiScoring
         if (unit.HasCondition(conditions.Wet.Id))
         {
             harm -= ConditionValue.Harm(context, conditions.Wet, unit) + Combo(conditions.Wet.Id, hostile, exploits);
-        }
-
-        if (unit.Conditions.Any(c => c.Definition.Chemical))
-        {
-            harm += Average(context.State.Rules.Magic.ActivationDamage) * DamageWeight; // Activation (§9.9)
         }
 
         return harm;
@@ -434,8 +428,7 @@ internal static class AiScoring
         + MarkValue + Combo(mark, hostile, exploits);
 
     /// <summary>
-    /// The Heat the cast gives its caster (Rulebook §9.5): a gain per unit reached with the Hit and Graze chances (no roll:
-    /// in full), up to the spell's cap and the caster's room; Siphon Heat's gain from what is on its cell. Worth
+    /// The Heat the cast gives its caster (Rulebook §9.5): a gain per unit reached, whatever the roll, up to the spell's cap and the caster's room; Siphon Heat's gain from what is on its cell. Worth
     /// <see cref="HeatWeight"/> a point, and only to a caster that has a spell paying Heat.
     /// </summary>
     private static double HeatGainValue(
@@ -451,9 +444,7 @@ internal static class AiScoring
         var gain = 0.0;
         foreach (var heat in data.Effects.OfType<GainHeatEffect>())
         {
-            var each = units.Sum(u => context.Odds(spell, u, data.Area is not null) is var (hit, graze)
-                ? (hit + graze) * heat.Hit // a Graze gains the full amount (Rulebook §9.5)
-                : 0);
+            var each = units.Count(u => !u.IsObject) * heat.Hit; // the full amount, even on a Miss (Rulebook §9.5)
             gain += (heat.Max > 0 ? Math.Min(each, heat.Max) : each) + heat.Fixed;
         }
 

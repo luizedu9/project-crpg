@@ -48,8 +48,7 @@ public sealed record ConditionDefinition(
     public bool EndsAtTurnStart { get; init; }
 
     /// <summary>
-    /// A chemical state (Rulebook §9.8): a heating effect on its bearer also deals Activation damage (§9.6) — Poisoned,
-    /// Corroded.
+    /// A chemical state (Rulebook §9.8): Poisoned, Corroded, Unstable; Fixation, Fission and Chain Reaction read them.
     /// </summary>
     public bool Chemical { get; init; }
 }

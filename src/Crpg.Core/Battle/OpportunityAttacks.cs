@@ -69,6 +69,24 @@ internal static class OpportunityAttacks
         return threats;
     }
 
+    /// <summary>
+    /// Whether a step of <paramref name="mover"/> (from, to) earns a Stride's Kinetic (Rulebook §9.4): it does unless it
+    /// circles an enemy — some visible hostile unit able to make melee attacks has its <see cref="ReactionAttack"/> reach
+    /// both cells, whether or not its reaction is spent.
+    /// </summary>
+    internal static Func<GridPos, GridPos, bool> NotCircling(IReadOnlyBattleState state, Unit mover)
+    {
+        var enemies = state.Units
+            .Where(u => u.IsAlive && !u.IsObject && !u.IsHidden && u.Faction != mover.Faction
+                && Conditions.ConditionRules.AllowsMeleeAttacks(u.Conditions))
+            .Select(u => (Unit: u, Ability: ReactionAttack(u)))
+            .Where(r => r.Ability is not null)
+            .Select(r => (r.Unit, Ability: r.Ability!))
+            .ToList();
+        return (from, to) => !enemies.Any(e =>
+            Threatens(state.MeleeMap, e.Unit, e.Ability, from) && Threatens(state.MeleeMap, e.Unit, e.Ability, to));
+    }
+
     private static bool Threatens(GridMap map, Unit reactor, AbilityDefinition ability, GridPos cell) =>
         AbilityTargeting.IsInRange(ability, reactor.Position, cell)
         && (!ability.RequiresLineOfSight || LineOfSight.HasLineOfSight(map, reactor.Position, cell));

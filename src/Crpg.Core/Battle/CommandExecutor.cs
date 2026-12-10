@@ -619,8 +619,8 @@ internal sealed class CommandExecutor
     /// <summary>
     /// Moves along <paramref name="cells"/> from index <paramref name="from"/> to <paramref name="to"/>, paying each step
     /// from the current Stride action and starting new ones with tokens as needed (Rulebook §4.3,
-    /// <see cref="StrideSteps"/>). Each Stride action ending at least <c>StrideKineticDistance</c> from where it began
-    /// gives <c>KineticPerStride</c> plus the walker's gear bonus (Rulebook §9.4, §8.9; Surge's points don't count).
+    /// <see cref="StrideSteps"/>). Each Stride action with a step that doesn't circle an enemy inside its
+    /// opportunity-attack reach gives <c>KineticPerStride</c> plus the walker's gear bonus, once (Rulebook §9.4, §8.9; Surge's points don't count).
     /// <paramref name="stride"/>: the points per Stride action, fixed where the walk began (Slipstream, Rulebook §13).
     /// </summary>
     private void Walk(Unit unit, IReadOnlyList<GridPos> cells, int from, int to, int stride, List<IBattleEvent> events)
@@ -633,7 +633,8 @@ internal sealed class CommandExecutor
         var walked = cells.Skip(from).Take(to - from + 1).ToList();
         var magic = _state.Rules.Magic;
         var walk = StrideSteps.For(
-            unit, _state.Map, walked, _state.Rules.Terrain.HeavyGroundCostMultiplier, magic.StrideKineticDistance, stride);
+            unit, _state.Map, walked, _state.Rules.Terrain.HeavyGroundCostMultiplier,
+            OpportunityAttacks.NotCircling(_state, unit), stride);
         if (walk.Reached != walked.Count - 1)
         {
             throw new InvalidOperationException($"Validated walk of {unit.Id} can't be paid.");
@@ -773,7 +774,7 @@ internal sealed class CommandExecutor
             ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
         if (_state.Phase != BattlePhase.Exploring)
         {
-            unit.Resources = unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
+            unit.Resources = unit.Resources with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
         }
 
         var remaining = unit.Inventory.ConsumeFromBag(item.Id);
@@ -816,10 +817,10 @@ internal sealed class CommandExecutor
         }
     }
 
-    /// <summary>Pays the equip cost (Rulebook §8.1) and ends the Stride under way; free while exploring.</summary>
+    /// <summary>Pays the equip cost (Rulebook §8.1); free while exploring.</summary>
     private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring
         ? unit.Resources
-        : unit.Resources.EndStride() with { Tokens = unit.Resources.Tokens - _state.Rules.EquipTokenCost };
+        : unit.Resources with { Tokens = unit.Resources.Tokens - _state.Rules.EquipTokenCost };
 
     /// <summary>
     /// Spends what the ability uses up (Rulebook §8, PROJECT_SPEC §5), hit or miss: a thrown weapon leaves the right hand and
@@ -850,7 +851,7 @@ internal sealed class CommandExecutor
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
         var tokens = user.TokenCost(ability, _state);
         var restored = ability.IsAttack ? Math.Min(user.Resources.Restored, tokens) : 0; // Haste (Rulebook §10)
-        user.Resources = user.Resources.EndStride() with
+        user.Resources = user.Resources with
         {
             Tokens = user.Resources.Tokens - tokens,
             Restored = user.Resources.Restored - restored,
@@ -904,7 +905,7 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// A weapon or innate attack on a unit: to-hit roll (with its reactions: Deflect), kinetic and
+    /// A weapon or innate attack on a unit: to-hit roll (with its reactions: Deflect), kinetic whatever the outcome,
     /// damage on a hit (reduced if Braced, for melee), Searing Weapon, Frost Tip, ammunition and venom effects, then Cryo
     /// Snap after a melee attack (Rulebook §6.1, window 3), defeats.
     /// </summary>
@@ -923,6 +924,11 @@ internal sealed class CommandExecutor
         var roll = attack.Roll;
         if (!roll.Landed)
         {
+            if (!user.Resources.AttackRestored && _state.Phase != BattlePhase.Ended && user.IsAlive)
+            {
+                StateOps.GainKinetic(_state, user, WeaponKinetic(ability), events); // a Miss gains it too (§8.2)
+            }
+
             yield break;
         }
 
@@ -936,7 +942,7 @@ internal sealed class CommandExecutor
 
         if (!user.Resources.AttackRestored)
         {
-            StateOps.GainKinetic(_state, user, WeaponKinetic(ability, roll.Outcome), events); // none if Haste paid (§10)
+            StateOps.GainKinetic(_state, user, WeaponKinetic(ability), events); // none if Haste paid (§10)
         }
         var extra = new List<DiceExpression>();
         if (ammunition?.BonusDamage is { } shot)
@@ -1024,19 +1030,10 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Kinetic a weapon attack earns (Rulebook §8.2): melee Hit +4 / Graze +2, ranged Hit +2 / Graze +1; none on a Miss.
+    /// Kinetic a weapon attack on a unit earns (Rulebook §8.2): melee +4, ranged +2, whatever the outcome.
     /// </summary>
-    private int WeaponKinetic(AbilityDefinition ability, RollOutcome outcome)
-    {
-        var magic = _state.Rules.Magic;
-        var melee = ability.Delivery == Delivery.Melee;
-        return outcome switch
-        {
-            RollOutcome.Miss => 0,
-            RollOutcome.Graze => melee ? magic.KineticMeleeGraze : magic.KineticRangedGraze,
-            _ => melee ? magic.KineticMeleeHit : magic.KineticRangedHit,
-        };
-    }
+    private int WeaponKinetic(AbilityDefinition ability) =>
+        ability.Delivery == Delivery.Melee ? _state.Rules.Magic.KineticMelee : _state.Rules.Magic.KineticRanged;
 
     /// <summary>
     /// A weapon attack on an object (Rulebook §12): it can't dodge, so no roll (never critical) and no

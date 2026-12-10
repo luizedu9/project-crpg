@@ -12,9 +12,9 @@ public static class StrideSteps
     /// <summary>
     /// Walks <paramref name="cells"/> (the unit's cell first) with <paramref name="resources"/>, each new Stride action
     /// giving <paramref name="stride"/> points (the bonus included). Stops before the first step it cannot pay. With
-    /// <paramref name="kineticDistance"/>, counts the Stride actions that earn kinetic (Rulebook §9.4): once each, when it
-    /// ends — here, when a new one starts or the walk stops — at least that far from where it began, measured to the last
-    /// cell reached with the unit's own points (Surge's extra points give none).
+    /// <paramref name="kineticStep"/>, counts the Stride actions that earn kinetic (Rulebook §9.4): once each, the first
+    /// time one of its steps paid with the unit's own points (not Surge's extra points, not a Haste token) is one
+    /// <paramref name="kineticStep"/> accepts (from, to: any step but one circling an enemy inside its reach).
     /// </summary>
     /// <remarks>
     /// With <paramref name="map"/>, ground states count (Rulebook §4.9) unless <paramref name="ignoreGround"/>: entering
@@ -25,7 +25,7 @@ public static class StrideSteps
         TurnResources resources,
         int stride,
         IReadOnlyList<GridPos> cells,
-        int? kineticDistance = null,
+        Func<GridPos, GridPos, bool>? kineticStep = null,
         GridMap? map = null,
         bool ignoreGround = false,
         int heavyMultiplier = 2,
@@ -42,19 +42,7 @@ public static class StrideSteps
         var strides = 0;
         var reached = 0;
         var gains = 0;
-        var striding = points > 0;
-        var origin = resources.StrideOrigin;
         var gained = resources.StrideGained;
-        var ownEnd = cells.Count > 0 ? cells[0] : origin;
-
-        void EndOfStride()
-        {
-            if (striding && !gained && !hasted && kineticDistance is { } far && Octagonal.Distance(origin, ownEnd) >= far)
-            {
-                gains++;
-                gained = true;
-            }
-        }
 
         for (var i = 1; i < cells.Count; i++)
         {
@@ -68,23 +56,20 @@ public static class StrideSteps
                     break;
                 }
 
-                EndOfStride();
                 tokens--;
                 hasted = restored > 0; // a restored token pays first; that Stride gives no kinetic (Haste, Rulebook §10)
                 restored -= hasted ? 1 : 0;
                 strides++;
                 points = stride;
                 spellPoints = resources.StrideBonus;
-                striding = true;
-                origin = cells[i - 1];
-                ownEnd = origin;
                 gained = false;
             }
 
             var own = points - spellPoints;
-            if (step <= own)
+            if (step <= own && !gained && !hasted && kineticStep is not null && kineticStep(cells[i - 1], cells[i]))
             {
-                ownEnd = cells[i];
+                gains++; // once per Stride action (Rulebook §9.4)
+                gained = true;
             }
 
             spellPoints -= Math.Max(0, step - own);
@@ -94,18 +79,14 @@ public static class StrideSteps
             reached = i;
             if (map is not null && !ignoreGround && map.IsSlippery(cells[i]))
             {
-                EndOfStride(); // the Stride ends on the oil
-                points = 0;
+                points = 0; // the Stride ends on the oil
                 spellPoints = 0;
-                striding = false;
                 break;
             }
         }
 
-        EndOfStride();
         var after = resources with
         {
-            StrideOrigin = origin,
             StrideGained = gained,
             MovePoints = points,
             SpellMovePoints = spellPoints,
@@ -129,12 +110,12 @@ public static class StrideSteps
     /// action when they differ from the unit's own (Slipstream's tailwind, <c>Magic.Tailwind.StrideOf</c>).
     /// </summary>
     public static StrideWalk For(
-        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int heavyMultiplier = 2, int? kineticDistance = null,
+        Unit unit, GridMap map, IReadOnlyList<GridPos> cells, int heavyMultiplier = 2, Func<GridPos, GridPos, bool>? kineticStep = null,
         int? stride = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
         return Walk(
-            unit.Resources, stride ?? unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
+            unit.Resources, stride ?? unit.StridePerToken, cells, kineticStep, map, unit.IgnoresGroundStates,
             heavyMultiplier, unit.IsSlow);
     }
 

@@ -18,7 +18,7 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Kinetic gained by play (Strides, weapon Hits and Grazes, damage absorbed while Braced; cause <c>Gain</c>), stopping at the
+    /// Kinetic gained by play (Strides, weapon attacks, damage absorbed while Braced; cause <c>Gain</c>), stopping at the
     /// maximum. A unit whose kinetic reaches its maximum with it becomes Charged (Rulebook §9.4). A unit without the
     /// Kinetic pool gains nothing, so it never becomes Charged this way (Rulebook §9.2).
     /// </summary>
@@ -200,7 +200,7 @@ internal static class StateOps
 
         // Resistance / Vulnerability (Rulebook §2.3): after the outcome and conditions, never below 0
         var incoming = amount;
-        amount = Math.Max(0, amount - unit.Definition.Resistances.GetValueOrDefault(type));
+        amount = Math.Max(0, amount - unit.Resistance(type)); // its own plus Corroded's (Rulebook §7)
         unit.Hp = Math.Max(0, unit.Hp - amount);
         events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp, amount - incoming));
         if (unit.IsDowned && amount > 0 && unit.Bleeding > 0)

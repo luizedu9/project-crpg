@@ -1,13 +1,15 @@
 using Crpg.Core.Abilities;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
 
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// A row of icon + number pairs for a unit: its HP, Defense and Stride; its four attributes; or its Resistances and
-/// Vulnerabilities (Rulebook §2.3). Icons are in <c>assets/placeholder/ui/</c>: <c>stat_*.png</c>, <c>move.png</c>,
-/// <c>attr_*.png</c>, <c>resist_*.png</c> and <c>vuln_*.png</c> (one each per damage type). Used by
+/// A row of icon + number pairs for a unit: its HP, Stride and pools; its Defense; its four attributes; or its
+/// Resistances and Vulnerabilities (Rulebook §2.3). Icons are in <c>assets/placeholder/ui/</c>: <c>stat_*.png</c>,
+/// <c>move.png</c>, the pool icons, <c>attr_*.png</c>, <c>resist_*.png</c> and <c>vuln_*.png</c> (one each per damage
+/// type). Used by
 /// <see cref="UnitPanel"/>. Each icon + number pair takes the mouse for its tooltip (what it is; an attribute also what it
 /// does); the row itself ignores it.
 /// </summary>
@@ -26,19 +28,52 @@ public partial class StatIconRow : HBoxContainer
     }
 
     /// <summary>
-    /// HP (<c>stat_hp</c>, <c>hp/max</c>), current Defense (<c>stat_defense</c>, Rulebook §2.2: one value, melee or ranged)
-    /// and Stride (<c>move</c>, the action bar's running figure).
+    /// HP (<c>stat_hp</c>, <c>hp/max</c>), Mana (when it has any), Stride (<c>move</c>), then each magic pool it has
+    /// (Rulebook §9.2): Kinetic, Heat, Catalyst, Solvent, Precipitate, as <c>value/max</c>.
     /// </summary>
     public void ShowVitals(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
         _used = 0;
         Add("stat_hp", $"{unit.Hp}/{unit.MaxHp}", null, Crpg.Game.UI.TooltipText.ForHealthIcon(unit));
-        Add("stat_defense", unit.CurrentDefense().ToString(), null, Crpg.Game.UI.TooltipText.ForDefenseIcon(unit));
+        if (unit.Mana.Max > 0)
+        {
+            Add("mana", Of(unit.Mana), null, Crpg.Game.UI.TooltipText.ForManaIcon(unit.Mana));
+        }
+
         Add("move", unit.Stride.ToString(), null, Crpg.Game.UI.TooltipText.ForStrideIcon(unit));
+        if (unit.HasPool(PoolKind.Kinetic))
+        {
+            Add("kinetic", Of(unit.Kinetic), null, Crpg.Game.UI.TooltipText.ForKineticIcon(unit.Kinetic));
+        }
+
+        if (unit.HasPool(PoolKind.Heat))
+        {
+            Add("thermal_hot", Of(unit.Heat), null, Crpg.Game.UI.TooltipText.ForHeat(unit.Heat));
+        }
+
+        foreach (var kind in new[] { PoolKind.Catalyst, PoolKind.Solvent, PoolKind.Precipitate }.Where(unit.HasPool))
+        {
+            var pool = unit.Pool(kind);
+            Add(kind.ToString().ToLowerInvariant(), Of(pool), null,
+                Crpg.Game.UI.TooltipText.ForComponent(kind.ToString(), pool));
+        }
+
         HideUnused();
         Visible = true;
     }
+
+    /// <summary>Current Defense (<c>stat_defense</c>, Rulebook §2.2: one value, melee or ranged).</summary>
+    public void ShowDefense(Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        _used = 0;
+        Add("stat_defense", unit.CurrentDefense().ToString(), null, Crpg.Game.UI.TooltipText.ForDefenseIcon(unit));
+        HideUnused();
+        Visible = true;
+    }
+
+    private static string Of(ResourcePool pool) => $"{pool.Value}/{pool.Max}";
 
     /// <summary>Might, Finesse, Intellect and Resilience, each as its icon and value.</summary>
     public void ShowAttributes(Unit unit)
@@ -62,8 +97,8 @@ public partial class StatIconRow : HBoxContainer
     {
         ArgumentNullException.ThrowIfNull(unit);
         _used = 0;
-        foreach (var (type, value) in unit.Definition.Resistances.Where(r => r.Value != 0)
-                     .OrderBy(r => r.Value < 0).ThenBy(r => r.Key))
+        foreach (var (type, value) in Enum.GetValues<DamageType>().Select(t => (Type: t, Value: unit.Resistance(t)))
+                     .Where(r => r.Value != 0).OrderBy(r => r.Value < 0).ThenBy(r => r.Type))
         {
             Add(ResistanceIcon(type, value), Math.Abs(value).ToString(), value < 0 ? VulnerabilityColor : null,
                 Crpg.Game.UI.TooltipText.ForResistanceIcon(type, value));

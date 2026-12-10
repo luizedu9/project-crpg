@@ -12,7 +12,7 @@ namespace Crpg.Core.Magic;
 /// Scorched, ends its Chilled, or — when it is already Scorched — overloads it: <see cref="MagicRules.OverloadDamage"/>
 /// Fire (no Might), Overheated, and Scorched ends; an Overheated unit can't become Scorched. Applying Chilled mirrors it
 /// (Chilled, Frostbite, Ice; a Frostbitten unit can't become Chilled) and applies twice to a Wet unit.
-/// A heating effect also removes Wet, deals Activation damage to a unit in a chemical state (§9.9), and heats the unit's
+/// A heating effect also removes Wet, and heats the unit's
 /// cell (oil ignites, ice thaws, water boils; <see cref="TerrainEffects.Heat"/>). Objects have no temperature (§4.8).
 /// The caller resolves defeats.
 /// </summary>
@@ -49,15 +49,6 @@ internal static class Temperature
             if (target.IsAlive && target.HasCondition(conditions.Wet.Id))
             {
                 End(target, conditions.Wet, events); // a heating effect removes Wet (Rulebook §9.6)
-            }
-
-            if (target.IsAlive && target.Conditions.Any(c => c.Definition.Chemical))
-            {
-                // Activation (Rulebook §9.9): the heat sets off the chemistry on it, once per effect
-                var damage = RollEvents.Roll(
-                    target.Id, RollPurpose.ActivationDamage, state.Rules.Magic.ActivationDamage, dice, events,
-                    DamageType.Chemical);
-                StateOps.Damage(target, damage, DamageType.Chemical, events);
             }
         }
 

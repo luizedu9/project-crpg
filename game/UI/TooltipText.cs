@@ -70,6 +70,21 @@ public static class TooltipText
             "10 + armor + shield + natural armor, then Hardened, Corroded and reactions.";
     }
 
+    /// <summary>The unit sheet's Mana icon (Rulebook §3.2, §9.3).</summary>
+    public static string ForManaIcon(ResourcePool mana)
+    {
+        ArgumentNullException.ThrowIfNull(mana);
+        return $"Mana {mana.Value}/{mana.Max}\nSpells spend it. Base + 2 × Intellect.";
+    }
+
+    /// <summary>The unit sheet's Kinetic icon (Rulebook §9.4).</summary>
+    public static string ForKineticIcon(ResourcePool kinetic)
+    {
+        ArgumentNullException.ThrowIfNull(kinetic);
+        return $"Kinetic {kinetic.Value}/{kinetic.Max}\nStrides (+2 once each; not circling inside an enemy's reach) and weapon attacks build it; " +
+            "Kinetic and Gravity spells spend it. It never decays and resets to 0 after combat.";
+    }
+
     /// <summary>The unit sheet's Stride icon (Rulebook §3.2, §4.3).</summary>
     public static string ForStrideIcon(Unit unit)
     {
@@ -378,7 +393,7 @@ public static class TooltipText
 
         if (bonuses.KineticPerStride != 0)
         {
-            parts.Add($"{Signed(bonuses.KineticPerStride)} Kinetic from each Stride action that ends 2+ cells away");
+            parts.Add($"{Signed(bonuses.KineticPerStride)} Kinetic from each Stride action");
         }
 
         if (bonuses.HeatMax != 0)

@@ -114,13 +114,13 @@ public partial class PartyPanel : PanelContainer
         switch (battleEvent)
         {
             case DamageDealt damage when _cards.TryGetValue(damage.Target, out var hurt):
-                hurt.SetHealth(damage.HpAfter);
+                hurt.SetHealth(damage.HpAfter, _state.GetUnit(damage.Target).MaxHp);
                 break;
             case UnitHealed healed when _cards.TryGetValue(healed.Unit, out var mended):
-                mended.SetHealth(healed.HpAfter);
+                mended.SetHealth(healed.HpAfter, _state.GetUnit(healed.Unit).MaxHp);
                 break;
             case UnitDefeated or TurnStarted or CombatStarted or CombatJoined or ExplorationStarted or SneakChanged
-                or BattleStarted or UnitDowned or UnitUnconscious or UnitGotUp:
+                or BattleStarted or UnitDowned or UnitUnconscious or UnitGotUp or LevelReached:
                 Refresh();
                 break;
         }
@@ -142,7 +142,7 @@ public partial class PartyPanel : PanelContainer
         {
             var hero = _state.GetUnit(id);
             var inFight = fighting && _state.IsCombatant(id);
-            portrait.SetHealth(hero.Hp);
+            portrait.SetHealth(hero.Hp, hero.MaxHp);
             portrait.SetFactionColor(inFight ? CombatColor : hero.IsSneaking ? SneakColor : HeroColor);
             portrait.SetActive(id == gold, PortraitSide, SelectedColor);
             portrait.SetReactionVisible(inFight);

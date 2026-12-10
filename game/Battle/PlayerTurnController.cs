@@ -249,24 +249,8 @@ public sealed class PlayerTurnController
     /// The ability's own icon (weapon abilities by weapon + ability id); a weapon ability without one shows the weapon;
     /// the unarmed Strike (Rulebook §8.1) the fist.
     /// </summary>
-    private Texture2D? IconFor(Unit self, AbilityDefinition ability)
-    {
-        if (ability.Id == _engine.State.Rules.UnarmedStrike.Id)
-        {
-            return _actionBar.UnarmedIcon;
-        }
-
-        if (ability.Source != AbilitySource.Weapon)
-        {
-            return _abilityIcons.GetValueOrDefault(ability.Id.Value);
-        }
-
-        var weaponId = self.EquippedWeapon?.Id;
-        return weaponId is null
-            ? null
-            : _abilityIcons.GetValueOrDefault(Crpg.Game.Data.ContentMapper.WeaponAbilityKey(weaponId, ability.Id.Value))
-              ?? _itemSprites.For(weaponId);
-    }
+    private Texture2D? IconFor(Unit self, AbilityDefinition ability) => AbilityIcon.For(
+        self, ability, _engine.State.Rules.UnarmedStrike.Id, _actionBar.UnarmedIcon, _abilityIcons, _itemSprites.For);
 
     /// <summary>
     /// The ability's button: the cost line (<see cref="CostLine.For"/>) heads its tooltip, then the description (without

@@ -27,7 +27,7 @@ public sealed class KineticSpellTests
     // ---- Surge
 
     [Fact]
-    public void Surge_CostsAToken_EndsTheStride_AndGivesEveryLaterStrideTwoPoints()
+    public void Surge_CostsAToken_KeepsTheStride_AndGivesEveryLaterStrideTwoPoints()
     {
         var battle = Started(["K.........c"], new FixedDiceRoller(20, 1),
             ('K', TestContent.Kineticist(TestContent.Surge), P), ('c', TestContent.Dummy(), E));
@@ -38,7 +38,7 @@ public sealed class KineticSpellTests
         Assert.True(result.IsAccepted);
         Assert.Contains(new MovePointsGained(Id('K'), 2, 2), result.Events);
         var k = battle.UnitOf('K');
-        Assert.Equal(0, k.Resources.MovePoints); // the Stride under way ended: its 4 points are lost
+        Assert.Equal(4, k.Resources.MovePoints); // the Stride under way keeps its 4 points (Rulebook §4.3)
         Assert.Equal(2, k.Resources.StrideBonus);
         Assert.Equal(1, k.Resources.Tokens);
         Assert.Equal(8, k.StridePerToken);
@@ -50,12 +50,12 @@ public sealed class KineticSpellTests
     public void SurgeSteps_GiveNoKinetic()
     {
         // each Stride ending 2+ cells away gives +2; the second one's distance is measured without its Surge steps
-        var battle = Started(["K...........c"], new FixedDiceRoller(20, 1),
+        var battle = Started(["K...............c"], new FixedDiceRoller(20, 1),
             ('K', TestContent.Kineticist(TestContent.Surge), P), ('c', TestContent.Dummy(), E));
-        battle.Move('K', new GridPos(2, 0));
+        battle.Move('K', new GridPos(6, 0)); // the whole first Stride
         battle.Use('K', TestContent.Surge, 'K');
 
-        battle.Move('K', new GridPos(10, 0)); // a new Stride: 6 own steps, then the 2 Surge ones
+        battle.Move('K', new GridPos(14, 0)); // a new Stride: 6 own steps, then the 2 Surge ones
 
         var k = battle.UnitOf('K');
         Assert.Equal(2 - 2 + 2, k.Kinetic.Value); // first Stride +2, Surge costs 2, the second Stride +2

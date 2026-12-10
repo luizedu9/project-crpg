@@ -47,13 +47,12 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void AStride_GivesKineticOnce_AndOnlyWhenItEndsTwoCellsAway()
+    public void AStride_GivesKineticOnce_OnItsFirstStepOutOfReach()
     {
         var battle = ArcwrightVsDummy(["A.....", "......", "c....."], new FixedDiceRoller(20, 1));
 
-        battle.Move('A', new GridPos(1, 0)); // 1 cell away: nothing yet
-        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
-        battle.Move('A', new GridPos(2, 0)); // the same Stride now ends 2 away: +2
+        battle.Move('A', new GridPos(1, 0)); // a step from a cell no enemy reaches: +2 at once
+        Assert.Equal(2, battle.UnitOf('A').Kinetic.Value);
         battle.Move('A', new GridPos(4, 0)); // still the same Stride: no more
         Assert.Equal(2, battle.UnitOf('A').Kinetic.Value);
     }
@@ -70,15 +69,34 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void Kinetic_CountsDistance_NotPathCost()
+    public void AStepFromOutsideReach_IntoReach_GivesKinetic()
     {
-        var battle = ArcwrightVsDummy(["A...", "....", "....", "...c"], new FixedDiceRoller(20, 1));
+        var battle = ArcwrightVsDummy(["A.c"], new FixedDiceRoller(20, 1));
 
-        battle.Move('A', new GridPos(1, 1)); // one diagonal: distance 1, nothing
-        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
-        battle.Move('A', new GridPos(2, 2)); // the Stride ends distance 3 from its start: +2
+        battle.Move('A', new GridPos(1, 0)); // leaves a cell no enemy reaches, ends beside the dummy
 
         Assert.Equal(2, battle.UnitOf('A').Kinetic.Value);
+    }
+
+    [Fact]
+    public void BackingAwayFromAnEnemy_GivesKinetic()
+    {
+        var battle = ArcwrightVsDummy(["cA."], new FixedDiceRoller(20, 1, 1)); // its opportunity attack: a natural 1
+
+        battle.Move('A', new GridPos(2, 0)); // leaves the dummy's reach
+
+        Assert.Equal(2, battle.UnitOf('A').Kinetic.Value);
+    }
+
+    [Fact]
+    public void CirclingAnEnemy_InsideItsReach_GivesNoKinetic()
+    {
+        var battle = ArcwrightVsDummy([".....", ".Ac..", "....."], new FixedDiceRoller(20, 1));
+
+        battle.Move('A', new GridPos(3, 2)); // every step starts beside the dummy (its unarmed reach)
+
+        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
+        Assert.True(battle.UnitOf('A').Resources.StrideGained is false);
     }
 
     [Fact]
@@ -95,8 +113,9 @@ public sealed class ResourceTests
 
     [Theory]
     [InlineData(15, 4)] // melee Hit
-    [InlineData(9, 2)]  // melee Graze (9 vs Defense 12)
-    public void WeaponMeleeHitsAndGrazes_GiveKinetic(int roll, int kinetic)
+    [InlineData(9, 4)]  // melee Graze (9 vs Defense 12): the full amount
+    [InlineData(2, 4)]  // melee Miss: the full amount too (Rulebook §8.2)
+    public void WeaponMeleeAttacks_GiveKinetic_WhateverTheOutcome(int roll, int kinetic)
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1, roll, 3),
             ('A', TestContent.WithKineticPool(TestContent.Dummy()), P), ('c', TestContent.Dummy(hp: 30), E));
@@ -108,8 +127,9 @@ public sealed class ResourceTests
 
     [Theory]
     [InlineData(15, 2)] // ranged Hit
-    [InlineData(9, 1)]  // ranged Graze
-    public void WeaponRangedHitsAndGrazes_GiveKinetic(int roll, int kinetic)
+    [InlineData(9, 2)]  // ranged Graze
+    [InlineData(2, 2)]  // ranged Miss
+    public void WeaponRangedAttacks_GiveKinetic_WhateverTheOutcome(int roll, int kinetic)
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, roll, 3),
             ('A', TestContent.WithKineticPool(TestContent.Dummy()), P), ('c', TestContent.Dummy(hp: 30), E));

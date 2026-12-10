@@ -106,6 +106,12 @@ public partial class ConditionBadges : Node2D
         }
     }
 
+    /// <summary>Whether <paramref name="conditionId"/> helps its bearer (green); the unit sheet tints its chips the same way.</summary>
+    public static bool IsHelpful(string conditionId) => Helpful.Contains(conditionId);
+
+    /// <summary>Whether <paramref name="conditionId"/> is neither harmful nor helpful (blue: Wet, Charged, Levitated).</summary>
+    public static bool IsNeutral(string conditionId) => Neutral.Contains(conditionId);
+
     private Color ColorOf(string id) =>
         Helpful.Contains(id) ? HelpfulColor : Neutral.Contains(id) ? NeutralColor : HarmfulColor;
 

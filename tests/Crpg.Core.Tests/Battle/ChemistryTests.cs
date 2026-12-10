@@ -233,6 +233,23 @@ public sealed class ChemistryTests
         Assert.Equal(30 - dealt, battle.UnitOf('c').Hp);
     }
 
+    [Theory]
+    [InlineData(0, -3)] // no Fire Resistance: Fire Vulnerability 3
+    [InlineData(5, 2)]  // Fire Resistance 5 → 2
+    public void Corroded_LowersFireResistanceByThree_WhileItLasts(int fireResistance, int corroded)
+    {
+        var golem = TestContent.Dummy(hp: 30) with
+        {
+            Resistances = new Dictionary<DamageType, int> { [DamageType.Fire] = fireResistance },
+        };
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 3), Caster(AcidFlask), ('c', golem, E));
+
+        battle.Use('A', AcidFlask, 'c');
+
+        Assert.Equal(corroded, battle.UnitOf('c').Resistance(DamageType.Fire));
+        Assert.Equal(0, battle.UnitOf('c').Resistance(DamageType.Chemical)); // only Fire changes
+    }
+
     [Fact]
     public void AcidFlask_SpendsACatalystAndMana_Deals1d6PlusMightChemical_AndCorrodes()
     {

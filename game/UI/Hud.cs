@@ -84,16 +84,19 @@ public partial class Hud : CanvasLayer
 
     /// <summary>
     /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
-    /// icons by ability id (the reaction prompt shows them).
+    /// icons by ability id (the reaction prompt and the unit sheet show them); <paramref name="itemSprite"/> gives an
+    /// item's sprite by id (the unit sheet's equipment and weapon abilities).
     /// </summary>
     public void Initialize(
         IReadOnlyBattleState state,
         IReadOnlyDictionary<UnitId, Texture2D?> portraits,
-        IReadOnlyDictionary<string, Texture2D?> abilityIcons)
+        IReadOnlyDictionary<string, Texture2D?> abilityIcons,
+        Func<string?, Texture2D?> itemSprite)
     {
         _state = state;
         _portraits = portraits;
         _abilityIcons = abilityIcons;
+        UnitPanel.Initialize(state.Rules.UnarmedStrike.Id, ActionBar.UnarmedIcon, abilityIcons, itemSprite);
         GetNode<Control>("Root").AddChild(ReactionPrompt);
         GetNode<Control>("Root").AddChild(Loot);
         GetNode<Control>("Root").AddChild(Shop);
@@ -237,7 +240,7 @@ public partial class Hud : CanvasLayer
     {
         if (!EndScreen.Visible)
         {
-            UnitPanel.ShowUnit(_state.GetUnit(id), _state.ActiveUnit == id, _portraits.GetValueOrDefault(id));
+            UnitPanel.ShowUnit(_state.GetUnit(id), _portraits.GetValueOrDefault(id));
         }
     }
 

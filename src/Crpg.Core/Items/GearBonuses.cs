@@ -15,7 +15,7 @@ public sealed record GearBonuses
     /// <summary>Added to Stride (heavy gear: −1; Rulebook §8.8); Stride never goes below 0.</summary>
     public int Stride { get; init; }
 
-    /// <summary>Added to the kinetic a long Stride action gives (Momentum Greaves +1; Rulebook §9.4, §8.9).</summary>
+    /// <summary>Added to the kinetic a Stride action gives (Momentum Greaves +1; Rulebook §9.4, §8.9).</summary>
     public int KineticPerStride { get; init; }
 
     /// <summary>Added to the Heat maximum (Salamander Torc +2; Rulebook §9.5, §8.9).</summary>

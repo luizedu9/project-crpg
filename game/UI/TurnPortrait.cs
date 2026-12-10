@@ -23,7 +23,6 @@ public partial class TurnPortrait : PanelContainer
     private Label _hp = null!;
     private TextureRect _reaction = null!;
     private Color _factionColor;
-    private int _maxHp;
 
     /// <summary>The unit shown.</summary>
     public UnitId Id { get; private set; }
@@ -31,9 +30,9 @@ public partial class TurnPortrait : PanelContainer
     /// <summary>Builds a portrait for <paramref name="id"/>; <paramref name="picture"/> null shows the name's initials.</summary>
     public static TurnPortrait Create(UnitId id, string name, Texture2D? picture, int hp, int maxHp, Color factionColor)
     {
-        var portrait = new TurnPortrait { Id = id, _factionColor = factionColor, _maxHp = maxHp };
+        var portrait = new TurnPortrait { Id = id, _factionColor = factionColor };
         portrait.Build(name, picture);
-        portrait.SetHealth(hp);
+        portrait.SetHealth(hp, maxHp);
         return portrait;
     }
 
@@ -51,8 +50,8 @@ public partial class TurnPortrait : PanelContainer
     /// <summary>Changes the frame's base color (the party panel shows a hero's state with it); applied on the next <see cref="SetActive"/>.</summary>
     public void SetFactionColor(Color color) => _factionColor = color;
 
-    /// <summary>Shows <paramref name="hp"/> against the max HP.</summary>
-    public void SetHealth(int hp) => _hp.Text = $"{hp}/{_maxHp}";
+    /// <summary>Shows <paramref name="hp"/> of <paramref name="maxHp"/> (the unit's current max: it grows with levels and gear).</summary>
+    public void SetHealth(int hp, int maxHp) => _hp.Text = $"{hp}/{maxHp}";
 
     /// <summary>Sizes the picture to <paramref name="side"/> pixels; the active unit gets <paramref name="activeColor"/>.</summary>
     public void SetActive(bool active, float side, Color activeColor)

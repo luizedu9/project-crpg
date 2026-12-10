@@ -369,6 +369,15 @@ public sealed class Unit
         Math.Max(0, Definition.Stride + (Attributes.Finesse * _attributeRules.StridePerFinesse) + Inventory.Gear.Stride);
 
     /// <summary>
+    /// The unit's Resistance to <paramref name="type"/> now (Rulebook §2.3): its own, plus its conditions' modifiers
+    /// (Corroded: Fire −3). Negative is a Vulnerability.
+    /// </summary>
+    public int Resistance(DamageType type) =>
+        Definition.Resistances.GetValueOrDefault(type)
+        + _conditions.SelectMany(c => c.Definition.Effects.OfType<ResistanceModifier>())
+            .Where(m => m.Type == type).Sum(m => m.Amount);
+
+    /// <summary>
     /// Current Defense against an attack (Rulebook §2.2; one value, melee or ranged): base, + the highest bonus — a
     /// condition's (Hardened) or <paramref name="reactionBonus"/> (Deflect) — since bonuses don't
     /// stack, + every penalty (Corroded).

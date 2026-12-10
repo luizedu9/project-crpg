@@ -98,10 +98,13 @@ public partial class TurnOrderBar : PanelContainer
 
                 break;
             case DamageDealt damage when _entries.TryGetValue(damage.Target, out var hurt):
-                hurt.SetHealth(damage.HpAfter);
+                hurt.SetHealth(damage.HpAfter, _state.GetUnit(damage.Target).MaxHp);
                 break;
             case UnitHealed healed when _entries.TryGetValue(healed.Unit, out var mended):
-                mended.SetHealth(healed.HpAfter);
+                mended.SetHealth(healed.HpAfter, _state.GetUnit(healed.Unit).MaxHp);
+                break;
+            case LevelReached level when _entries.TryGetValue(level.Unit, out var grown):
+                grown.SetHealth(level.HpAfter, level.MaxHp);
                 break;
             case UnitDefeated defeated:
                 RemoveEntry(defeated.Unit);
