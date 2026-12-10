@@ -167,7 +167,7 @@ internal static class Chemistry
     {
         foreach (var held in unit.Conditions.ToList())
         {
-            if (held.Definition.Effects.OfType<DelayedBlast>().FirstOrDefault() is not { } blast
+            if (unit.SteppedEffects(held).OfType<DelayedBlast>().FirstOrDefault() is not { } blast
                 || held.AppliedThisTurn || held.TurnsLeft > 1 || state.Phase != BattlePhase.InProgress)
             {
                 continue;
@@ -199,7 +199,7 @@ internal static class Chemistry
     /// </summary>
     internal static void StartOfTurn(BattleState state, Unit unit, IDiceRoller dice, List<IBattleEvent> events)
     {
-        foreach (var hurt in unit.Conditions.SelectMany(c => c.Definition.Effects.OfType<StartOfTurnDamage>()).ToList())
+        foreach (var hurt in unit.SteppedConditionEffects.OfType<StartOfTurnDamage>().ToList())
         {
             if (!unit.IsPresent || state.Phase == BattlePhase.Ended)
             {

@@ -8,4 +8,9 @@ namespace Crpg.Core.Magic;
 /// <paramref name="CollisionDamage"/> (+ the caster's Might when <paramref name="AddsMight"/>), split in half with a
 /// unit it hits, like Push. An area spell slides its units farthest first.
 /// </summary>
-public sealed record SlideEffect(int Cells, DiceExpression CollisionDamage, bool AddsMight) : SpellEffect;
+public sealed record SlideEffect(int Cells, DiceExpression CollisionDamage, bool AddsMight) : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { CollisionDamage = CollisionDamage.Stepped(steps, sidesPerStep) };
+}

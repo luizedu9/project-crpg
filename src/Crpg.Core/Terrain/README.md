@@ -25,7 +25,9 @@ Which cells hold each kind, with the round ends left (null = until removed). Pub
 `CellsWith(kind)` (row by row), `At(cell)`, `RoundsLeft(cell, kind)`, `int Version` (changes with every change; the
 battle's derived map caches on it). Internal: `Add(cell, kind, rounds = null)` (refreshes; false if already there),
 `Remove`, `Age()` (a round end: timed entries lose one; returns those gone), `Clear(kind)`, `Entries` (every cell, kind
-and rounds left) and `Reset()` (empties it) for saved games (PROJECT_SPEC §4.11).
+and rounds left, and dice steps) and `Reset()` (empties it) for saved games (PROJECT_SPEC §4.11). Each entry keeps the dice
+steps of the unit acting when it was added (`CurrentDiceSteps`, set by `BattleState.SetActing`; read with
+`DiceSteps(cell, kind)`): a burning cell, ice or a Toxic Cloud rolls its dice by its maker's level (Rulebook §3.4).
 
 ### `TerrainRules.cs` — `sealed record TerrainRules` (`RulesConfig.Terrain`)
 `SteamRounds`, `IceRounds`, `BurningRounds` (2 each), `DarknessRounds` (3, Shroud), `ToxicCloudRounds` (3), `BurningDamage` (`1d4` Fire), `TailwindStride` (2, Slipstream),

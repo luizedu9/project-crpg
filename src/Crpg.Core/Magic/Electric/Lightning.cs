@@ -34,7 +34,7 @@ public static class Lightning
     public static DiceExpression? JumpBonus(Unit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return unit.Conditions.SelectMany(c => c.Definition.Effects).OfType<Superconducts>().FirstOrDefault()?.JumpBonus;
+        return unit.SteppedConditionEffects.OfType<Superconducts>().FirstOrDefault()?.JumpBonus;
     }
 
     /// <summary>

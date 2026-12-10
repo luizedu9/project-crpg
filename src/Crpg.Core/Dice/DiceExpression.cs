@@ -82,6 +82,14 @@ public readonly record struct DiceExpression
         return total;
     }
 
+    /// <summary>
+    /// The dice <paramref name="steps"/> sizes bigger (Rulebook §3.4): each step adds <paramref name="sidesPerStep"/>
+    /// sides (<c>d4 → d6 → d8 → d10 → d12 → d14</c>); count and bonus unchanged. Dice below <c>d4</c> (an aid's fixed
+    /// <c>1d1</c>) and 0 steps stay as they are.
+    /// </summary>
+    public DiceExpression Stepped(int steps, int sidesPerStep = 2) =>
+        steps <= 0 || Sides < 4 ? this : new DiceExpression(Count, Sides + (steps * sidesPerStep), Bonus);
+
     /// <summary>Canonical text, e.g. <c>1d8+3</c>.</summary>
     public override string ToString() => Bonus switch
     {

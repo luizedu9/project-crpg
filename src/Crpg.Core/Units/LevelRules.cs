@@ -24,6 +24,17 @@ public sealed record LevelRules
     /// </summary>
     public IReadOnlyList<int> TierLevels { get; init; } = [1, 2, 3, 5, 6, 7, 9, 11];
 
+    /// <summary>
+    /// The levels that make spell dice one size bigger (Rulebook §3.4): 4, 8 and 12.
+    /// </summary>
+    public IReadOnlyList<int> DiceStepLevels { get; init; } = [4, 8, 12];
+
+    /// <summary>Sides one dice step adds (<c>d4 → d6</c>: 2).</summary>
+    public int SidesPerDiceStep { get; init; } = 2;
+
+    /// <summary>How many dice steps a unit of <paramref name="level"/> has (0 below level 4, 3 at level 12).</summary>
+    public int DiceSteps(int level) => DiceStepLevels.Count(l => l <= level);
+
     /// <summary>The highest spell tier a hero of <paramref name="level"/> knows (0 below every tier's level).</summary>
     public int HighestTier(int level) => TierLevels.Count(l => l <= level);
 

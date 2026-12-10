@@ -7,4 +7,9 @@ namespace Crpg.Core.Magic;
 /// the reactor) within <paramref name="Reach"/> cells that still stands, the reactor heals it
 /// <paramref name="Amount"/> + Might. Offered once per attack or spell.
 /// </summary>
-public sealed record ReactiveSalveEffect(DiceExpression Amount, int Reach = 3) : ReactionEffect;
+public sealed record ReactiveSalveEffect(DiceExpression Amount, int Reach = 3) : ReactionEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Amount = Amount.Stepped(steps, sidesPerStep) };
+}

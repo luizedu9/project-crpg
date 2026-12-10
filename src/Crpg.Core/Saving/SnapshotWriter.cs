@@ -27,8 +27,8 @@ internal static class SnapshotWriter
             state.TrailLeader?.Value,
             state.Drops.Select(d => new DropSnapshot(d.Id, d.Cell, d.From.Value, Stack(d.Stack))).ToList(),
             state.NextDropId,
-            state.Ground.Entries.Select(e => new TerrainSnapshot<Terrain.GroundState>(e.Cell, e.Kind, e.Rounds)).ToList(),
-            state.AreaEffects.Entries.Select(e => new TerrainSnapshot<Terrain.AreaEffect>(e.Cell, e.Kind, e.Rounds))
+            state.Ground.Entries.Select(e => new TerrainSnapshot<Terrain.GroundState>(e.Cell, e.Kind, e.Rounds, e.DiceSteps)).ToList(),
+            state.AreaEffects.Entries.Select(e => new TerrainSnapshot<Terrain.AreaEffect>(e.Cell, e.Kind, e.Rounds, e.DiceSteps))
                 .ToList(),
             state.Units.Select(Unit).ToList(),
             state.FireLines.GroupBy(f => f.Value).OrderBy(g => g.Key.Line)
@@ -79,7 +79,7 @@ internal static class SnapshotWriter
         unit.Kinetic,
         unit.Heat,
         unit.Conditions.Select(c => new ConditionSnapshot(
-            c.Definition.Id, c.TurnsLeft, c.AppliedThisTurn, c.Clock.Value, c.Stacks, c.SourceMight)).ToList(),
+            c.Definition.Id, c.TurnsLeft, c.AppliedThisTurn, c.Clock.Value, c.Stacks, c.SourceMight, c.DiceSteps)).ToList(),
         unit.Inventory.Bag.Select(Stack).ToList(),
         unit.Inventory.Equipment.OrderBy(e => e.Key)
             .Select(e => new EquippedSnapshot(e.Key, e.Value.Id, e.Value.Quantity)).ToList(),

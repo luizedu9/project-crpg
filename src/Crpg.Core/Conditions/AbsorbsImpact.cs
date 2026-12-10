@@ -7,4 +7,9 @@ namespace Crpg.Core.Conditions;
 /// least), and the bearer gains that much Kinetic after the damage, a gain (Braced, Rulebook §7, §9.4) —
 /// <c>Battle/Reactions.TakeDamage</c>.
 /// </summary>
-public sealed record AbsorbsImpact(DiceExpression Reduction) : ConditionEffect;
+public sealed record AbsorbsImpact(DiceExpression Reduction) : ConditionEffect
+{
+    /// <inheritdoc/>
+    public override ConditionEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Reduction = Reduction.Stepped(steps, sidesPerStep) };
+}

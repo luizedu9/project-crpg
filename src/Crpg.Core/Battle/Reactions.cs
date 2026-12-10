@@ -429,7 +429,7 @@ internal sealed class Reactions
     {
         var prevented = 0;
         if (absorbable && amount > 0 && target.IsAlive && !target.IsObject
-            && target.Conditions.SelectMany(c => c.Definition.Effects).OfType<AbsorbsImpact>().FirstOrDefault() is { } brace)
+            && target.SteppedConditionEffects.OfType<AbsorbsImpact>().FirstOrDefault() is { } brace)
         {
             var roll = RollEvents.Roll(target.Id, RollPurpose.Absorb, brace.Reduction, _dice, events);
             prevented = Math.Min(amount, Math.Max(0, roll));
@@ -742,7 +742,7 @@ internal sealed class Reactions
             attacker.RemoveCondition(loaded.Definition.Id);
             events.Add(new ConditionRemoved(attacker.Id, loaded.Definition.Id, loaded.Definition.Name));
             result.OnHitChill.AddRange(loaded.Definition.Effects.OfType<ProjectileChill>().Select(c => (attacker, c)));
-            foreach (var boost in loaded.Definition.Effects.OfType<ProjectileBoost>())
+            foreach (var boost in attacker.SteppedEffects(loaded).OfType<ProjectileBoost>())
             {
                 result.RollBonus += boost.AttackBonus;
                 result.ExtraDice.Add(boost.Damage);

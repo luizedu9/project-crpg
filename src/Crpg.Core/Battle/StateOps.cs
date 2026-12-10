@@ -114,7 +114,8 @@ internal static class StateOps
         ConditionDefinition condition,
         Unit? source,
         List<IBattleEvent> events,
-        bool aimed = false)
+        bool aimed = false,
+        int diceSteps = 0)
     {
         if (condition.Cancels is { } cancelled && unit.Conditions.FirstOrDefault(c => c.Definition.Id == cancelled) is
             { } other)
@@ -134,6 +135,7 @@ internal static class StateOps
             Clock = clock,
             Stacks = stacks,
             SourceMight = source?.Attributes.Might ?? 0,
+            DiceSteps = source?.DiceSteps ?? diceSteps,
         });
         events.Add(new ConditionApplied(unit.Id, condition.Id, condition.Name, condition.DurationTurns, clock, stacks));
     }

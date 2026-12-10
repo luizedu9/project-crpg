@@ -80,6 +80,19 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public DiceExpression? JumpDamage { get; init; }
 
     /// <summary>
+    /// The spell with every die <paramref name="steps"/> sizes bigger (Rulebook §3.4): its effects' and jumps'. A spell
+    /// without dice is returned as it is.
+    /// </summary>
+    public SpellDefinition WithDiceSteps(int steps, int sidesPerStep = 2)
+    {
+        var effects = Effects.Select(e => e.WithDiceSteps(steps, sidesPerStep)).ToList();
+        var jump = JumpDamage?.Stepped(steps, sidesPerStep);
+        return jump == JumpDamage && effects.SequenceEqual(Effects, ReferenceEqualityComparer.Instance)
+            ? this
+            : this with { Effects = effects, JumpDamage = jump };
+    }
+
+    /// <summary>
     /// The spell takes a second unit target (Conduit Line; Rulebook §14): both obey the target rule and
     /// <see cref="TargetCondition"/>, are in range and sight of the caster, differ, and see each other.
     /// </summary>

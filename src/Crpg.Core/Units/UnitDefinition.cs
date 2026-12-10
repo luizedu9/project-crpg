@@ -63,6 +63,12 @@ public sealed record UnitDefinition(
     public int XpReward { get; init; }
 
     /// <summary>
+    /// A creature's fixed level (Rulebook §3.4, §19): HP, Mana and spell dice grow with it as a hero's do. Heroes ignore
+    /// it: their level comes from XP. 1 by default.
+    /// </summary>
+    public int Level { get; init; } = 1;
+
+    /// <summary>
     /// What this unit sells when it is a vendor (Rulebook §8.7): a neutral character with offers. Empty = not a vendor.
     /// </summary>
     public IReadOnlyList<ShopOffer> Shop { get; init; } = [];

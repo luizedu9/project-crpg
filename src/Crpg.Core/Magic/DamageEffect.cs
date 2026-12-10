@@ -11,6 +11,14 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
 {
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with
+        {
+            Damage = Damage.Stepped(steps, sidesPerStep),
+            BoostedDamage = BoostedDamage?.Stepped(steps, sidesPerStep),
+        };
+
     /// <summary>The caster's Might is added (Rulebook §2.3); false for a "no Might" spell.</summary>
     public bool AddsMight { get; init; } = true;
 

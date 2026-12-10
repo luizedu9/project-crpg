@@ -8,4 +8,9 @@ namespace Crpg.Core.Magic;
 /// Quench may cancel it) — Wet ends and its cell dries without steam. After the rolls every wet cell in the area dries
 /// without steam and the oil in it ignites.
 /// </summary>
-public sealed record QuicklimeEffect(DiceExpression FireDamage, string WetCondition = "wet") : SpellEffect;
+public sealed record QuicklimeEffect(DiceExpression FireDamage, string WetCondition = "wet") : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { FireDamage = FireDamage.Stepped(steps, sidesPerStep) };
+}

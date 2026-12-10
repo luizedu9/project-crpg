@@ -50,7 +50,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Failed actions | Illegal: refused, free · Miss or Graze: everything spent | 2.5 |
 | HP · Stride · Mana | `base + 3×RES` (`+3` per level after the first) · `base + FIN` · `base + 2×INT` (`+1` per level after the first) | 3.2, 3.4 |
 | 0 HP | Enemies: defeated, drop everything · Heroes: Downed, Bleeding 3, conditions, Heat and Kinetic cleared (−1 at own turn start unless stabilized, −1 per hit; 0 → Unconscious) | 3.3 |
-| XP and levels | Each defeated enemy gives every hero its full XP (Elite × 2); 12 levels, 300 · 900 · 2,700 · 6,500 … 100,000 total XP; each level after the first: `+1` max Mana, `+3` max HP; spell tiers at levels 1, 2, 3, 5, 6 (basic) and 7, 9, 11 (advanced) | 3.4, 9.1 |
+| XP and levels | Each defeated enemy gives every hero its full XP (Elite × 2); 12 levels, 300 · 900 · 2,700 · 6,500 … 100,000 total XP; each level after the first: `+1` max Mana, `+3` max HP; spell tiers at levels 1, 2, 3, 5, 6 (basic) and 7, 9, 11 (advanced); creatures have a fixed level | 3.4, 9.1 |
+| Dice progression | Levels 4, 8, 12: every die a unit's spells cause is one size bigger (`d4 → d6 → d8 → d10 → d12 → d14`); not weapons or ammunition | 3.4 |
 | Aid | Stabilize `◆` (stops Bleeding) · Administer `◆ ◆` (own biggest Vitality Salve on the ally); adjacent Downed ally | 3.3 |
 | School pools | A unit has Kinetic, Heat, or components only if it knows a spell that uses them; conditions are not pools | 9.2 |
 | Once per turn | A unit casts each spell at most once per turn | 9.2 |
@@ -101,7 +102,8 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 
 ### 2.1 Dice
 
-Dice are written `NdS+B`: roll N dice with S sides and add B. The game uses d4, d6, d8, and d20. The d20 resolves attacks; other dice set damage, healing, and random amounts.
+Dice are written `NdS+B`: roll N dice with S sides and add B. The game uses d4, d6, d8, d10, d12, d14, and d20 (the
+bigger spell dice come from levels, §3.4). The d20 resolves attacks; other dice set damage, healing, and random amounts.
 
 ### 2.2 Attack rolls
 
@@ -216,7 +218,22 @@ Heroes gain **experience (XP)** and rise through **12 levels**. Every hero start
 **What a level gives.** Each level after the first raises a hero's **maximum Mana by 1** and its **maximum HP by
 3**, the same for every hero: at level 11 a hero has `+10` Mana and `+30` HP. Its current Mana and HP rise by the same
 amount when it reaches the level (a Downed or Unconscious hero's HP stays at 0). Levels 1, 2, 3, 5, 6, 7, 9, and 11
-also teach a tier of spells (§9.1); levels 4, 8, 10, and 12 give nothing else yet (§20).
+also teach a tier of spells (§9.1); levels 4, 8, and 12 grow spell dice (below); level 10 gives nothing else yet (§20).
+
+**Dice progression.** Spells are written with level-1 dice. At levels **4, 8, and 12** every die a unit's spells cause
+becomes one size bigger: `d4 → d6 → d8 → d10 → d12 → d14` (each step adds 2 sides; the number of dice and flat
+bonuses don't change). A level-8 caster's `1d8 + Might` Fire Bolt deals `1d12 + Might`, and its Poisoned `1d6`.
+
+* **What grows:** spell damage and healing (Reactive Salve, Tincture), bonus dice (Momentum Strike's per step, Searing
+  Weapon), a spell's collision dice, and the dice of the conditions and terrain a spell makes (Poisoned, Unstable,
+  Braced, Accelerated, Superconductor, Burning cells, Toxic Cloud) and of overloads (§9.6).
+* **What doesn't:** weapon and ammunition dice (a Thermite Arrow, a Lead Slug), collisions that come from no spell,
+  consumables, and the d20.
+* **Whose level:** the unit that caused the die. A condition keeps the level of the unit that gave it; a burning cell,
+  ice or a Toxic Cloud keeps the level of the unit whose action made it (a round end: level 1 dice); an overload uses the
+  level of the unit applying Scorched or Chilled (terrain: its maker's).
+* **Creatures** have a fixed level in their profile (§19); it grows their HP, Mana, and spell dice as a hero's level
+  does. Their XP doesn't change with it.
 
 ## 4. The battlefield
 
@@ -993,7 +1010,7 @@ components (§9.8).
 
 ## 19. Bestiary and heroes
 
-HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with the starting gear (`10 +` armor `+` natural armor `+` shield, §8.8).
+HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with the starting gear (`10 +` armor `+` natural armor `+` shield, §8.8). Every creature below is level 1 (§3.4); heroes start at level 1 and level by XP.
 
 | Character | Side | MIG | FIN | INT | RES | HP | Def | Stride | Mana | Gear / spells |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
@@ -1043,7 +1060,7 @@ An Elite is a stronger version of any non-hero creature:
 
 These have no rules yet and must not be inferred from the combat rules:
 
-* **Advancement:** creation beyond the fixed arrays; what levels give besides Mana, HP, and spell tiers (§3.4, §9.1): attributes, passives; choosing among a tier's spells; learning a second basic school.
+* **Advancement:** creation beyond the fixed arrays; what levels give besides Mana, HP, spell tiers, and dice progression (§3.4, §9.1): attributes, passives, level 10; choosing among a tier's spells; learning a second basic school.
 * **Non-combat checks:** ability checks, skills, contests, dialogue beyond a vendor's greeting.
 * **Stealth:** heroes hiding beyond seeing the vision cones and staying out of the combat range (§18), detecting hidden enemies (beyond ambushers simply lying hidden, §18), attacking unaware
   enemies, surprise.

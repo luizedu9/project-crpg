@@ -102,16 +102,20 @@ public sealed record StackSnapshot(string Item, int Quantity);
 /// <summary>An equipped stack.</summary>
 public sealed record EquippedSnapshot(EquipmentSlot Slot, string Item, int Quantity);
 
-/// <summary>One terrain entry: <paramref name="Rounds"/> round ends left, null = until removed.</summary>
-public sealed record TerrainSnapshot<TKind>(GridPos Cell, TKind Kind, int? Rounds)
+/// <summary>
+/// One terrain entry: <paramref name="Rounds"/> round ends left, null = until removed; <paramref name="DiceSteps"/> its
+/// maker's dice steps (Rulebook §3.4; 0 in older saves).
+/// </summary>
+public sealed record TerrainSnapshot<TKind>(GridPos Cell, TKind Kind, int? Rounds, int DiceSteps = 0)
     where TKind : struct, Enum;
 
 /// <summary>
 /// A condition on a unit (Rulebook §7), by condition id; <paramref name="Clock"/> is a unit id; <paramref name="SourceMight"/>
-/// the giver's Might (Unstable; 0 in older saves).
+/// the giver's Might (Unstable; 0 in older saves); <paramref name="DiceSteps"/> the giver's dice steps (Rulebook §3.4; 0 in
+/// older saves).
 /// </summary>
 public sealed record ConditionSnapshot(
-    string Id, int TurnsLeft, bool AppliedThisTurn, string Clock, int Stacks, int SourceMight = 0);
+    string Id, int TurnsLeft, bool AppliedThisTurn, string Clock, int Stacks, int SourceMight = 0, int DiceSteps = 0);
 
 /// <summary>
 /// An object raised during the battle (a wall, Rulebook §12): what is needed to build it again.

@@ -14,9 +14,9 @@ School code is in the subfolders — open only the one you change:
 | `ResourceChangeCause.cs` | enum: why a pool changed (Cost, Gain, Decay, Item, Attunement, Refill, Cheat) |
 | `MagicRules.cs` | magic numbers (`RulesConfig.Magic`): kinetic/Heat/component maxima and gains |
 | `SpellSchool.cs` | enum of the eight schools |
-| `SpellDefinition.cs` | a spell: school, cost, effects, area and flags |
+| `SpellDefinition.cs` | a spell: school, cost, effects, area and flags; `WithDiceSteps` (the caster's level, Rulebook §3.4) |
 | `SpellDelivery.cs` | melee or ranged delivery from range and area (Rulebook §4.6) |
-| `SpellEffect.cs` | abstract base of every effect |
+| `SpellEffect.cs` | abstract base of every effect; `virtual WithDiceSteps(steps, sidesPerStep)`, overridden by every effect with dice |
 | `ReactionEffect.cs` | abstract base of reaction-spell effects; type picks the trigger (`Battle/Reactions`) |
 | `DamageEffect.cs` | dice + Might damage; boosted dice vs a condition; object multiplier |
 | `HealingEffect.cs` | heals roll + Might |

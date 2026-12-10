@@ -91,10 +91,12 @@ internal static class Weather
         switch (zone)
         {
             case AreaEffect.Cyclone:
-                Temperature.Chill(state, unit, null, dice, events);
+                Temperature.Chill(state, unit, null, dice, events, state.AreaEffects.DiceSteps(unit.Position, zone));
                 break;
             case AreaEffect.HeatWave:
-                Temperature.Heat(state, unit, null, dice, events, heatsCell: false);
+                Temperature.Heat(
+                    state, unit, null, dice, events, heatsCell: false,
+                    diceSteps: state.AreaEffects.DiceSteps(unit.Position, zone));
                 break;
             case AreaEffect.Tempest:
                 Water.Soak(state, unit, null, events);

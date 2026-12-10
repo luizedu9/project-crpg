@@ -106,13 +106,13 @@ internal static class TerrainEffects
             state.LineBurns[(line.Line, unit.Id)] = state.LineBurns.GetValueOrDefault((line.Line, unit.Id)) + 1;
         }
 
-        var rules = state.Rules.Terrain;
-        var damage = RollEvents.Roll(
-            unit.Id, RollPurpose.BurnDamage, rules.BurningDamage, dice, events, Abilities.DamageType.Fire);
+        var steps = state.Ground.DiceSteps(cell, GroundState.Burning); // its maker's level (Rulebook §3.4)
+        var burning = state.Rules.Terrain.BurningDamage.Stepped(steps, state.Rules.Levels.SidesPerDiceStep);
+        var damage = RollEvents.Roll(unit.Id, RollPurpose.BurnDamage, burning, dice, events, Abilities.DamageType.Fire);
         StateOps.Damage(unit, damage, Abilities.DamageType.Fire, events);
         if (unit.IsAlive)
         {
-            Magic.Temperature.Heat(state, unit, null, dice, events, heatsCell: false);
+            Magic.Temperature.Heat(state, unit, null, dice, events, heatsCell: false, diceSteps: steps);
         }
 
         StateOps.ResolveDefeats(state, [unit], events);
@@ -136,7 +136,8 @@ internal static class TerrainEffects
 
         if (!unit.IgnoresGroundStates && state.Ground.Has(unit.Position, GroundState.Ice))
         {
-            Magic.Temperature.Chill(state, unit, null, dice, events);
+            Magic.Temperature.Chill(
+                state, unit, null, dice, events, state.Ground.DiceSteps(unit.Position, GroundState.Ice));
             StateOps.ResolveDefeats(state, [unit], events);
         }
 
@@ -412,7 +413,8 @@ internal static class TerrainEffects
     {
         if (!unit.IsObject && unit.IsAlive)
         {
-            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Poisoned, null, events);
+            var steps = state.AreaEffects.DiceSteps(unit.Position, AreaEffect.ToxicCloud); // its maker's level
+            StateOps.ApplyCondition(state, unit, state.Rules.Conditions.Poisoned, null, events, diceSteps: steps);
         }
     }
 

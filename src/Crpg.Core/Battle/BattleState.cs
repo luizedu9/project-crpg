@@ -69,6 +69,16 @@ internal sealed class BattleState : IReadOnlyBattleState
     /// <summary>The ground states on the map (Rulebook §4.9).</summary>
     public TerrainLayer<GroundState> Ground { get; } = new();
 
+    /// <summary>
+    /// The unit whose action runs now (null: none, e.g. a round end): terrain it makes records its dice steps
+    /// (<see cref="TerrainLayer{TKind}.CurrentDiceSteps"/>, Rulebook §3.4).
+    /// </summary>
+    internal void SetActing(Unit? unit)
+    {
+        Ground.CurrentDiceSteps = unit?.DiceSteps ?? 0;
+        AreaEffects.CurrentDiceSteps = unit?.DiceSteps ?? 0;
+    }
+
     /// <summary>The area effects on the map (Rulebook §4.9).</summary>
     public TerrainLayer<AreaEffect> AreaEffects { get; } = new();
 

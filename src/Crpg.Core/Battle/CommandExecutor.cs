@@ -102,6 +102,7 @@ internal sealed class CommandExecutor
     private IEnumerable<PendingReaction> Run(ICommand command, List<IBattleEvent> events)
     {
         var unit = _state.GetUnit(command.Unit);
+        _state.SetActing(unit); // terrain it makes keeps its dice steps (Rulebook §3.4)
         switch (command)
         {
             case MoveCommand move:
@@ -669,6 +670,7 @@ internal sealed class CommandExecutor
     /// </summary>
     private void EndOfRound(List<IBattleEvent> events)
     {
+        _state.SetActing(null); // a round end is nobody's action: terrain it makes has base dice
         if (_state.Phase != BattlePhase.Ended)
         {
             Magic.Electricity.StrikeOrbs(_state, _dice, events); // Ball Lightning strikes before anything ages
@@ -1011,7 +1013,7 @@ internal sealed class CommandExecutor
             return;
         }
 
-        foreach (var heat in user.Conditions.SelectMany(c => c.Definition.Effects).OfType<WeaponHeat>().ToList())
+        foreach (var heat in user.SteppedConditionEffects.OfType<WeaponHeat>().ToList())
         {
             if (!target.IsAlive || _state.Phase == BattlePhase.Ended)
             {

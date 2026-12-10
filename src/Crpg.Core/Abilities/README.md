@@ -10,7 +10,7 @@
 | File | What |
 |---|---|
 | `AbilityCost.cs` | What an ability spends from the unit's turn (PROJECT_SPEC §4.2, Rulebook §5.2). |
-| `AbilityDefinition.cs` | Immutable ability content (PROJECT_SPEC §4.2, Rulebook §3). |
+| `AbilityDefinition.cs` | Immutable ability content (PROJECT_SPEC §4.2, Rulebook §3). `WithDiceSteps`: a spell with its dice (and the dice in its text) made bigger by the caster's level (Rulebook §3.4). |
 | `AbilityId.cs` | Identity of an ability within a unit (e.g. |
 | `AbilitySource.cs` | Where an ability comes from (Rulebook §3). |
 | `AbilityTargeting.cs` | Range checks for abilities, using octagonal distance only (Rulebook §4.2, PROJECT_SPEC §4.2). |

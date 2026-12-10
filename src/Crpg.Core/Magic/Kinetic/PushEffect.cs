@@ -9,4 +9,9 @@ namespace Crpg.Core.Magic;
 /// <paramref name="GrazeRecoil"/> cells, without collision damage.
 /// </summary>
 public sealed record PushEffect(int Cells, DiceExpression CollisionDamage, int GrazeRecoil = 0, bool GrazeShoves = true)
-    : SpellEffect;
+    : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { CollisionDamage = CollisionDamage.Stepped(steps, sidesPerStep) };
+}

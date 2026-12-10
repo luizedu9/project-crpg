@@ -7,4 +7,9 @@ namespace Crpg.Core.Magic;
 /// <paramref name="Strikes"/> round ends it strikes the nearest Charged or Wet enemy within <paramref name="Radius"/> of
 /// its cell — a roll, <paramref name="Damage"/> + Might Electric, lightning (<see cref="Electricity.StrikeOrbs"/>).
 /// </summary>
-public sealed record BallLightningEffect(int Strikes, int Radius, DiceExpression Damage) : SpellEffect;
+public sealed record BallLightningEffect(int Strikes, int Radius, DiceExpression Damage) : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage.Stepped(steps, sidesPerStep) };
+}

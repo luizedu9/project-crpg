@@ -8,4 +8,9 @@ namespace Crpg.Core.Magic;
 /// or starts its turn there takes <paramref name="Damage"/> Electric (no roll, no Might) and becomes Charged, at most once
 /// from the same Electrify.
 /// </summary>
-public sealed record ElectrifyEffect(DiceExpression Damage) : SpellEffect;
+public sealed record ElectrifyEffect(DiceExpression Damage) : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage.Stepped(steps, sidesPerStep) };
+}

@@ -10,4 +10,9 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public sealed record OrbitLockEffect(
     DiceExpression Damage, int CastCells = 2, int RoundCells = 1, int Rounds = 2, string Condition = "pinned")
-    : SpellEffect;
+    : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage.Stepped(steps, sidesPerStep) };
+}

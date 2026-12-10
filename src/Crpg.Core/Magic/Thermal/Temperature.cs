@@ -19,8 +19,9 @@ namespace Crpg.Core.Magic;
 internal static class Temperature
 {
     /// <summary>
-    /// A heating effect on <paramref name="target"/> from <paramref name="source"/> (null: the terrain). With
-    /// <paramref name="heatsCell"/> (a single target, not an area's units) its cell is heated too.
+    /// A heating effect on <paramref name="target"/> from <paramref name="source"/> (null: the terrain, whose maker's
+    /// <paramref name="diceSteps"/> size an overload's dice). With <paramref name="heatsCell"/> (a single target, not an
+    /// area's units) its cell is heated too.
     /// </summary>
     internal static void Heat(
         BattleState state,
@@ -28,14 +29,16 @@ internal static class Temperature
         Unit? source,
         IDiceRoller dice,
         List<IBattleEvent> events,
-        bool heatsCell = true)
+        bool heatsCell = true,
+        int diceSteps = 0)
     {
+        var steps = source?.DiceSteps ?? diceSteps;
         var conditions = state.Rules.Conditions;
         if (!target.IsObject && target.IsAlive)
         {
             if (target.HasCondition(conditions.Scorched.Id))
             {
-                Overload(state, target, conditions.Scorched, conditions.Overheated, DamageType.Fire, dice, events);
+                Overload(state, target, conditions.Scorched, conditions.Overheated, DamageType.Fire, steps, dice, events);
             }
             else if (target.HasCondition(conditions.Chilled.Id))
             {
@@ -58,9 +61,14 @@ internal static class Temperature
         }
     }
 
-    /// <summary>A chilling effect on <paramref name="target"/> from <paramref name="source"/> (null: the terrain); twice when Wet.</summary>
-    internal static void Chill(BattleState state, Unit target, Unit? source, IDiceRoller dice, List<IBattleEvent> events)
+    /// <summary>
+    /// A chilling effect on <paramref name="target"/> from <paramref name="source"/> (null: the terrain, whose maker's
+    /// <paramref name="diceSteps"/> size an overload's dice); twice when Wet.
+    /// </summary>
+    internal static void Chill(
+        BattleState state, Unit target, Unit? source, IDiceRoller dice, List<IBattleEvent> events, int diceSteps = 0)
     {
+        var steps = source?.DiceSteps ?? diceSteps;
         var conditions = state.Rules.Conditions;
         if (target.IsObject || !target.IsAlive)
         {
@@ -72,7 +80,7 @@ internal static class Temperature
         {
             if (target.HasCondition(conditions.Chilled.Id))
             {
-                Overload(state, target, conditions.Chilled, conditions.Frostbite, DamageType.Ice, dice, events);
+                Overload(state, target, conditions.Chilled, conditions.Frostbite, DamageType.Ice, steps, dice, events);
             }
             else if (target.HasCondition(conditions.Scorched.Id))
             {
@@ -91,7 +99,8 @@ internal static class Temperature
     /// <summary>
     /// An overload (Rulebook §9.6): <paramref name="mark"/> ends, the unit gains <paramref name="result"/> (Overheated or
     /// Frostbite; not ended by the opposite effect) and takes <see cref="MagicRules.OverloadDamage"/> of
-    /// <paramref name="type"/>, no Might.
+    /// <paramref name="type"/>, no Might, its dice <paramref name="diceSteps"/> sizes bigger (the applier's level,
+    /// Rulebook §3.4).
     /// </summary>
     private static void Overload(
         BattleState state,
@@ -99,12 +108,14 @@ internal static class Temperature
         ConditionDefinition mark,
         ConditionDefinition result,
         DamageType type,
+        int diceSteps,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
         End(unit, mark, events);
         StateOps.ApplyCondition(state, unit, result, null, events);
-        var damage = RollEvents.Roll(unit.Id, RollPurpose.OverloadDamage, state.Rules.Magic.OverloadDamage, dice, events, type);
+        var overload = state.Rules.Magic.OverloadDamage.Stepped(diceSteps, state.Rules.Levels.SidesPerDiceStep);
+        var damage = RollEvents.Roll(unit.Id, RollPurpose.OverloadDamage, overload, dice, events, type);
         StateOps.Damage(unit, damage, type, events);
     }
 

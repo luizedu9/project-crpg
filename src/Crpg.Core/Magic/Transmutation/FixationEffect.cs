@@ -10,6 +10,10 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public sealed record FixationEffect(DiceExpression Damage, int MaxPrecipitate = 2) : SpellEffect, ICellChoice
 {
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage.Stepped(steps, sidesPerStep) };
+
     /// <summary>The conditions it removes from units.</summary>
     public IReadOnlyList<string> Conditions { get; init; } = ["corroded", "unstable"];
 

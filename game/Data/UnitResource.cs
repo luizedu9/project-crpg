@@ -64,6 +64,9 @@ public partial class UnitResource : Resource
     /// <summary>XP every hero gains when this enemy is defeated (Rulebook §3.4); 0 = none.</summary>
     [Export] public int XpReward { get; set; }
 
+    /// <summary>A creature's fixed level (Rulebook §3.4, §19): HP, Mana and spell dice grow with it. Heroes ignore it.</summary>
+    [Export(PropertyHint.Range, "1,12")] public int Level { get; set; } = 1;
+
     /// <summary>What a vendor sells (Rulebook §8.7); empty = not a vendor. Only for neutral characters.</summary>
     [Export] public Godot.Collections.Array<ShopOfferResource> Shop { get; set; } = [];
 

@@ -9,6 +9,10 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public sealed record MomentumStrikeEffect(int KineticPerDie, DiceExpression BonusDie) : SpellEffect
 {
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { BonusDie = BonusDie.Stepped(steps, sidesPerStep) };
+
     /// <summary>The bonus dice for <paramref name="kinetic"/> spent (7 kinetic at 3 per die → <c>2d4</c>); null below one die.</summary>
     public DiceExpression? BonusDice(int kinetic)
     {

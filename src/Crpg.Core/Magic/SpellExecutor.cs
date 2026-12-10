@@ -1090,7 +1090,7 @@ internal static class SpellExecutor
             StateOps.ApplyCondition(state, receiver, condition, null, events); // its own clock
             if (receiver.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id) is { } gained)
             {
-                receiver.SetCondition(gained with { TurnsLeft = from.TurnsLeft, SourceMight = from.SourceMight });
+                receiver.SetCondition(gained with { TurnsLeft = from.TurnsLeft, SourceMight = from.SourceMight, DiceSteps = from.DiceSteps });
             }
         }
     }

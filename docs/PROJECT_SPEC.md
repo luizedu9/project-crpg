@@ -173,6 +173,12 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 
 ### 4.1 Dice and randomness
 - `DiceExpression(Count, Sides, Bonus)`, parsed from text like `"2d6+1"`.
+- **Dice progression** (Rulebook §3.4) is applied where the dice come from, never at the roll: `Unit.KnownSpells`
+  returns each spell through `AbilityDefinition.WithDiceSteps` (every `SpellEffect` / `ConditionEffect` with dice
+  overrides `WithDiceSteps`; the dice in the spell's text step too, `DiceText`), so execution, previews, AI and tooltips
+  all see the same dice. Later dice keep their maker's steps: `ActiveCondition.DiceSteps` (read through
+  `Unit.SteppedConditionEffects`), each `TerrainLayer` entry's steps (recorded from `BattleState.SetActing`, the unit
+  whose command runs), and the applier's steps for an overload.
 - All randomness goes through `IDiceRoller`. The game uses a **seeded** roller, so a battle can be replayed from its
   seed; tests use `FixedDiceRoller` (a fixed sequence).
 
@@ -237,7 +243,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, area, targeting extras) |
 | Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Transmutation components), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
 | Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
-| Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
+| Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect`; an effect with dice overrides `WithDiceSteps` (§4.1) |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
 | Forced movement | `PushResolver` (Pinned stops it, oil and ice lengthen it; a pull into its caster collides), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
 | Temperature | `Magic/Thermal/Temperature` (heating and chilling effects, overloads); its conditions from the catalog |
@@ -383,7 +389,7 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
    duplicate ids, attributes, school costs, inventory rules) with an exception naming the unit or cell.
 4. **Adding content:** a new unit, weapon, spell or encounter is a new `.tres` built in the inspector from existing
    resource types (`game/Data/README.md` → "Adding a new enemy"). Only a new *kind* of effect needs a Core
-   `SpellEffect`, its executor case and a matching `SpellEffectResource`.
+   `SpellEffect`, its executor case and a matching `SpellEffectResource` (with dice: a `WithDiceSteps` override, §4.1).
 5. **Visuals:** a unit's `VisualScene` and `Portrait`, an item's `Sprite` and an ability's `Icon` are content too; the
    visual libraries are in `content/visuals/` and `content/themes/`.
 

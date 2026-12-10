@@ -12,9 +12,9 @@ from the setup, never from the snapshot.
 ### `BattleSnapshot.cs` — `sealed record BattleSnapshot(...)` and its parts
 Phase, round, winner, the full initiative and the active index, the combatants, the running combat's initiative rolls
 (`ScoreSnapshot`), the exploring trail and its leader, the drops (`DropSnapshot`, `StackSnapshot`) and the next drop
-id, the ground and area effects (`TerrainSnapshot<TKind>`: cell, kind, rounds left), the Gravity Wells (`WellSnapshot`: cell, centre), the Slipstream and Warp Field cells (`TailwindSnapshot`: cell, side), the Orbit Lock links (`OrbitSnapshot`), and every unit in state order
+id, the ground and area effects (`TerrainSnapshot<TKind>`: cell, kind, rounds left, its maker's dice steps), the Gravity Wells (`WellSnapshot`: cell, centre), the Slipstream and Warp Field cells (`TailwindSnapshot`: cell, side), the Orbit Lock links (`OrbitSnapshot`), and every unit in state order
 (`UnitSnapshot`: cell, facing, HP, `TurnResources`, reaction, the three pools — and the components with the boosted one —, conditions — `ConditionSnapshot` with
-clock, stacks and the giver's Might (Unstable; 0 in older saves) —, bag, equipment — `EquippedSnapshot` —, gold, vendor stock, hidden / sneaking, patrol countdown,
+clock, stacks, the giver's Might (Unstable) and dice steps (0 in older saves) —, bag, equipment — `EquippedSnapshot` —, gold, vendor stock, hidden / sneaking, patrol countdown,
 Downed / Unconscious / Bleeding / stabilized, XP (`Xp`, 0 when missing from an older save; the reader rebuilds the Mana pool's max from the level, Rulebook §3.4); `ObjectSnapshot` for an object: what rebuilds a raised wall).
 
 ### `SnapshotWriter.cs` — internal static class `SnapshotWriter`

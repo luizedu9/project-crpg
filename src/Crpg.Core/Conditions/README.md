@@ -13,13 +13,13 @@ in `ConditionRules`).
 | File | What |
 |---|---|
 | `AbsorbsImpact.cs` | Each melee or collision damage the bearer takes is reduced by `Reduction` (rolled each time, to 0 at least), and the… |
-| `ActiveCondition.cs` | A condition on a unit right now. |
+| `ActiveCondition.cs` | A condition on a unit right now; `DiceSteps` (the giver's, Rulebook §3.4) and `Effects(sidesPerStep)` (its effects with those steps). |
 | `AttackDowngrade.cs` | The unit's attacks that deal damage of this kind are downgraded one tier (Rulebook §2.2): Physical damage… |
 | `AttackRollModifier.cs` | Adds `Bonus` to the unit's attack rolls (Dazzled: −2). |
 | `ChargeAura.cs` | An aura (Magnetic Aura, Rulebook §14): every other unit within `Radius` cells of the holder gets the condition… |
 | `ConditionCatalog.cs` | The conditions of Rulebook §7, part of `RulesConfig.Conditions`. |
 | `ConditionDefinition.cs` | A status a unit can carry for some turns (Rulebook §7), e.g. |
-| `ConditionEffect.cs` | One thing a condition changes while active. |
+| `ConditionEffect.cs` | One thing a condition changes while active; `virtual WithDiceSteps(steps, sidesPerStep)` (overridden by the effects with dice). |
 | `ConditionRules.cs` | How active conditions change rule numbers. |
 | `ConductsLightning.cs` | Lightning conducts through the holder as if it had the spell's conductor (Wet, Rulebook §4.9): chain jumps reach it… |
 | `DefenseModifier.cs` | Adds `Bonus` to the unit's Defense against every attack (Hardened +2; Corroded −2). |

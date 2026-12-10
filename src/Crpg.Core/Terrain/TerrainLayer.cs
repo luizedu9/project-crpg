@@ -11,6 +11,16 @@ public sealed class TerrainLayer<TKind>
     where TKind : struct, Enum
 {
     private readonly Dictionary<(GridPos Cell, TKind Kind), int?> _cells = [];
+    private readonly Dictionary<(GridPos Cell, TKind Kind), int> _steps = [];
+
+    /// <summary>
+    /// The dice steps (Rulebook §3.4) of the unit acting now: every entry added or refreshed records them, so a burning
+    /// cell, ice or a Toxic Cloud rolls its dice by the level of the unit that made it. 0 outside a unit's action.
+    /// </summary>
+    internal int CurrentDiceSteps { get; set; }
+
+    /// <summary>The dice steps of the unit that made <paramref name="kind"/> on <paramref name="cell"/>; 0 = base dice.</summary>
+    public int DiceSteps(GridPos cell, TKind kind) => _steps.GetValueOrDefault((cell, kind));
 
     /// <summary>Counts every change (for caches).</summary>
     public int Version { get; private set; }
@@ -37,6 +47,7 @@ public sealed class TerrainLayer<TKind>
     {
         var added = !_cells.ContainsKey((cell, kind));
         _cells[(cell, kind)] = rounds;
+        SetSteps((cell, kind), CurrentDiceSteps);
         Version++;
         return added;
     }
@@ -45,6 +56,7 @@ public sealed class TerrainLayer<TKind>
     internal bool Remove(GridPos cell, TKind kind)
     {
         var removed = _cells.Remove((cell, kind));
+        _steps.Remove((cell, kind));
         if (removed)
         {
             Version++;
@@ -69,6 +81,7 @@ public sealed class TerrainLayer<TKind>
         foreach (var key in gone)
         {
             _cells.Remove(key);
+            _steps.Remove(key);
         }
 
         Version++;
@@ -76,14 +89,30 @@ public sealed class TerrainLayer<TKind>
     }
 
     /// <summary>Every entry: cell, kind and round ends left (null = until removed), row by row, then kind.</summary>
-    internal IReadOnlyList<(GridPos Cell, TKind Kind, int? Rounds)> Entries =>
+    internal IReadOnlyList<(GridPos Cell, TKind Kind, int? Rounds, int DiceSteps)> Entries =>
         _cells.OrderBy(e => e.Key.Cell.Y).ThenBy(e => e.Key.Cell.X).ThenBy(e => e.Key.Kind)
-            .Select(e => (e.Key.Cell, e.Key.Kind, e.Value)).ToList();
+            .Select(e => (e.Key.Cell, e.Key.Kind, e.Value, DiceSteps(e.Key.Cell, e.Key.Kind))).ToList();
+
+    /// <summary>Restores a saved entry's dice steps (PROJECT_SPEC §4.11).</summary>
+    internal void RestoreDiceSteps(GridPos cell, TKind kind, int steps) => SetSteps((cell, kind), steps);
+
+    private void SetSteps((GridPos Cell, TKind Kind) key, int steps)
+    {
+        if (steps > 0)
+        {
+            _steps[key] = steps;
+        }
+        else
+        {
+            _steps.Remove(key);
+        }
+    }
 
     /// <summary>Empties the layer (before a saved game's entries go in, PROJECT_SPEC §4.11).</summary>
     internal void Reset()
     {
         _cells.Clear();
+        _steps.Clear();
         Version++;
     }
 

@@ -124,7 +124,7 @@ public static class TooltipText
     {
         ArgumentNullException.ThrowIfNull(unit);
         return string.Join("\n", unit.Conditions.Select(c =>
-            $"{c.Definition.Name}{(c.Stacks > 1 ? $" ×{c.Stacks}" : "")} ({ForDuration(c)}): {c.Definition.Description}"));
+            $"{c.Definition.Name}{(c.Stacks > 1 ? $" ×{c.Stacks}" : "")} ({ForDuration(c)}): {Crpg.Core.Dice.DiceText.Stepped(c.Definition.Description, c.DiceSteps)}"));
     }
 
     /// <summary>How long a condition still lasts: <c>2 turns</c>, <c>this turn</c>, <c>until combat ends</c>.</summary>

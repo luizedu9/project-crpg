@@ -1,5 +1,6 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Conditions;
+using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
@@ -36,8 +37,9 @@ public sealed class Unit
         _rules = rules;
         _baseMaxHp = definition.MaxHp + (a.Resilience * _attributeRules.HpPerResilience);
         _baseMaxMana = definition.MaxMana + (a.Intellect * _attributeRules.ManaPerIntellect);
-        var maxMana = _baseMaxMana;
-        Mana = ResourcePool.Create(0, maxMana, maxMana);
+        Definition = definition; // Level (and so MaxMana, MaxHp) reads it
+        Faction = faction;
+        Mana = ResourcePool.Create(0, MaxMana, MaxMana);
         Kinetic = ResourcePool.Create(0, magic.KineticMax + (a.Might * _attributeRules.KineticPerMight), 0);
         _heatMax = magic.HeatMax + (a.Resilience * _attributeRules.HeatPerResilience);
         Heat = ResourcePool.Create(0, _heatMax, 0);
@@ -46,8 +48,6 @@ public sealed class Unit
         Precipitate = ResourcePool.Create(0, magic.ComponentMax, magic.ComponentMax);
         _objectCells = definition.IsObject ? cells ?? [position] : null;
         Id = id;
-        Definition = definition;
-        Faction = faction;
         Position = position;
         Home = position;
         Hp = MaxHp;
@@ -124,8 +124,17 @@ public sealed class Unit
     /// <summary>Total experience (Rulebook §3.4); heroes gain it when enemies are defeated. Starts at 0.</summary>
     public int Xp { get; internal set; }
 
-    /// <summary>The level <see cref="Xp"/> gives (1 … 12, Rulebook §3.4).</summary>
-    public int Level => _rules.Levels.LevelFor(Xp);
+    /// <summary>
+    /// A hero's level is the one its <see cref="Xp"/> gives; any other unit's is its definition's fixed
+    /// <see cref="UnitDefinition.Level"/> (1 … 12, Rulebook §3.4).
+    /// </summary>
+    public int Level => IsHero ? _rules.Levels.LevelFor(Xp) : Definition.Level;
+
+    /// <summary>How many sizes bigger its spell dice are (levels 4, 8, 12; Rulebook §3.4).</summary>
+    public int DiceSteps => _rules.Levels.DiceSteps(Level);
+
+    /// <summary><paramref name="dice"/> made <see cref="DiceSteps"/> sizes bigger: a die this unit's spell causes.</summary>
+    public DiceExpression SpellDice(DiceExpression dice) => dice.Stepped(DiceSteps, _rules.Levels.SidesPerDiceStep);
 
     /// <summary>The total XP the next level needs; null at the highest level.</summary>
     public int? XpForNextLevel => _rules.Levels.XpForNextLevel(Level);
@@ -218,6 +227,20 @@ public sealed class Unit
 
     /// <summary>Conditions on the unit now (e.g. Overheated), in the order they were first applied.</summary>
     public IReadOnlyList<ActiveCondition> Conditions => _conditions;
+
+    /// <summary>
+    /// The effects of every condition it holds, their dice made bigger by each giver's level (Rulebook §3.4): use it
+    /// where a condition's dice are rolled.
+    /// </summary>
+    public IEnumerable<ConditionEffect> SteppedConditionEffects =>
+        _conditions.SelectMany(c => c.Effects(_rules.Levels.SidesPerDiceStep));
+
+    /// <summary><paramref name="condition"/>'s effects with its giver's dice steps (Rulebook §3.4).</summary>
+    public IEnumerable<ConditionEffect> SteppedEffects(ActiveCondition condition)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        return condition.Effects(_rules.Levels.SidesPerDiceStep);
+    }
 
     /// <summary>True when the unit has the condition <paramref name="conditionId"/>.</summary>
     public bool HasCondition(string conditionId) =>
@@ -421,20 +444,43 @@ public sealed class Unit
 
     /// <summary>
     /// The spells it knows now (Rulebook §9.1): a hero, its definition's spells of the tiers its level teaches (a spell
-    /// with no tier always); any other unit, every spell its profile lists, whatever the tier.
+    /// with no tier always); any other unit, every spell its profile lists, whatever the tier. Their dice are
+    /// <see cref="DiceSteps"/> sizes bigger (Rulebook §3.4).
     /// </summary>
     public IReadOnlyList<AbilityDefinition> KnownSpells
     {
         get
         {
+            var spells = SteppedSpells();
             if (!IsHero)
             {
-                return Definition.KnownSpells;
+                return spells;
             }
 
             var highest = _rules.Levels.HighestTier(Level);
-            return Definition.KnownSpells.Where(s => (s.Spell?.Tier ?? 0) <= highest).ToList();
+            return spells.Where(s => (s.Spell?.Tier ?? 0) <= highest).ToList();
         }
+    }
+
+    private (int Steps, IReadOnlyList<AbilityDefinition> Spells)? _steppedSpells;
+
+    /// <summary>Every spell of the definition with its dice at this unit's <see cref="DiceSteps"/> (cached per step).</summary>
+    private IReadOnlyList<AbilityDefinition> SteppedSpells()
+    {
+        var steps = DiceSteps;
+        if (steps == 0)
+        {
+            return Definition.KnownSpells;
+        }
+
+        if (_steppedSpells is not { } cached || cached.Steps != steps)
+        {
+            var sides = _rules.Levels.SidesPerDiceStep;
+            cached = (steps, Definition.KnownSpells.Select(s => s.WithDiceSteps(steps, sides)).ToList());
+            _steppedSpells = cached;
+        }
+
+        return cached.Spells;
     }
 
     /// <summary>True for a hero: a player-faction character (not an object). Only heroes go Downed (Rulebook §3.3).</summary>

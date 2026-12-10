@@ -39,6 +39,26 @@ public sealed record AbilityDefinition(
     SpellDefinition? Spell = null,
     AmmoType? Ammunition = null)
 {
+    /// <summary>
+    /// A spell with every die <paramref name="steps"/> sizes bigger (Rulebook §3.4): its previewed
+    /// <see cref="Damage"/>, every effect's dice and the dice written in its <see cref="Description"/>. Weapon, innate and
+    /// aid abilities are returned unchanged.
+    /// </summary>
+    public AbilityDefinition WithDiceSteps(int steps, int sidesPerStep = 2)
+    {
+        if (steps <= 0 || Spell is null)
+        {
+            return this;
+        }
+
+        var spell = Spell.WithDiceSteps(steps, sidesPerStep);
+        var damage = Damage.Stepped(steps, sidesPerStep);
+        var description = DiceText.Stepped(Description, steps, sidesPerStep);
+        return ReferenceEquals(spell, Spell) && damage == Damage && description == Description
+            ? this
+            : this with { Description = description, Damage = damage, Spell = spell };
+    }
+
     /// <summary>True for weapon and innate attacks (they roll to hit and deal <see cref="Damage"/>).</summary>
     public bool IsAttack => Source is AbilitySource.Weapon or AbilitySource.Innate;
 

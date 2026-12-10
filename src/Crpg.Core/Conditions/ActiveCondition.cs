@@ -21,4 +21,14 @@ public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLe
 
     /// <summary>The Might of the unit that gave it (Unstable's blast adds the caster's Might, Rulebook §7); 0 = none.</summary>
     public int SourceMight { get; init; }
+
+    /// <summary>
+    /// The dice steps of the unit that gave it (its level, Rulebook §3.4): Poisoned, Unstable, Braced, Accelerated,
+    /// Superconductor and Searing Weapon roll their dice that many sizes bigger; 0 = base dice.
+    /// </summary>
+    public int DiceSteps { get; init; }
+
+    /// <summary>The definition's effects with their dice <see cref="DiceSteps"/> sizes bigger.</summary>
+    public IEnumerable<ConditionEffect> Effects(int sidesPerStep) =>
+        DiceSteps <= 0 ? Definition.Effects : Definition.Effects.Select(e => e.WithDiceSteps(DiceSteps, sidesPerStep));
 }

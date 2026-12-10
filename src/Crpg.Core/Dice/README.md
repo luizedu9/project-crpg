@@ -15,7 +15,13 @@
 - `static bool TryParse(string? text, out DiceExpression result)`
 - `int Roll(IDiceRoller roller, int diceMultiplier = 1, ICollection<DieResult>? faces = null)` — rolls `Count × multiplier`
   dice, adds `Bonus` once; each die is appended to `faces` when given.
+- `DiceExpression Stepped(int steps, int sidesPerStep = 2)` — the dice `steps` sizes bigger (`d4 → d6 → … → d14`;
+  Rulebook §3.4); dice below `d4` and 0 steps unchanged.
 - `string ToString()` — canonical `1d8+3`.
+
+### `DiceText.cs` — static class `DiceText`
+- `string Stepped(string text, int steps, int sidesPerStep = 2)` — every `NdS` written in rules text made `steps` sizes
+  bigger (a spell's or a condition's one line); a bare `d20` is left alone.
 
 ### `DieResult.cs` — `readonly record struct DieResult(int Sides, int Value)` — one rolled die.
 

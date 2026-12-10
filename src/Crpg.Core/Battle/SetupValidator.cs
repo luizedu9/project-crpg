@@ -67,6 +67,9 @@ internal static class SetupValidator
         Require(definition.Stride >= 0, $"Unit '{placement.Id}' has negative Stride.");
         Require(definition.MaxMana >= 0, $"Unit '{placement.Id}' has negative MaxMana.");
         Require(
+            definition.Level >= 1 && definition.Level <= rules.Levels.MaxLevel,
+            $"Unit '{placement.Id}' has level {definition.Level}, outside 1..{rules.Levels.MaxLevel} (Rulebook §3.4).");
+        Require(
             definition.KnownSpells.All(s => s.IsSpell),
             $"Unit '{placement.Id}' lists a non-spell ability among its spells.");
         Require(

@@ -15,10 +15,10 @@
 | `EliteRules.cs` | The Elite template's numbers (Rulebook §19); `RulesConfig.Elite`. |
 | `EliteTemplate.cs` | The Elite template (Rulebook §19): a stronger version of any non-hero creature. |
 | `Faction.cs` | Side a unit fights for. |
-| `LevelRules.cs` | Experience and levels (Rulebook §3.4); `RulesConfig.Levels`. |
+| `LevelRules.cs` | Experience and levels (Rulebook §3.4); `RulesConfig.Levels`. `DiceStepLevels` (4, 8, 12), `SidesPerDiceStep` (2), `DiceSteps(level)`. |
 | `StrideSteps.cs` | Walking with action tokens (Rulebook §4.3): steps are paid from the current Stride action's points; when the next… |
 | `StrideWalk.cs` | The result of walking a path with action tokens (`Walk`): the index of the last cell reached, the movement points… |
 | `TurnResources.cs` | Per-turn resources (Rulebook §5.2, §4.3): the action tokens left, the movement points left in the current Stride… |
-| `Unit.cs` | Runtime state of one unit in a battle. |
-| `UnitDefinition.cs` | Immutable unit content (Rulebook §3.2, §8): attributes, base stats, starting items and equipment, innate abilities… |
+| `Unit.cs` | Runtime state of one unit in a battle. `Level` (a hero's from XP, any other unit's `UnitDefinition.Level`), `DiceSteps`, `SpellDice(dice)`; `KnownSpells` come with their dice stepped (cached per step); `SteppedConditionEffects` / `SteppedEffects(condition)` give condition effects with their giver's dice steps (Rulebook §3.4). |
+| `UnitDefinition.cs` | Immutable unit content (Rulebook §3.2, §8): attributes, base stats, `Level` (a creature's fixed level, 1 by default; heroes ignore it), starting items and equipment, innate abilities… |
 | `UnitId.cs` | Identity of a unit in a battle; the only way other layers refer to units. |

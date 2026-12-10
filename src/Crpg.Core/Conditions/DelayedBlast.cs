@@ -10,4 +10,9 @@ namespace Crpg.Core.Conditions;
 /// (<c>Magic.Chemistry.GoOff</c>).
 /// </summary>
 public sealed record DelayedBlast(DiceExpression Damage, DiceExpression Splash, int Radius, DamageType Type)
-    : ConditionEffect;
+    : ConditionEffect
+{
+    /// <inheritdoc/>
+    public override ConditionEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage.Stepped(steps, sidesPerStep), Splash = Splash.Stepped(steps, sidesPerStep) };
+}

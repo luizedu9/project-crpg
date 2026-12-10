@@ -78,7 +78,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `ToxicCloudEffectResource.cs` | Toxic Cloud effect content (Rulebook §16, §4.9): a Toxic Cloud fills the spell's area. |
 | `TransmuteEffectResource.cs` | Transmute (Rulebook §17): converts the target's ground state on its connected cells within `Reach`, or a whole… |
 | `TransposeEffectResource.cs` | Transpose (Rulebook §17): moves up to `MaxCells` cells of a water, oil or ice field onto chosen connected cells… |
-| `UnitResource.cs` | Unit content (Rulebook §3) edited as `content/units/*.tres`, including which visual scene shows it (PROJECT_SPEC §7). |
+| `UnitResource.cs` | Unit content (Rulebook §3) edited as `content/units/*.tres`, including which visual scene shows it (PROJECT_SPEC §7) and a creature's fixed `Level` (1–12, Rulebook §3.4). |
 | `UnitSpawnResource.cs` | One unit placed by an encounter: which unit, which side, which starting cell. |
 | `VaporizeEffectResource.cs` | Vaporize (Rulebook §13): the area's wet and icy cells boil; only the units on them are scalded. |
 | `WeaponResource.cs` | Weapon content edited as `content/weapons/*.tres`: a source of abilities, held in the right hand. |

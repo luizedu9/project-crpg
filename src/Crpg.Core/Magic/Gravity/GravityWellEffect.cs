@@ -8,4 +8,9 @@ namespace Crpg.Core.Magic;
 /// occupied cells and at the center; a unit moved at least 1 cell takes <paramref name="Damage"/> + Might (half on a
 /// Graze; null: none — Cyclone's damage is its own, Rulebook §13). No collision damage.
 /// </summary>
-public sealed record GravityWellEffect(int Cells, int GrazeCells, DiceExpression? Damage) : SpellEffect;
+public sealed record GravityWellEffect(int Cells, int GrazeCells, DiceExpression? Damage) : SpellEffect
+{
+    /// <inheritdoc/>
+    public override SpellEffect WithDiceSteps(int steps, int sidesPerStep) =>
+        this with { Damage = Damage?.Stepped(steps, sidesPerStep) };
+}

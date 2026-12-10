@@ -83,12 +83,14 @@ internal static class SnapshotReader
         foreach (var entry in snapshot.Ground)
         {
             state.Ground.Add(entry.Cell, entry.Kind, entry.Rounds);
+            state.Ground.RestoreDiceSteps(entry.Cell, entry.Kind, entry.DiceSteps);
         }
 
         state.AreaEffects.Reset();
         foreach (var entry in snapshot.AreaEffects)
         {
             state.AreaEffects.Add(entry.Cell, entry.Kind, entry.Rounds);
+            state.AreaEffects.RestoreDiceSteps(entry.Cell, entry.Kind, entry.DiceSteps);
         }
 
         state.RestoreDrops(
@@ -197,6 +199,7 @@ internal static class SnapshotReader
             Clock = new UnitId(saved.Clock),
             Stacks = saved.Stacks,
             SourceMight = saved.SourceMight,
+            DiceSteps = saved.DiceSteps,
         };
     }
 }

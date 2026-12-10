@@ -181,6 +181,7 @@ public static class ContentMapper
             NeverActs = unit.NeverActs,
             Gold = unit.Gold,
             XpReward = unit.XpReward,
+            Level = unit.Level,
             Shop = unit.Shop.Select(o => new ShopOffer(ToItem(o.Item!), o.Price, o.Stock, o.Quantity)).ToList(),
             Greeting = unit.Greeting,
             Resistances = resistances,
