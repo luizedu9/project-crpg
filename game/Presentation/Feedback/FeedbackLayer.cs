@@ -1,3 +1,4 @@
+using Crpg.Core.Abilities;
 using Crpg.Core.Magic;
 using Godot;
 
@@ -54,8 +55,12 @@ public partial class FeedbackLayer : Node2D
     /// <summary>Pixels above the unit center where text starts.</summary>
     [Export] public float TextOffset { get; set; } = 30f;
 
-    /// <summary>Floats <c>-amount</c> above <paramref name="world"/>; does not block.</summary>
-    public void ShowDamage(Vector2 world, int amount) => Float(world, $"-{amount}", DamageColor);
+    /// <summary>
+    /// Floats <c>-amount</c> above <paramref name="world"/> in its type's colour (<see cref="DamageColors"/>;
+    /// <see cref="DamageColor"/> without a type, e.g. HP spent on a spell); does not block.
+    /// </summary>
+    public void ShowDamage(Vector2 world, int amount, DamageType? type = null) =>
+        Float(world, $"-{amount}", DamageColors.For(type) ?? DamageColor);
 
     /// <summary>Floats a healed amount ("+5") at <paramref name="world"/>.</summary>
     public void ShowHeal(Vector2 world, int amount) => Float(world, $"+{amount}", HealColor);

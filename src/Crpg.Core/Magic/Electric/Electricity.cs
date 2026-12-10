@@ -57,7 +57,7 @@ internal static class Electricity
 
     /// <summary>
     /// Whether <paramref name="cell"/> shocks <paramref name="unit"/> when it enters or starts its turn there: electrified,
-    /// by a field that hasn't shocked it yet; never an object or a unit off the ground (Levitated, Buoyant).
+    /// by a field that hasn't shocked it yet; never an object or a unit off the ground (Levitated).
     /// </summary>
     internal static bool Shocks(BattleState state, Unit unit, GridPos cell) =>
         !unit.IsObject && !unit.IgnoresGroundStates && state.AreaEffects.Has(cell, AreaEffect.Electrified)

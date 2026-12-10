@@ -1,4 +1,5 @@
 using Crpg.Core.Battle.Events;
+using Crpg.Game.Presentation.Feedback;
 using Godot;
 
 namespace Crpg.Game.UI;
@@ -36,9 +37,15 @@ public partial class DiceCard : PanelContainer
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         row.AddThemeConstantOverride("separation", 8);
         column.AddChild(row);
+        var tint = DamageColors.For(DamageColors.TypeOf(roll)); // damage dice and modifier in the type's colour
         foreach (var die in roll.Dice)
         {
             var view = DieView.Create(die, textureFor(die.Sides));
+            if (tint is { } dieTint)
+            {
+                view.SetTint(dieTint);
+            }
+
             card._dice.Add(view);
             row.AddChild(view);
         }
@@ -47,10 +54,10 @@ public partial class DiceCard : PanelContainer
         sum.AddThemeConstantOverride("separation", 6);
         if (DiceRollText.Modifier(roll.Modifier) is { Length: > 0 } modifier)
         {
-            sum.AddChild(MakeLabel(modifier, 20, Muted));
+            sum.AddChild(MakeLabel(modifier, 20, tint ?? Muted));
         }
 
-        sum.AddChild(MakeLabel(DiceRollText.Total(roll.Total), 24, Colors.White));
+        sum.AddChild(MakeLabel(DiceRollText.Total(roll.Total), 24, tint ?? Colors.White));
         row.AddChild(sum);
         card._sum = sum;
 

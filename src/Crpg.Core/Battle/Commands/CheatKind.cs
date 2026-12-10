@@ -50,4 +50,10 @@ public enum CheatKind
 
     /// <summary>Full HP (gets up), every pool full, tokens (on its turn), reaction, no conditions.</summary>
     Restore,
+
+    /// <summary>
+    /// Takes the unit out of play for the rest of the map: 0 HP, not Downed or Unconscious, no drops or XP (to test with
+    /// fewer heroes).
+    /// </summary>
+    Remove,
 }

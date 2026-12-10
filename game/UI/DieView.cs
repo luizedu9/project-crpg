@@ -19,6 +19,7 @@ public partial class DieView : Control
     private DieResult _die;
     private Texture2D? _texture;
     private Color _highlight = Edge;
+    private Color? _tint;
     private int _shown;
     private bool _rolling;
     private double _flicker;
@@ -35,6 +36,13 @@ public partial class DieView : Control
 
     /// <summary>Outline and number color once landed (gold for a natural 20, red for a natural 1).</summary>
     public void SetHighlight(Color color) => _highlight = color;
+
+    /// <summary>Outline and number color while tumbling and once landed: a damage die's type color.</summary>
+    public void SetTint(Color color)
+    {
+        _tint = color;
+        _highlight = color;
+    }
 
     /// <summary>Starts tumbling (random faces, wobble) until <see cref="Land"/>.</summary>
     public void StartRolling()
@@ -83,11 +91,11 @@ public partial class DieView : Control
     {
         var center = Size / 2;
         var radius = Mathf.Min(Size.X, Size.Y) / 2 - 2;
-        var edge = _rolling ? Edge : _highlight;
+        var edge = _rolling ? _tint ?? Edge : _highlight;
         var textOffset = 0f;
         if (_texture is not null)
         {
-            DrawTextureRect(_texture, new Rect2(Vector2.Zero, Size), tile: false);
+            DrawTextureRect(_texture, new Rect2(Vector2.Zero, Size), tile: false, _tint ?? Colors.White);
         }
         else
         {
@@ -114,7 +122,7 @@ public partial class DieView : Control
         // Digits are about 0.7 × ascent tall, so this baseline centers them on the die.
         var origin = new Vector2(center.X - textSize.X / 2, center.Y + textOffset + font.GetAscent(fontSize) * 0.36f);
         DrawStringOutline(font, origin, text, HorizontalAlignment.Left, -1, fontSize, 4, Colors.Black);
-        DrawString(font, origin, text, HorizontalAlignment.Left, -1, fontSize, _rolling ? Text : _highlight == Edge ? Text : _highlight);
+        DrawString(font, origin, text, HorizontalAlignment.Left, -1, fontSize, _rolling ? _tint ?? Text : _highlight == Edge ? Text : _highlight);
     }
 
     /// <summary>

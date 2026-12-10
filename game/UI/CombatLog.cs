@@ -24,10 +24,20 @@ public partial class CombatLog : PanelContainer
     private bool _dragLeft;
     private bool _dragTop;
 
-    /// <summary>Appends <paramref name="line"/> as plain text.</summary>
-    public void Append(string line)
+    /// <summary>Appends <paramref name="line"/> as plain text, in <paramref name="color"/> when given (typed damage).</summary>
+    public void Append(string line, Color? color = null)
     {
-        Lines.AddText(line);
+        if (color is { } tint)
+        {
+            Lines.PushColor(tint);
+            Lines.AddText(line);
+            Lines.Pop();
+        }
+        else
+        {
+            Lines.AddText(line);
+        }
+
         Lines.Newline();
         while (Lines.GetParagraphCount() > MaxLines)
         {

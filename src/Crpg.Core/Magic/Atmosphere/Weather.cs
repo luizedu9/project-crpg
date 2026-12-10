@@ -11,7 +11,8 @@ namespace Crpg.Core.Magic;
 /// Atmosphere's weather (Rulebook §13, §4.9): the weather zones — Cyclone chills and draws its units toward its centre,
 /// Heat Wave heats, Tempest wets and charges (each to a unit that enters it or ends its turn inside) — and Wind, whose gust
 /// blows the airborne effects away (the clouds' cells, and every weather zone whose centre it covers,
-/// <see cref="WeatherCentre"/>). Weather is in the air: it affects every unit inside, Levitated and Buoyant ones too.
+/// <see cref="WeatherCentre"/>) — never a gravity zone, which bends the ground. Weather is in the air: it affects every
+/// unit inside, Levitated ones too.
 /// </summary>
 internal static class Weather
 {

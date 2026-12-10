@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gswsnng5k7gu"
-path="res://.godot/imported/press.png-b21691bba4eecff122e7df825014a800.ctex"
+uid="uid://ba10aflit0ht2"
+path="res://.godot/imported/orbit_lock.png-5fa3578158af8b99893969780a8903be.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/gravity/press.png"
-dest_files=["res://.godot/imported/press.png-b21691bba4eecff122e7df825014a800.ctex"]
+source_file="res://assets/placeholder/spells/gravity/orbit_lock.png"
+dest_files=["res://.godot/imported/orbit_lock.png-5fa3578158af8b99893969780a8903be.ctex"]
 
 [params]
 

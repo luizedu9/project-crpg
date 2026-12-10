@@ -239,10 +239,10 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect` |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
-| Forced movement | `PushResolver` (conditions scale it, oil and ice lengthen it, Heavy doubles collisions), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
+| Forced movement | `PushResolver` (Pinned stops it, oil and ice lengthen it; a pull into its caster collides), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
 | Temperature | `Magic/Thermal/Temperature` (heating and chilling effects, overloads); its conditions from the catalog |
 | Lightning | `Lightning` (chains and lines through conductors, Superconductor); `SpellExecutor` grounds the Charged units hit and heats them after the last jump; `Electricity` keeps Electrify's fields and Ball Lightning's orbs on the battle state (saved) |
-| Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles wet cells, steam and ice; the derived `Map` flags oil and the heavy ground of Press and Cyclone for `Pathfinder` / `StrideSteps`; `GroundChanged` / `AreaEffectChanged` events |
+| Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles wet cells, steam and ice; the derived `Map` flags oil and the heavy ground of Cyclone for `Pathfinder` / `StrideSteps` (which double every step of a Slow unit); `GroundChanged` / `AreaEffectChanged` events |
 | Objects | Units with a `BattleObject` (walls on the derived map; terrain left when destroyed) |
 | Per-character data | `UnitDefinition.MaxMana`, `Spells` (content: `UnitResource`) |
 | Content | `content/spells/*.tres` (`SpellResource` + effect resources) |
@@ -328,11 +328,11 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   1.5 times against it (allies in an area are rolled against, Rulebook §2.4), a benefit to an ally (healing,
   protection) counts once; the caster is never caught in its own area. It adds the board (igniting oil under units,
   laying oil, steam), lightning jumps and Drop's shockwave, a combo bonus for a condition its side can cash in (Charged
-  and Wet for lightning, Heavy for Crush, Overheated / Frostbite / Levitated for their payoffs, Scorched / Chilled for an overload, oil for heat), and
+  and Wet for lightning, Slow for Drop, Overheated / Frostbite / Levitated for their payoffs, Scorched / Chilled for an overload, oil for heat), and
   subtracts its cost to the caster (Mana, Heat, other resources), adding the Heat a cold spell gives. Options are compared **per action token**; a cast
   needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
-  needing real planning (Shroud, Distill, Condense, Surge, Conduit Line, Wind, zone-only spells — Lighten, Press, Hush, Slipstream — and Transmute, Transpose, Fixation,
-  Exchange, Solidify, Permute) are not used; `ChoosesUnits` spells (Levitate, Drop) take every enemy.
+  needing real planning (Shroud, Distill, Condense, Surge, Conduit Line, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
+  Exchange, Solidify, Permute) are not used.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
   otherwise equips a carried ranged weapon and throws.
@@ -435,6 +435,7 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   | `damage <n>` (`dmg`, `hurt`) | deals n plain damage (no roll, no Resistance) |
   | `kill` | takes the target to 0 HP (a hero goes Downed; a Downed hero falls Unconscious) |
   | `killall` | defeats every living enemy on the map (drops, XP; may end the combat or battle) |
+  | `remove` (`bench`) | takes the target out of play for the rest of the map: 0 HP, not Downed or Unconscious, so off the board — no turns, not carried to the next map, no drops or XP (to test with fewer heroes) |
   | `mana [n]` | sets Mana, full without n |
   | `kinetic [n]`, `heat [n]` (`thermal`) | sets Kinetic / Heat, full without n (full Kinetic doesn't make it Charged) |
   | `catalyst [n]`, `solvent [n]`, `precipitate [n]` | sets a Chemistry component, full without n |

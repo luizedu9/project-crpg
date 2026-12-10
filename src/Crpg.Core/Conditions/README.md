@@ -24,10 +24,9 @@ in `ConditionRules`).
 | `ConductsLightning.cs` | Lightning conducts through the holder as if it had the spell's conductor (Wet, Rulebook §4.9): chain jumps reach it… |
 | `DefenseModifier.cs` | Adds `Bonus` to the unit's Defense against every attack (Hardened +2; Corroded −2). |
 | `DelayedBlast.cs` | Unstable (Rulebook §7): at the end of its bearer's next turn it goes off — the bearer takes `Damage` + the Might of… |
-| `DoublesCollisionDice.cs` | Collisions the holder takes part in double their dice, before splitting (Heavy; Rulebook §4.4). |
-| `ForcedMovementModifier.cs` | Scales the cells of every shove, pull or slide on the holder, rounded down (Rulebook §4.4): Heavy × ½, Buoyant × 2. |
+| `DoublesMovementCost.cs` | Every step the holder walks costs double movement (Slow; Rulebook §4.3, §7) — like heavy ground, and not again on… |
 | `HpCastingMultiplier.cs` | No effect by itself: each stack multiplies the HP a unit pays to cast with HP (Corruption, Rulebook §9.3) —… |
-| `IgnoresGroundStates.cs` | The holder ignores ground states (Buoyant, Levitated; Rulebook §4.1): no oil slip, no soaking from water, no burning… |
+| `IgnoresGroundStates.cs` | The holder ignores ground states (Levitated; Rulebook §4.1): no oil slip, no soaking from water, no burning… |
 | `IncomingAttackModifier.cs` | Attack rolls of `Delivery` against the holder get `Bonus` (Levitated: ranged +2). |
 | `NoForcedMovement.cs` | The holder can't be shoved, pulled or slid (Pinned; Rulebook §4.4). |
 | `NoMeleeAttacks.cs` | The holder can neither make nor receive melee attacks (Levitated, Rulebook §7): no melee weapon, unarmed or natural… |
@@ -38,7 +37,6 @@ in `ConditionRules`).
 | `ProjectileBoost.cs` | The bearer's next physical projectile gets `AttackBonus` to its roll and `Damage` in its damage roll; the condition… |
 | `ProjectileChill.cs` | Frost Tip (Rulebook §12): the bearer's next ranged weapon attack (a physical projectile), on a Hit or Critical,… |
 | `StartOfTurnDamage.cs` | At the start of the bearer's turn it takes `Damage` of `Type` — no roll to hit, no Might (Poisoned: `1d4` Chemical,… |
-| `StrideAdjustment.cs` | Adds `Points` to each Stride action, after any `StrideModifier` (Buoyant: +2). |
 | `StrideModifier.cs` | Scales the unit's movement points at the start of its turn by `Numerator`/`Denominator`, rounded down (Arrested:… |
 | `Superconducts.cs` | Superconductor (Rulebook §7, §14): the bearer counts as Charged for lightning, but its clock's (the caster's) own… |
 | `TokenLoss.cs` | Stunned (Rulebook §7): the bearer starts its next turn with `Tokens` fewer action tokens; the condition ends as that… |

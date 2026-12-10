@@ -18,32 +18,18 @@ public sealed record ConditionCatalog
         "arrested", "Arrested", "Stride halved; cannot use Reactions.", 1,
         [new StrideModifier(1, 2), new NoReactions()]);
 
-    /// <summary>Stride and forced movement halved, collisions doubled, 2 turns; removes Buoyant.</summary>
-    public ConditionDefinition Heavy { get; init; } = new(
-        "heavy", "Heavy",
-        "Stride halved; forced movement on it halved; collisions it takes part in double their dice.", 2,
-        [new StrideModifier(1, 2), new ForcedMovementModifier(1, 2), new DoublesCollisionDice()])
-    {
-        Cancels = "buoyant",
-    };
-
-    /// <summary>Stride +2, forced movement doubled, ignores ground states, 2 turns; removes Heavy.</summary>
-    public ConditionDefinition Buoyant { get; init; } = new(
-        "buoyant", "Buoyant", "Stride +2; forced movement on it doubled; ignores ground states.", 2,
-        [new StrideAdjustment(2), new ForcedMovementModifier(2, 1), new IgnoresGroundStates()])
-    {
-        Cancels = "heavy",
-    };
+    /// <summary>Every step it walks costs double movement, 2 turns (Dilation, Rulebook §7, §11).</summary>
+    public ConditionDefinition Slow { get; init; } = new(
+        "slow", "Slow", "Every step it walks costs double movement.", 2, [new DoublesMovementCost()]);
 
     /// <summary>
-    /// Buoyant given by Lighten's zone (Rulebook §11): the same effects, held while the unit stands in the zone
-    /// (<c>Magic.Gravity.UpdateZones</c> gives and takes it; it never counts down); removes Heavy.
+    /// Orbit Lock's link (Rulebook §11): no effect of its own; at each round end the bearer slides 1 cell toward its
+    /// partner (<c>Magic.Orbit</c> gives and takes it with the link; it never counts down).
     /// </summary>
-    public ConditionDefinition Lightened { get; init; } = new(
-        "lightened", "Buoyant", "Stride +2; forced movement on it doubled; ignores ground states. While in Lighten's zone.", 1,
-        [new StrideAdjustment(2), new ForcedMovementModifier(2, 1), new IgnoresGroundStates()])
+    public ConditionDefinition OrbitLocked { get; init; } = new(
+        "orbit_locked", "Orbit Lock",
+        "Drawn toward its partner: 1 cell at each round end. When they meet, both take damage and are Pinned.", 1, [])
     {
-        Cancels = "heavy",
         UntilCombatEnds = true,
     };
 
@@ -200,7 +186,7 @@ public sealed record ConditionCatalog
     public ConditionDefinition Silenced { get; init; } = new(
         "silenced", "Silenced", "Cannot cast spells, Reaction spells included.", 1, [new NoSpells()]);
 
-    /// <summary>Can't Stride or be shoved, pulled or slid, 1 turn (Crush; Rulebook §4.4, §11).</summary>
+    /// <summary>Can't Stride or be shoved, pulled or slid, 1 turn (Orbit Lock; Rulebook §4.4, §11).</summary>
     public ConditionDefinition Pinned { get; init; } = new(
         "pinned", "Pinned", "Cannot Stride; cannot be shoved or pulled.", 1, [new NoStride(), new NoForcedMovement()]);
 
@@ -253,7 +239,7 @@ public sealed record ConditionCatalog
     /// <summary>Every condition in the catalog.</summary>
     public IReadOnlyList<ConditionDefinition> All =>
     [
-        Arrested, Heavy, Buoyant, Lightened, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
+        Arrested, Slow, OrbitLocked, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
         Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
         Hardened, Unstable, VenomCoating, Poisoned, Corroded, Corruption, Accelerated, Braced,
     ];

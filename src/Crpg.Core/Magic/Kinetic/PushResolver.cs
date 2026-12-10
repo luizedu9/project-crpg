@@ -11,7 +11,7 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Forced movement (Rulebook §4.4): Push, slides (Juggernaut's shove aside) and pulls move a unit cell by cell without
-/// Striding; Heavy halves it, Buoyant doubles it, Pinned prevents it; entering oil or ice it slides farther (Lubrication);
+/// Striding; Pinned prevents it; entering oil or ice it slides farther (Lubrication);
 /// burning cells entered burn. Stopped early by a wall, the map edge, a blocked corner, an object or a unit, the unit takes
 /// the collision damage.
 /// </summary>
@@ -58,7 +58,7 @@ internal static class PushResolver
         {
             var damage = RollEvents.Damage(
                 caster, target, RollPurpose.CollisionDamage, push.CollisionDamage, outcome, [], 0, ability.DamageType,
-                dice, state.Rules, events, doubleDice: HeavyCollision(state, target, slide.BlockedBy));
+                dice, state.Rules, events);
             foreach (var pending in Collide(state, reactions, caster, target, slide.BlockedBy, damage, events))
             {
                 yield return pending;
@@ -113,8 +113,7 @@ internal static class PushResolver
 
         var damage = RollEvents.Damage(
             caster, target, RollPurpose.CollisionDamage, slide.CollisionDamage, outcome, [],
-            slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events,
-            doubleDice: HeavyCollision(state, target, moved.BlockedBy));
+            slide.AddsMight ? 0 : -caster.DamageBonus, ability.DamageType, dice, state.Rules, events);
         foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
         {
             yield return pending;
@@ -123,8 +122,8 @@ internal static class PushResolver
 
     /// <summary>
     /// Gravitic Pull (Rulebook §11): <paramref name="target"/> is pulled toward the caster, <see cref="PullEffect.Cells"/>
-    /// (<see cref="PullEffect.GrazeCells"/> on a Graze) — after Anchor — stopping beside the caster without a collision;
-    /// stopped early by anything else it takes the collision dice + Might, split like Push. Objects don't move.
+    /// (<see cref="PullEffect.GrazeCells"/> on a Graze) — after Anchor. Stopped early it takes the collision dice + Might:
+    /// in full when it bumps into the caster (who takes none), split like Push with any other unit. Objects don't move.
     /// </summary>
     internal static IEnumerable<PendingReaction> Pull(
         BattleState state,
@@ -155,7 +154,7 @@ internal static class PushResolver
         }
 
         var (dx, dy) = GridDirection.Snap(target.Position, caster.Position);
-        var moved = Slide(state, target, dx, dy, cells, dice, events, toward: caster.Position);
+        var moved = Slide(state, target, dx, dy, cells, dice, events, toward: caster.Position, bumpsGoal: true);
         if (!moved.StoppedEarly || !target.IsAlive || state.Phase == BattlePhase.Ended)
         {
             yield break;
@@ -163,8 +162,9 @@ internal static class PushResolver
 
         var damage = RollEvents.Damage(
             caster, target, RollPurpose.CollisionDamage, pull.CollisionDamage, outcome, [], 0, ability.DamageType,
-            dice, state.Rules, events, doubleDice: HeavyCollision(state, target, moved.BlockedBy));
-        foreach (var pending in Collide(state, reactions, caster, target, moved.BlockedBy, damage, events))
+            dice, state.Rules, events);
+        var other = moved.BlockedBy == caster.Id ? null : moved.BlockedBy; // the caster holds: the target takes it all
+        foreach (var pending in Collide(state, reactions, caster, target, other, damage, events))
         {
             yield return pending;
         }
@@ -172,12 +172,12 @@ internal static class PushResolver
 
     /// <summary>
     /// Slides <paramref name="unit"/> up to <paramref name="cells"/> along (dx, dy) (Push, slides, pulls): the
-    /// distance after its conditions (Heavy, Buoyant, Pinned); it stops before anything in the way (stopped early: a
+    /// distance after its conditions (Pinned); it stops before anything in the way (stopped early: a
     /// collision). The first oiled or icy cell it enters adds <see cref="MagicRules.LubricationCells"/> to the distance
     /// (Lubrication, Rulebook §4.4; once per movement, none when <paramref name="lubricated"/> — the movement already slid
     /// — or for a unit that ignores ground states). With <paramref name="toward"/> (a pull, a Gravity Well) it also stops,
     /// without a collision, when the next step wouldn't bring it nearer that cell, at that cell, or before a unit standing
-    /// on it. Records <see cref="UnitPushed"/> (also with zero cells moved), then the cells it entered soak or burn it.
+    /// on it — with <paramref name="bumpsGoal"/> (a pull) that unit stops it early instead, a collision. Records <see cref="UnitPushed"/> (also with zero cells moved), then the cells it entered soak or burn it.
     /// </summary>
     internal static UnitPushed Slide(
         BattleState state,
@@ -188,7 +188,8 @@ internal static class PushResolver
         IDiceRoller dice,
         List<IBattleEvent> events,
         GridPos? toward = null,
-        bool lubricated = false)
+        bool lubricated = false,
+        bool bumpsGoal = false)
     {
         cells = unit.ForcedMovement(cells);
         var path = new List<GridPos> { unit.Position };
@@ -200,7 +201,7 @@ internal static class PushResolver
             var next = current.Offset(dx, dy);
             if (toward is { } goal && (current == goal
                 || Octagonal.Distance(next, goal) >= Octagonal.Distance(current, goal)
-                || (next == goal && state.UnitAt(next) is { } there && there.Id != unit.Id)))
+                || (!bumpsGoal && next == goal && state.UnitAt(next) is { } there && there.Id != unit.Id)))
             {
                 break; // reached the point it is drawn to (or the unit on it): no collision
             }
@@ -237,11 +238,6 @@ internal static class PushResolver
     /// <summary>Whether forced movement slides on <paramref name="cell"/>: oil or ice (Lubrication, Rulebook §4.4).</summary>
     internal static bool IsSlick(Battle.IReadOnlyBattleState state, GridPos cell) =>
         state.Ground.Has(cell, GroundState.Oil) || state.Ground.Has(cell, GroundState.Ice);
-
-    /// <summary>Whether a Heavy unit takes part in the collision (Rulebook §4.4): its dice are doubled before splitting.</summary>
-    private static bool HeavyCollision(BattleState state, Unit moved, UnitId? blockedBy) =>
-        ConditionRules.DoublesCollisionDice(moved.Conditions)
-        || (blockedBy is { } other && ConditionRules.DoublesCollisionDice(state.GetUnit(other).Conditions));
 
     /// <summary>
     /// Applies one collision roll (already including the caster's Might): full to the target against an obstacle, half

@@ -54,7 +54,7 @@ public partial class TurnOrderBar : PanelContainer
     public override void _Ready() => Visible = false;
 
     /// <summary>
-    /// Rebuilds on <see cref="BattleStarted"/> and <see cref="CombatJoined"/>, clears on <see cref="ExplorationStarted"/>,
+    /// Rebuilds on <see cref="BattleStarted"/>, <see cref="CombatJoined"/> and <see cref="TurnDelayed"/>, clears on <see cref="ExplorationStarted"/>,
     /// highlights on <see cref="TurnStarted"/>, updates HP on <see cref="DamageDealt"/> / <see cref="UnitHealed"/>,
     /// removes on <see cref="UnitDefeated"/> and <see cref="UnitUnconscious"/>.
     /// </summary>
@@ -65,9 +65,9 @@ public partial class TurnOrderBar : PanelContainer
             case BattleStarted started:
                 Build(started.TurnOrder);
                 break;
-            case CombatJoined joined:
+            case CombatJoined or TurnDelayed:
                 var active = _active;
-                Build(joined.TurnOrder);
+                Build(battleEvent is CombatJoined joined ? joined.TurnOrder : ((TurnDelayed)battleEvent).TurnOrder);
                 _active = active;
                 foreach (var (id, portrait) in _entries)
                 {

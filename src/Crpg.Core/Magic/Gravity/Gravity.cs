@@ -1,6 +1,5 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
-using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Terrain;
@@ -9,28 +8,30 @@ using Crpg.Core.Units;
 namespace Crpg.Core.Magic;
 
 /// <summary>
-/// Gravity's zones (Rulebook §11, §4.9): Lighten makes the units inside Buoyant while they stay, Press weighs its ground
-/// down (double movement; no Buoyant or Levitated), a Gravity Well draws its units toward its centre at each round end.
-/// Zones affect every unit inside, Levitated and Buoyant ones included.
+/// Gravity's zones (Rulebook §11, §4.9): a Gravity Well draws its units toward its centre at each round end; a Warp Field
+/// bends physical projectiles (<see cref="Warp"/>). Zones affect every unit inside, Levitated ones included. Wind never
+/// blows them away: they bend the ground, not the air. Also Dilation's turn delay (<see cref="Delay"/>).
 /// </summary>
 internal static class Gravity
 {
-    /// <summary>Whether <paramref name="unit"/> stands on Press's heavy ground.</summary>
-    internal static bool Pressed(IReadOnlyBattleState state, Unit unit) =>
-        !unit.IsObject && state.AreaEffects.Has(unit.Position, AreaEffect.Press);
-
     /// <summary>
     /// A zone of <paramref name="zone"/> over <paramref name="cells"/> for its round ends (a Gravity Well remembers
-    /// <paramref name="center"/> for each cell, <see cref="BattleState.Wells"/>); <see cref="AreaEffectChanged"/>.
+    /// <paramref name="center"/> for each cell, <see cref="BattleState.Wells"/>; a Warp Field belongs to
+    /// <paramref name="side"/>, <see cref="BattleState.Warps"/>); <see cref="AreaEffectChanged"/>.
     /// </summary>
     internal static void CreateZone(
-        BattleState state, IReadOnlyList<GridPos> cells, ZoneEffect zone, GridPos center, List<IBattleEvent> events)
+        BattleState state, IReadOnlyList<GridPos> cells, ZoneEffect zone, GridPos center, Faction side,
+        List<IBattleEvent> events)
     {
-        if (zone.Zone == AreaEffect.GravityWell)
+        foreach (var cell in cells.Where(state.Map.Contains))
         {
-            foreach (var cell in cells.Where(state.Map.Contains))
+            if (zone.Zone == AreaEffect.GravityWell)
             {
                 state.Wells[cell] = center;
+            }
+            else if (zone.Zone == AreaEffect.WarpField)
+            {
+                state.Warps[cell] = side; // a later Warp Field takes the cell over
             }
         }
 
@@ -38,45 +39,22 @@ internal static class Gravity
     }
 
     /// <summary>
-    /// The zones follow the units (after walks, slides, casts, turn starts and round ends): on Press, a unit loses every
-    /// condition that ignores ground states (Buoyant, Levitated — it floats down gently); in Lighten, a unit without
-    /// Buoyant gains Lighten's Buoyant (<see cref="ConditionCatalog.Lightened"/>) and loses Heavy; out of every Lighten
-    /// zone, Lighten's Buoyant ends.
+    /// Dilation (Rulebook §11): <paramref name="unit"/>'s place in the initiative moves to the end, when it hasn't acted
+    /// this round yet — it acts last this round and in the rounds after; <see cref="TurnDelayed"/>. A unit that already
+    /// acted, or is last already, keeps its place.
     /// </summary>
-    internal static void UpdateZones(BattleState state, List<IBattleEvent> events)
+    internal static void Delay(BattleState state, Unit unit, List<IBattleEvent> events)
     {
-        var conditions = state.Rules.Conditions;
-        foreach (var unit in state.Units.Where(u => u.IsAlive && !u.IsObject)
-                     .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList())
+        var order = state.Initiative;
+        var index = order.ToList().IndexOf(unit.Id);
+        if (state.Phase != BattlePhase.InProgress || index <= state.ActiveIndex || index == order.Count - 1)
         {
-            if (Pressed(state, unit))
-            {
-                foreach (var held in unit.Conditions.Where(c => c.Definition.Effects.Any(e => e is IgnoresGroundStates))
-                             .ToList())
-                {
-                    Remove(unit, held.Definition, events);
-                }
-
-                continue;
-            }
-
-            if (state.AreaEffects.Has(unit.Position, AreaEffect.Lighten))
-            {
-                if (unit.HasCondition(conditions.Heavy.Id))
-                {
-                    Remove(unit, conditions.Heavy, events); // every unit inside is Buoyant (Rulebook §11)
-                }
-
-                if (!unit.HasCondition(conditions.Lightened.Id) && !unit.HasCondition(conditions.Buoyant.Id))
-                {
-                    StateOps.ApplyCondition(state, unit, conditions.Lightened, null, events);
-                }
-            }
-            else if (unit.HasCondition(conditions.Lightened.Id))
-            {
-                Remove(unit, conditions.Lightened, events);
-            }
+            return;
         }
+
+        var moved = order.Where(id => id != unit.Id).Append(unit.Id).ToList();
+        state.SetInitiative(moved);
+        events.Add(new TurnDelayed(unit.Id, state.TurnOrder));
     }
 
     /// <summary>
@@ -88,8 +66,8 @@ internal static class Gravity
 
     /// <summary>
     /// A round-end draw (Gravity Well, Cyclone): every unit on a cell with a centre (<paramref name="centreOf"/>) slides
-    /// 1 cell straight toward it — farthest first, ties by initiative; no roll, no damage, no Anchor; Heavy, Buoyant and
-    /// Pinned change it as forced movement (§4.4).
+    /// 1 cell straight toward it — farthest first, ties by initiative; no roll, no damage, no Anchor;
+    /// Pinned prevents it as forced movement (§4.4).
     /// </summary>
     internal static void DrawToward(
         BattleState state, IDiceRoller dice, List<IBattleEvent> events, Func<GridPos, GridPos?> centreOf)
@@ -124,18 +102,17 @@ internal static class Gravity
             ? center
             : null;
 
-    /// <summary>Forgets the wells whose cells no longer hold one.</summary>
+    /// <summary>Forgets the wells and warps whose cells no longer hold one.</summary>
     internal static void Forget(BattleState state)
     {
         foreach (var cell in state.Wells.Keys.Where(c => !state.AreaEffects.Has(c, AreaEffect.GravityWell)).ToList())
         {
             state.Wells.Remove(cell);
         }
-    }
 
-    private static void Remove(Unit unit, ConditionDefinition condition, List<IBattleEvent> events)
-    {
-        unit.RemoveCondition(condition.Id);
-        events.Add(new ConditionRemoved(unit.Id, condition.Id, condition.Name));
+        foreach (var cell in state.Warps.Keys.Where(c => !state.AreaEffects.Has(c, AreaEffect.WarpField)).ToList())
+        {
+            state.Warps.Remove(cell);
+        }
     }
 }

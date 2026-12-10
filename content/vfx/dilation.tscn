@@ -2,14 +2,13 @@
 
 [ext_resource type="Script" path="res://game/Presentation/Feedback/AreaEffect.cs" id="1_effect"]
 
-[node name="PressEffect" type="Node2D"]
+[node name="DilationEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
-Motion = 2
+Motion = 1
 Color = Color(0.353, 0.227, 0.69, 1)
 AccentColor = Color(0.722, 0.612, 1, 1)
-Radius = 2
+Radius = 1
 Particles = 2
-Rate = 60.0
-FillAlpha = 0.35
-Seconds = 1.1
+Rate = 70.0
+FillAlpha = 0.3

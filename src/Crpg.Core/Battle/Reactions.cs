@@ -296,7 +296,8 @@ internal sealed class Reactions
         }
 
         bonus += ConditionRules.AttackRollBonus(attacker.Conditions) // Dazzled
-            + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery); // Levitated: ranged +2
+            + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery) // Levitated: ranged +2
+            + Warp.ShotBonus(_state, attacker, target.Position, ability); // Warp Field (Rulebook §11)
         var roll = RollEvents.Attack(
             attacker, target, attacker.AttackBonusFor(ability) + bonus, armor, _dice, _state.Rules, events, shared);
 

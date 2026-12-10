@@ -204,21 +204,20 @@ public sealed class ConditionTests
     {
         var ids = ConditionCatalog.Default.All.Select(c => c.Id).ToList();
 
-        Assert.Equal(31, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one; Buoyant twice: Lighten's)
+        Assert.Equal(30, ids.Distinct().Count()); // Rulebook §7 (Blind twice: steam's and the 1-turn one), Orbit Lock's link
         Assert.Contains("corruption", ids);
-        Assert.Equal("buoyant", ConditionCatalog.Default.Heavy.Cancels);
-        Assert.Equal("heavy", ConditionCatalog.Default.Buoyant.Cancels);
+        Assert.Contains("orbit_locked", ids);
     }
 
     [Fact]
-    public void StrideConditions_HalveAddOrStop()
+    public void StrideConditions_HalveOrStop()
     {
         var c = ConditionCatalog.Default;
 
-        Assert.Equal(3, ConditionRules.ModifyStride(Holding(c.Heavy), 6));
-        Assert.Equal(8, ConditionRules.ModifyStride(Holding(c.Buoyant), 6));
+        Assert.Equal(3, ConditionRules.ModifyStride(Holding(c.Arrested), 6));
+        Assert.Equal(6, ConditionRules.ModifyStride(Holding(c.Slow), 6)); // Slow doubles each step's cost instead
         Assert.Equal(0, ConditionRules.ModifyStride(Holding(c.Pinned), 6));
-        Assert.Equal(0, ConditionRules.ModifyStride(Holding(c.Levitated, c.Buoyant), 6));
+        Assert.Equal(0, ConditionRules.ModifyStride(Holding(c.Levitated, c.Slow), 6));
     }
 
     [Fact]

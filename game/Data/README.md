@@ -30,8 +30,9 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `DashEffectResource.cs` | Dash Strike effect content (Rulebook §10): how far the caster dashes before its weapon blow, and the bonus die… |
 | `DarknessEffectResource.cs` | Darkness effect content (Shroud, Rulebook §15): darkness fills the spell's area. |
 | `DeflectEffectResource.cs` | Deflect effect content (Rulebook §10): Defense added against one projectile that hit. |
+| `DelayTurnEffectResource.cs` | Dilation's effect content (Rulebook §11): on a Hit the target's place in the initiative moves to the end, if… |
 | `DistillEffectResource.cs` | Distill (Rulebook §16): Solvent from an adjacent Poisoned unit, the Toxic Cloud the caster stands in, or an adjacent… |
-| `DropEffectResource.cs` | Drop effect content (Rulebook §11): the units holding `Condition` within `Reach` that fall (the spell chooses its… |
+| `DropEffectResource.cs` | Drop effect content (Rulebook §11): the target holding `Condition` falls; the fall's dice (more against a Slow… |
 | `ElectrifyEffectResource.cs` | Electrify effect content (Rulebook §14): the area's cells, and the wet cells connected to them, shock a unit that… |
 | `EncounterContent.cs` | An encounter mapped for the battle: Core placements, each unit's visual scene (null = default) and each item's… |
 | `EncounterResource.cs` | An encounter edited as `content/encounters/*.tres`: a map scene plus unit spawns. |
@@ -56,6 +57,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `MirageEffectResource.cs` | Mirage effect content (Rulebook §15): a reaction lowering an attack that would land on the caster one tier. |
 | `MomentumStrikeEffectResource.cs` | Momentum Strike effect content (Rulebook §10): a melee weapon hit with a bonus die per N kinetic spent. |
 | `OilEffectResource.cs` | Oil effect content (Oil Slick, Rulebook §16): the spell's area becomes oiled. |
+| `OrbitLockEffectResource.cs` | Orbit Lock's effect content (Rulebook §11): the two targets, both Hit, are linked and drawn together; when… |
 | `PermuteEffectResource.cs` | Permute (Rulebook §17): the target ally and the chosen allies within `Reach` of the caster swap places in a cycle. |
 | `PullEffectResource.cs` | Gravitic Pull effect content (Rulebook §11): cells pulled toward the caster, on a Graze, and the collision dice. |
 | `PushEffectResource.cs` | Push effect content (Rulebook §10): cells, the collision dice and the caster's slide back on a Graze. |
@@ -65,7 +67,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `RemoveConditionEffectResource.cs` | Remove-condition effect content (Detonate, Shatter): the condition id ended on the target on a Hit, and with… |
 | `RestoreTokensEffectResource.cs` | Restore Tokens effect content (Haste, Rulebook §10): the caster regains up to `Tokens` spent action tokens, for… |
 | `RimeEffectResource.cs` | Rime (Rulebook §13): the area's wet cells freeze, the caster gains Heat per cell frozen. |
-| `ShatterBonusEffectResource.cs` | Shatter bonus content (Crush, Rulebook §11): listed before the damage, a target holding `Condition` takes `Bonus`… |
 | `ShopOfferResource.cs` | One item a vendor sells (Rulebook §8.7): the item, its price in gold for one purchase of `Quantity`, and how many… |
 | `SignResource.cs` | A sign on the map (Rulebook §18): clicking its cell outside combat walks the leader beside it, then shows the text. |
 | `SiphonHeatEffectResource.cs` | Siphon Heat (Rulebook §12): ends a unit's Overheated or Scorched, or puts out a burning cell, for Heat. |
@@ -84,7 +85,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `WeaponResource.cs` | Weapon content edited as `content/weapons/*.tres`: a source of abilities, held in the right hand. |
 | `WeaponStrikeEffectResource.cs` | Weapon strike effect content (Sweep, Knockback, Rulebook §10): a blow with the caster's melee weapon on each unit hit. |
 | `WindEffectResource.cs` | Wind (Rulebook §13): its gust blows every airborne effect (clouds, weather zones) out of the spell's area. |
-| `ZoneEffectResource.cs` | Zone effect content (Rulebook §4.9, §11, §13): the zone the spell leaves over its area and its round ends — Lighten… |
+| `ZoneEffectResource.cs` | Zone effect content (Rulebook §4.9, §11, §13): the zone the spell leaves over its area and its round ends — Warp… |
 
 ## Adding a new enemy (no code)
 1. `content/abilities/` → New Resource → `AbilityResource`; fill the fields (e.g. `bite.tres`).

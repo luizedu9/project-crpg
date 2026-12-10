@@ -8,7 +8,7 @@ namespace Crpg.Game.Data;
 [GlobalClass]
 public partial class PullEffectResource : SpellEffectResource
 {
-    /// <summary>Cells pulled (3; Heavy, Buoyant and Pinned change it).</summary>
+    /// <summary>Cells pulled (2; Pinned prevents it).</summary>
     [Export] public int Cells { get; set; } = 3;
 
     /// <summary>Cells pulled on a Graze (1).</summary>

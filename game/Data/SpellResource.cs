@@ -110,11 +110,6 @@ public partial class SpellResource : Resource
     /// <summary>The area affects only the caster and its allies (Panacea, Rulebook §16).</summary>
     [Export] public bool AlliesOnly { get; set; }
 
-    /// <summary>
-    /// The caster chooses the units the spell affects (Levitate in its area, Drop among the Levitated; Rulebook §11).
-    /// </summary>
-    [Export] public bool ChoosesUnits { get; set; }
-
     /// <summary>The area affects only units with this condition (e.g. <c>scorched</c>; no content uses it now); empty = all.</summary>
     [Export] public string AreaCondition { get; set; } = "";
 

@@ -56,7 +56,9 @@ public sealed class AiContext
         Func<GridPos, int>? hazard = self.IgnoresGroundStates
             ? null
             : cell => ground.Has(cell, Terrain.GroundState.Burning) ? AiTactics.BurningPenalty : 0;
-        var area = new Pathfinder(State.Map, self.IgnoresGroundStates, State.Rules.Terrain.HeavyGroundCostMultiplier, hazard).FindReachable(
+        var area = new Pathfinder(
+                State.Map, self.IgnoresGroundStates, State.Rules.Terrain.HeavyGroundCostMultiplier, hazard, self.IsSlow)
+            .FindReachable(
             self.Position,
             int.MaxValue,
             cell => State.UnitAt(cell) is { } other && other.Id != self.Id,

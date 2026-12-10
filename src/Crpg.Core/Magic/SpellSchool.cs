@@ -15,7 +15,7 @@ public enum SpellSchool
     /// <summary>Weather, advanced Thermal: water, ice, steam, wind and weather zones; uses Heat (Rulebook §13).</summary>
     Atmosphere,
 
-    /// <summary>Mass and weight; spends Kinetic to make units Heavy, Buoyant or Levitated and to pull them (Rulebook §11).</summary>
+    /// <summary>Mass and weight; spends Kinetic to make units Slow or Levitated and to pull them (Rulebook §11).</summary>
     Gravity,
 
     /// <summary>

@@ -218,6 +218,42 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
+    public void Wind_NeverBlowsAGravityZoneAway_EvenOverItsCentre()
+    {
+        var warp = Ground("warp_zone", new ZoneEffect(AreaEffect.WarpField, 3));
+        var well = Ground("well_zone", new GravityWellEffect(2, 1, null), new ZoneEffect(AreaEffect.GravityWell, 3));
+        var battle = Started(["A........", ".........", "........c"], new FixedDiceRoller(20, 1),
+            Mage(Wind, warp, well), Foe('c'));
+        battle.Use('A', warp, new GridPos(3, 0));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.Use('A', well, new GridPos(4, 2));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        var warped = battle.State.AreaEffects.CellsWith(AreaEffect.WarpField).ToList();
+        var wells = battle.State.AreaEffects.CellsWith(AreaEffect.GravityWell).ToList();
+        Assert.NotEmpty(warped);
+        Assert.NotEmpty(wells);
+        Assert.Null(WeatherCentre.Of(battle.State, new GridPos(3, 0), AreaEffect.WarpField)); // no "Wind blows it away" text
+        Assert.Null(WeatherCentre.Of(battle.State, new GridPos(4, 2), AreaEffect.GravityWell));
+        var gust = battle.Engine.GetAreaCells(Id('A'), Wind.Id, new GridPos(1, 0));
+        Assert.Contains(new GridPos(3, 0), gust);
+        Assert.Contains(new GridPos(4, 2), gust);
+
+        var result = battle.Use('A', Wind, new GridPos(1, 0)); // the gust covers both centres
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.DoesNotContain(result.Events, e => e is AreaEffectChanged);
+        Assert.Equal(warped, battle.State.AreaEffects.CellsWith(AreaEffect.WarpField));
+        Assert.Equal(wells, battle.State.AreaEffects.CellsWith(AreaEffect.GravityWell));
+    }
+
+    /// <summary>A lab gravity zone spell: radius 1 on a cell, 1 token, no roll.</summary>
+    private static AbilityDefinition Ground(string id, params SpellEffect[] effects) => WithTokens(1, TestContent.WithArea(
+        new RadiusArea(1), TestContent.Spell(id, SpellSchool.Gravity, Delivery.Ranged, 0, 8, TargetRule.Cell, "1d1",
+            new ManaCost(1), effects))) with { Attack = AttackAttribute.None };
+
+    [Fact]
     public void Quench_ProtectsTheWholeGroupForTheRestOfTheSpell_WettingEach_AndGainingHeat()
     {
         var pyromancer = TestContent.Arcwright() with { Spells = [HeatBurst] };

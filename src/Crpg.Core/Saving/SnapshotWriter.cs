@@ -58,6 +58,13 @@ internal static class SnapshotWriter
                 .ToList(),
             state.WeatherCentres.OrderBy(w => w.Key.Zone).ThenBy(w => w.Key.Cell.Y).ThenBy(w => w.Key.Cell.X)
                 .Select(w => new WeatherCentreSnapshot(w.Key.Cell, w.Key.Zone, w.Value))
+                .ToList(),
+            state.Warps.OrderBy(t => t.Key.Y).ThenBy(t => t.Key.X)
+                .Select(t => new TailwindSnapshot(t.Key, t.Value))
+                .ToList(),
+            state.Orbits.Select(o => new OrbitSnapshot(
+                    o.First.Value, o.Second.Value, o.Caster.Value, o.Damage.ToString(), o.RoundCells, o.Condition,
+                    o.RoundsLeft))
                 .ToList());
     }
 

@@ -46,6 +46,7 @@
 | `LightningJumped.cs` | Arc Discharge (Rulebook §14) jumped from `From` to `To`, a Charged or Wet enemy; its own roll follows. |
 | `MovePointsGained.cs` | Surge (Rulebook §10): `Unit` gains `Points` movement points this turn. |
 | `MovementAnchored.cs` | Anchor (Rulebook §11): `Reactor` held `Target` in place against `Source`'s shove, pull or slide; the movement (and… |
+| `OrbitLockChanged.cs` | Orbit Lock (Rulebook §11): `First` and `Second` were linked (`Locked`) or their link ended — they met, the… |
 | `ObjectCreated.cs` | An object appeared (a stone wall or pillar, Rulebook §4.8): `Unit` covers `Cells` (its position first) with `Hp`. |
 | `ObjectMelted.cs` | An object that doesn't last after combat goes away when the combat ends (Rulebook §18); `UnitDefeated` follows and… |
 | `OpportunityAttackMade.cs` | `Attacker` spends its reaction on an opportunity attack with `Ability` against `Target`, who is leaving its reach… |
@@ -60,6 +61,7 @@
 | `ShotRicocheted.cs` | Ricochet (Rulebook §10): the shot that hit `From` bounced to `To`, another enemy; its own roll follows. |
 | `SneakChanged.cs` | A hero entered (`Sneaking` true) or left stealth by choice (Rulebook §18). |
 | `TokensRestored.cs` | Haste (Rulebook §10): `Unit` regained `Tokens` spent action tokens (for Strides and weapon attacks only) and now has… |
+| `TurnDelayed.cs` | Dilation (Rulebook §11): `Unit`'s place in the initiative moved to the end; `TurnOrder` is the new order. |
 | `TurnEnded.cs` | `Unit`'s turn ended. |
 | `TurnStarted.cs` | `Unit`'s turn began with fresh resources. |
 | `UnitDefeated.cs` | `Unit` reached 0 HP: out of the turn order, its cell is free (Rulebook §3.3). |

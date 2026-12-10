@@ -220,9 +220,13 @@ public sealed class Unit
     public IReadOnlyList<ActiveCondition> Conditions => _conditions;
 
     /// <summary>True when the unit has the condition <paramref name="conditionId"/>.</summary>
-    public bool HasCondition(string conditionId) => _conditions.Any(c => c.Definition.Id == conditionId);
+    public bool HasCondition(string conditionId) =>
+        _conditions.Any(c => c.Definition.Id == conditionId || c.Definition.CountsAs == conditionId);
 
-    /// <summary>Whether the unit ignores ground states now (Buoyant, Levitated; Rulebook §4.1). Objects always do.</summary>
+    /// <summary>Whether every step it walks costs double now (Slow; Rulebook §4.3).</summary>
+    public bool IsSlow => ConditionRules.DoublesMovementCost(_conditions);
+
+    /// <summary>Whether the unit ignores ground states now (Levitated; Rulebook §4.1). Objects always do.</summary>
     public bool IgnoresGroundStates => IsObject || ConditionRules.IgnoresGroundStates(_conditions);
 
     /// <summary>The pool of <paramref name="kind"/>.</summary>

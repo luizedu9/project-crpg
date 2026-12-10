@@ -159,6 +159,20 @@ internal static class SnapshotReader
             state.WeatherCentres[(weather.Cell, weather.Zone)] = weather.Centre;
         }
 
+        state.Warps.Clear();
+        foreach (var warp in snapshot.Warps ?? [])
+        {
+            state.Warps[warp.Cell] = warp.Side;
+        }
+
+        state.Orbits.Clear();
+        foreach (var orbit in snapshot.Orbits ?? [])
+        {
+            state.Orbits.Add(new Magic.OrbitLink(
+                new UnitId(orbit.First), new UnitId(orbit.Second), new UnitId(orbit.Caster),
+                Dice.DiceExpression.Parse(orbit.Damage), orbit.RoundCells, orbit.Condition, orbit.RoundsLeft));
+        }
+
         state.Scores.Clear();
         foreach (var s in snapshot.Scores)
         {

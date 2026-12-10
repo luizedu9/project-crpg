@@ -32,7 +32,13 @@ public sealed record TerrainRules
     /// <summary>Slipstream's tailwind: + this to each Stride of its side's units inside, − this for enemies (Rulebook §13).</summary>
     public int TailwindStride { get; init; } = 2;
 
-    /// <summary>Entering Press's heavy ground costs this many times the step's cost (Rulebook §11).</summary>
+    /// <summary>
+    /// Warp Field (Rulebook §11): + this to its side's projectiles shot from inside it, − this to enemy
+    /// projectiles that cross it.
+    /// </summary>
+    public int WarpShot { get; init; } = 2;
+
+    /// <summary>Entering heavy ground (Cyclone, Rulebook §13), or any step of a Slow unit (§7), costs this many times the step's cost.</summary>
     public int HeavyGroundCostMultiplier { get; init; } = 2;
 
     /// <summary>A burning cell lights darkness within this distance (Rulebook §4.9).</summary>

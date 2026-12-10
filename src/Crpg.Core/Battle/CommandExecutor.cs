@@ -685,6 +685,11 @@ internal sealed class CommandExecutor
 
         if (_state.Phase != BattlePhase.Ended)
         {
+            Magic.Orbit.DrawLinks(_state, _dice, events); // Orbit Locks draw their pairs together (Rulebook §11)
+        }
+
+        if (_state.Phase != BattlePhase.Ended)
+        {
             Magic.Weather.DrawCyclones(_state, _dice, events); // so do Cyclones (Rulebook §13)
         }
 

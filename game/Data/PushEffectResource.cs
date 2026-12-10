@@ -8,7 +8,7 @@ namespace Crpg.Game.Data;
 [GlobalClass]
 public partial class PushEffectResource : SpellEffectResource
 {
-    /// <summary>Cells pushed (halved on a Graze; Heavy, Buoyant and Pinned change it).</summary>
+    /// <summary>Cells pushed (halved on a Graze; Pinned prevents it).</summary>
     [Export] public int Cells { get; set; } = 4;
 
     /// <summary>Collision dice when the target stops early, e.g. <c>2d6</c>.</summary>

@@ -11,7 +11,7 @@ public sealed class DamageDealtPresenter(UnitViewRegistry units, FeedbackLayer f
     public Task PresentAsync(DamageDealt battleEvent)
     {
         var target = units.Get(battleEvent.Target);
-        feedback.ShowDamage(target.GlobalPosition, battleEvent.Amount);
+        feedback.ShowDamage(target.GlobalPosition, battleEvent.Amount, battleEvent.Type);
         target.SetHealth(battleEvent.HpAfter);
         return Task.CompletedTask;
     }

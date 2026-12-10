@@ -17,6 +17,6 @@ public enum CellFlags
     /// <summary>Oil (Rulebook §4.9): a walk that enters it stops there. Set on the battle's derived map.</summary>
     Slippery = 8,
 
-    /// <summary>Heavy ground — Press (Rulebook §11), Cyclone (§13): entering costs double movement for every unit, Buoyant ones too.</summary>
+    /// <summary>Heavy ground — Cyclone (Rulebook §13): entering costs double movement for every unit (a Slow one too, not twice).</summary>
     HeavyGround = 16,
 }

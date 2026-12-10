@@ -84,6 +84,9 @@ internal static class Cheats
                 : state.UnitAt(cell) is not null ? ValidationReason.Occupied
                 : ValidationReason.None,
             CheatKind.Restore => unit.IsObject ? ValidationReason.InvalidTarget : ValidationReason.None,
+            CheatKind.Remove => unit.IsObject ? ValidationReason.InvalidTarget
+                : !unit.IsOnBoard ? ValidationReason.UnitDefeated
+                : ValidationReason.None,
             _ => ValidationReason.InvalidTarget,
         };
     }
@@ -193,6 +196,10 @@ internal static class Cheats
                 unit.HasReaction = true;
                 Cleanse(unit, events);
                 break;
+            case CheatKind.Remove:
+                events.Add(new CheatUsed(unit.Id, cheat.Kind, "removed from play"));
+                Remove(unit, events);
+                break;
             default:
                 throw new ArgumentException($"Unknown cheat {cheat.Kind}.", nameof(cheat));
         }
@@ -264,6 +271,22 @@ internal static class Cheats
         }
 
         Hurt(state, unit, unit.Hp, events);
+    }
+
+    /// <summary>
+    /// Out of play: 0 HP without Downed or Unconscious, so it is off the board — no turns, its cell free, not carried to
+    /// the next map, not counted for victory. Keeps its items; drops nothing and gives no XP.
+    /// </summary>
+    private static void Remove(Unit unit, List<IBattleEvent> events)
+    {
+        Cleanse(unit, events);
+        unit.Hp = 0;
+        unit.IsDowned = false;
+        unit.IsUnconscious = false;
+        unit.IsStabilized = false;
+        unit.Bleeding = 0;
+        unit.Resources = TurnResources.None;
+        events.Add(new UnitDefeated(unit.Id));
     }
 
     private static void FillPools(Unit unit, List<IBattleEvent> events)

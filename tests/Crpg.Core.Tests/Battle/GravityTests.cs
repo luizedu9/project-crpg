@@ -13,7 +13,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// The Gravity school (Rulebook §11) and the conditions it plays with (Heavy, Buoyant, Levitated; §7). 'A' is the test
+/// The Gravity school (Rulebook §11) and the conditions it plays with (Slow, Levitated; §7). 'A' is the test
 /// mage (Might 2, Finesse 0, Intellect 0, 10 mana, Defense 12); other letters are 30 HP dummies (Defense 12). Most tests
 /// use lab versions (<see cref="Free"/>: 1 token, no kinetic) so a test isolates one rule; the real costs have their own
 /// test. Initiative rolls come first, one per unit in argument order (A rolls 20).
@@ -23,62 +23,53 @@ public sealed class GravityTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static readonly AbilityDefinition WeighDown = TestContent.WithIntellect(TestContent.Spell(
-        "weigh_down", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("heavy")));
-
-    private static readonly AbilityDefinition Lighten = TestContent.WithIntellect(TestContent.Spell(
-        "lighten", SpellSchool.Gravity, Delivery.Ranged, 0, 4, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new ApplyConditionEffect("buoyant")));
+    /// <summary>A lab single-target Slow (Dilation's Slow on one unit, rolled with Intellect).</summary>
+    private static readonly AbilityDefinition SlowLab = TestContent.WithIntellect(TestContent.Spell(
+        "slow_lab", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("slow")));
 
     private static readonly AbilityDefinition Pull = TestContent.WithTokens(2, TestContent.Spell(
         "gravitic_pull", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "1d6",
         new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new PullEffect(3, 1, DiceExpression.Parse("1d6"))));
-
-    private static readonly AbilityDefinition Crush = TestContent.WithTokens(2, TestContent.Spell(
-        "crush", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Enemy, "2d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2),
-        new DamageEffect(DiceExpression.Parse("2d6")) { BoostCondition = "heavy", BoostedDamage = DiceExpression.Parse("3d6") }));
 
     private static readonly AbilityDefinition Levitate = TestContent.WithIntellect(TestContent.WithTokens(2, TestContent.Spell(
         "levitate", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
         new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new ApplyConditionEffect("levitated"))));
 
     private static readonly AbilityDefinition Drop = TestContent.Spell(
-        "drop", SpellSchool.Gravity, Delivery.Ranged, 0, 0, TargetRule.Self, "2d6", new ManaCost(1),
+        "drop", SpellSchool.Gravity, Delivery.Ranged, 1, 8, TargetRule.OtherUnit, "2d6", new ManaCost(1),
         new DropEffect(DiceExpression.Parse("2d6"), DiceExpression.Parse("4d6"), DiceExpression.Parse("1d6")))
-        is var drop ? drop with { Spell = drop.Spell! with { ChoosesUnits = true } } : null!;
+        is var drop ? drop with { Spell = drop.Spell! with { TargetCondition = "levitated" } } : null!;
 
-    /// <summary>Lab Weigh Down as the Rulebook has it: radius 1, enemies only, 2d6 + Might and Heavy.</summary>
-    private static readonly AbilityDefinition WeighDownArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
+    /// <summary>Lab Dilation as the Rulebook has it: radius 1, enemies only, Slow and a delayed turn.</summary>
+    private static readonly AbilityDefinition Dilation = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
         TestContent.Spell(
-            "weigh_down_area", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Cell, "2d6",
-            new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new DamageEffect(DiceExpression.Parse("2d6")),
-            new ApplyConditionEffect("heavy")))));
+            "dilation", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d1",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("slow"), new DelayTurnEffect()))));
 
-    /// <summary>Lab Gravitic Pull as the Rulebook has it: radius 1 here, enemies only, nearest the caster first.</summary>
+    /// <summary>Lab Orbit Lock as the Rulebook has it: two enemies within 4 of each other, 2d6 + Might when they meet.</summary>
+    private static readonly AbilityDefinition OrbitLock = Free(TestContent.Spell(
+        "orbit_lock", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Enemy, "2d6",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 5, 3), new OrbitLockEffect(DiceExpression.Parse("2d6"))))
+        is var orbit ? orbit with { Spell = orbit.Spell! with { SecondTarget = true, PairRange = 4 } } : null!;
+
+    /// <summary>A lab area Gravitic Pull on a cell (radius 1, enemies only), to show the nearest-first order.</summary>
     private static readonly AbilityDefinition PullArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
         TestContent.Spell(
             "pull_area", SpellSchool.Gravity, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
             new ResourceAndManaCost(EnergyKind.Kinetic, 5, 3), new PullEffect(3, 1, DiceExpression.Parse("2d6"))))));
 
-    /// <summary>Lab Crush as the Rulebook has it: radius 1, enemies only, a Frostbitten enemy shatters, Pinned.</summary>
-    private static readonly AbilityDefinition CrushArea = Enemies(Free(TestContent.WithArea(new RadiusArea(1),
-        TestContent.Spell(
-            "crush_area", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.Cell, "3d6",
-            new ResourceAndManaCost(EnergyKind.Kinetic, 5, 4), new ShatterBonusEffect(DiceExpression.Parse("1d6")),
-            new DamageEffect(DiceExpression.Parse("3d6"))
-            {
-                BoostCondition = "heavy", BoostedDamage = DiceExpression.Parse("4d6"),
-            },
-            new ApplyConditionEffect("pinned")))));
+    /// <summary>Lab Gravitic Pull as the Rulebook has it: cast on the caster, every enemy within 3, pulled 2 (Graze 1).</summary>
+    private static readonly AbilityDefinition PullAround = Free(TestContent.Spell(
+        "pull_around", SpellSchool.Gravity, Delivery.Ranged, 0, 0, TargetRule.Self, "1d6",
+        new ResourceAndManaCost(EnergyKind.Kinetic, 5, 3), new PullEffect(2, 1, DiceExpression.Parse("2d6"))))
+        is var around ? around with { Spell = around.Spell! with { Area = new RadiusArea(3), EnemiesOnly = true } } : null!;
 
-    /// <summary>Lab Levitate as the Rulebook has it: radius 1 here, the caster chooses its units.</summary>
-    private static readonly AbilityDefinition LevitateArea = Free(TestContent.WithArea(new RadiusArea(1),
+    /// <summary>Lab Upheaval as the Rulebook has it: radius 2, every enemy in the area Levitated.</summary>
+    private static readonly AbilityDefinition Upheaval = Enemies(Free(TestContent.WithArea(new RadiusArea(2),
         TestContent.Spell(
-            "levitate_area", SpellSchool.Gravity, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d1",
-            new ResourceAndManaCost(EnergyKind.Kinetic, 4, 3), new ApplyConditionEffect("levitated"))))
-        is var lift ? lift with { Spell = lift.Spell! with { ChoosesUnits = true } } : null!;
+            "upheaval", SpellSchool.Gravity, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d1",
+            new ResourceAndManaCost(EnergyKind.Kinetic, 6, 4), new ApplyConditionEffect("levitated")))));
 
     /// <summary>A lab zone spell: radius 1, no roll.</summary>
     private static AbilityDefinition Zone(AreaEffect zone) => Free(TestContent.WithArea(new RadiusArea(1),
@@ -135,51 +126,36 @@ public sealed class GravityTests
 
     private static GridPos At(TestBattle battle, char marker) => battle.UnitOf(marker).Position;
 
-    // ---- Weigh Down, Lighten (Heavy and Buoyant)
+    // ---- Slow
 
     [Fact]
-    public void WeighDown_PaysKineticAndMana_AndMakesAnAllyHeavy_WithoutARoll()
+    public void Slow_PaysKineticAndMana_AndMakesAnAllySlow_WithoutARoll()
     {
         var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 3 } };
-        var battle = Started(["A....b", "....z."], new FixedDiceRoller(20, 1, 1), rules, Caster(WeighDown), Friend('b'), Foe('z'));
-        Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', WeighDown, 'b').Reason);
+        var battle = Started(["A....b", "....z."], new FixedDiceRoller(20, 1, 1), rules, Caster(SlowLab), Friend('b'), Foe('z'));
+        Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', SlowLab, 'b').Reason);
         battle.Move('A', new GridPos(2, 0)); // a Stride ending 2 away: +3 kinetic
 
-        var result = battle.Use('A', WeighDown, 'b');
+        var result = battle.Use('A', SlowLab, 'b');
 
         Assert.True(result.IsAccepted);
         Assert.DoesNotContain(result.Events, e => e is AttackRolled);
-        Assert.True(battle.UnitOf('b').HasCondition("heavy"));
-        Assert.Equal(3, battle.UnitOf('b').StridePerToken); // 6 halved
+        Assert.True(battle.UnitOf('b').HasCondition("slow"));
+        Assert.True(battle.UnitOf('b').IsSlow);
+        Assert.Equal(6, battle.UnitOf('b').StridePerToken); // Slow doubles the steps' cost, not the Stride
         Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
         Assert.Equal(9, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
-    public void Lighten_OnYourself_MakesYouBuoyant_AndWeighDownThenRemovesIt()
+    public void Slow_OnAnEnemy_IsRolledWithIntellect_AndAGrazeGivesNothing()
     {
-        var battle = Started(["A..b", "...z"], new FixedDiceRoller(20, 1, 1), Caster(Free(Lighten), Free(WeighDown)), Friend('b'),
-            Foe('z'));
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10), Caster(Free(SlowLab)), Foe('c'));
 
-        Assert.True(battle.Use('A', Free(Lighten), 'A').IsAccepted);
-        Assert.Equal(8, battle.UnitOf('A').StridePerToken); // Stride 6 + 2
-        Assert.True(battle.Use('A', Free(Lighten), 'b').IsAccepted);
-        var result = battle.Use('A', Free(WeighDown), 'b');
-
-        Assert.Contains(new ConditionRemoved(Id('b'), "buoyant", "Buoyant"), result.Events);
-        Assert.True(battle.UnitOf('b').HasCondition("heavy"));
-        Assert.False(battle.UnitOf('b').HasCondition("buoyant"));
-    }
-
-    [Fact]
-    public void WeighDown_OnAnEnemy_IsRolledWithIntellect_AndAGrazeGivesNothing()
-    {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10), Caster(Free(WeighDown)), Foe('c'));
-
-        var result = battle.Use('A', Free(WeighDown), 'c');
+        var result = battle.Use('A', Free(SlowLab), 'c');
 
         Assert.Contains(result.Events, e => e is AttackRolled { Outcome: RollOutcome.Graze });
-        Assert.False(battle.UnitOf('c').HasCondition("heavy"));
+        Assert.False(battle.UnitOf('c').HasCondition("slow"));
     }
 
     // ---- Gravitic Pull
@@ -198,16 +174,29 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void GraviticPull_StopsBesideTheCaster_WithoutACollision()
+    public void GraviticPull_BumpsIntoTheCaster_AndOnlyThePulledUnitTakesTheCollision()
     {
-        var battle = Started(["A.c..."], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
+        // c is pulled 3 from 2: it reaches 1, then bumps into A: 1d6 (4) + Might 2, all of it to c
+        var battle = Started(["A.c..."], new FixedDiceRoller(20, 1, 15, 4), Caster(Free(Pull)), Foe('c'));
+
+        var result = battle.Use('A', Free(Pull), 'c');
+
+        Assert.Equal(new GridPos(1, 0), At(battle, 'c'));
+        Assert.Contains(result.Events, e => e is UnitPushed { StoppedEarly: true });
+        Assert.Equal(30 - 6, battle.UnitOf('c').Hp);
+        Assert.Equal(20, battle.UnitOf('A').Hp);
+    }
+
+    [Fact]
+    public void GraviticPull_EndingBesideTheCaster_WithNoDistanceLeft_DoesntCollide()
+    {
+        var battle = Started(["A...c."], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
 
         var result = battle.Use('A', Free(Pull), 'c');
 
         Assert.Equal(new GridPos(1, 0), At(battle, 'c'));
         Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
         Assert.Equal(30, battle.UnitOf('c').Hp);
-        Assert.Equal(20, battle.UnitOf('A').Hp);
     }
 
     [Fact]
@@ -234,29 +223,14 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void GraviticPull_OnAHeavyUnit_IsHalved()
+    public void GraviticPull_OnASlowUnit_MovesItsFullDistance()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15, 15), Caster(Free(WeighDown), Free(Pull)), Foe('c'));
-        battle.Use('A', Free(WeighDown), 'c');
+        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15, 15), Caster(Free(SlowLab), Free(Pull)), Foe('c'));
+        battle.Use('A', Free(SlowLab), 'c');
 
         battle.Use('A', Free(Pull), 'c');
 
-        Assert.Equal(new GridPos(5, 0), At(battle, 'c')); // 3 halved, rounded down
-    }
-
-    // ---- Crush
-
-    [Fact]
-    public void Crush_Deals2d6PlusMight_Or3d6AgainstAHeavyTarget()
-    {
-        var plain = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 2, 2), Caster(Free(Crush)), Foe('c'));
-        plain.Use('A', Free(Crush), 'c');
-        Assert.Equal(30 - 6, plain.UnitOf('c').Hp);
-
-        var heavy = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 15, 2, 2, 2), Caster(Free(WeighDown), Free(Crush)), Foe('c'));
-        heavy.Use('A', Free(WeighDown), 'c');
-        heavy.Use('A', Free(Crush), 'c');
-        Assert.Equal(30 - 8, heavy.UnitOf('c').Hp);
+        Assert.Equal(new GridPos(3, 0), At(battle, 'c')); // Slow changes walking, not forced movement
     }
 
     // ---- Levitate and Levitated
@@ -308,33 +282,32 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void Levitate_AffectsTheChosenUnits_AndAChosenAllyIsntRolledAgainst()
+    public void Levitate_OnAnAlly_IsntRolled_AndOnAnEnemyIs()
     {
-        // b (ally), c and d (enemies) are in the area; the caster chooses b and c: only c is rolled (15)
-        var battle = Started(["A...bc", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15), Caster(LevitateArea),
-            Friend('b'), Foe('c'), Foe('d'));
+        var battle = Started(["A.b.c"], new FixedDiceRoller(20, 1, 1, 15), Caster(Free(Levitate)), Friend('b'), Foe('c'));
 
-        var result = battle.Engine.Execute(new UseAbilityCommand(
-            Id('A'), LevitateArea.Id, new GridPos(4, 0), Chosen: [At(battle, 'b'), At(battle, 'c')]));
+        var lifted = battle.Use('A', Free(Levitate), 'b');
+        var rolled = battle.Use('A', Free(Levitate), 'c');
 
-        Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Single(result.Events.OfType<AttackRolled>());
+        Assert.DoesNotContain(lifted.Events, e => e is AttackRolled);
+        Assert.Single(rolled.Events.OfType<AttackRolled>());
         Assert.True(battle.UnitOf('b').HasCondition("levitated"));
         Assert.True(battle.UnitOf('c').HasCondition("levitated"));
-        Assert.False(battle.UnitOf('d').HasCondition("levitated"));
     }
 
     [Fact]
-    public void Levitate_WithNoneChosen_AffectsEveryEnemyInTheArea()
+    public void Upheaval_LevitatesEveryEnemyInTheArea_NotAllies_AndAGrazeGivesNothing()
     {
-        var battle = Started(["A...bc", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 15), Caster(LevitateArea),
-            Friend('b'), Foe('c'), Foe('d'));
+        // one d20 for the area (Rulebook §4.7): 15 hits both enemies; the ally b is never rolled against
+        var battle = Started(["A...bc", ".....d", "......", "......", "e....."], new FixedDiceRoller(20, 1, 1, 1, 1, 15),
+            Caster(Upheaval), Friend('b'), Foe('c'), Foe('d'), Foe('e'));
 
-        Assert.True(battle.Use('A', LevitateArea, new GridPos(4, 0)).IsAccepted);
+        Assert.True(battle.Use('A', Upheaval, new GridPos(5, 1)).IsAccepted);
 
         Assert.False(battle.UnitOf('b').HasCondition("levitated"));
         Assert.True(battle.UnitOf('c').HasCondition("levitated"));
         Assert.True(battle.UnitOf('d').HasCondition("levitated"));
+        Assert.False(battle.UnitOf('e').HasCondition("levitated")); // out of the area
     }
 
     [Theory]
@@ -360,22 +333,22 @@ public sealed class GravityTests
     // ---- Drop
 
     [Fact]
-    public void Drop_WithNoLevitatedEnemy_HasNoEffect()
+    public void Drop_OnAUnitThatIsntLevitated_IsRefused()
     {
         var battle = Started(["A..c"], new FixedDiceRoller(20, 1), Caster(Drop), Foe('c'));
 
-        Assert.Equal(ValidationReason.NoEffect, battle.Use('A', Drop, 'A').Reason);
+        Assert.Equal(ValidationReason.TargetLacksCondition, battle.Use('A', Drop, 'c').Reason);
     }
 
     [Fact]
-    public void Drop_DropsOnlyTheChosenLevitatedUnits()
+    public void Drop_DropsOnlyItsTarget()
     {
         var give = TerrainTests.Give("levitated");
         var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 3, 3), Caster(give, Drop), Foe('c'), Foe('d'));
         battle.Use('A', give, 'c');
         battle.Use('A', give, 'd');
 
-        var result = battle.Engine.Execute(new UseAbilityCommand(Id('A'), Drop.Id, At(battle, 'A'), Chosen: [At(battle, 'd')]));
+        var result = battle.Use('A', Drop, 'd');
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.True(battle.UnitOf('c').HasCondition("levitated"));
@@ -392,7 +365,7 @@ public sealed class GravityTests
             Caster(Free(Levitate), Drop), Foe('c'), Foe('d'), Friend('b'));
         battle.Use('A', Free(Levitate), 'c');
 
-        var result = battle.Use('A', Drop, 'A');
+        var result = battle.Use('A', Drop, 'c');
 
         Assert.True(result.IsAccepted);
         Assert.Single(result.Events.OfType<AttackRolled>()); // only d's shockwave roll
@@ -403,17 +376,17 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void Drop_OnAHeavyTarget_Falls4d6()
+    public void Drop_OnASlowTarget_Falls4d6()
     {
         var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 15, 1, 1, 1, 1),
-            Caster(Free(WeighDown), Free(Levitate), Drop), Foe('c'));
-        battle.Use('A', Free(WeighDown), 'c');
+            Caster(Free(SlowLab), Free(Levitate), Drop), Foe('c'));
+        battle.Use('A', Free(SlowLab), 'c');
         battle.Use('A', Free(Levitate), 'c');
 
-        battle.Use('A', Drop, 'A');
+        battle.Use('A', Drop, 'c');
 
         Assert.Equal(30 - 6, battle.UnitOf('c').Hp); // 4 × 1 + Might 2
-        Assert.True(battle.UnitOf('c').HasCondition("heavy")); // Levitated removes no other condition
+        Assert.True(battle.UnitOf('c').HasCondition("slow")); // Levitated removes no other condition
     }
 
     // ---- Gravity Well
@@ -514,21 +487,18 @@ public sealed class GravityTests
     // ---- Area spells as the Rulebook has them
 
     [Fact]
-    public void WeighDown_HitsEveryEnemyInItsArea_AndAGrazeGivesNoHeavy()
+    public void GraviticPull_CastOnTheCaster_PullsEachEnemyWithinThreeTwoCells()
     {
-        // one d20 (15): c is hit: 2d6 (3, 3) + 2 and Heavy; d (Defense 17) is grazed: the same roll, (3 + 3 + 2) / 2,
-        // no Heavy; b, an ally, is spared
-        var battle = Started(["A...cb", ".....d"], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3),
-            Caster(WeighDownArea), Foe('c'), Friend('b'), ('d', TestContent.Dummy(hp: 30, defense: 17), E));
+        // c and d are 3 away (15, 15): each pulled 2 cells; e is 5 away, out of the area
+        var battle = Started(["c..A..d.e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15), Caster(PullAround),
+            Foe('c'), Foe('d'), Foe('e'));
 
-        var result = battle.Use('A', WeighDownArea, new GridPos(5, 0));
+        var result = battle.Use('A', PullAround, 'A');
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal(30 - 8, battle.UnitOf('c').Hp);
-        Assert.True(battle.UnitOf('c').HasCondition("heavy"));
-        Assert.Equal(30 - 4, battle.UnitOf('d').Hp);
-        Assert.False(battle.UnitOf('d').HasCondition("heavy"));
-        Assert.Equal(30, battle.UnitOf('b').Hp);
+        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(4, 0), At(battle, 'd'));
+        Assert.Equal(new GridPos(8, 0), At(battle, 'e'));
     }
 
     [Fact]
@@ -545,66 +515,197 @@ public sealed class GravityTests
         Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
     }
 
-    [Fact]
-    public void Crush_ShattersAFrostbittenEnemy_AndPinsEveryEnemyHit()
-    {
-        // c is Frostbitten: 3d6 + 1d6 (all 1s) + 2, and its Frostbite ends; d is Heavy: 4d6 (all 1s) + 2
-        var frostbite = TerrainTests.Give("frostbite");
-        var heavy = TerrainTests.Give("heavy");
-        var battle = Started(["A...cd"], new FixedDiceRoller(20, 1, 1, 15, 1, 1, 1, 1, 1, 1, 1, 1),
-            Caster(frostbite, heavy, CrushArea), Foe('c'), Foe('d'));
-        battle.Use('A', frostbite, 'c');
-        battle.Use('A', heavy, 'd');
 
-        var result = battle.Use('A', CrushArea, new GridPos(4, 0));
+    // ---- Dilation
+
+    [Fact]
+    public void Dilation_SlowsEachEnemyHit_AndMovesItsTurnToTheEnd_AGrazeGivesNothing()
+    {
+        // order A (20), c (15), d (10), b (5); one d20 (15): c is hit, d (Defense 17) grazed, b is an ally
+        var battle = Started(["A...cd", "....b."], new FixedDiceRoller(20, 15, 10, 5, 15),
+            Caster(Dilation), Foe('c'), ('d', TestContent.Dummy(hp: 30, defense: 17), E), Friend('b'));
+
+        var result = battle.Use('A', Dilation, new GridPos(4, 0));
 
         Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal(30 - 6, battle.UnitOf('c').Hp);
-        Assert.False(battle.UnitOf('c').HasCondition("frostbite"));
-        Assert.Equal(30 - 6, battle.UnitOf('d').Hp);
+        Assert.True(battle.UnitOf('c').HasCondition("slow"));
+        Assert.False(battle.UnitOf('d').HasCondition("slow"));
+        Assert.False(battle.UnitOf('b').HasCondition("slow"));
+        Assert.Equal([Id('A'), Id('d'), Id('b'), Id('c')], battle.State.TurnOrder);
+        Assert.Contains(result.Events, e => e is TurnDelayed { Unit.Value: "c" });
+        battle.EndTurn('A');
+        Assert.Equal(Id('d'), battle.State.ActiveUnit);
+    }
+
+    [Fact]
+    public void Dilation_DoesntMoveAUnitThatAlreadyActed()
+    {
+        // c acts first (20), then A (10): c has acted, so its place stays
+        var battle = Started(["A...c"], new FixedDiceRoller(10, 20, 15), Caster(Dilation), Foe('c'));
+        battle.EndTurn('c');
+
+        var result = battle.Use('A', Dilation, new GridPos(4, 0));
+
+        Assert.True(battle.UnitOf('c').HasCondition("slow"));
+        Assert.DoesNotContain(result.Events, e => e is TurnDelayed);
+        Assert.Equal([Id('c'), Id('A')], battle.State.TurnOrder);
+    }
+
+    // ---- Orbit Lock
+
+    private static CommandResult UsePair(TestBattle battle, AbilityDefinition spell, char first, char second) =>
+        battle.Engine.Execute(new UseAbilityCommand(
+            Id('A'), spell.Id, battle.UnitOf(first).Position, battle.UnitOf(second).Position));
+
+    [Fact]
+    public void OrbitLock_DrawsTheTwoTogether_AndWhenTheyMeet_EachTakesDamageAndIsPinned()
+    {
+        // one d20 (15) for both: both hit; c 2 → 3 → 4, d 6 → 5: they meet; one 2d6 roll (3, 3) + Might 2 to each
+        var battle = Started(["A.c...d"], new FixedDiceRoller(20, 1, 1, 15, 3, 3), Caster(OrbitLock), Foe('c'), Foe('d'));
+
+        var result = UsePair(battle, OrbitLock, 'c', 'd');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(4, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(5, 0), At(battle, 'd'));
+        Assert.Equal(30 - 8, battle.UnitOf('c').Hp);
+        Assert.Equal(30 - 8, battle.UnitOf('d').Hp);
         Assert.True(battle.UnitOf('c').HasCondition("pinned"));
         Assert.True(battle.UnitOf('d').HasCondition("pinned"));
+        Assert.False(battle.UnitOf('c').HasCondition("orbit_locked"));
+        Assert.Contains(result.Events, e => e is OrbitLockChanged { Locked: false });
+        Assert.Single(result.Events.OfType<DiceRolled>(), d => d.Purpose == RollPurpose.Attack && !d.Repeat); // one roll for both
+    }
+
+    [Fact]
+    public void OrbitLock_NeedsBothHit_AndTheTwoWithinFourOfEachOther()
+    {
+        var far = Started(["A.c....d"], new FixedDiceRoller(20, 1, 1), Caster(OrbitLock), Foe('c'), Foe('d'));
+        Assert.False(UsePair(far, OrbitLock, 'c', 'd').IsAccepted);
+
+        // d (Defense 17) is grazed: nothing moves
+        var grazed = Started(["A.c...d"], new FixedDiceRoller(20, 1, 1, 15), Caster(OrbitLock), Foe('c'),
+            ('d', TestContent.Dummy(hp: 30, defense: 17), E));
+        var result = UsePair(grazed, OrbitLock, 'c', 'd');
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(2, 0), At(grazed, 'c'));
+        Assert.Equal(new GridPos(6, 0), At(grazed, 'd'));
+        Assert.False(grazed.UnitOf('c').HasCondition("orbit_locked"));
+    }
+
+    [Fact]
+    public void OrbitLock_HeldApart_DrawsOneCellEachRoundEnd_AndMeetsThen()
+    {
+        // c is Pinned for the cast: only d slides (6 → 4); at the round end c (no longer Pinned) slides 2 → 3: they meet
+        var pin = TerrainTests.Give("pinned");
+        var battle = Started(["A.c...d"], new FixedDiceRoller(20, 1, 1, 15, 1, 1), Caster(pin, OrbitLock),
+            Foe('c'), Foe('d'));
+        battle.Use('A', pin, 'c');
+
+        var result = UsePair(battle, OrbitLock, 'c', 'd');
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(4, 0), At(battle, 'd'));
+        Assert.True(battle.UnitOf('c').HasCondition("orbit_locked"));
+        Assert.True(battle.UnitOf('d').HasCondition("orbit_locked"));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.EndTurn('d');
+
+        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
+        Assert.Equal(30 - 4, battle.UnitOf('d').Hp); // 1 + 1 + 2
+        Assert.True(battle.UnitOf('d').HasCondition("pinned"));
+        Assert.False(battle.UnitOf('d').HasCondition("orbit_locked"));
+    }
+
+    [Fact]
+    public void OrbitLock_ThatNeverMeets_EndsAfterTwoRoundEnds()
+    {
+        // a wall keeps them apart: c 2 → 3, d 6 → 5, then nothing moves
+        var battle = Started(["..c.#.d", ".......", "....A.."], new FixedDiceRoller(20, 1, 1, 15),
+            Caster(OrbitLock), Foe('c'), Foe('d'));
+        Assert.True(UsePair(battle, OrbitLock, 'c', 'd').IsAccepted);
+        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(5, 0), At(battle, 'd'));
+
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.EndTurn('d'); // round end 1
+        Assert.True(battle.UnitOf('c').HasCondition("orbit_locked"));
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+        battle.EndTurn('d'); // round end 2
+
+        Assert.False(battle.UnitOf('c').HasCondition("orbit_locked"));
+        Assert.False(battle.UnitOf('d').HasCondition("orbit_locked"));
+        Assert.Equal(30, battle.UnitOf('c').Hp);
+    }
+
+    // ---- Warp Field
+
+    [Fact]
+    public void WarpField_AlliesInsideShootAtPlusTwo_AndEnemyShotsCrossingItGetMinusTwo()
+    {
+        // A's field covers S (1..3); S (Finesse 4) shoots from inside: +2; e's shot at S crosses it: −2
+        var warp = Zone(AreaEffect.WarpField);
+        var battle = Started(["A.S....e"], new FixedDiceRoller(20, 10, 5, 1, 1),
+            Caster(warp), ('S', TestContent.Emberwarden, P), ('e', TestContent.Emberwarden, E));
+        Assert.True(battle.Use('A', warp, 'S').IsAccepted);
+        battle.EndTurn('A');
+
+        var shot = battle.Use('S', TestContent.RecurveBow.Abilities[0], 'e');
+        battle.EndTurn('S');
+        var back = battle.Use('e', TestContent.RecurveBow.Abilities[0], 'S');
+
+        Assert.True(shot.IsAccepted, shot.Reason.ToString());
+        Assert.Equal(4 + 2, shot.Events.OfType<DiceRolled>().First(d => d.Purpose == RollPurpose.Attack).Modifier);
+        Assert.True(back.IsAccepted, back.Reason.ToString());
+        Assert.Equal(4 - 2, back.Events.OfType<DiceRolled>().First(d => d.Purpose == RollPurpose.Attack).Modifier);
+    }
+
+    [Fact]
+    public void WarpField_BendsRangedSpellsToo()
+    {
+        // e (an enemy mage) Sparks b; with A's field over b, the spell crosses it: −2
+        int SparkModifier(bool warped)
+        {
+            var warp = Zone(AreaEffect.WarpField);
+            var battle = Started(["A.b...e"], new FixedDiceRoller(20, 10, 5, 1), Caster(warp), Friend('b'),
+                ('e', TestContent.Electrician(TestContent.Spark), E));
+            if (warped)
+            {
+                battle.Use('A', warp, 'b');
+            }
+
+            battle.EndTurn('A');
+            battle.EndTurn('b');
+            var result = battle.Use('e', TestContent.Spark, 'b');
+            Assert.True(result.IsAccepted, result.Reason.ToString());
+            return result.Events.OfType<DiceRolled>().First(d => d.Purpose == RollPurpose.Attack).Modifier;
+        }
+
+        Assert.Equal(SparkModifier(warped: false) - 2, SparkModifier(warped: true));
+    }
+
+    [Fact]
+    public void WarpField_AlliesInsideShootPastWalls()
+    {
+        var bow = TestContent.RecurveBow.Abilities[0];
+        var plain = Started(["S.#..e"], new FixedDiceRoller(20, 5), ('S', TestContent.Emberwarden, P), Foe('e'));
+        Assert.Equal(ValidationReason.NoLineOfSight, plain.Use('S', bow, 'e').Reason);
+
+        var warp = Zone(AreaEffect.WarpField);
+        var battle = Started(["AS#..e"], new FixedDiceRoller(20, 10, 5, 1), Caster(warp),
+            ('S', TestContent.Emberwarden, P), Foe('e'));
+        battle.Use('A', warp, 'S');
+        battle.EndTurn('A');
+
+        Assert.Contains(new GridPos(5, 0), battle.Engine.GetTargetingArea(Id('S'), bow.Id).ValidTargets);
+        Assert.True(battle.Use('S', bow, 'e').IsAccepted);
     }
 
     // ---- Zones
-
-    [Fact]
-    public void Lighten_MakesTheUnitsInItsZoneBuoyant_EndingHeavy_UntilTheyLeave()
-    {
-        var heavy = TerrainTests.Give("heavy");
-        var lighten = Zone(AreaEffect.Lighten);
-        var battle = Started(["A.b....c"], new FixedDiceRoller(20, 1, 1), Caster(heavy, lighten), Friend('b'), Foe('c'));
-        battle.Use('A', heavy, 'b');
-
-        Assert.True(battle.Use('A', lighten, new GridPos(2, 0)).IsAccepted);
-
-        Assert.True(battle.UnitOf('b').HasCondition("lightened"));
-        Assert.False(battle.UnitOf('b').HasCondition("heavy"));
-        Assert.False(battle.UnitOf('A').HasCondition("lightened")); // outside the zone
-        Assert.Equal(8, battle.UnitOf('b').StridePerToken); // Stride 6 + 2
-        battle.EndTurn('A');
-        battle.Move('b', new GridPos(5, 0));
-        Assert.False(battle.UnitOf('b').HasCondition("lightened"));
-        Assert.True(battle.State.AreaEffects.Has(new GridPos(2, 0), AreaEffect.Lighten));
-    }
-
-    [Fact]
-    public void Press_DoublesMovement_EndsLevitated_AndBlocksBuoyantAndLevitated()
-    {
-        var levitate = TerrainTests.Give("levitated");
-        var press = Zone(AreaEffect.Press);
-        var battle = Started(["A......c", "..b.d..."], new FixedDiceRoller(20, 1, 1, 1),
-            Caster(levitate, press), Foe('c'), Friend('b'), Friend('d'));
-        battle.Use('A', levitate, 'd');
-
-        var result = battle.Use('A', press, new GridPos(3, 0));
-
-        Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.False(battle.UnitOf('d').HasCondition("levitated"));
-        Assert.Equal(1 + 2, battle.Engine.GetReachable(Id('A')).TryGetPath(new GridPos(2, 0))!.Cost);
-        battle.Use('A', levitate, 'b');
-        Assert.False(battle.UnitOf('b').HasCondition("levitated"));
-    }
 
     [Fact]
     public void GravityWell_LeavesAWell_ThatDrawsItsUnitsOneCellAtTheRoundEnd()

@@ -148,7 +148,7 @@ damage range, the cost in each resource, and whether a path will provoke an atta
 - An octagonal grid: diagonals cost 1, 2, 1, 2… so distances feel round.
 
 **Magic: eight schools, four pairs, each with its own resource**
-- **Kinetic → Gravity:** motion builds charge as you move and strike; spend it to shove, accelerate or crush.
+- **Kinetic → Gravity:** motion builds charge as you move and strike; spend it to shove, accelerate, lift or pull.
 - **Thermal → Flow:** heat and cold build up in the caster's body and overload when pushed too far; water and air
   shape the ground.
 - **Electric → Light:** charge enemies, chain lightning between them, blind and hide.

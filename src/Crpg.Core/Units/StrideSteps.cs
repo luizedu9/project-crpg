@@ -19,7 +19,7 @@ public static class StrideSteps
     /// <remarks>
     /// With <paramref name="map"/>, ground states count (Rulebook §4.9) unless <paramref name="ignoreGround"/>: entering
     /// oil ends the Stride action (its points
-    /// are lost) and the walk stops there.
+    /// are lost) and the walk stops there. With <paramref name="slow"/> every step costs double (Slow, Rulebook §7).
     /// </remarks>
     public static StrideWalk Walk(
         TurnResources resources,
@@ -28,7 +28,8 @@ public static class StrideSteps
         int? kineticDistance = null,
         GridMap? map = null,
         bool ignoreGround = false,
-        int heavyMultiplier = 2)
+        int heavyMultiplier = 2,
+        bool slow = false)
     {
         ArgumentNullException.ThrowIfNull(cells);
         var points = resources.MovePoints;
@@ -59,7 +60,7 @@ public static class StrideSteps
         {
             var diagonal = Octagonal.IsDiagonal(cells[i - 1], cells[i]);
             var step = diagonal ? Octagonal.DiagonalStepCost(parity) : Octagonal.OrthogonalStepCost;
-            step = map?.EnterCost(cells[i], step, heavyMultiplier) ?? step;
+            step = map?.EnterCost(cells[i], step, heavyMultiplier, slow) ?? (slow ? step * heavyMultiplier : step);
             if (step > points)
             {
                 if (tokens == 0 || step > stride)
@@ -119,8 +120,8 @@ public static class StrideSteps
     /// <summary>Whether the whole of <paramref name="cells"/> can be walked now (ground states on <paramref name="map"/> included).</summary>
     public static bool Fits(
         TurnResources resources, int stride, IReadOnlyList<GridPos> cells, GridMap? map = null, bool ignoreGround = false,
-        int heavyMultiplier = 2) =>
-        Walk(resources, stride, cells, null, map, ignoreGround, heavyMultiplier).Reached == cells.Count - 1;
+        int heavyMultiplier = 2, bool slow = false) =>
+        Walk(resources, stride, cells, null, map, ignoreGround, heavyMultiplier, slow).Reached == cells.Count - 1;
 
     /// <summary>
     /// <see cref="Walk"/> for <paramref name="unit"/> now: its resources, Stride per token and whether it ignores ground
@@ -134,7 +135,7 @@ public static class StrideSteps
         ArgumentNullException.ThrowIfNull(unit);
         return Walk(
             unit.Resources, stride ?? unit.StridePerToken, cells, kineticDistance, map, unit.IgnoresGroundStates,
-            heavyMultiplier);
+            heavyMultiplier, unit.IsSlow);
     }
 
     /// <summary>The most movement points the unit could still spend this turn (an upper bound for path searches).</summary>

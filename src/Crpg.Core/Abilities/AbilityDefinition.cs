@@ -58,6 +58,12 @@ public sealed record AbilityDefinition(
     public bool IsPhysicalProjectile => Delivery == Delivery.Ranged && (Ammunition is not null || ConsumesWeapon);
 
     /// <summary>
+    /// A projectile (Rulebook §6.1): any ranged attack or ranged spell aimed at a unit or a cell, not an area — physical or
+    /// not (Fire Bolt, Spark). A Warp Field bends these (Rulebook §11).
+    /// </summary>
+    public bool IsProjectile => Delivery == Delivery.Ranged && Spell?.Area is null;
+
+    /// <summary>
     /// Action tokens it costs (Rulebook §5.2): a weapon, unarmed or natural attack 2, a spell its school table's 1–3, an
     /// aid its own. Content sets it as <c>CostTokens</c> on the ability, spell or consumable; reactions ignore it.
     /// </summary>
@@ -68,12 +74,12 @@ public sealed record AbilityDefinition(
 
     /// <summary>
     /// Whether it deals damage (of <see cref="DamageType"/>): every weapon and innate attack, and spells with a damage,
-    /// weapon blow (Momentum Strike, Dash Strike), push, pull or slide effect (collisions), Gravity Well or Drop.
+    /// weapon blow (Momentum Strike, Dash Strike), push, pull or slide effect (collisions), Gravity Well, Drop or Orbit Lock.
     /// Overheated and Frostbite downgrade only these (Rulebook §7).
     /// </summary>
     public bool DealsDamage => IsAttack || Spell?.Effects.Any(e =>
         e is DamageEffect or MomentumStrikeEffect or DashEffect or PushEffect or PullEffect or SlideEffect or GravityWellEffect
-            or DropEffect) == true;
+            or DropEffect or OrbitLockEffect) == true;
 
     /// <summary>True for abilities offered as reactions (never used with a command).</summary>
     public bool IsReaction => Cost == AbilityCost.Reaction;

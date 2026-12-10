@@ -465,7 +465,7 @@ public sealed class PlayerTurnController
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
             && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || IsChargeSpell(boil)
-                || boil.Spell?.ChoosesUnits == true || SpellOptions.Offers(boil)))
+                || SpellOptions.Offers(boil)))
         {
             PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
@@ -578,7 +578,6 @@ public sealed class PlayerTurnController
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
             _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
-                : picker.Spell?.ChoosesUnits == true ? TooltipText.ForUnitPicking(_picked.Count)
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -589,7 +588,6 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var picking = _pickCenter is null ? ""
                 : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
-                : area.Spell?.ChoosesUnits == true ? $"\n{TooltipText.ForUnitPicking(_picked.Count)}"
                 : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
                 ? TooltipText.ForArea(Self, area, _engine.PreviewArea(_unit, area.Id, center), _engine.State) + picking

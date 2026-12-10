@@ -99,10 +99,10 @@ STRIDE.extra = lambda st, h: (not h.engaged) or (h.kpool and h.fl.get('strides',
 # ================================================================ Kinetic (tiers 1-5)
 def coll_p(st, e):
     if e.p('pinned') >= 0.5: return 0.0
-    return min(0.95, st.sc['p_coll'] + 0.25 * e.p('buoyant'))
+    return st.sc['p_coll']
 
-def heavy_n(e, n):  # Heavy doubles collision dice
-    return n * (1 + e.p('heavy'))
+def heavy_n(e, n):  # collision dice (Slow no longer doubles them)
+    return n
 
 def _push(st, h, e):
     w = roll(st, h.fin, e)
@@ -191,19 +191,19 @@ def _weigh(st, h, e):
     for t in area(st, 'r1'):
         w = roll(st, h.fin, t, True)
         damage(st, t, w, [(2, 6)], h.mig, 'phys')
-        addc(st, t, 'heavy', onhit(w)); remc(st, t, 'buoyant', onhit(w))
+        addc(st, t, 'slow', onhit(w))
 S('Weigh Down', 'grav', 6, 3, mana=2, K=4, run=_weigh)
 
-def _lighten(st, h, e):
-    mem = {}
-    for t in area(st, 'r2'):
-        addc(st, t, 'buoyant', 1.0); remc(st, t, 'heavy', 1.0); mem[t.i] = 1.0
-    st.zones.append(Zone('lighten', 2, mem))
-S('Lighten', 'grav', 6, 2, mana=1, K=3, run=_lighten, dmg=False)
+def _levitate(st, h, e):
+    if any(z.kind == 'press' and e.i in z.mem for z in st.zones): return
+    w = roll(st, h.fin, e)
+    addc(st, e, 'levitated', onhit(w))
+    if onhit(w) > 0: e.d['levitated'] = st.rnd + 1
+S('Levitate', 'grav', 6, 2, mana=1, K=3, tgt='E', run=_levitate, dmg=False)
 S('Anchor', 'grav', 6, 0, mana=1, K=3, react=True, dmg=False)
 
 def _gpull(st, h, e):
-    for t in area(st, 'r2'):
+    for t in area(st, 'r3'):
         w = roll(st, h.fin, t, True)
         pc = gw(st, min(0.9, coll_p(st, t) + 0.15))
         damage(st, t, scale(w, pc), [(heavy_n(t, 2), 6)], h.mig, 'phys')
@@ -213,14 +213,14 @@ S('Gravitic Pull', 'grav', 7, 3, mana=3, K=5, run=_gpull)
 def _press(st, h, e):
     mem = {}
     for t in area(st, 'r2'):
-        remc(st, t, 'levitated', 1.0); remc(st, t, 'buoyant', 1.0); mem[t.i] = 1.0
+        remc(st, t, 'levitated', 1.0); addc(st, t, 'slow', 1.0); mem[t.i] = 1.0
     st.zones.append(Zone('press', 2, mem))
 S('Press', 'grav', 7, 2, mana=2, K=3, run=_press, dmg=False)
 
 def _crush(st, h, e):
     for t in area(st, 'r1'):
         w = roll(st, h.fin, t, True)
-        damage(st, t, w, [(3 + t.p('heavy'), 6)], h.mig, 'phys')
+        damage(st, t, w, [(3 + t.p('slow'), 6)], h.mig, 'phys')
         pf = t.p('frostbite')
         if pf > 0:
             damage(st, t, scale(w, pf), [(1, 6)], 0, 'phys')
@@ -228,28 +228,22 @@ def _crush(st, h, e):
         addc(st, t, 'pinned', onhit(w))
 S('Crush', 'grav', 7, 3, mana=4, K=5, run=_crush)
 
-def _levitate(st, h, e):
+def _upheaval(st, h, e):
     for t in area(st, 'r2'):
         if any(z.kind == 'press' and t.i in z.mem for z in st.zones): continue
         w = roll(st, h.fin, t, True)
         addc(st, t, 'levitated', onhit(w))
         if onhit(w) > 0: t.d['levitated'] = st.rnd + 1
-S('Levitate', 'grav', 8, 2, mana=3, K=4, run=_levitate, dmg=False)
+S('Upheaval', 'grav', 8, 3, mana=4, K=6, run=_upheaval, dmg=False)
 
 def _drop(st, h, e):
-    landed = 0.0
-    for t in alive(st):
-        p = t.p('levitated')
-        if p <= 0: continue
-        damage(st, t, scale(AUTO, p) if st.ev else AUTO, [(3 + 2 * t.p('heavy'), 6)], h.mig, 'phys')
-        remc(st, t, 'levitated', 1.0)
-        landed += p
-    if landed > 0:
-        near = [t for t in area(st, 'r1') if t.p('levitated') < 0.5][:max(0, int(round(landed)))]
-        for t in near:
-            damage(st, t, roll(st, h.fin, t), [(1, 6)], h.mig, 'phys')
-S('Drop', 'grav', 8, 2, mana=2, K=2, run=_drop,
-  extra=lambda st, h: any(t.p('levitated') >= (0.3 if st.ev else 0.5) for t in alive(st)))
+    p = e.p('levitated')
+    if p <= 0: return
+    damage(st, e, scale(AUTO, p) if st.ev else AUTO, [(3 + 2 * e.p('slow'), 6)], h.mig, 'phys')
+    remc(st, e, 'levitated', 1.0)
+    for t in [t for t in area(st, 'r1') if t is not e and t.p('levitated') < 0.5][:max(0, int(round(p)))]:
+        damage(st, t, roll(st, h.fin, t), [(1, 6)], h.mig, 'phys')
+S('Drop', 'grav', 8, 2, mana=2, K=2, tgt='E', need='levitated', run=_drop)
 
 def _well(st, h, e):
     mem = {}

@@ -39,6 +39,7 @@ public static class CheatParser
         ("damage <n>", "deal n plain damage"),
         ("kill", "take the target to 0 HP (a Downed hero falls Unconscious)"),
         ("killall", "defeat every enemy on the map"),
+        ("remove", "take the target out of play for this map (no drops, no XP)"),
         ("mana [n]", "set Mana (full without n); also kinetic, heat (or thermal), catalyst, solvent, precipitate"),
         ("magic", "fill every pool the target has"),
         ("tokens [n]", "set the acting unit's action tokens (the turn's count without n)"),
@@ -130,6 +131,8 @@ public static class CheatParser
                 return (context.Self ?? target) is { } killer
                     ? new CheatLine(new CheatCommand(killer, CheatKind.KillEnemies), null)
                     : On(CheatKind.KillEnemies);
+            case "remove" or "bench":
+                return On(CheatKind.Remove);
             case var name when Pools.TryGetValue(name, out var pool):
                 return On(CheatKind.Pool, number, pool);
             case "magic" or "pools":

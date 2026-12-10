@@ -72,6 +72,8 @@ public static class EventPlayerFactory
         player.Ignore<PartyArrived>(); // the board is built with the party already on its entry (Rulebook §18)
         player.Ignore<ReactionLost>();
         player.Ignore<MovementAnchored>(); // the combat log tells it; the unit doesn't move
+        player.Ignore<TurnDelayed>(); // the turn order bar and the combat log show it (Dilation, Rulebook §11)
+        player.Ignore<OrbitLockChanged>(); // the combat log tells it; the badges show the link (Rulebook §11)
         player.Ignore<AttackMiraged>(); // the combat log tells it; the roll that follows shows the outcome
         player.Ignore<InitiativeRolling>(); // the dice tray reads it through EventStarting
         player.Ignore<CombatEnded>();

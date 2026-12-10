@@ -54,11 +54,12 @@ public sealed class GridMap
 
     /// <summary>
     /// The movement cost of stepping onto <paramref name="to"/> for a step of <paramref name="baseCost"/> (Rulebook
-    /// §4.3): times <paramref name="heavyMultiplier"/> on heavy ground (Press, Rulebook §11; Cyclone, §13), for every unit.
+    /// §4.3): times <paramref name="heavyMultiplier"/> on heavy ground (Cyclone, Rulebook §13) or for a
+    /// <paramref name="slow"/> walker (Slow, §7) — once, never both.
     /// </summary>
-    public int EnterCost(GridPos to, int baseCost, int heavyMultiplier = 2) =>
-        IsHeavyGround(to) ? baseCost * heavyMultiplier : baseCost;
+    public int EnterCost(GridPos to, int baseCost, int heavyMultiplier = 2, bool slow = false) =>
+        slow || IsHeavyGround(to) ? baseCost * heavyMultiplier : baseCost;
 
-    /// <summary>Whether <paramref name="pos"/> is heavy ground — Press, Cyclone (<see cref="CellFlags.HeavyGround"/>).</summary>
+    /// <summary>Whether <paramref name="pos"/> is heavy ground — Cyclone (<see cref="CellFlags.HeavyGround"/>).</summary>
     public bool IsHeavyGround(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.HeavyGround);
 }

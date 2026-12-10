@@ -163,6 +163,14 @@ internal sealed class BattleState : IReadOnlyBattleState
     internal Dictionary<GridPos, Units.Faction> Tailwinds { get; } = [];
 
     /// <summary>
+    /// Warp Field cells (Rulebook §11): the side whose field it is. Forgotten when the cell stops being one.
+    /// </summary>
+    internal Dictionary<GridPos, Units.Faction> Warps { get; } = [];
+
+    /// <summary>Orbit Lock's links (Rulebook §11), oldest first.</summary>
+    internal List<Magic.OrbitLink> Orbits { get; } = [];
+
+    /// <summary>
     /// Weather zone cells (Rulebook §13): the centre of the zone each one belongs to, by cell and kind
     /// (<see cref="Magic.WeatherCentre"/>). Forgotten when the cell stops holding its zone.
     /// </summary>
@@ -371,9 +379,9 @@ internal sealed class BattleState : IReadOnlyBattleState
                         flags |= CellFlags.BlocksSight;
                     }
 
-                    if (withSight && (AreaEffects.Has(cell, AreaEffect.Press) || AreaEffects.Has(cell, AreaEffect.Cyclone)))
+                    if (withSight && AreaEffects.Has(cell, AreaEffect.Cyclone))
                     {
-                        flags |= CellFlags.HeavyGround; // Press (Rulebook §11), Cyclone (§13): double movement for everyone
+                        flags |= CellFlags.HeavyGround; // Cyclone (Rulebook §13): double movement for everyone
                     }
 
                     if (Ground.Has(cell, GroundState.Oil))

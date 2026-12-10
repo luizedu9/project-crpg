@@ -6,8 +6,8 @@ namespace Crpg.Core.Magic;
 /// <summary>
 /// Damage the target by <paramref name="Damage"/> + the caster's Might (dice rolled twice on a critical, bonus once; at
 /// least 1; <see cref="AddsMight"/> false: the dice alone, Rulebook §2.3). With a
-/// <see cref="BoostCondition"/>, a target holding it takes <see cref="BoostedDamage"/> instead (Crush: 3d6 against a
-/// Heavy target, Rulebook §11).
+/// <see cref="BoostCondition"/>, a target holding it takes <see cref="BoostedDamage"/> instead (e.g. 4d6 against a
+/// Slow target, Rulebook §11).
 /// </summary>
 public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
 {

@@ -8,8 +8,8 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public sealed record ExchangeEffect : SpellEffect, ICellChoice
 {
-    /// <summary>Conditions it can't move: Corruption, Levitated and Buoyant (the zone's), steam's Blind.</summary>
-    public IReadOnlyList<string> Excluded { get; init; } = ["corruption", "levitated", "lightened", "blind"];
+    /// <summary>Conditions it can't move: Corruption, Levitated, Orbit Lock's link, steam's Blind.</summary>
+    public IReadOnlyList<string> Excluded { get; init; } = ["corruption", "levitated", "orbit_locked", "blind"];
 
     /// <inheritdoc/>
     public int MaxCells => 99;

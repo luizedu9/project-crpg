@@ -40,7 +40,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// Cells <paramref name="unit"/> can walk to this turn with its current Stride action's points and its tokens
-    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (objects count as walls; Press's heavy ground costs double, a
+    /// (Rulebook §4.3, <see cref="StrideSteps"/>), on the current map (objects count as walls; heavy ground costs double, every step for a Slow unit, a
     /// walk stops on oil — unless the unit ignores ground states; Rulebook §4.9).
     /// </summary>
     internal ReachableArea Reachable(Unit unit)
@@ -48,13 +48,13 @@ internal sealed class CommandValidator
         var resources = unit.Resources;
         var stride = Magic.Tailwind.StrideOf(_state, unit); // Slipstream's tailwind (Rulebook §13)
         var multiplier = _state.Rules.Terrain.HeavyGroundCostMultiplier;
-        return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier).FindReachable(
+        return new Pathfinder(_state.Map, unit.IgnoresGroundStates, multiplier, slow: unit.IsSlow).FindReachable(
                 unit.Position,
                 StrideSteps.Budget(resources, stride),
                 cell => _state.UnitAt(cell) is { } other && other.Id != unit.Id,
                 resources.DiagonalParity)
             .Filter(path => StrideSteps.Fits(
-                resources, stride, path.Cells, _state.Map, unit.IgnoresGroundStates, multiplier));
+                resources, stride, path.Cells, _state.Map, unit.IgnoresGroundStates, multiplier, unit.IsSlow));
     }
 
     /// <summary>
@@ -292,6 +292,7 @@ internal sealed class CommandValidator
             : !AbilityTargeting.IsInRange(ability, unit.Position, target) ? ValidationReason.OutOfRange
             : !MatchesTargetRule(unit, ability.TargetRule, target) ? ValidationReason.InvalidTarget
             : ability.RequiresLineOfSight && !FlaresIntoDarkness(ability, target)
+                && !Magic.Warp.Curves(_state, unit, ability) // a Warp Field's shots curve (Rulebook §11)
                 && !LineOfSight.HasLineOfSight(_state.MapFor(ability), unit.Position, target)
                 ? ValidationReason.NoLineOfSight
             : HiddenInDarkness(unit, ability, target) ? ValidationReason.TargetInDarkness
@@ -318,10 +319,6 @@ internal sealed class CommandValidator
                 && (_state.UnitAt(target) is not { } struck
                     || Magic.SpellMoves.DashPath(_state, unit, struck, dash.Cells) is null)
                 ? ValidationReason.InvalidDestination // Dash Strike: a straight, clear line (Rulebook §10)
-            : ability.Spell is { ChoosesUnits: true }
-                && Magic.CellChoices.ChosenUnits(_state, unit, ability, target, use.Chosen ?? []).Count == 0
-                && use.Chosen is not { Count: > 0 }
-                ? ValidationReason.NoEffect // Levitate, Drop: no enemy to affect and none chosen (Rulebook §11)
             : ability.Spell is { TargetCondition: not null } required && _state.UnitAt(target) is { } held
                 && !Magic.Lightning.MeetsTargetCondition(required, held) ? ValidationReason.TargetLacksCondition
             : ability.Spell is { } siphon && siphon.Effects.Any(e => e is Magic.SiphonHeatEffect)

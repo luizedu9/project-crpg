@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_pull")
-Cells = 3
+Cells = 2
 GrazeCells = 1
 CollisionDamage = "2d6"
 
@@ -15,16 +15,16 @@ CollisionDamage = "2d6"
 script = ExtResource("s_spell")
 Id = "gravitic_pull"
 Name = "Gravitic Pull"
-Description = "Each enemy is pulled up to 3 cells toward you (Graze: 1), nearest first; stopped early by anything else, it takes 2d6 + Might."
+Description = "Each enemy within 3 is pulled up to 2 cells toward you (Graze: 1), nearest first; stopped early by anything else, it takes 2d6 + Might Physical."
 Tier = 7
 CostTokens = 3
-MinRange = 3
-MaxRange = 8
-TargetRule = 4
+MinRange = 0
+MaxRange = 0
+TargetRule = 2
 CostMana = 3
 CostKinetic = 5
 AreaShape = 1
-AreaSize = 2
+AreaSize = 3
 EnemiesOnly = true
 VisualId = "gravitic_pull"
 School = 4

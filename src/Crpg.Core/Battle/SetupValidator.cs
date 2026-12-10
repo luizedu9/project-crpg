@@ -84,7 +84,7 @@ internal static class SetupValidator
                 ability.MinRange >= 0 && ability.MaxRange >= ability.MinRange,
                 $"Ability '{ability.Id}' of '{placement.Id}' has invalid range {ability.MinRange}..{ability.MaxRange}.");
             // Rulebook §4.6: ranged weapons start at 2; spells use the range printed in their school's table (Utility
-            // spells such as Weigh Down 1–6, and Drop 1–8)
+            // spells such as Dilation 2–6, and Drop 1–8)
             Require(
                 ability.Delivery != Abilities.Delivery.Ranged || ability.IsSpell
                     || ability.MinRange >= rules.RangedMinRange,
@@ -157,18 +157,17 @@ internal static class SetupValidator
                     spell.PairRange >= 0 && (spell.PairRange == 0 || spell.SecondTarget),
                     $"Spell '{ability.Id}' of '{placement.Id}' has a pair range, so it needs two targets.");
                 Require(
+                    !spell.Effects.Any(e => e is Magic.OrbitLockEffect) || spell.SecondTarget,
+                    $"Orbit Lock spell '{ability.Id}' of '{placement.Id}' links two units, so it needs two targets.");
+                Require(
                     !spell.Effects.Any(e => e is Magic.GravityWellEffect) || spell.Area is not null,
                     $"Gravity Well spell '{ability.Id}' of '{placement.Id}' needs an area.");
                 Require(
-                    !spell.Effects.Any(e => e is Magic.DropEffect)
-                        || (spell.ChoosesUnits && spell.Area is null && ability.TargetRule == Abilities.TargetRule.Self),
-                    $"Drop spell '{ability.Id}' of '{placement.Id}' is cast on its caster, chooses its units and has no area.");
-                Require(
-                    !spell.ChoosesUnits || spell.Area is not null || spell.Effects.Any(e => e is Magic.DropEffect),
-                    $"Spell '{ability.Id}' of '{placement.Id}' chooses its units, so it needs an area (or to be Drop).");
+                    !spell.Effects.OfType<Magic.DropEffect>().Any(d => spell.Area is not null || spell.TargetCondition != d.Condition),
+                    $"Drop spell '{ability.Id}' of '{placement.Id}' has one target, which must hold its condition.");
                 Require(
                     spell.Effects.OfType<Magic.ZoneEffect>().All(z => z.Rounds >= 1 && spell.Area is not null
-                        && z.Zone is Terrain.AreaEffect.Lighten or Terrain.AreaEffect.Press or Terrain.AreaEffect.GravityWell
+                        && z.Zone is Terrain.AreaEffect.WarpField or Terrain.AreaEffect.GravityWell
                             or Terrain.AreaEffect.Cyclone or Terrain.AreaEffect.HeatWave or Terrain.AreaEffect.Tempest
                             or Terrain.AreaEffect.Hush or Terrain.AreaEffect.Slipstream),
                     $"Zone spell '{ability.Id}' of '{placement.Id}' needs an area, a gravity or weather zone and at least one round.");

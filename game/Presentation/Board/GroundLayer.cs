@@ -2,6 +2,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Grid;
 using Crpg.Core.Magic;
 using Crpg.Core.Terrain;
+using Crpg.Core.Units;
 using Godot;
 
 namespace Crpg.Game.Presentation.Board;
@@ -54,11 +55,17 @@ public partial class GroundLayer : Node2D
     /// <summary>Ball Lightning orb (Rulebook §14).</summary>
     [Export] public Color OrbColor { get; set; } = new(0.75f, 0.9f, 1f, 0.9f);
 
-    /// <summary>Lighten's zone (Rulebook §11): pale violet motes rising.</summary>
-    [Export] public Color LightenColor { get; set; } = new(0.8f, 0.7f, 1f, 0.35f);
+    /// <summary>
+    /// Warp Field (Rulebook §11): a dark violet tint with a bent line; its side's colour (allies' or enemies') tints the
+    /// bend.
+    /// </summary>
+    [Export] public Color WarpColor { get; set; } = new(0.3f, 0.15f, 0.45f, 0.35f);
 
-    /// <summary>Press's heavy ground: a dark violet tint.</summary>
-    [Export] public Color PressColor { get; set; } = new(0.3f, 0.15f, 0.45f, 0.35f);
+    /// <summary>The bend of a Warp Field of the player's side.</summary>
+    [Export] public Color WarpAllyColor { get; set; } = new(0.6f, 0.75f, 1f, 0.7f);
+
+    /// <summary>The bend of a Warp Field of the enemy side.</summary>
+    [Export] public Color WarpEnemyColor { get; set; } = new(1f, 0.5f, 0.55f, 0.7f);
 
     /// <summary>A Gravity Well: violet rings.</summary>
     [Export] public Color WellColor { get; set; } = new(0.6f, 0.35f, 0.9f, 0.5f);
@@ -198,19 +205,15 @@ public partial class GroundLayer : Node2D
             DrawPolyline([a, b, c, d], ElectrifiedColor with { A = ElectrifiedColor.A * (0.5f + (0.5f * Mathf.Abs(phase))) }, 1.5f);
         }
 
-        foreach (var cell in _effects[AreaEffect.Press])
+        foreach (var cell in _effects[AreaEffect.WarpField])
         {
+            // a tint and an arc that bends back and forth, like a shot curving through it
             var center = _layout.CellCenter(cell);
-            DrawRect(new Rect2(center - (size / 2f), size), PressColor);
-        }
-
-        foreach (var cell in _effects[AreaEffect.Lighten])
-        {
-            var center = _layout.CellCenter(cell);
-            var rise = ((_time * 0.6f) + (cell.X * 0.37f) + (cell.Y * 0.21f)) % 1f;
-            DrawCircle(center + new Vector2(0, size.Y * (0.3f - (0.6f * rise))), size.X * 0.08f,
-                LightenColor with { A = LightenColor.A * (1f - rise) });
-            DrawRect(new Rect2(center - (size / 2f), size), LightenColor with { A = LightenColor.A * 0.4f });
+            DrawRect(new Rect2(center - (size / 2f), size), WarpColor);
+            var bend = Mathf.Sin((_time * 1.5f) + (cell.X * 0.7f) + (cell.Y * 0.4f));
+            var color = _state is not null && Warp.Side(_state, cell) is Faction.Enemy ? WarpEnemyColor : WarpAllyColor;
+            DrawArc(center + new Vector2(0f, size.Y * 0.6f * bend), size.X * 0.45f, -Mathf.Pi * 0.8f, -Mathf.Pi * 0.2f, 8,
+                color, 1.5f);
         }
 
         foreach (var cell in _effects[AreaEffect.GravityWell])

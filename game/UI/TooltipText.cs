@@ -193,8 +193,6 @@ public static class TooltipText
             AreaEffect.Darkness => "units outside can't target units inside at range",
             AreaEffect.Electrified => "entering or starting a turn here: Electric damage and Charged, once per Electrify",
             AreaEffect.BallLightning => "an orb: strikes the nearest Charged or Wet enemy within 3 at the round's end",
-            AreaEffect.Lighten => "every unit inside is Buoyant while it stays",
-            AreaEffect.Press => "entering costs double movement; no Buoyant or Levitated inside",
             AreaEffect.GravityWell => "at each round end, every unit inside slides 1 cell toward the centre",
             AreaEffect.Cyclone => "entering or ending a turn inside: apply Chilled (no roll); entering costs double movement; at each round end, every unit inside is pulled 1 cell toward the centre",
             AreaEffect.HeatWave => "entering or ending a turn inside: apply Scorched (no roll); ice thaws, water boils into steam",
@@ -203,6 +201,9 @@ public static class TooltipText
             AreaEffect.Slipstream => Tailwind.Side(state, cell) is Faction.Enemy
                 ? "the enemies' tailwind: their moves provoke no Opportunity Attacks, Stride +2; yours −2"
                 : "your tailwind: your units' moves provoke no Opportunity Attacks, Stride +2; enemies −2",
+            AreaEffect.WarpField => Warp.Side(state, cell) is Faction.Enemy
+                ? "the enemies' field: your projectiles and ranged spells crossing it −2; theirs from inside +2, ignoring line of sight"
+                : "your field: enemy projectiles and ranged spells crossing it −2; yours from inside +2, ignoring line of sight",
             _ => "",
         } + Centre(a)));
         return string.Join("\n", ground.Concat(effects));
@@ -249,7 +250,8 @@ public static class TooltipText
 
         var hit = preview.HitChance >= 1 ? "No roll"
             : $"Hit {Math.Round(preview.HitChance * 100)}% · Graze {Math.Round(preview.GrazeChance * 100)}%";
-        var damage = preview.MaxDamage > 0 ? $" · {preview.MinDamage}–{preview.MaxDamage} dmg" : "";
+        var type = ability is null ? "" : $" {ability.DamageType}";
+        var damage = preview.MaxDamage > 0 ? $" · {preview.MinDamage}–{preview.MaxDamage}{type} dmg" : "";
         var tokens = ability is null ? "" : $"{ForTokens(ability.Tokens)} + ";
         var cost = preview.Cost is { } plan ? $"\nCost: {tokens}{ForCost(plan)}" : "";
         var conditions = ability?.Spell is { } spell ? ForConditionsGiven(spell, rolled: preview.HitChance < 1) : "";
@@ -345,7 +347,7 @@ public static class TooltipText
         var details = item switch
         {
             WeaponDefinition w => (w.TwoHanded ? "Two-handed\n" : "") + string.Join("\n", w.Abilities.Select(a => ForAbility(a))),
-            AmmunitionDefinition a => $"{a.AmmoType}" + (a.BonusDamage is { } bonus ? $" · +{bonus} damage" : "")
+            AmmunitionDefinition a => $"{a.AmmoType}" + (a.BonusDamage is { } bonus ? $" · +{bonus} Physical damage" : "")
                 + (a.OnHit.Count > 0 ? $" · on hit: {string.Join(", ", a.OnHit.Select(OnHitText))}"
                     : a.BonusDamage is null ? " · no extra effect" : ""),
             ConsumableDefinition c => string.Join(", ", c.Effects.Select(ConsumableEffectText)) + UseCostText(c.Cost),
@@ -459,8 +461,8 @@ public static class TooltipText
     /// What an area cast would reach (Rulebook §4.7, §2.4), from <see cref="BattleEngine.PreviewArea"/>: one line per unit
     /// with its Hit and Graze chances (allies marked; objects and willing allies: no roll), the damage range and the
     /// Heat the caster could gain (Endothermic Cone), e.g.
-    /// <c>Flashpoint reaches 2:\nAsh-Kin Marauder: Hit 55% · Graze 20%\nVanguard (ally!): Hit 60% · Graze 20%\n5–14 dmg
-    /// (Graze: half)</c>.
+    /// <c>Flashpoint reaches 2:\nAsh-Kin Marauder: Hit 55% · Graze 20%\nVanguard (ally!): Hit 60% · Graze 20%\n5–14 Fire
+    /// dmg (Graze: half)</c>.
     /// </summary>
     public static string ForArea(Unit caster, AbilityDefinition spell, AreaPreview preview, IReadOnlyBattleState state)
     {
@@ -491,7 +493,7 @@ public static class TooltipText
             return $"{who}: {odds}";
         });
         var damage = preview.MaxDamage > 0
-            ? $"\n{preview.MinDamage}–{preview.MaxDamage} dmg{(preview.Units.Any(u => u.Rolled) ? " (Graze: half)" : "")}"
+            ? $"\n{preview.MinDamage}–{preview.MaxDamage} {spell.DamageType} dmg{(preview.Units.Any(u => u.Rolled) ? " (Graze: half)" : "")}"
             : "";
         var conditions = ForConditionsGiven(data, rolled: preview.Units.Any(u => u.Rolled));
         return $"{spell.Name} reaches {preview.Units.Count}:\n{string.Join("\n", lines)}{damage}"
@@ -505,20 +507,15 @@ public static class TooltipText
     public static string ForPicking(int picked, int max) =>
         $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
 
-    /// <summary>The unit pick of Levitate and Drop (Rulebook §11).</summary>
-    public static string ForUnitPicking(int picked) =>
-        $"Units: {picked} chosen — click units to choose them, or the target again to cast (none chosen: every enemy)";
-
     /// <summary>An area effect's name in Rulebook terms (<c>ToxicCloud</c> → <c>Toxic Cloud</c>).</summary>
     public static string ForAreaEffect(AreaEffect effect) => effect switch
     {
         AreaEffect.ToxicCloud => "Toxic Cloud",
         AreaEffect.BallLightning => "Ball Lightning",
-        AreaEffect.Lighten => "Lighten zone",
-        AreaEffect.Press => "Press zone",
         AreaEffect.GravityWell => "Gravity Well",
         AreaEffect.HeatWave => "Heat Wave",
         AreaEffect.Slipstream => "Slipstream",
+        AreaEffect.WarpField => "Warp Field",
         _ => effect.ToString(),
     };
 
@@ -590,8 +587,8 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// Ability summary, e.g. <c>Hurl: ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>; without the name (under a cost
-    /// line, which already has it) <c>Ranged 1–6, 1d6 + Might (thrown, weapon lost)</c>. Spells: <see cref="ForSpell"/>.
+    /// Ability summary, e.g. <c>Hurl: ranged 1–6, 1d6 + Might Physical (thrown, weapon lost)</c>; without the name
+    /// (under a cost line, which already has it) <c>Ranged 1–6, 1d6 + Might Physical (thrown, weapon lost)</c>. Spells: <see cref="ForSpell"/>.
     /// </summary>
     public static string ForAbility(AbilityDefinition ability, bool withName = true)
     {
@@ -611,7 +608,7 @@ public static class TooltipText
         var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)"
             : ability.Ammunition is { } ammo ? $" (spends one {ammo.ToString().ToLowerInvariant()})"
             : "";
-        var summary = $"{kind} {range}, {ability.Damage} + Might{thrown}";
+        var summary = $"{kind} {range}, {ability.Damage} + Might {ability.DamageType}{thrown}";
         return withName ? $"{ability.Name}: {summary}" : char.ToUpperInvariant(summary[0]) + summary[1..];
     }
 

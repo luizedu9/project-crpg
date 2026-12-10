@@ -105,10 +105,8 @@ internal static class StateOps
     /// Its clock — whose turns count it down — is <paramref name="source"/> (the caster) when the unit casts it on itself
     /// or an ally's spell is <paramref name="aimed"/> at it, and always for a <see cref="ConditionDefinition.CasterClock"/>
     /// condition (Levitated); otherwise — and always for a <see cref="ConditionDefinition.BearerClock"/> condition — the
-    /// unit itself. A unit on Press's heavy ground doesn't gain a condition that ignores ground states (Buoyant,
-    /// Levitated; Rulebook §11). Gained during its clock's turn,
-    /// that turn doesn't count. Gaining it again refreshes it, or adds a stack (<see cref="ConditionDefinition.Stacks"/>);
-    /// a condition it <see cref="ConditionDefinition.Cancels"/> ends first (Heavy and Buoyant).
+    /// unit itself. Gained during its clock's turn, that turn doesn't count. Gaining it again refreshes it, or adds a stack (<see cref="ConditionDefinition.Stacks"/>);
+    /// a condition it <see cref="ConditionDefinition.Cancels"/> ends first.
     /// </summary>
     internal static void ApplyCondition(
         BattleState state,
@@ -118,11 +116,6 @@ internal static class StateOps
         List<IBattleEvent> events,
         bool aimed = false)
     {
-        if (Magic.Gravity.Pressed(state, unit) && condition.Effects.Any(e => e is IgnoresGroundStates))
-        {
-            return; // Press: it can't gain Buoyant or Levitated (Rulebook §11)
-        }
-
         if (condition.Cancels is { } cancelled && unit.Conditions.FirstOrDefault(c => c.Definition.Id == cancelled) is
             { } other)
         {

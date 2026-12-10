@@ -34,7 +34,6 @@ internal static class ConditionValue
         DefenseModifier { Bonus: > 0 } d => Threatened(context, bearer) ? -d.Bonus * 0.75 : 0,
         DefenseModifier d => -d.Bonus * 0.75,
         StrideModifier s when s.Numerator < s.Denominator => 1,
-        StrideAdjustment a => -a.Points * 0.25,
         NoStride => 2,
         NoReactions => 0.5,
         NoRangedAttacks => bearer.Abilities.Any(a => a.Delivery == Delivery.Ranged && !a.IsReaction) ? 2.5 : 0.5,
@@ -42,7 +41,7 @@ internal static class ConditionValue
         DelayedBlast b => (b.Damage.Min + b.Damage.Max) / 2.0 * AiScoring.DamageWeight, // Unstable (Rulebook §7)
         IncomingAttackModifier i => i.Bonus * 0.5,
         StartOfTurnDamage d => (d.Damage.Min + d.Damage.Max) / 2.0 * AiScoring.DamageWeight * 2,
-        DoublesCollisionDice => 0.5,
+        DoublesMovementCost => 1,
         ConductsLightning => 1,
         IgnoresGroundStates => -0.5,
         Veil => Threatened(context, bearer) ? -2 : 0,
@@ -53,7 +52,7 @@ internal static class ConditionValue
         WeaponCondition => bearer.Abilities.Any(a => a.IsAttack) && CanAttackAfter(bearer) ? -1.5 : 0,
         TokenLoss t => t.Tokens * 3, // Stunned: an action lost (Rulebook §7)
         Superconducts => -1, // jumps through, harmless to its caster's lightning (Rulebook §7)
-        _ => 0, // mixed or no effect by itself (Levitated's melee ban, Heavy's shoves, Charged, Scorched and Chilled)
+        _ => 0, // mixed or no effect by itself (Levitated's melee ban, Charged, Scorched and Chilled)
     };
 
     private static bool Threatened(AiContext context, Unit bearer) =>

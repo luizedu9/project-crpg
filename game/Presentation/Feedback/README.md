@@ -15,6 +15,7 @@
 | `BuffEffect.cs` | Which way the motes of a `BuffEffect` move. |
 | `CloudEffect.cs` | A cloud filling the cells within `Radius` of the target: soft puffs swell in and drift (steam and mist `Rising`, a… |
 | `ConeEffect.cs` | A cone spell (Rulebook §4.7: 53° wide, `Length` cells long) from the caster toward the target: the wedge lights up… |
+| `DamageColors.cs` | The colour of each damage type (Fire red, Ice frost, Electric blue, Chemical green, Luminous gold, Physical rust brown), shared by floating numbers, dice and damage text. |
 | `DashEffect.cs` | A body hurled from the caster to the target: a glowing head with fading afterimages and speed lines along the path… |
 | `EffectParticles.cs` | A tiny particle list for code-drawn effects: motes and streaks that move, fall, slow down and fade. |
 | `FeedbackLayer.cs` | World-space layer above the units for floating numbers and ability effects. |

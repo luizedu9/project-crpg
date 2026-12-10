@@ -16,6 +16,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 | `CombatLog.cs` | Scrolling text log of the battle, one line per event, oldest lines trimmed. |
 | `CombatLogText.cs` | One combat-log line per battle event. |
 | `CostLine.cs` | What using an ability takes, in the one order every ability tooltip shows it (after the name): the turn resource… |
+| `DamageMarkup.cs` | Plain tooltip text → BBCode with each typed damage (`2d8 + Might Ice`, `5–14 Fire dmg`) in its type's colour (`DamageColors`). |
 | `DiceAdvance.cs` | How the dice tray (`DiceTray`) moves on from a landed card. |
 | `DiceCard.cs` | Code-only card for one `DiceRolled`: title (what for), subtitle (who → whom), the dice, then — once landed — the… |
 | `DiceRollText.cs` | Labels for a dice card (`DiceCard`); text only, no rules. |

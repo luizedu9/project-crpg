@@ -5,8 +5,8 @@ namespace Crpg.Game.UI;
 /// <summary>Small panel that follows the mouse with hover info: unit stats, path cost or attack preview (PROJECT_SPEC §5).</summary>
 public partial class TargetTooltip : PanelContainer
 {
-    /// <summary>The text label inside the panel.</summary>
-    [Export] public Label TextLabel { get; set; } = null!;
+    /// <summary>The text label inside the panel (BBCode: damage in its type's colour, <see cref="DamageMarkup"/>).</summary>
+    [Export] public RichTextLabel TextLabel { get; set; } = null!;
 
     /// <summary>Screen offset from the mouse cursor.</summary>
     [Export] public Vector2 MouseOffset { get; set; } = new(18, 18);
@@ -23,6 +23,11 @@ public partial class TargetTooltip : PanelContainer
     {
         if (Visible)
         {
+            if (Size != GetCombinedMinimumSize())
+            {
+                ResetSize(); // the rich text may settle its size a frame after the text changes
+            }
+
             Place();
         }
     }
@@ -56,7 +61,7 @@ public partial class TargetTooltip : PanelContainer
     /// <summary>Shows <paramref name="text"/>; empty text hides the tooltip.</summary>
     public void ShowText(string text)
     {
-        TextLabel.Text = text;
+        TextLabel.Text = DamageMarkup.Colorize(text);
         Visible = text.Length > 0;
         ResetSize();
         if (Visible)

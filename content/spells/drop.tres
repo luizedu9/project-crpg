@@ -8,23 +8,22 @@
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_drop")
 Damage = "3d6"
-HeavyDamage = "5d6"
+SlowDamage = "5d6"
 Shockwave = "1d6"
-Reach = 8
 
 [resource]
 script = ExtResource("s_spell")
 Id = "drop"
 Name = "Drop"
-Description = "The Levitated units you choose (none chosen: every Levitated enemy) fall: 3d6 + Might Physical (5d6 if Heavy), no roll; enemies within 1 of a landing are rolled against for 1d6."
+Description = "One Levitated unit falls: 3d6 + Might Physical (5d6 + Might if Slow), no roll; enemies within 1 of the landing are rolled against for 1d6 Physical."
 Tier = 8
 CostTokens = 2
-MinRange = 0
-MaxRange = 0
-TargetRule = 2
+MinRange = 1
+MaxRange = 8
+TargetRule = 5
+TargetCondition = "levitated"
 CostMana = 2
 CostKinetic = 2
-ChoosesUnits = true
 VisualId = "drop"
 School = 4
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])

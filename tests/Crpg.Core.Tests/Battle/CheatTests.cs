@@ -101,6 +101,25 @@ public sealed class CheatTests
     }
 
     [Fact]
+    public void Remove_TakesTheActingHeroOutOfPlay_EndsItsTurn_AndTheBattleGoesOn()
+    {
+        var battle = NewBattle();
+        var hero = battle.UnitOf('A');
+
+        var result = Cheat(battle, 'A', CheatKind.Remove);
+
+        Assert.Contains(new UnitDefeated(Id('A')), result.Events);
+        Assert.DoesNotContain(result.Events, e => e is UnitDowned or ItemsDropped or ExperienceGained);
+        Assert.False(hero.IsOnBoard);
+        Assert.Null(battle.State.UnitAt(hero.Position));
+        Assert.DoesNotContain(Id('A'), battle.State.TurnOrder);
+        Assert.Equal(Id('g'), battle.State.ActiveUnit);
+        Assert.Equal(BattlePhase.InProgress, battle.State.Phase);
+        Assert.Equal(ValidationReason.UnitDefeated,
+            battle.Engine.Validate(new CheatCommand(Id('A'), CheatKind.Remove)).Reason);
+    }
+
+    [Fact]
     public void Pools_SetOrFill_OnlyThePoolsTheUnitHas()
     {
         var battle = NewBattle();

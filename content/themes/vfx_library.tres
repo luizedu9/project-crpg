@@ -19,14 +19,14 @@
 [ext_resource type="PackedScene" path="res://content/vfx/shockwave.tscn" id="s_shockwave"]
 [ext_resource type="PackedScene" path="res://content/vfx/juggernaut.tscn" id="s_juggernaut"]
 [ext_resource type="PackedScene" path="res://content/vfx/haste.tscn" id="s_haste"]
-[ext_resource type="PackedScene" path="res://content/vfx/weigh_down.tscn" id="s_weigh_down"]
-[ext_resource type="PackedScene" path="res://content/vfx/lighten.tscn" id="s_lighten"]
+[ext_resource type="PackedScene" path="res://content/vfx/dilation.tscn" id="s_dilation"]
 [ext_resource type="PackedScene" path="res://content/vfx/anchor.tscn" id="s_anchor"]
 [ext_resource type="PackedScene" path="res://content/vfx/gravitic_pull.tscn" id="s_gravitic_pull"]
-[ext_resource type="PackedScene" path="res://content/vfx/press.tscn" id="s_press"]
-[ext_resource type="PackedScene" path="res://content/vfx/crush.tscn" id="s_crush"]
+[ext_resource type="PackedScene" path="res://content/vfx/warp_field.tscn" id="s_warp_field"]
+[ext_resource type="PackedScene" path="res://content/vfx/orbit_lock.tscn" id="s_orbit_lock"]
 [ext_resource type="PackedScene" path="res://content/vfx/levitate.tscn" id="s_levitate"]
 [ext_resource type="PackedScene" path="res://content/vfx/drop.tscn" id="s_drop"]
+[ext_resource type="PackedScene" path="res://content/vfx/upheaval.tscn" id="s_upheaval"]
 [ext_resource type="PackedScene" path="res://content/vfx/gravity_well.tscn" id="s_gravity_well"]
 [ext_resource type="PackedScene" path="res://content/vfx/ice_grasp.tscn" id="s_ice_grasp"]
 [ext_resource type="PackedScene" path="res://content/vfx/frost_tip.tscn" id="s_frost_tip"]
@@ -122,14 +122,14 @@ Effects = Dictionary[String, PackedScene]({
 "shockwave": ExtResource("s_shockwave"),
 "juggernaut": ExtResource("s_juggernaut"),
 "haste": ExtResource("s_haste"),
-"weigh_down": ExtResource("s_weigh_down"),
-"lighten": ExtResource("s_lighten"),
+"dilation": ExtResource("s_dilation"),
 "anchor": ExtResource("s_anchor"),
 "gravitic_pull": ExtResource("s_gravitic_pull"),
-"press": ExtResource("s_press"),
-"crush": ExtResource("s_crush"),
+"warp_field": ExtResource("s_warp_field"),
+"orbit_lock": ExtResource("s_orbit_lock"),
 "levitate": ExtResource("s_levitate"),
 "drop": ExtResource("s_drop"),
+"upheaval": ExtResource("s_upheaval"),
 "gravity_well": ExtResource("s_gravity_well"),
 "ice_grasp": ExtResource("s_ice_grasp"),
 "frost_tip": ExtResource("s_frost_tip"),

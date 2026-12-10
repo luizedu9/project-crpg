@@ -7,8 +7,8 @@ public static class ConditionRules
 {
     /// <summary>
     /// Movement points per Stride action from <paramref name="stride"/> (Rulebook §4.3, §7): 0 with a
-    /// <see cref="NoStride"/> effect (Levitated, Pinned); otherwise every <see cref="StrideModifier"/> in order (Arrested,
-    /// Heavy halve it), then every <see cref="StrideAdjustment"/> (Buoyant +2), never below 0.
+    /// <see cref="NoStride"/> effect (Levitated, Pinned); otherwise every <see cref="StrideModifier"/> in order (Arrested
+    /// halves it), then <paramref name="adjustment"/>, never below 0.
     /// </summary>
     public static int ModifyStride(IEnumerable<ActiveCondition> conditions, int stride, int adjustment = 0)
     {
@@ -20,7 +20,7 @@ public static class ConditionRules
         }
 
         var scaled = effects.OfType<StrideModifier>().Aggregate(stride, (value, modifier) => modifier.Apply(value));
-        return Math.Max(0, scaled + effects.OfType<StrideAdjustment>().Sum(a => a.Points) + adjustment);
+        return Math.Max(0, scaled + adjustment);
     }
 
     /// <summary>
@@ -86,21 +86,20 @@ public static class ConditionRules
 
     /// <summary>
     /// The cells of a shove, pull or slide on the holder (Rulebook §4.4): 0 with <see cref="NoForcedMovement"/> (Pinned);
-    /// otherwise every <see cref="ForcedMovementModifier"/> in order (Heavy ½, Buoyant × 2), rounded down.
+    /// otherwise unchanged.
     /// </summary>
     public static int ModifyForcedMovement(IEnumerable<ActiveCondition> conditions, int cells)
     {
         ArgumentNullException.ThrowIfNull(conditions);
         var effects = conditions.SelectMany(c => c.Definition.Effects).ToList();
-        return effects.OfType<NoForcedMovement>().Any() ? 0
-            : effects.OfType<ForcedMovementModifier>().Aggregate(cells, (value, modifier) => modifier.Apply(value));
+        return effects.OfType<NoForcedMovement>().Any() ? 0 : cells;
     }
 
-    /// <summary>Whether collisions the holder takes part in double their dice (<see cref="DoublesCollisionDice"/>: Heavy).</summary>
-    public static bool DoublesCollisionDice(IEnumerable<ActiveCondition> conditions) =>
-        conditions.Any(c => c.Definition.Effects.OfType<DoublesCollisionDice>().Any());
+    /// <summary>Whether every step the holder walks costs double (<see cref="DoublesMovementCost"/>: Slow).</summary>
+    public static bool DoublesMovementCost(IEnumerable<ActiveCondition> conditions) =>
+        conditions.Any(c => c.Definition.Effects.OfType<DoublesMovementCost>().Any());
 
-    /// <summary>Whether the holder ignores ground states (<see cref="IgnoresGroundStates"/>: Buoyant, Levitated).</summary>
+    /// <summary>Whether the holder ignores ground states (<see cref="IgnoresGroundStates"/>: Levitated).</summary>
     public static bool IgnoresGroundStates(IEnumerable<ActiveCondition> conditions) =>
         conditions.Any(c => c.Definition.Effects.OfType<IgnoresGroundStates>().Any());
 

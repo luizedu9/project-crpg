@@ -12,11 +12,14 @@ namespace Crpg.Core.Magic;
 /// </summary>
 public static class WeatherCentre
 {
-    /// <summary>The centre of the <paramref name="zone"/> on <paramref name="cell"/>; null when the cell holds none.</summary>
+    /// <summary>
+    /// The centre of the weather <paramref name="zone"/> on <paramref name="cell"/>; null when the cell holds none, or
+    /// <paramref name="zone"/> isn't weather (a gravity zone, a cloud: Wind never blows a zone of those away by its centre).
+    /// </summary>
     public static GridPos? Of(IReadOnlyBattleState state, GridPos cell, AreaEffect zone)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!state.AreaEffects.Has(cell, zone))
+        if (!Weather.IsWeather(zone) || !state.AreaEffects.Has(cell, zone))
         {
             return null;
         }

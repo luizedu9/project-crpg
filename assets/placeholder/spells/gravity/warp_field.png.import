@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ba10aflit0ht2"
-path="res://.godot/imported/crush.png-a83ab71dac964e5e2532cfc98d2ade7c.ctex"
+uid="uid://gswsnng5k7gu"
+path="res://.godot/imported/warp_field.png-478c37e872c9e1d19c22e4cfdae891a3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/gravity/crush.png"
-dest_files=["res://.godot/imported/crush.png-a83ab71dac964e5e2532cfc98d2ade7c.ctex"]
+source_file="res://assets/placeholder/spells/gravity/warp_field.png"
+dest_files=["res://.godot/imported/warp_field.png-478c37e872c9e1d19c22e4cfdae891a3.ctex"]
 
 [params]
 

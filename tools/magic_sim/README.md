@@ -36,7 +36,7 @@ Run from this folder, with `PYTHONIOENCODING=utf-8` on Windows. The main sweep i
 
 ## Known limits
 
-* Solo hero: no party combos (battery, Wet from Atmosphere feeding lightning, Frostbite for Crush).
+* Solo hero: no party combos (battery, Wet from Atmosphere feeding lightning, Frostbite for Shatter).
 * No positioning: Push, Knockback, Dash Strike, Permute, walls, and Lubrication are undervalued.
 * Enemies don't cast and only leave hazards by chance.
 * The value of conditions comes from hand-picked multipliers.

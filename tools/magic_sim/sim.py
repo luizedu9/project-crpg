@@ -125,7 +125,7 @@ def mult_parts(st, e):
         f(e.p('frostbite'), 0.6)
     if k == 'melee':
         f(e.p('arrested'), 0.85); f(e.p('pinned'), 0.75); f(e.p('levitated'), 0.1)
-        f(e.p('heavy'), 0.9); f(e.p('displaced'), 0.7); f(e.on.get('oil', 0) * 0.5, 0.85)
+        f(e.p('slow'), 0.9); f(e.p('displaced'), 0.7); f(e.on.get('oil', 0) * 0.5, 0.85)
     f(1.0 if st.party.get('hard') else 0.0, 0.9)
     zs = []
     for z in st.zones:

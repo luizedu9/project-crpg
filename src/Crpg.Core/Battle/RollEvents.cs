@@ -74,12 +74,11 @@ internal static class RollEvents
         IDiceRoller dice,
         RulesConfig rules,
         List<IBattleEvent> events,
-        bool doubleDice = false,
         SharedRolls? shared = null)
     {
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
-        var critical = outcome == RollOutcome.Critical || doubleDice; // two doublings never stack (Rulebook §2.3)
+        var critical = outcome == RollOutcome.Critical;
         var repeat = false;
         var total = shared is null
             ? AttackResolver.RollDamage(damage, bonus, critical, dice, rules, extraDice, faces)

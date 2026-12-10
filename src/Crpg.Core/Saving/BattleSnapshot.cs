@@ -33,6 +33,8 @@ namespace Crpg.Core.Saving;
 /// <param name="Wells">Gravity Well cells and their centres (Rulebook §11); null in older saves.</param>
 /// <param name="Tailwinds">Slipstream cells and their side (Rulebook §13); null in older saves.</param>
 /// <param name="WeatherCentres">Weather zone cells and their zone's centre (Rulebook §13); null in older saves.</param>
+/// <param name="Warps">Warp Field cells and their side (Rulebook §11); null in older saves.</param>
+/// <param name="Orbits">Orbit Lock's links (Rulebook §11), oldest first; null in older saves.</param>
 public sealed record BattleSnapshot(
     BattlePhase Phase,
     int Round,
@@ -53,7 +55,9 @@ public sealed record BattleSnapshot(
     IReadOnlyList<OrbSnapshot>? Orbs = null,
     IReadOnlyList<WellSnapshot>? Wells = null,
     IReadOnlyList<TailwindSnapshot>? Tailwinds = null,
-    IReadOnlyList<WeatherCentreSnapshot>? WeatherCentres = null);
+    IReadOnlyList<WeatherCentreSnapshot>? WeatherCentres = null,
+    IReadOnlyList<TailwindSnapshot>? Warps = null,
+    IReadOnlyList<OrbitSnapshot>? Orbits = null);
 
 /// <summary>
 /// An Electrify (Rulebook §14): its number, its damage (dice text), its electrified cells, and the units it already shocked.
@@ -69,6 +73,13 @@ public sealed record WellSnapshot(GridPos Cell, GridPos Center);
 
 /// <summary>A Slipstream cell (Rulebook §13) and the side whose tailwind it is.</summary>
 public sealed record TailwindSnapshot(GridPos Cell, Faction Side);
+
+/// <summary>
+/// An Orbit Lock link (Rulebook §11): its two units, its caster, its damage (dice text), the cells it draws at each round
+/// end, the condition meeting gives, and the round ends left.
+/// </summary>
+public sealed record OrbitSnapshot(
+    string First, string Second, string Caster, string Damage, int RoundCells, string Condition, int RoundsLeft);
 
 /// <summary>A weather zone cell (Rulebook §13): its zone and that zone's centre.</summary>
 public sealed record WeatherCentreSnapshot(GridPos Cell, AreaEffect Zone, GridPos Centre);

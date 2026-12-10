@@ -576,7 +576,14 @@ public partial class ActionBar : PanelContainer
         box.AddChild(CostHeader(name, cost, ammunitionIcon));
         if (body.Length > 0)
         {
-            box.AddChild(new Label { Text = body });
+            box.AddChild(new RichTextLabel
+            {
+                BbcodeEnabled = true,
+                FitContent = true,
+                AutowrapMode = TextServer.AutowrapMode.Off,
+                ScrollActive = false,
+                Text = DamageMarkup.Colorize(body), // damage in its type's colour
+            });
         }
 
         return box;

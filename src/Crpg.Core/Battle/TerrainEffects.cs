@@ -11,7 +11,7 @@ namespace Crpg.Core.Battle;
 /// How ground states and area effects act on units and on each other (Rulebook §4.9, §5.4, §18): soaking and burning
 /// units that enter or start their turn on them, heat igniting oil, thawing ice and boiling water, fire spreading
 /// through connected oil, aging at round ends, objects replacing and leaving ground, and what clears after a combat.
-/// Units that ignore ground states (Buoyant, Levitated) are neither soaked nor burnt by cells.
+/// Units that ignore ground states (Levitated) are neither soaked nor burnt by cells.
 /// </summary>
 internal static class TerrainEffects
 {
@@ -29,7 +29,6 @@ internal static class TerrainEffects
         }
 
         Water.UpdateBlind(state, events);
-        Magic.Gravity.UpdateZones(state, events); // Lighten and Press follow the unit (Rulebook §11)
     }
 
     /// <summary>
@@ -152,7 +151,6 @@ internal static class TerrainEffects
         }
 
         Enter(state, unit, unit.Position, dice, events); // a burning cell, then an electrified one
-        Magic.Gravity.UpdateZones(state, events);
     }
 
     /// <summary>
@@ -319,7 +317,6 @@ internal static class TerrainEffects
         {
             events.Add(new AreaEffectChanged(effect, added, []));
             Water.UpdateBlind(state, events);
-            Magic.Gravity.UpdateZones(state, events);
         }
     }
 
@@ -354,11 +351,10 @@ internal static class TerrainEffects
         }
 
         Magic.Electricity.Forget(state); // electrified cells and orbs that ran out
-        Magic.Gravity.Forget(state); // wells that ran out
+        Magic.Gravity.Forget(state); // wells and warps that ran out
         Magic.Tailwind.Forget(state); // tailwinds that ran out
         Magic.WeatherCentre.Forget(state); // weather centres that ran out
         Water.UpdateBlind(state, events);
-        Magic.Gravity.UpdateZones(state, events);
     }
 
     /// <summary>
@@ -379,9 +375,9 @@ internal static class TerrainEffects
         state.LineBurns.Clear();
         Magic.Electricity.Forget(state); // electrified cells and orbs cleared above
         Magic.Gravity.Forget(state); // gravity zones cleared above
+        Magic.Orbit.Clear(state, events); // Orbit Lock's links end with the combat
         Magic.Tailwind.Forget(state); // tailwinds cleared above
         Magic.WeatherCentre.Forget(state); // weather centres cleared above
-        Magic.Gravity.UpdateZones(state, events); // Lighten's Buoyant ends with its zone
         if (state.Ground.Clear(GroundState.Burning) is { Count: > 0 } fires)
         {
             events.Add(new GroundChanged(GroundState.Burning, [], fires, GroundChangeCause.Expire));

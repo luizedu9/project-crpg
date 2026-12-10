@@ -11,10 +11,10 @@ public partial class DamageEffectResource : SpellEffectResource
     /// <summary>Damage dice, e.g. <c>1d6+2</c>.</summary>
     [Export] public string Damage { get; set; } = "1d6";
 
-    /// <summary>A condition that raises the dice to <see cref="BoostedDamage"/> (Crush: <c>heavy</c>); empty = none.</summary>
+    /// <summary>A condition that raises the dice to <see cref="BoostedDamage"/> (e.g. <c>slow</c>); empty = none.</summary>
     [Export] public string BoostCondition { get; set; } = "";
 
-    /// <summary>The dice against a target with <see cref="BoostCondition"/> (Crush: <c>3d6</c>).</summary>
+    /// <summary>The dice against a target with <see cref="BoostCondition"/> (e.g. <c>4d6</c>).</summary>
     [Export] public string BoostedDamage { get; set; } = "";
 
     /// <summary>An object takes this many times the damage, before its Resistance (Acid Flask: 2, Rulebook §16).</summary>

@@ -97,7 +97,7 @@ internal static class SpellExecutor
             TerrainEffects.AddEffect(state, board, Terrain.AreaEffect.ToxicCloud, events);
         }
 
-        // Gravity (Rulebook §11): Lighten and Press make their zone; Atmosphere (§13): Slipstream its weather; no roll
+        // Gravity (Rulebook §11): Warp Field makes its zone; Atmosphere (§13): Slipstream its weather; no roll
         if (board is not null && spell.Effects.OfType<ZoneEffect>().FirstOrDefault() is { } boardZone)
         {
             CreateZone(state, board, boardZone, cell, caster.Faction, events);
@@ -216,9 +216,6 @@ internal static class SpellExecutor
             var slides = spell.Effects.Any(e => e is SlideEffect or PushEffect); // farthest first, so the near ones have room
             var well = spell.Effects.Any(e => e is GravityWellEffect); // drawn to the center (Rulebook §11)
             var pulls = spell.Effects.Any(e => e is PullEffect); // Gravitic Pull: nearest the caster first (Rulebook §11)
-            var picked = spell.ChoosesUnits // Levitate: the units the caster chose (Rulebook §11)
-                ? CellChoices.ChosenUnits(state, caster, ability, cell, chosen).Select(u => u.Id).ToHashSet()
-                : null;
             var order = state.Initiative.Select((id, index) => (id, index)).ToDictionary(p => p.id, p => p.index);
             var tally = new HeatTally();
             var shared = new SharedRolls(); // the area's damage is rolled once (Rulebook §4.7)
@@ -232,7 +229,6 @@ internal static class SpellExecutor
                 .Where(u => !spell.AlliesOnly || u.Faction == caster.Faction) // Panacea: you and allies (Rulebook §16)
                 .Where(u => spell.AreaCondition is not { } only || u.HasCondition(only)) // an area condition (e.g. Scorched)
                 .Where(u => spell.Conductor is null || Lightning.Conducts(spell, u)) // Grid Collapse: Charged or Wet (§14)
-                .Where(u => picked is null || picked.Contains(u.Id))
                 .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position)
                     : well ? Octagonal.Distance(cell, u.Position) : 0)
                 .ThenBy(u => pulls ? Octagonal.Distance(caster.Position, u.Position) : 0)
@@ -319,26 +315,20 @@ internal static class SpellExecutor
                 }
             }
         }
-        else if (spell.Effects.OfType<DropEffect>().FirstOrDefault() is { } drop)
+        else if (spell.Effects.OfType<DropEffect>().FirstOrDefault() is { } drop && target is not null)
         {
-            // Drop (Rulebook §11): the chosen Levitated units fall one by one, row by row; one damage roll (§4.7)
-            var dropShared = new SharedRolls();
-            foreach (var falling in CellChoices.ChosenUnits(state, caster, ability, cell, chosen))
+            // Drop (Rulebook §11): the Levitated target falls; one damage roll for it and its shockwave (§4.7)
+            foreach (var pending in Drop(state, reactions, caster, target, ability, spell, drop, dice, events, new SharedRolls()))
             {
-                if (state.Phase == BattlePhase.Ended)
-                {
-                    break;
-                }
-
-                if (!falling.IsAlive || !falling.HasCondition(drop.Condition))
-                {
-                    continue;
-                }
-
-                foreach (var pending in Drop(state, reactions, caster, falling, ability, spell, drop, dice, events, dropShared))
-                {
-                    yield return pending;
-                }
+                yield return pending;
+            }
+        }
+        else if (spell.Effects.OfType<OrbitLockEffect>().FirstOrDefault() is { } orbit && target is not null
+            && second is not null)
+        {
+            foreach (var pending in OrbitLock(state, reactions, caster, target, second, ability, spell, orbit, dice, events))
+            {
+                yield return pending;
             }
         }
         else if (spell.SecondTarget && target is not null && second is not null && spell.Conductor is null)
@@ -415,7 +405,6 @@ internal static class SpellExecutor
             StateOps.ApplyCondition(state, caster, state.Rules.Conditions.Get(gained), caster, events);
         }
 
-        Gravity.UpdateZones(state, events); // Lighten and Press follow the units the spell moved (Rulebook §11)
         foreach (var pending in reactions.OfferAfterEffects(events))
         {
             yield return pending; // Reactive Salve, once the spell has resolved (Rulebook §6.1)
@@ -436,7 +425,7 @@ internal static class SpellExecutor
         return !target.IsObject && ability.Attack != AttackAttribute.None
             && (inArea || ability.Spell?.Effects.Any(e => e is DropEffect) != true)
             && (target.Faction != caster.Faction
-                || (target.Id != caster.Id && ability.Spell?.ChoosesUnits != true // Levitate: a chosen ally (§11)
+                || (target.Id != caster.Id
                     && (inArea || ability.Spell?.Effects.Any(e => e is DamageEffect or DropEffect) == true)));
     }
 
@@ -530,7 +519,7 @@ internal static class SpellExecutor
             var armor = target.CurrentDefense();
             foreach (var pending in cast.Reactions.RollAttack(
                 caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump,
-                shared: cast.IsArea && cast.Spell.Conductor is null ? cast.Shared : null)) // one d20 per area (§4.7)
+                shared: cast.Spell.Conductor is null ? cast.Shared : null)) // one d20 per area (§4.7), Orbit Lock (§11)
             {
                 yield return pending;
             }
@@ -782,13 +771,11 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case ShatterBonusEffect shatter when !target.IsObject && target.HasCondition(shatter.Condition):
-                cast.ExtraDice.Add(shatter.Bonus); // Crush on a Frostbitten enemy: +1d6, and it shatters (Rulebook §11)
-                var shattered = target.Conditions.First(c => c.Definition.Id == shatter.Condition).Definition;
-                target.RemoveCondition(shatter.Condition);
-                cast.Events.Add(new ConditionRemoved(target.Id, shattered.Id, shattered.Name));
+            case DelayTurnEffect when !cast.Graze && !target.IsObject && target.IsAlive:
+                Gravity.Delay(state, target, cast.Events); // Dilation: it acts last (Rulebook §11)
                 break;
-            case ShatterBonusEffect:
+            case DelayTurnEffect:
+            case OrbitLockEffect:
             case ZoneEffect:
                 break;
             case DropEffect drop when cast.IsArea:
@@ -860,7 +847,7 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Whether <paramref name="spell"/> only makes a zone on the board (Lighten, Press, Slipstream, Hush): a zone and nothing
+    /// Whether <paramref name="spell"/> only makes a zone on the board (Warp Field, Slipstream, Hush): a zone and nothing
     /// else but a Heat gain. A zone with effects on units (Gravity Well, Cyclone, Heat Wave, Tempest) resolves them first.
     /// </summary>
     internal static bool ZoneOnly(SpellDefinition spell) =>
@@ -877,7 +864,7 @@ internal static class SpellExecutor
         }
         else
         {
-            Gravity.CreateZone(state, cells, zone, center, events);
+            Gravity.CreateZone(state, cells, zone, center, side, events);
         }
     }
 
@@ -1223,8 +1210,8 @@ internal static class SpellExecutor
 
     /// <summary>
     /// Drop (Rulebook §11), for one falling unit: an automatic Hit — it loses <see cref="DropEffect.Condition"/>
-    /// (Levitated) and falls for <see cref="DropEffect.Damage"/> + Might (<see cref="DropEffect.HeavyDamage"/> while it
-    /// holds <see cref="DropEffect.HeavyCondition"/>); then each living enemy of the caster within
+    /// (Levitated) and falls for <see cref="DropEffect.Damage"/> + Might (<see cref="DropEffect.SlowDamage"/> while it
+    /// holds <see cref="DropEffect.SlowCondition"/>); then each living enemy of the caster within
     /// <see cref="DropEffect.Radius"/> of the landing (row order; not the falling unit, no object) is rolled against like
     /// an area unit for the shockwave; defeats last.
     /// </summary>
@@ -1240,7 +1227,7 @@ internal static class SpellExecutor
         List<IBattleEvent> events,
         SharedRolls shared)
     {
-        var fall = target.HasCondition(drop.HeavyCondition) ? drop.HeavyDamage : drop.Damage;
+        var fall = target.HasCondition(drop.SlowCondition) ? drop.SlowDamage : drop.Damage;
         if (target.Conditions.FirstOrDefault(c => c.Definition.Id == drop.Condition) is { } held)
         {
             target.RemoveCondition(drop.Condition);
@@ -1507,6 +1494,68 @@ internal static class SpellExecutor
         }
 
         StateOps.ResolveDefeats(state, targets, events);
+    }
+
+    /// <summary>
+    /// Orbit Lock (Rulebook §11): one attack d20 against each target's Defense, aimed; if both are Hit or Critical (a Graze or a Miss on
+    /// either: nothing), each may Anchor against the pull, then the pair is linked and drawn together
+    /// (<see cref="Orbit.Lock"/>; an Anchored unit doesn't move now).
+    /// </summary>
+    private static IEnumerable<PendingReaction> OrbitLock(
+        BattleState state,
+        Reactions reactions,
+        Unit caster,
+        Unit first,
+        Unit second,
+        AbilityDefinition ability,
+        SpellDefinition spell,
+        OrbitLockEffect orbit,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        var shared = new SharedRolls(); // one attack d20 for both, against each Defense (Rulebook §11)
+        var casts = new[] { first, second }
+            .Select(unit => new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
+            {
+                Shared = shared,
+            })
+            .ToList();
+        foreach (var each in casts)
+        {
+            if (state.Phase == BattlePhase.Ended || !caster.IsAlive || !each.Target.IsPresent)
+            {
+                yield break;
+            }
+
+            foreach (var pending in RollFor(each))
+            {
+                yield return pending;
+            }
+
+            if (!each.Landed || each.Graze)
+            {
+                yield break; // both must be Hit (Rulebook §11)
+            }
+        }
+
+        var held = new HashSet<UnitId>();
+        foreach (var unit in new[] { first, second })
+        {
+            foreach (var pending in reactions.OfferAnchor(caster, unit, unit.ForcedMovement(orbit.CastCells), events))
+            {
+                yield return pending;
+            }
+
+            if (reactions.AnchoredLast)
+            {
+                held.Add(unit.Id);
+            }
+        }
+
+        if (state.Phase != BattlePhase.Ended && first.IsPresent && second.IsPresent && first.IsAlive && second.IsAlive)
+        {
+            Orbit.Lock(state, caster, first, second, orbit, held, dice, events);
+        }
     }
 
     /// <summary>

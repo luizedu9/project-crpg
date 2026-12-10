@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/spells/gravity/upheaval.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_condition")
+ConditionId = "levitated"
+
+[resource]
+script = ExtResource("s_spell")
+Id = "upheaval"
+Name = "Upheaval"
+Description = "Every enemy in the area is Levitated until the end of your next turn: no Stride, no melee, ranged attacks against them +2 (Graze: nothing)."
+Tier = 8
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 4
+CostMana = 4
+CostKinetic = 6
+AreaShape = 1
+AreaSize = 2
+EnemiesOnly = true
+VisualId = "upheaval"
+School = 4
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

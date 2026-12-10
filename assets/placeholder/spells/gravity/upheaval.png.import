@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8rbmhc3w4e8y"
-path="res://.godot/imported/lighten.png-55fa96954adcaf3aea943b06c9106bfe.ctex"
+uid="uid://s0lai5ef8mv5"
+path="res://.godot/imported/upheaval.png-e9f7b4a98acc606e459a129645ad3617.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/gravity/lighten.png"
-dest_files=["res://.godot/imported/lighten.png-55fa96954adcaf3aea943b06c9106bfe.ctex"]
+source_file="res://assets/placeholder/spells/gravity/upheaval.png"
+dest_files=["res://.godot/imported/upheaval.png-e9f7b4a98acc606e459a129645ad3617.ctex"]
 
 [params]
 

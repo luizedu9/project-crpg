@@ -35,6 +35,7 @@ internal static class AiScoring
     private const double IgniteHarm = 2.5;
     private const double SlipHarm = 1;
     private const double LoseReactionHarm = 0.5;
+    private const double DelayHarm = 1;
     private const double UrgentHealWeight = 1.5;
     private const double ManaWeight = 0.2;
     private const double PoolWeight = 0.1;
@@ -57,7 +58,7 @@ internal static class AiScoring
 
     /// <summary>
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
-    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Lighten, Press, Slipstream, Hush —, Surge,
+    /// planning (Shroud, Distill, Condense, Wind, zone-only spells — Warp Field, Slipstream, Hush —, Surge,
     /// Dash Strike, Juggernaut, Haste, Arc Step, and
     /// Transmutation's board and exchange spells — Transmute, Transpose, Fixation, Exchange, Solidify, Permute).
     /// </summary>
@@ -161,15 +162,14 @@ internal static class AiScoring
         var data = spell.Spell ?? throw new ArgumentException($"'{spell.Id}' is not a spell.", nameof(spell));
         var state = context.State;
         IReadOnlyList<GridPos> cells = data.Area is null ? [cell] : context.AreaCells(spell.Id, cell);
-        var units = (data.ChoosesUnits ? CellChoices.ChosenUnits(state, self, spell, cell, []) // Levitate, Drop: enemies
-                : data.Area is null ? [state.UnitAt(cell)] : cells.Select(state.UnitAt))
+        var units = (data.Area is null ? [state.UnitAt(cell)] : cells.Select(state.UnitAt))
             .OfType<Unit>().Where(u => u.IsAlive && !u.IsObject).Distinct()
             .Where(u => !data.EnemiesOnly || u.Faction != self.Faction) // Sweep (Rulebook §10)
             .Where(u => !data.AlliesOnly || u.Faction == self.Faction) // Panacea (Rulebook §16)
             .Where(u => data.AreaCondition is not { } only || u.HasCondition(only)) // an area condition
             .Where(u => data.Area is null || data.Conductor is null || Lightning.Conducts(data, u)) // Grid Collapse (§14)
             .ToList();
-        if (data.Area is not null && !data.AlliesOnly && !data.ChoosesUnits && units.Any(u => u.Id == self.Id))
+        if (data.Area is not null && !data.AlliesOnly && units.Any(u => u.Id == self.Id))
         {
             if (!data.SparesCaster)
             {
@@ -184,7 +184,7 @@ internal static class AiScoring
         value += HeatGainValue(context, self, spell, units, cell);
         value += OrbValue(context, self, spell, cell);
         value += ChainValue(context, self, spell, units, exploits);
-        if (data.Area is null && !data.ChoosesUnits && units.FirstOrDefault() is { } target
+        if (data.Area is null && units.FirstOrDefault() is { } target
             && target.Faction != self.Faction)
         {
             value += JumpValue(context, self, spell, target);
@@ -234,11 +234,11 @@ internal static class AiScoring
         unit.Faction != self.Faction ? harm : harm > 0 ? -AllyHarmWeight * harm : -harm;
 
     /// <summary>
-    /// The expected harm of <paramref name="spell"/> to one <paramref name="unit"/> (negative = a benefit): damage (Crush's
-    /// boosted dice, Momentum Strike's previewed dice, Gravity Well, Drop, Quicklime's extra Fire on a Wet unit, Flame
+    /// The expected harm of <paramref name="spell"/> to one <paramref name="unit"/> (negative = a benefit): damage (boosted
+    /// dice, Momentum Strike's previewed dice, Gravity Well, Drop, Quicklime's extra Fire on a Wet unit, Flame
     /// Line's burn, collisions of shoves, pulls and slides), heating and chilling effects (<see cref="HeatingHarm"/>,
     /// <see cref="ChillingHarm"/>), conditions (with a combo bonus when the caster's side can exploit them), removed
-    /// conditions (Siphon Heat's too), healing and a lost reaction.
+    /// conditions (Siphon Heat's too), healing, a lost reaction and a delayed turn.
     /// </summary>
     private static double UnitHarm(
         AiContext context, Unit self, AbilityDefinition spell, Unit unit, bool inArea, GridPos cell, IReadOnlySet<string> exploits)
@@ -275,10 +275,7 @@ internal static class AiScoring
                     damage += Average(drawn) + self.DamageBonus;
                     break;
                 case DropEffect drop:
-                    damage += Average(unit.HasCondition(drop.HeavyCondition) ? drop.HeavyDamage : drop.Damage) + self.DamageBonus;
-                    break;
-                case ShatterBonusEffect shatter when unit.HasCondition(shatter.Condition):
-                    damage += Average(shatter.Bonus); // Crush on a Frostbitten unit (Rulebook §11)
+                    damage += Average(unit.HasCondition(drop.SlowCondition) ? drop.SlowDamage : drop.Damage) + self.DamageBonus;
                     break;
                 case QuicklimeEffect q when unit.HasCondition(q.WetCondition):
                     damage += Average(q.FireDamage);
@@ -326,6 +323,9 @@ internal static class AiScoring
                 case LoseReactionEffect:
                     harm += LoseReactionHarm * hit;
                     break;
+                case DelayTurnEffect when !Acted(state, unit): // Dilation: it acts last (Rulebook §11)
+                    harm += DelayHarm * hit;
+                    break;
                 case GainComponentEffect g when unit.Id == self.Id && Chemistry.CanGain(self, g.Component):
                     harm -= RefillValue * g.Amount; // Refine, Crystallize (Rulebook §16)
                     break;
@@ -345,6 +345,15 @@ internal static class AiScoring
 
         harm += (ammo?.OnHit.Count(e => e is HeatingEffect) ?? 0) * HeatingHarm(context, unit, hostile, exploits) * hit;
         return harm + (damage > 0 ? DamageValue(damage, unit, hit, graze) : 0);
+    }
+
+    /// <summary>Whether <paramref name="unit"/> already acted this round (or acts now): a delay can't move it.</summary>
+    private static bool Acted(Battle.IReadOnlyBattleState state, Unit unit)
+    {
+        var order = state.TurnOrder;
+        var index = order.ToList().IndexOf(unit.Id);
+        return index < 0 || index == order.Count - 1 || state.ActiveUnit is not { } active
+            || index <= order.ToList().IndexOf(active);
     }
 
     /// <summary>Average <paramref name="damage"/> expected over the outcomes, plus the defeat bonus (Graze: half damage).</summary>
@@ -460,9 +469,9 @@ internal static class AiScoring
     }
 
     /// <summary>
-    /// A shove (away from the caster), pull (toward it) or slide of <paramref name="cells"/> (Heavy / Buoyant scale it,
-    /// Pinned stops it): the average collision (+ Might; Heavy doubles the dice) when it would stop early — a pull only
-    /// short of the caster —, and Wet when it would end up in water.
+    /// A shove (away from the caster), pull (toward it) or slide of <paramref name="cells"/> (Pinned stops
+    /// it): the average collision (+ Might) when it would stop early — a pull also against the caster —, and Wet when
+    /// it would end up in water.
     /// </summary>
     private static double ForcedHarm(
         AiContext context, Unit self, Unit unit, int cells, DiceExpression collision, bool toward,
@@ -473,20 +482,12 @@ internal static class AiScoring
             return 0;
         }
 
-        foreach (var modifier in unit.Conditions.SelectMany(c => c.Definition.Effects).OfType<ForcedMovementModifier>())
-        {
-            cells = modifier.Apply(cells);
-        }
-
         var direction = toward ? GridDirection.Snap(unit.Position, self.Position) : GridDirection.Snap(self.Position, unit.Position);
         var (path, stopped) = SlidePath(context, unit, direction, cells);
-        var end = path.Count > 0 ? path[^1] : unit.Position;
         var harm = 0.0;
-        if (stopped && (!toward || Octagonal.Distance(end, self.Position) > 1))
+        if (stopped) // a pull stopped by the caster bumps into it (Rulebook §11)
         {
-            var doubled = unit.Conditions.Any(c => c.Definition.Effects.Any(e => e is DoublesCollisionDice));
-            var dice = Average(collision) - collision.Bonus;
-            harm += ((dice * (doubled ? 2 : 1)) + collision.Bonus + (addsMight ? self.DamageBonus : 0)) * DamageWeight;
+            harm += (Average(collision) + (addsMight ? self.DamageBonus : 0)) * DamageWeight;
         }
 
         var wet = context.State.Rules.Conditions.Wet.Id;
@@ -640,7 +641,7 @@ internal static class AiScoring
     /// <summary>
     /// The conditions the caster's side (itself and its living allies) can cash in: a spell's target condition (Detonate,
     /// Shatter, Drop, Flare, Blinding Flash), its conductor and the conditions that conduct (Charged, Wet), a boost condition
-    /// (Crush: Heavy), an area's required condition (e.g. Scorched); Scorched and <see cref="OilCombo"/> when
+    /// (Drop: Slow), an area's required condition (e.g. Scorched); Scorched and <see cref="OilCombo"/> when
     /// some spell heats, Chilled when some spell chills.
     /// </summary>
     internal static IReadOnlySet<string> Exploits(AiContext context, Unit self)

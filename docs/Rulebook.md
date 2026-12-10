@@ -62,7 +62,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Distance | `max(dx,dy) + floor(min(dx,dy)/2)`; all 8 neighbours = 1 | 4.2 |
 | Diagonals | 1, 2, 1, 2… across the turn; resets at end of turn | 4.3 |
 | Ranged minimum | 2 for ranged weapons; spells use their printed range | 4.6 |
-| Collisions | Stopped early → collision damage; unit vs unit: roll once, each takes half; Heavy doubles dice | 4.4 |
+| Collisions | Stopped early → collision damage; unit vs unit: roll once, each takes half; a pull into its caster: all to the pulled unit | 4.4 |
 | Turn | `◆ ◆ ◆` + `↺`; every weapon, unarmed, or natural attack `◆ ◆` | 5.2 |
 | Initiative | `d20 + Finesse`, once per fight | 5.1 |
 | Reactions | One, refreshes at the start of your turn. Before the roll: Jolt. Before effects: Deflect, Mirage, Anchor, Quench, Equivalence. After effects: Cryo Snap, Reactive Salve | 6.1 |
@@ -227,7 +227,7 @@ The map is a grid of square cells. Each cell is walkable or blocked and, separat
 * **Ground states** (on walkable cells): water, ice, oil, burning. A cell can be both wet and oiled.
 * **Area effects** (occupy cells but are not ground): steam, Toxic Clouds, darkness, electrified cells, and zones (§4.9).
 * A character's conditions are separate from its cell: a cell can be wet while its occupant is not, and changing a cell removes no condition unless a rule says so.
-* **Buoyant and Levitated** characters ignore ground states entirely. Spells that apply a condition directly (such as Wet) still affect them.
+* **Levitated** characters ignore ground states entirely. Spells that apply a condition directly (such as Wet) still affect them.
 
 ### 4.2 Distance
 
@@ -239,20 +239,21 @@ Distance between cells is `max(dx, dy) + floor(min(dx, dy) / 2)`. It is used for
 * An orthogonal step costs 1. Diagonal Stride steps alternate **1, 2, 1, 2…**: the first in a turn costs 1, the sequence continues across all Stride actions in that turn, and it resets at the end of the turn. Forced movement neither advances nor resets it.
 * A character cannot enter or pass through another character's cell and must end on an empty walkable cell. Walls and blocked cells stop movement.
 * **No corner cutting:** a diagonal step is illegal if either orthogonal cell beside it is blocked.
+* **Slow** (§7) doubles the cost of every step a character walks. Heavy ground (Cyclone, §13) doubles it too, but the two don't stack.
 * Walking out of an enemy's melee reach provokes an Opportunity Attack (§6.2).
 
 ### 4.4 Forced movement and collisions
 
-Shoves, pulls, and slides move a unit without Striding. "Away from" and "toward" are taken per unit: the direction between the caster (or an area's center) and that unit, snapped to the nearest of the 8 directions. They never provoke Opportunity Attacks, ignore movement costs (Press), and grant no Kinetic. Heavy halves them (rounded down), Buoyant doubles them, and Pinned and Anchor prevent them.
+Shoves, pulls, and slides move a unit without Striding. "Away from" and "toward" are taken per unit: the direction between the caster (or an area's center) and that unit, snapped to the nearest of the 8 directions. They never provoke Opportunity Attacks, ignore movement costs (Cyclone, Slow), and grant no Kinetic. Pinned and Anchor prevent them.
 
-**Lubrication** (§9.9): forced movement that enters an **oiled or icy** cell continues up to **2 more cells** in the same direction, colliding as usual. Buoyant and Levitated units don't slide.
+**Lubrication** (§9.9): forced movement that enters an **oiled or icy** cell continues up to **2 more cells** in the same direction, colliding as usual. Levitated units don't slide.
 
 A **collision** happens when forced movement stops early at a wall, map edge, blocked corner, object, or unit:
 
 * The moving ability sets the collision dice and bonus. Collision damage follows the originating attack: full on Hit, doubled dice on Critical, half on Graze, none on Miss.
 * Against a wall or object, the moved unit takes full damage; the wall or object takes none.
 * Against a unit, roll once; each unit takes half (rounded up) before its own Resistance or Vulnerability. The second unit is not moved (no chain pushes).
-* If a Heavy unit takes part, the collision dice are doubled before splitting.
+* A pull that stops early against its own caster is a collision too: the pulled unit takes the full damage, the caster none.
 
 ### 4.5 Line of sight
 
@@ -284,7 +285,7 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 * **One attack roll, one damage roll:** an area spell rolls one d20; with each unit's own modifiers it is judged
   against that unit's Defense (a natural 20 is a Critical against all, a natural 1 misses all, and each unit's reactions
   still apply to it). Then it rolls its damage once; each unit takes that damage on a Hit, double the dice on a Critical,
-  half on a Graze, nothing on a Miss. Juggernaut's charge, Sweep and Drop's landings roll the same way. Lightning
+  half on a Graze, nothing on a Miss. Juggernaut's charge, Sweep and Drop's landing roll the same way. Lightning
   (Conduit Line, Grid Collapse, Arc Discharge's jumps) keeps one attack roll per unit. Different damage types
   are separate rolls (Quicklime's Chemical and Fire). Collisions roll on their own.
 * Area damage is never a melee hit (Braced doesn't reduce it; it doesn't trigger Cryo Snap or Jolt).
@@ -315,7 +316,7 @@ Solidify's stone walls (§17) are the only objects. An object has HP, occupies c
 
 **Electrified cells.** Made by Electrify (§14).
 
-**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Cyclone, Heat Wave, Tempest, Hush, Slipstream) are in the air, each around a **centre**: the cell it was cast on. Wind blows a weather zone away only when its gust covers that centre, and then the whole zone goes; a gust over its edge does nothing (§13); **gravity zones** (Lighten, Press, Gravity Well) bend the ground. Both affect every unit inside, Levitated and Buoyant ones included, which ignore only ground states.
+**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Cyclone, Heat Wave, Tempest, Hush, Slipstream) are in the air, each around a **centre**: the cell it was cast on. Wind blows a weather zone away only when its gust covers that centre, and then the whole zone goes; a gust over its edge does nothing (§13); **gravity zones** (Gravity Well, Warp Field) bend the ground, and Wind never moves them: it blows away only what is in the air (steam, Toxic Clouds, weather). Both affect every unit inside, Levitated ones included, which ignore only ground states.
 
 ## 5. The turn
 
@@ -360,7 +361,7 @@ An effect created during a round ages at the very next round end.
   1. **Before the roll:** Jolt.
   2. **Before effects** (outcome known, before damage, conditions, or movement apply): Deflect, Mirage, Anchor, Quench, Equivalence.
   3. **After effects** (the attack or spell has resolved): Cryo Snap, Reactive Salve.
-* A **physical projectile** is an arrow, a sling shot, a Fling or Ricochet shot, or a thrown Javelin. Spell missiles are not.
+* A **physical projectile** is an arrow, a sling shot, a Fling or Ricochet shot, or a thrown Javelin. Spell missiles are not. A **projectile** is any ranged attack or ranged spell aimed at one unit or cell (not an area), physical or not; a Warp Field bends them (§11).
 
 Reaction spells (`↺`) are listed in their school's table.
 
@@ -376,15 +377,15 @@ Reaction spells (`↺`) are listed in their school's table.
 
 * A condition lasts the number of turns in its entry and expires at the end of the last one. **Conditions you receive from your own spell, or from an ally's spell aimed at you, count the caster's turns; all others count the affected character's turns.** The turn in which it is gained does not count.
 * A condition from an attack applies only on a Hit or an automatic Hit.
-* Gaining a condition again refreshes it; it doesn't stack unless its entry says so. Different conditions coexist; **Heavy and Buoyant remove each other.**
+* Gaining a condition again refreshes it; it doesn't stack unless its entry says so. Different conditions coexist.
 
 | Condition | Effect | Duration |
 | ----- | ----- | ----- |
 | **Arrested** | Stride halved; cannot use Reactions. | 1 turn |
-| **Heavy** | Stride halved; forced movement on it halved; collisions it takes part in double their dice. | 2 turns |
-| **Buoyant** | Stride `+2`; forced movement on it doubled; ignores ground states. | 2 turns |
+| **Slow** | Every step it walks costs double movement (not again on heavy ground). Nothing else. | 2 turns |
 | **Levitated** | Cannot Stride; cannot make or receive melee attacks; ranged attacks against it get `+2`; ignores ground states. Floats down gently (no damage) when it ends, unless brought down by Drop. Removes no other conditions. | Until the end of its caster's next turn (Levitate, §11) |
 | **Pinned** | Cannot Stride; cannot be shoved, pulled, or slid (forced-movement spells still deal their other damage). Doesn't stop Levitate or Drop. | 1 turn |
+| **Orbit Lock** | Linked to another unit (§11): drawn toward it at each round end. Nothing else. | Until the link ends |
 | **Scorched** | No effect by itself. Applying Scorched again overloads it into Overheated (§9.6). | 2 turns |
 | **Chilled** | No effect by itself. Applying Chilled again overloads it into Frostbite (§9.6). | 2 turns |
 | **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. It can't become Scorched (§9.6). | 2 turns |
@@ -659,7 +660,7 @@ Temperature on a unit is a condition, never a number.
 
 * **Wet:** Apply Chilled on a Wet unit applies twice (straight to Frostbite). Applying Scorched removes Wet.
 * A Graze never applies a condition (§2.2), so a Grazing Fire or Ice attack only deals damage.
-* Overheated and Frostbite are **not** ended by the opposite effect; Detonate, Shatter, and Crush consume them. A unit
+* Overheated and Frostbite are **not** ended by the opposite effect; Detonate and Shatter consume them. A unit
   can have both.
 * **Activation** (§9.9): applying Scorched to a unit that is Poisoned, Corroded, or Unstable also deals it `1d6` Chemical
   damage (no Might), once per effect.
@@ -774,20 +775,21 @@ Kinetic (§9.4).
 
 ## 11. Gravity
 
-*Advanced Kinetic. Kinetic moves one body; Gravity bends the ground under a whole area, and pulls, pins, lifts, and
-drops groups. Kinetic built on the frontline becomes force at range. Gravity makes no walls.* Its spells spend Kinetic
+*Advanced Kinetic. Kinetic moves one body; Gravity bends the ground under a whole area, and pulls, lifts, and drops
+groups, links two bodies, slows time, and bends shots. Kinetic built on the frontline becomes force at range. Gravity
+makes no walls.* Its spells spend Kinetic
 (§9.4) and roll Finesse, like Kinetic's.
 
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| A‑I | **Weigh Down** | `◆ ◆ ◆` · 4 Kinetic + 2 Mana | FIN | 2–6, radius 1 | Each enemy in the area: `2d6 + Might` Physical and Heavy (Graze: half damage). |
-| A‑I | **Lighten** | `◆ ◆` · 3 Kinetic + 1 Mana | — | 0–6, radius 2 | A zone for 2 round ends: every unit inside is Buoyant while it stays there. |
+| A‑I | **Orbit Lock** | `◆ ◆ ◆` · 5 Kinetic + 3 Mana | FIN | 2–6, two enemies within 4 of each other | One attack roll, checked against each one's Defense. If both are Hit, they are linked for 2 round ends (Orbit Lock, §7): they slide toward each other, a cell at a time, 2 cells each now and 1 at each round end, stopping before anything in the way (no collision). When they meet (within 1 of each other): one roll of `2d6 + Might` Physical to each, both Pinned, and the link ends. Anchor holds a unit at the cast; Pinned holds it at a round end. |
+| A‑I | **Levitate** | `◆ ◆` · 3 Kinetic + 1 Mana | FIN (enemies) | 0–6, one unit | Levitated until the end of your next turn. An enemy is rolled against (Graze: nothing). |
 | A‑I | **Anchor** `↺` | 3 Kinetic + 1 Mana | — | Another unit's spell is about to shove, pull, or slide you or any allies within 3 | None of them move. Not offered when the movement would be 0 cells. |
-| A‑II | **Gravitic Pull** | `◆ ◆ ◆` · 5 Kinetic + 3 Mana | FIN | 3–8, radius 2 | Each enemy in the area is pulled up to 3 cells straight toward you (Graze 1), nearest first. Collision `2d6 + Might`. |
-| A‑II | **Press** | `◆ ◆` · 3 Kinetic + 2 Mana | — | 2–8, radius 2 | Heavy ground for 2 round ends: entering a cell in the area costs double movement (a diagonal twice its alternating cost), and units inside lose Buoyant and Levitated and can't gain them. No roll. |
-| A‑II | **Crush** | `◆ ◆ ◆` · 5 Kinetic + 4 Mana | FIN | 2–6, radius 1 | Each enemy in the area: `3d6 + Might` Physical (`4d6 + Might` if Heavy) and Pinned (Graze: half damage). A Frostbitten enemy takes `+1d6`, and its Frostbite ends: it shatters. |
-| A‑III | **Levitate** | `◆ ◆` · 4 Kinetic + 3 Mana | FIN (enemies) | 3–8, radius 2 | Each unit in the area that you choose: Levitated until the end of your next turn. Enemies are rolled against (Graze: nothing). |
-| A‑III | **Drop** | `◆ ◆` · 2 Kinetic + 2 Mana | — | Any Levitated units within 8 that you see (you choose) | Each falls: automatic Hit, `3d6 + Might` Physical (`5d6 + Might` if Heavy), and Levitated ends. Each enemy within 1 of a landing is rolled against for `1d6` Physical. |
+| A‑II | **Gravitic Pull** | `◆ ◆ ◆` · 5 Kinetic + 3 Mana | FIN | Self, radius 3 | Each enemy in the area is pulled up to 2 cells straight toward you (Graze 1), nearest first. Collision `2d6 + Might`; an enemy stopped by you bumps into you and takes it all. |
+| A‑II | **Dilation** | `◆ ◆` · 3 Kinetic + 1 Mana | FIN | 2–6, radius 1 | Each enemy in the area: Slow, and if it hasn't acted this round, its place in the initiative moves to the end: it acts last, this round and after (Graze: nothing). |
+| A‑II | **Warp Field** | `◆ ◆` · 4 Kinetic + 2 Mana | — | 2–8, radius 2 | A gravity zone of your side for 2 round ends. Enemy projectiles (§6.1: shots and ranged spells, not areas) whose line crosses it (either end included) get `−2`. Your side's units standing inside get `+2` on their projectiles, and their shots curve: they ignore line of sight. |
+| A‑III | **Upheaval** | `◆ ◆ ◆` · 6 Kinetic + 4 Mana | FIN | 3–8, radius 2 | Each enemy in the area: Levitated until the end of your next turn (Graze: nothing). |
+| A‑III | **Drop** | `◆ ◆` · 2 Kinetic + 2 Mana | — | 1–8, one Levitated unit | It falls: automatic Hit, `3d6 + Might` Physical (`5d6 + Might` if Slow), and Levitated ends. Each enemy within 1 of the landing is rolled against for `1d6` Physical. |
 | A‑III | **Gravity Well** | `◆ ◆ ◆` · 7 Kinetic + 4 Mana | FIN | 3–8, radius 3 | A well for 2 round ends. When cast, each unit in the area slides up to 2 cells straight toward the centre (Graze 1), farthest first, stopping before blocked or occupied cells; each unit moved takes `2d6 + Might` Physical (half on a Graze). At each round end, every unit inside slides 1 cell toward the centre (no roll, no damage). |
 
 ## 12. Thermal
@@ -827,7 +829,7 @@ to you; boiling, blowing, and heating the air cost it.** Only Wind and Cyclone m
 | A‑I | **Vaporize** | `◆ ◆ ◆` · 2 Heat + 2 Mana | INT (units) | 2–8, radius 2 | Every wet or icy cell in the area boils into steam. Each unit on a boiled cell is scalded: `2d6 + Might` Fire and apply Scorched (Graze: half damage). |
 | A‑I | **Slipstream** | `◆ ◆` · 2 Heat + 2 Mana | — | 3–8, radius 3 | A zone for 3 round ends (a tailwind; no roll). Your side's units inside: their movement provokes no Opportunity Attacks (a step leaving a cell of the zone), and each Stride gets +2. Enemies inside: each Stride gets −2 (they walk against the wind). A Stride's points are set where the move begins. |
 | A‑II | **Rime** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, radius 2 | Wet cells in the area become ice. Apply Chilled to each unit in the area (twice if Wet). **Gain 1 Heat** per cell frozen (at most 6). |
-| A‑II | **Wind** | `◆ ◆` · 2 Heat + 2 Mana | INT | Cone 5 | A gust. First, with no roll, the steam and Toxic Cloud in the cone are blown away, and so is every weather zone (Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in the cone: the whole zone, even its cells outside the cone. A cone that covers only a zone's edge leaves it. Then every unit in the cone, allies included, is shoved 1 cell away; a Graze moves no one. Collision `1d6 + Might`. |
+| A‑II | **Wind** | `◆ ◆` · 2 Heat + 2 Mana | INT | Cone 5 | A gust. First, with no roll, what is in the air is blown away (never a gravity zone): the steam and Toxic Cloud in the cone, and every weather zone (Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in the cone: the whole zone, even its cells outside the cone. A cone that covers only a zone's edge leaves it. Then every unit in the cone, allies included, is shoved 1 cell away; a Graze moves no one. Collision `1d6 + Might`. |
 | A‑II | **Quench** `↺` | 1 Mana | — | One effect's heating is about to affect you or allies within 3 | Cancel it for all of them (not the damage). Each becomes Wet. **Gain 1 Heat** per unit protected. |
 | A‑III | **Cyclone** | `◆ ◆ ◆` · 4 Heat + 3 Mana | INT | 3–8, radius 3 | A freezing whirlwind zone for 3 round ends. When cast, each unit inside, allies included, is rolled against: `1d6 + Might` Ice, apply Chilled, and it slides 1 cell straight toward the centre (Graze: half damage only, no slide); farthest first, stopping before blocked or occupied cells. A unit that enters it or ends its turn inside gets Chilled applied (no roll). At each round end, every unit inside slides 1 cell toward the centre (no roll, no damage). Entering a cell of the cyclone costs double movement, like Press (a diagonal twice its alternating cost), for every unit. |
 | A‑III | **Heat Wave** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against: `2d6 + Might` Fire and apply Scorched (Graze: half damage only). A unit that enters it or ends its turn inside gets Scorched applied (no roll). When cast and at each round end, it heats its cells: ice thaws into water, water boils into steam, oil ignites. |
@@ -945,7 +947,7 @@ components (§9.8).
 | Arc Discharge or Grid Collapse → Flashpoint | Every grounded enemy is Scorched; Flashpoint overloads them all into Overheated | Electric → Thermal |
 | Acid Flask, Venom Coating, Toxic Cloud → Flashpoint, Heat Wave, Inferno | Activation: `+1d6` each time Scorched is applied to a poisoned or corroded unit | Chemistry + Thermal |
 | Oil Slick → Push, Shockwave, Gravitic Pull | Lubrication slides them 2 more cells, into walls | Chemistry → Kinetic / Gravity |
-| Tempest → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter or Crush | Atmosphere → Thermal / Gravity |
+| Tempest → Ice Grasp, Absolute Zero | Wet doubles the chill: Frostbite at once → Shatter | Atmosphere → Thermal |
 | Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |
 | Cyclone → Tempest, Rime, Vaporize, Flashpoint | The whirlwind gathers enemies for any area | Atmosphere |
 | Rime on a wet floor → Push | Slick ice: the shove slides | Atmosphere → Kinetic |
@@ -954,7 +956,8 @@ components (§9.8).
 | Shroud, Hush, Tempest → Searing Beam, Thunderclap | Absorbed waves and storms pay for light and sound | Waves (+ Atmosphere) |
 | Thunderclap on a group of casters | Silenced: no spells, no Cryo Snap | Waves |
 | Superconductor on the Vanguard → Arc Discharge | The Vanguard becomes a lightning relay in the enemy line | Electric + Kinetic |
-| Half-Life on a group → Press | In heavy ground they can't scatter before they detonate | Transmutation + Gravity |
+| Half-Life on a group → Dilation | Slowed and acting last, they can't scatter before they detonate | Transmutation + Gravity |
+| Warp Field on the archers → Accelerate | `+4` on the shot, and it curves past walls | Gravity + Kinetic |
 | Enemy Pyromancer Scorches an ally → Equivalence | The heat and half the damage go back to the caster | Transmutation |
 
 ## 18. Exploration
@@ -1009,7 +1012,7 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with t
 | **Ash-Kin Pyromancer** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 8 (2) | Ice Grasp, Frost Tip, Fire Bolt, Kindle, Cryo Snap, Detonate; Spellweave Robe |
 | **Volt-Caller** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Spark, Forked Spark, Static Charge, Arc Discharge; Spellweave Robe |
 | **Tide-Shaper** | Enemy | 1 | 3 | 3 | 1 | 7 (4) | 12 | 7 (4) | 10 (4) | Ice Grasp, Frost Tip, Siphon Heat, Condense, Quench; Spellweave Robe |
-| **Stone Colossus** (boss; Kinetic and Gravity) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Brace, Weigh Down, Press, Crush, Anchor; natural armor `+5` (stone); Physical Resistance 3; Chemical Vulnerability 3 |
+| **Stone Colossus** (boss; Kinetic and Gravity) | Enemy | 3 | 2 | 1 | 2 | 100 (94) | 15 | 6 (4) | 14 (12) | Longsword; Push, Surge, Momentum Strike, Arrest, Deflect, Brace, Dilation, Orbit Lock, Warp Field, Anchor; natural armor `+5` (stone); Physical Resistance 3; Chemical Vulnerability 3 |
 | **Training Construct** | — | 2 | 2 | 4 | 0 | 100 | 11 | 0 | 0 | Never acts; natural armor `+1` |
 | **Wren the Traveller** | Neutral | 2 | 2 | 2 | 2 | 14 (8) | 10 | 6 (4) | 4 (0) | Vendor (§8.7) |
 

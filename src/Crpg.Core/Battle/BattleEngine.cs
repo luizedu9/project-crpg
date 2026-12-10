@@ -222,7 +222,8 @@ public sealed class BattleEngine
     {
         var user = _state.GetUnit(unit);
         var definition = RequireAbility(user, ability);
-        return !definition.RequiresLineOfSight || !_state.Map.Contains(target) ? null
+        return !definition.RequiresLineOfSight || !_state.Map.Contains(target) || Warp.Curves(_state, user, definition)
+            ? null
             : LineOfSight.FirstBlocker(_state.MapFor(definition.Delivery), user.Position, target);
     }
 
@@ -234,7 +235,7 @@ public sealed class BattleEngine
         var blinded = definition.Delivery == Delivery.Ranged && definition.Spell is not { Sound: true }
             && !Conditions.ConditionRules.AllowsRangedAttacks(user.Conditions); // Blind in steam: sees nothing to shoot
         var visible = blinded ? [] : cells
-            .Where(c => !definition.RequiresLineOfSight
+            .Where(c => !definition.RequiresLineOfSight || Warp.Curves(_state, user, definition)
                 || LineOfSight.HasLineOfSight(_state.MapFor(definition), user.Position, c))
             .ToList();
         var blocked = cells.Except(visible).ToList();
@@ -317,11 +318,12 @@ public sealed class BattleEngine
         var definition = RequireAbility(user, ability);
         var validation = Validate(new UseAbilityCommand(unit, ability, target, second));
         var hasLos = _state.Map.Contains(target)
-            && LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, target);
+            && (Warp.Curves(_state, user, definition)
+                || LineOfSight.HasLineOfSight(_state.MapFor(definition.Delivery), user.Position, target));
         var targetUnit = _state.UnitAt(target);
         var (hitChance, grazeChance) = targetUnit is null
             ? (0, 0)
-            : Odds(_state.Rules, user, targetUnit, definition, inArea: definition.Spell?.Area is not null);
+            : Odds(_state.Rules, user, targetUnit, definition, inArea: definition.Spell?.Area is not null, _state);
         var damage = DamageDice(user, definition, _state.Rules);
         var extra = user.Inventory.AmmunitionFor(definition.Ammunition)?.BonusDamage ?? MomentumDice(user, definition);
         var rules = _state.Rules;
@@ -340,10 +342,12 @@ public sealed class BattleEngine
     /// <summary>
     /// The chances (0..1) that <paramref name="user"/>'s <paramref name="definition"/> Hits (or Crits) and Grazes
     /// <paramref name="target"/> now (Rulebook §2.2, §2.4): (1, 0) when it isn't rolled against (objects, willing targets,
-    /// no-roll spells). Shared by the previews and the AI.
+    /// no-roll spells). Shared by the previews and the AI. With <paramref name="state"/>, the Warp Fields count too
+    /// (Rulebook §11).
     /// </summary>
     internal static (double Hit, double Graze) Odds(
-        RulesConfig rules, Unit user, Unit target, AbilityDefinition definition, bool inArea)
+        RulesConfig rules, Unit user, Unit target, AbilityDefinition definition, bool inArea,
+        IReadOnlyBattleState? state = null)
     {
         var rolls = definition.IsSpell ? SpellExecutor.Rolls(user, target, definition, inArea) : !target.IsObject;
         if (!rolls)
@@ -352,7 +356,8 @@ public sealed class BattleEngine
         }
 
         var bonusToHit = user.AttackBonusFor(definition) + ConditionRules.AttackRollBonus(user.Conditions)
-            + ConditionRules.IncomingAttackBonus(target.Conditions, definition.Delivery);
+            + ConditionRules.IncomingAttackBonus(target.Conditions, definition.Delivery)
+            + (state is null ? 0 : Warp.ShotBonus(state, user, target.Position, definition));
         var downgraded = definition.DealsDamage
             && ConditionRules.DowngradesAttack(user.Conditions, definition.DamageType == DamageType.Physical);
         var defense = target.CurrentDefense();

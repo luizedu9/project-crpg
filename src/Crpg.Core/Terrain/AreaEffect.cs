@@ -21,20 +21,12 @@ public enum AreaEffect
     /// <summary>A Ball Lightning orb (Rulebook §14): it strikes at each round end while it lasts; it can't be targeted.</summary>
     BallLightning,
 
-    /// <summary>Lighten's gravity zone (Rulebook §11): every unit inside is Buoyant while it stays there.</summary>
-    Lighten,
-
-    /// <summary>
-    /// Press's gravity zone (Rulebook §11): entering a cell costs double movement for every unit; units inside
-    /// lose Buoyant and Levitated and can't gain them.
-    /// </summary>
-    Press,
-
     /// <summary>
     /// A Gravity Well (Rulebook §11): at each round end every unit inside slides 1 cell toward its centre (no roll, no
-    /// damage); the centre of each cell is in <c>BattleState.Wells</c>.
+    /// damage); the centre of each cell is in <c>BattleState.Wells</c>. Numbered 7 as content stores it (5 and 6 were
+    /// removed zones).
     /// </summary>
-    GravityWell,
+    GravityWell = 7,
 
     /// <summary>
     /// Cyclone's weather zone (Rulebook §13): a unit that enters it or ends its turn inside gets Chilled applied; at each
@@ -65,4 +57,11 @@ public enum AreaEffect
     /// units inside provoke no Opportunity Attacks when they move and get +2 to each Stride; enemies inside get −2.
     /// </summary>
     Slipstream,
+
+    /// <summary>
+    /// Warp Field (Rulebook §11): a gravity zone of its caster's side (<c>BattleState.Warps</c>). Enemy
+    /// projectiles that cross it get −2; that side's units inside get +2 on their projectiles, which ignore line
+    /// of sight (<c>Magic.Warp</c>).
+    /// </summary>
+    WarpField,
 }

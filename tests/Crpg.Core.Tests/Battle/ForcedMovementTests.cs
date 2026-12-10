@@ -6,8 +6,8 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Forced movement and collisions (Rulebook §4.4): Heavy halves and Buoyant doubles a shove, Pinned prevents it, and a
-/// Heavy unit doubles the collision dice. The lab mage 'A' pushes for free (no kinetic, no consequence).
+/// Forced movement and collisions (Rulebook §4.4): Pinned prevents a shove, Slow doesn't change it. The lab mage 'A'
+/// pushes for free (no kinetic, no consequence).
 /// </summary>
 public sealed class ForcedMovementTests
 {
@@ -25,8 +25,7 @@ public sealed class ForcedMovementTests
     }
 
     [Theory]
-    [InlineData("heavy", 2)]   // 4 × ½
-    [InlineData("buoyant", 8)] // 4 × 2
+    [InlineData("slow", 4)]   // Slow changes walking only
     [InlineData("pinned", 0)]
     public void Conditions_ScaleOrPreventAShove(string condition, int cells)
     {
@@ -41,12 +40,14 @@ public sealed class ForcedMovementTests
     }
 
     [Fact]
-    public void AHeavyUnit_DoublesTheCollisionDice()
+    public void ASlowUnit_PushedIntoAWall_TakesTheCollision()
     {
-        var battle = Pushing("Ac#", "heavy", 15, 3, 4, 5, 6);
+        // pushed 4 from 1: it moves 2 and hits the wall on 4: 2d6 (3, 4) + Might 2, no doubling
+        var battle = Pushing("Ac..#", "slow", 15, 3, 4);
 
-        battle.Use('A', TestContent.Push, 'c');
+        var result = battle.Use('A', TestContent.Push, 'c');
 
-        Assert.Equal(30 - (3 + 4 + 5 + 6 + 2), battle.UnitOf('c').Hp); // 2d6 → 4d6, + Might 2
+        Assert.Contains(result.Events, e => e is UnitPushed { StoppedEarly: true, CellsMoved: 2 });
+        Assert.Equal(30 - (3 + 4 + 2), battle.UnitOf('c').Hp);
     }
 }

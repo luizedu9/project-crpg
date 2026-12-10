@@ -388,7 +388,6 @@ public static class ContentMapper
                 SparesCaster = spell.SparesCaster,
                 EnemiesOnly = spell.EnemiesOnly,
                 AlliesOnly = spell.AlliesOnly,
-                ChoosesUnits = spell.ChoosesUnits,
                 CheapTokens = spell.CheapTokens > 0 ? new TokenDiscount(spell.CheapTokens, spell.CheapWhen) : null,
                 AreaCondition = spell.AreaCondition.Length > 0 ? spell.AreaCondition : null,
                 SpendsTargetCondition = spell.SpendsTargetCondition,

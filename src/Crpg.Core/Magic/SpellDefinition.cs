@@ -92,13 +92,6 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public bool SecondTarget { get; init; }
 
     /// <summary>
-    /// The caster chooses which units the spell affects (Rulebook §11; <c>UseAbilityCommand.Chosen</c>, their cells):
-    /// Levitate, among the units in its area; Drop, among the units within its reach that hold its condition. None
-    /// chosen: every enemy among them (<see cref="CellChoices.ChosenUnits"/>). A chosen ally is never rolled against.
-    /// </summary>
-    public bool ChoosesUnits { get; init; }
-
-    /// <summary>
     /// A two-target spell's targets must be within this distance of each other (Forked Spark: 3, Rulebook §14); 0 = no
     /// limit. Only lightning (a <see cref="Conductor"/>) needs them to see each other.
     /// </summary>

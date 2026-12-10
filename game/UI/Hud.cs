@@ -2,6 +2,7 @@ using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Grid;
 using Crpg.Core.Units;
+using Crpg.Game.Presentation.Feedback;
 using Godot;
 
 namespace Crpg.Game.UI;
@@ -190,7 +191,13 @@ public partial class Hud : CanvasLayer
         DiceTray.OnBattleEvent(battleEvent);
         if (CombatLogText.Describe(battleEvent, _state) is { } line)
         {
-            CombatLog.Append(line);
+            var type = battleEvent switch
+            {
+                DamageDealt damage => damage.Type,
+                DiceRolled roll => DamageColors.TypeOf(roll),
+                _ => null,
+            };
+            CombatLog.Append(line, DamageColors.For(type)); // damage lines in their type's colour
         }
     }
 

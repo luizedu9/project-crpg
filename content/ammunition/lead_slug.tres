@@ -11,5 +11,5 @@ BonusDamage = "1d4"
 OnHit = Array[ExtResource("2_effect")]([])
 Id = "lead_slug"
 Name = "Lead Slug"
-Description = "A heavy, solid Lead Slug: it hits for 1d4 more."
+Description = "A heavy, solid Lead Slug: it hits for +1d4 Physical damage."
 Sprite = ExtResource("3_icon")
