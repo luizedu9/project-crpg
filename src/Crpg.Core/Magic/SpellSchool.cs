@@ -28,8 +28,8 @@ public enum SpellSchool
     Chemistry,
 
     /// <summary>
-    /// Advanced Chemistry: converts terrain, exchanges conditions and places, recycles and releases chemical states; the
+    /// Advanced Chemistry: converts terrain, spreads and returns conditions, recycles and releases chemical states; the
     /// same components (Rulebook §17). Every spell needs an input that already exists.
     /// </summary>
-    Transmutation,
+    Matter,
 }

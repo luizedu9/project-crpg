@@ -1,6 +1,7 @@
 using Crpg.Core.Abilities;
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Validation;
+using Crpg.Core.Dice;
 using Crpg.Core.Grid;
 using Crpg.Core.Items;
 using Crpg.Core.Magic;
@@ -198,7 +199,7 @@ public static class TooltipText
             GroundState.Water => "wet: makes units Wet; heat boils it into steam",
             GroundState.Ice => "not wet; thaws to water (heat: at once)",
             GroundState.Oil => "walking onto it ends that Stride; heat ignites it",
-            GroundState.Burning => "entering or starting a turn here: 1d4 Fire and apply Scorched; lights within 1",
+            GroundState.Burning => $"entering or starting a turn here: {BurningDice(state, cell)} Fire and apply Scorched; lights within 1",
             _ => "",
         }));
         var effects = state.AreaEffects.At(cell).Select(a => Line(ForAreaEffect(a), state.AreaEffects.RoundsLeft(cell, a), a switch
@@ -230,6 +231,11 @@ public static class TooltipText
         static string Line(string name, int? rounds, string text) =>
             rounds is > 0 ? $"{name} ({rounds} round {(rounds == 1 ? "end" : "ends")}): {text}" : $"{name}: {text}";
     }
+
+    /// <summary>A burning cell's damage dice, at the level of the unit that lit it (Rulebook §3.4), e.g. <c>1d6</c>.</summary>
+    private static DiceExpression BurningDice(IReadOnlyBattleState state, GridPos cell) =>
+        state.Rules.Terrain.BurningDamage.Stepped(
+            state.Ground.DiceSteps(cell, GroundState.Burning), state.Rules.Levels.SidesPerDiceStep);
 
     /// <summary>Path cost against remaining movement, e.g. <c>4 / 6</c>.</summary>
     public static string ForMove(int cost, StrideWalk walk)
@@ -520,7 +526,7 @@ public static class TooltipText
     /// <c>Picked 1 of up to 2 cells — click a highlighted cell, or the target to cast</c>.
     /// </summary>
     public static string ForPicking(int picked, int max) =>
-        $"Picked {picked} of up to {max} cells — click a highlighted cell, or the target to cast";
+        $"Picked {picked} of up to {max} cells — click a highlighted cell; Done (or the target) casts";
 
     /// <summary>An area effect's name in Rulebook terms (<c>ToxicCloud</c> → <c>Toxic Cloud</c>).</summary>
     public static string ForAreaEffect(AreaEffect effect) => effect switch
@@ -546,7 +552,7 @@ public static class TooltipText
     /// (the nearest yours first)</c>.
     /// </summary>
     public static string ForChargePicking() =>
-        "Charged: click the unit that pays, or the target to cast (yours first, then an ally's, then an enemy's)";
+        "Charged: click the unit that pays; Done (or the target) casts (yours first, then an ally's, then an enemy's)";
 
     /// <summary>
     /// Arc Discharge's jumps on a hit, if each jump hits (Rulebook §14), e.g. <c>Then may jump to: Ash-Kin Marauder, Crag Hound</c>.
@@ -585,6 +591,8 @@ public static class TooltipText
             QuenchEffect => "when a spell is about to apply Scorched to you or an ally in range",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
             MirageEffect => "when an attack or area spell would Hit, Graze or Crit you or an ally in range",
+            ReactiveSalveEffect => "after an ally in range takes damage",
+            EquivalenceEffect => "when an enemy's attack or spell is about to give you or an ally in range a condition",
             _ => "never",
         };
     }

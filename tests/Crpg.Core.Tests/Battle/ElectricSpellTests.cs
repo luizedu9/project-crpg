@@ -581,10 +581,10 @@ public sealed class ElectricSpellTests
         battle.EndTurn('A');
         Assert.Equal(30, c.Hp); // its cell is dry
         battle.Move('c', new GridPos(4, 2));
-        Assert.Equal(27, c.Hp);
+        Assert.Equal(24, c.Hp); // 3, +3 as the water made it Wet (Electric Vulnerability 3)
         battle.EndTurn('c');
         battle.EndTurn('A');
-        Assert.Equal(27, c.Hp); // starting its turn there: the same Electrify shocks it only once
+        Assert.Equal(24, c.Hp); // starting its turn there: the same Electrify shocks it only once
         battle.EndTurn('c'); // the second round end since the cast
         Assert.False(battle.State.AreaEffects.Has(new GridPos(4, 2), AreaEffect.Electrified));
     }

@@ -44,8 +44,8 @@ A turn has three tokens (§5.2). A spell's tokens follow **what it does**, not i
 | Tokens | What the spell does | Examples |
 | ----- | ----- | ----- |
 | `◆` | **Minor utility, never damage:** a self-buff, a weapon rider, a resource gain, a change to a few cells, a move, or a mild condition on one unit (one that slows or weakens it). | Surge, Brace, Arrest, Frost Tip, Siphon Heat, Arc Step, Static Charge, Purge, Venom Coating |
-| `◆ ◆` | **Normal damage:** one target (at any size) or two targets; a small hazard (radius 1, line 4) whose damage adds no Might. **Strong utility:** forced movement of one unit, a condition that stops one unit moving or acting, healing one unit, an aura; or mild conditions, buffs, or terrain over an area of any size. | Spark, Fire Bolt, Thunderbolt, Shatter, Forked Spark, Push, Tincture, Oil Slick, Electrify, Magnetic Aura, Levitate; at large scale Dilation, Warp Field, Condense, Flare, Bend Light, Shroud, Transmute, Permute |
-| `◆ ◆ ◆` | **Strong damage:** `+ Might` damage to an area, a line, or 3+ targets, or any damage in radius 2+. **Very powerful utility:** Stunned; stopping units in an area (Pinned, Silenced, Blind, lost Reactions); zones of radius 2+ that hurt; walls; group healing; moving conditions between groups. | Arc Discharge, Sweep, Quicklime, Inferno, Paralyze, Orbit Lock, Tempest, Hush, Blinding Flash, Exchange, Panacea, Solidify |
+| `◆ ◆` | **Normal damage:** one target (at any size) or two targets; a small hazard (radius 1, line 4) whose damage adds no Might. **Strong utility:** forced movement of one unit, a condition that stops one unit moving or acting, healing one unit, an aura; or mild conditions, buffs, or terrain over an area of any size. | Spark, Fire Bolt, Thunderbolt, Shatter, Forked Spark, Push, Tincture, Oil Slick, Electrify, Magnetic Aura, Levitate; at large scale Dilation, Warp Field, Condense, Flare, Bend Light, Shroud, Transmute |
+| `◆ ◆ ◆` | **Strong damage:** `+ Might` damage to an area, a line, or 3+ targets, or any damage in radius 2+. **Very powerful utility:** Stunned; stopping units in an area (Pinned, Silenced, Blind, lost Reactions); zones of radius 2+ that hurt; walls; group healing; moving conditions between groups. | Arc Discharge, Sweep, Quicklime, Inferno, Paralyze, Orbit Lock, Tempest, Hush, Blinding Flash, Panacea, Solidify |
 
 * **A spell that can deal damage never costs `◆`**, collision and overload damage included. Two `◆ ◆` spells don't fit
   in three tokens, so a caster casts **one damage spell per turn**, plus a Stride or a minor utility. This
@@ -74,7 +74,7 @@ What each school is for, and what it must never do.
 | **Electric** | Charged, heating (Resistance), Stunned, electrified cells | Wet, every source of Charged | Group burst, chains, teleporting | Heal, move others, lasting terrain | Clustered or wet groups | Spread-out enemies; Conduit Line hits allies | **Repelling** (Jolt) | **Riding the arc** (Arc Step) |
 | **Waves** | Dazzled, Blind, Veiled, Silenced, darkness | Charged, burning cells (light) | Perception, anti-magic, anti-Reaction, stealth | Heal, move, high damage | Casters, archers, stealthy enemies | Mindless brutes; runs out of charges | **Evading** (Mirage) | **Unseen** (Bend Light) |
 | **Chemistry** | Poisoned, Corroded, oil, Toxic Cloud, Hardened, healing | Wet (Quicklime), Corroded (Dissolve) | Attrition, healing, cleansing, −Defense | Move, burst without setup, refill quickly | Elites and long fights | Short fights; empty components | **Sustaining** (Reactive Salve, Mineral Crust) | — |
-| **Transmutation** | Walls, Unstable, converted terrain | **Every** state: it converts and moves them | Convert and move terrain, exchange conditions, recycle components, release chemical states as damage | Act on an empty field, heal, move enemies | Messy battlefields, enemies that buff or curse | Clean fields, simple brutes, the first turn | **Returning the effect** (Equivalence) | **Swapping places** (Permute) |
+| **Matter** | Walls, Radiated, converted terrain | **Every** state: it converts and moves them | Convert and move terrain, spread and return conditions, recycle components, release chemical states as damage | Act on an empty field, heal, move enemies | Messy battlefields, enemies that buff or curse | Clean fields, simple brutes, the first turn | **Returning the effect** (Equivalence) | **Fusing water into fire and light** (Fusion) |
 
 **Integration: one system**
 
@@ -97,7 +97,7 @@ Each effect has one owner. Another school may reach a similar goal only through 
 | ----- | ----- |
 | Moving enemies (shove, pull, slide) | Kinetic, Gravity |
 | Pinned | Gravity |
-| Walls and other objects | Transmutation (Solidify) |
+| Walls and other objects | Matter (Solidify) |
 | `+Defense` for a turn | Chemistry (Mineral Crust); Kinetic's Deflect only against one projectile |
 | Healing, Poisoned, Corroded (`−Defense`), cleansing | Chemistry |
 | Attack downgrades (Overheated, Frostbite) | Thermal |
@@ -107,7 +107,7 @@ Each effect has one owner. Another school may reach a similar goal only through 
 | Losing action tokens (Stunned) | Electric |
 | Chained damage | Electric |
 | Weather zones and clouds that block sight | Atmosphere |
-| Changing and moving terrain, moving conditions between units | Transmutation |
+| Changing and moving terrain, moving conditions between units | Matter |
 
 *Common states*
 
@@ -115,16 +115,16 @@ The shared vocabulary. Every state has a maker and at least two readers.
 
 | State | Made by | Read by |
 | ----- | ----- | ----- |
-| **Charged** | Electric; Kinetic (Friction); Waves (darkness, silence); Atmosphere (Tempest) | Electric (lightning travels through it and grounds it; Draw), Waves (Draw, the target's Charged), Transmutation (Exchange moves it) |
-| **Wet** and water | Atmosphere (Condense, Tempest); the map; Transmutation (oil → water); thawed ice | Electric (conducts, Electrify), Thermal (double chill), Chemistry (Quicklime), Transmutation (converts it) |
+| **Charged** | Electric; Kinetic (Friction); Waves (darkness, silence); Atmosphere (Tempest) | Electric (lightning travels through it and grounds it; Draw), Waves (Draw, the target's Charged) |
+| **Wet** and water | Atmosphere (Condense, Tempest); the map; Matter (oil → water); thawed ice | Electric (conducts, Electric Vulnerability 3, Electrify), Thermal (double chill), Chemistry (Quicklime), Matter (converts it; fuel for Fusion) |
 | **Scorched / Overheated**, burning | Thermal; burning cells; Atmosphere (Heat Wave, Vaporize); Electric (Resistance); Waves (Searing Beam) | Thermal (escalation, Detonate, Siphon Heat), Atmosphere (Quench) |
-| **Chilled / Frostbite**, ice | Thermal; Atmosphere (Rime, Cyclone, ice); Transmutation (water → ice) | Thermal (Shatter), Kinetic and Gravity (slides on ice) |
-| **Oil** | Chemistry; Transmutation (water → oil) | Thermal (ignites it), Kinetic and Gravity (slides), Transmutation (Solidify, Fission) |
-| **Poisoned, Corroded, Toxic Cloud** | Chemistry; Transmutation (steam → Toxic Cloud) | Thermal (Corroded: Fire Vulnerability 3), Atmosphere (Wind blows the cloud away), Transmutation (Fixation, Fission); every attacker (Corroded is `−2` Defense) |
+| **Chilled / Frostbite**, ice | Thermal; Atmosphere (Rime, Cyclone, ice); Matter (water → ice) | Thermal (Shatter), Kinetic and Gravity (slides on ice) |
+| **Oil** | Chemistry; Matter (water → oil) | Thermal (ignites it), Kinetic and Gravity (slides), Matter (Solidify, Chain Reaction) |
+| **Poisoned, Corroded, Toxic Cloud** | Chemistry; Matter (steam → Toxic Cloud) | Thermal (Corroded: Fire Vulnerability 3), Atmosphere (Wind blows the cloud away), Matter (Fixation, Chain Reaction); every attacker (Corroded is `−2` Defense) |
 | **Brittle, Supercooled** | Chemistry (Etch, Cryogen Flask) | Every Physical attacker and collision (Brittle); Thermal and Atmosphere's Ice damage (Supercooled) |
-| **Slow, Levitated, Pinned** | Gravity | Kinetic (collisions), Thermal (still targets for Flashpoint and Inferno), Atmosphere (zones reach flyers), Transmutation (Exchange) |
+| **Slow, Levitated, Pinned** | Gravity | Kinetic (collisions), Thermal (still targets for Flashpoint and Inferno), Atmosphere (zones reach flyers) |
 | **Dazzled, Blind, Silenced**, darkness | Waves | Every attacker; Thermal's fire lights darkness |
-| **Steam** | Atmosphere; heat on a wet cell | Transmutation (steam → Toxic Cloud), Atmosphere (Wind) |
+| **Steam** | Atmosphere; heat on a wet cell | Matter (steam → Toxic Cloud), Atmosphere (Wind) |
 
 *Advanced bridges*
 
@@ -136,8 +136,8 @@ Advanced schools reach across the ring, outside their own pair:
   any area. Wind blows clouds away, and weather zones when it hits their centre; never gravity zones. Rime's ice is slick ground.
 * **Waves → Thermal and everyone.** Searing Beam applies Scorched. Dazzled, Blind and Silenced protect the whole
   party.
-* **Transmutation → all.** It converts water, oil, ice and clouds into one another, moves any condition, turns
-  chemical states into damage (Fission), and turns them into components (Fixation).
+* **Matter → all.** It converts water, oil, ice and clouds into one another, moves any condition, turns
+  chemical states into damage (Chain Reaction), and turns them into components (Fixation).
 
 **Rules for new spells**
 
@@ -162,9 +162,9 @@ in 7 scenarios, about 11,000 fights per run. Three rounds of fixes came out of i
 | Fire Bolt cost too much Heat for a Tier I spell. | 1 Heat. |
 | Gravity rolled Intellect though Kinetic rolls Finesse. | Gravity rolls Finesse. |
 | Waves needed a battery next to the caster. | Waves also draws inside its own area. |
-| Absolute Zero (two chilling effects, 4 Heat) was a must-have; Fission's bonus had no cap. | Absolute Zero: one chilling effect (Frostbite only on a Chilled or Wet target), 2 Heat; Fission at most `+2d6`. |
+| Absolute Zero (two chilling effects, 4 Heat) was a must-have; Chain Reaction's bonus had no cap. | Absolute Zero: one chilling effect (Frostbite only on a Chilled or Wet target), 2 Heat; Chain Reaction at most `+2d6`. |
 
 After the fixes, net value per fight rises with level in every school (about `+65%` to `+180%` from level 1 to 11), and
 banning a school's favourite spell usually costs 0–12%: there is more than one good way to play. The exceptions are
-Kinetic's Levitate at level 11 (−16%) and Chemistry's Fission at level 11 (−24%). What stays
+Kinetic's Levitate at level 11 (−16%) and Chemistry's Chain Reaction at level 11 (−24%). What stays
 open is tracked outside the rules.

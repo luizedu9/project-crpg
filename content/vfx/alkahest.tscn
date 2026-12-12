@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/Presentation/Feedback/BoltEffect.cs" id="1_effect"]
+
+[node name="AlkahestEffect" type="Node2D"]
+z_index = 5
+script = ExtResource("1_effect")
+Motion = 3
+Color = Color(0.55, 0.95, 0.4, 1)
+AccentColor = Color(0.95, 1, 0.8, 1)
+Shape = 2
+Size = 7.0
+Speed = 600.0
+ArcHeight = 45.0
+HeavyBurst = true
+BurstParticles = 30
+BurstRadius = 24.0

@@ -185,4 +185,29 @@ public sealed class CheatTests
         Assert.Equal(ValidationReason.InvalidTarget,
             battle.Engine.Validate(new CheatCommand(Id('B'), CheatKind.Condition, ConditionId: "nope")).Reason);
     }
+
+    [Fact]
+    public void God_SpendsNoTokensOrPools_CastsASpellAgain_AndTogglesOff()
+    {
+        var battle = Started(["A...c...."], new FixedDiceRoller([20, 1, .. Enumerable.Repeat(1, 40)]), new Crpg.Core.Abilities.RulesConfig(),
+            ('A', TestContent.Thermalist(TestContent.FireBolt), P), ('c', TestContent.Dummy(hp: 60), E));
+        var a = battle.UnitOf('A');
+
+        Assert.True(Cheat(battle, 'A', CheatKind.God).IsAccepted);
+        Assert.True(a.GodMode);
+        var (tokens, mana, heat) = (a.Resources.Tokens, a.Mana.Value, a.Heat.Value);
+        Assert.Equal(a.Heat.Max, heat); // turning it on fills the pools
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(battle.Use('A', TestContent.FireBolt, 'c').IsAccepted); // 2 tokens, 1 Heat + 1 Mana, once a turn
+        }
+
+        Assert.True(battle.Move('A', new GridPos(1, 0)).IsAccepted);
+        Assert.Equal((tokens, mana, heat), (a.Resources.Tokens, a.Mana.Value, a.Heat.Value));
+
+        Assert.True(Cheat(battle, 'A', CheatKind.God).IsAccepted);
+        Assert.False(a.GodMode);
+        Assert.Equal(ValidationReason.SpellAlreadyCast, battle.Use('A', TestContent.FireBolt, 'c').Reason);
+    }
 }

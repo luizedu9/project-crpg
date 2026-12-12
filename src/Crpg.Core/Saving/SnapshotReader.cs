@@ -70,6 +70,7 @@ internal static class SnapshotReader
 
             unit.IsHidden = saved.IsHidden;
             unit.IsSneaking = saved.IsSneaking;
+            unit.GodMode = saved.GodMode;
             unit.PatrolCountdown = saved.PatrolCountdown;
             unit.IsDowned = saved.IsDowned;
             unit.IsUnconscious = saved.IsUnconscious;

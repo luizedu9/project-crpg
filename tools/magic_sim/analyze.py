@@ -5,7 +5,7 @@ from spells import SP, known
 res = json.load(open(sys.argv[1]))
 SCN = ['skirmish', 'pack', 'wet pack', 'elite', 'casters', 'late', 'boss']
 LV = [1, 2, 3, 5, 6, 7, 9, 11]
-SCH = {'kin': 'Kinetic→Gravity', 'therm': 'Thermal→Atmosphere', 'elec': 'Electric→Waves', 'chem': 'Chemistry→Transmutation'}
+SCH = {'kin': 'Kinetic→Gravity', 'therm': 'Thermal→Atmosphere', 'elec': 'Electric→Waves', 'chem': 'Chemistry→Matter'}
 idle = defaultdict(list)
 for r in res:
     if r['lvl'] == 0: idle[r['scn']].append(r['taken'])

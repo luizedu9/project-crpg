@@ -196,6 +196,22 @@ public sealed class ConditionTests
         Assert.Contains(again.Events, e => e is ConditionApplied);
     }
 
+    [Fact]
+    public void Wet_GivesElectricVulnerabilityThree_WhileItLasts()
+    {
+        var soak = TestContent.Spell(
+            "soak", SpellSchool.Atmosphere, Delivery.Melee, 1, 6, TargetRule.Enemy, "1d1",
+            new ManaCost(0), new ApplyConditionEffect("wet")) with { Tokens = 0, Attack = AttackAttribute.None };
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1),
+            ('A', TestContent.Thermalist(soak), P), ('c', TestContent.Dummy(hp: 60), E));
+        Assert.Equal(0, battle.UnitOf('c').Resistance(DamageType.Electric));
+
+        battle.Use('A', soak, 'c');
+
+        Assert.Equal(-3, battle.UnitOf('c').Resistance(DamageType.Electric)); // Rulebook §7
+        Assert.Equal(0, battle.UnitOf('c').Resistance(DamageType.Fire));
+    }
+
     private static ActiveCondition[] Holding(params ConditionDefinition[] conditions) =>
         conditions.Select(c => new ActiveCondition(c, c.DurationTurns, false)).ToArray();
 

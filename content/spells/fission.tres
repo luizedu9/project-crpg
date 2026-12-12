@@ -2,16 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
-[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
-[ext_resource type="Script" path="res://game/Data/FissionEffectResource.cs" id="s_fission"]
-[ext_resource type="Texture2D" uid="uid://bp3q1u0nnod61" path="res://assets/placeholder/spells/transmutation/fission.png" id="icon"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Texture2D" uid="uid://ck6fuebk6iusk" path="res://assets/placeholder/spells/matter/fission.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
-script = ExtResource("s_damage")
-Damage = "2d6"
-
-[sub_resource type="Resource" id="Effect_1"]
-script = ExtResource("s_fission")
+script = ExtResource("s_condition")
+ConditionId = "radiated"
 
 [resource]
 script = ExtResource("s_spell")
@@ -19,19 +15,15 @@ Id = "fission"
 Name = "Fission"
 DamageType = 4
 AttackAttribute = 1
-Description = "2d6 + Might Chemical to each enemy, +1d6 Chemical per chemical state on it (at most +2d6 Chemical); then every chemical state in the area is consumed."
-Tier = 8
+Description = "The enemy, on a Hit, becomes Radiated: at the end of its next turn it gives off a burst of radiation, taking 3d6 + your Might Chemical, and each unit within 1 of it takes 1d6 Chemical."
+Tier = 7
 CostTokens = 3
-MinRange = 3
-MaxRange = 8
-TargetRule = 4
-CostMana = 5
+MinRange = 2
+MaxRange = 6
+TargetRule = 0
+CostMana = 3
 CostCatalyst = 1
-CostSolvent = 1
-AreaShape = 1
-AreaSize = 3
-EnemiesOnly = true
 VisualId = "fission"
 School = 7
-Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
 Icon = ExtResource("icon")

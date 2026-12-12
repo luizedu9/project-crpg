@@ -17,7 +17,6 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `BallLightningEffectResource.cs` | Ball Lightning effect content (Rulebook §14): an orb on an empty cell that strikes the nearest Charged or Wet enemy… |
 | `BounceEffectResource.cs` | Bounce effect content (Ricochet, Rulebook §10): how far the shot bounces after a Hit, and its damage there. |
 | `BurnCellsEffectResource.cs` | The spell's area burns (Rulebook §4.9, §12): Flame Line (at once, at most twice per unit) and Inferno (after its rolls). |
-| `ChainReactionEffectResource.cs` | Chain Reaction (Rulebook §16): on a Hit each enemy in the area gains every chemical condition any enemy there had… |
 | `ChargeEffectResource.cs` | Charge effect content (Juggernaut, Rulebook §10): the caster charges through enemies in a straight line. |
 | `ChillingEffectResource.cs` | A chilling effect on the target (Rulebook §9.6): Ice spells. |
 | `ChosenBoilEffectResource.cs` | Flashpoint (Rulebook §12): up to N wet cells of the area, picked by the caster, boil into steam. |
@@ -36,9 +35,9 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `EncounterContent.cs` | An encounter mapped for the battle: Core placements, each unit's visual scene (null = default) and each item's… |
 | `EncounterResource.cs` | An encounter edited as `content/encounters/*.tres`: a map scene plus unit spawns. |
 | `EquivalenceEffectResource.cs` | Equivalence (Rulebook §17, reaction): an enemy's condition, heating or chilling goes back to it, with half the… |
-| `ExchangeEffectResource.cs` | Exchange (Rulebook §17): the option's condition moves from the units holding it in the area to the chosen units. |
-| `FissionEffectResource.cs` | Fission (Rulebook §17): `PerState` more damage per chemical state on each enemy, at most `MaxBonus`; then the area's… |
-| `FixationEffectResource.cs` | Fixation (Rulebook §17): removes the chosen chemical states in the area; an enemy's crystallizes for `Damage` +… |
+| `DiffusionEffectResource.cs` | Diffusion (Rulebook §17): the target's chemical conditions spread to the enemies within `Radius` of it. |
+| `ChainReactionEffectResource.cs` | Chain Reaction (Rulebook §17): `PerState` more damage per chemical state on each enemy, at most `MaxBonus`; then the area's… |
+| `FixationEffectResource.cs` | Fixation (Rulebook §17): removes the area's oil, Toxic Cloud and the allies' chemical conditions; a random component… |
 | `FlareEffectResource.cs` | Flare and Blinding Flash effect content (Rulebook §15): lights the darkness near its target; Flare also ends Veiled… |
 | `GainHeatEffectResource.cs` | The caster gains Heat (Rulebook §9.5): `Hit` on a Hit, Critical or Graze (or with no roll), per unit reached, at… |
 | `GearResource.cs` | Worn gear edited as `content/gear/*.tres` (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand) or a body… |
@@ -56,12 +55,13 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `MomentumStrikeEffectResource.cs` | Momentum Strike effect content (Rulebook §10): a melee weapon hit with a bonus die per N kinetic spent. |
 | `OilEffectResource.cs` | Oil effect content (Oil Slick, Rulebook §16): the spell's area becomes oiled. |
 | `OrbitLockEffectResource.cs` | Orbit Lock's effect content (Rulebook §11): the two targets, both Hit, are linked and drawn together; when… |
-| `PermuteEffectResource.cs` | Permute (Rulebook §17): the target ally and the chosen allies within `Reach` of the caster swap places in a cycle. |
+| `FusionEffectResource.cs` | Fusion (Rulebook §17): the Wet target's water is used up, and every other unit within `Radius` takes `Flash` Luminous. |
 | `PullEffectResource.cs` | Gravitic Pull effect content (Rulebook §11): cells pulled toward the caster, on a Graze, and the collision dice. |
 | `PushEffectResource.cs` | Push effect content (Rulebook §10): cells, the collision dice and the caster's slide back on a Graze. |
 | `QuenchEffectResource.cs` | Quench (Rulebook §13, reaction): a heating spell effect on you or an ally in range is cancelled; it becomes Wet. |
 | `QuicklimeEffectResource.cs` | Quicklime (Rulebook §16), an area: against a Wet unit, extra `FireDamage` Fire (no Might) and, on a Hit, a heating… |
 | `ReactiveSalveEffectResource.cs` | Reactive Salve (Rulebook §16), a Reaction: an ally within `Reach` has just taken damage; heal it `Amount` + Might. |
+| `RemoveBeneficialEffectResource.cs` | Alkahest (Rulebook §16): on a Hit the target loses every beneficial condition. No fields. |
 | `RemoveConditionEffectResource.cs` | Remove-condition effect content (Detonate, Shatter): the condition id ended on the target on a Hit, and with… |
 | `RestoreTokensEffectResource.cs` | Restore Tokens effect content (Haste, Rulebook §10): the caster regains up to `Tokens` spent action tokens, for… |
 | `RimeEffectResource.cs` | Rime (Rulebook §13): the area's wet cells freeze, the caster gains Heat per cell frozen. |

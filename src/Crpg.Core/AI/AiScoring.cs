@@ -60,7 +60,7 @@ internal static class AiScoring
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
     /// planning (Shroud, Condense, Wind, zone-only spells — Warp Field, Slipstream, Hush —, Surge,
     /// Dash Strike, Juggernaut, Haste, Arc Step, and
-    /// Transmutation's board and exchange spells — Transmute, Transpose, Fixation, Exchange, Solidify, Permute).
+    /// Matter's board and exchange spells — Transmute, Transpose, Fixation, Diffusion, Solidify).
     /// </summary>
     internal static IEnumerable<AbilityDefinition> ScorableSpells(Unit self) =>
         self.Abilities.Where(a => a.Spell is { } s && !a.IsReaction && !s.SecondTarget && !s.Effects.Any(Unscored)
@@ -76,7 +76,7 @@ internal static class AiScoring
     private static bool Unscored(SpellEffect effect) =>
         effect is DarknessEffect or CondenseEffect or WindEffect or SurgeEffect or ReactionEffect
             or DashEffect or ChargeEffect or RestoreTokensEffect or ArcStepEffect
-            or TransmuteEffect or TransposeEffect or FixationEffect or ExchangeEffect or SolidifyEffect or PermuteEffect;
+            or TransmuteEffect or TransposeEffect or FixationEffect or DiffusionEffect or SolidifyEffect;
 
     /// <summary>
     /// The best valid cast of <paramref name="spells"/> now, by net value (gain − cost) per token; only casts whose gain
@@ -183,7 +183,6 @@ internal static class AiScoring
         value += TerrainValue(context, self, data, cells, exploits);
         value += HeatGainValue(context, self, spell, units, cell);
         value += OrbValue(context, self, spell, cell);
-        value += ChainValue(context, self, spell, units, exploits);
         if (data.Area is null && units.FirstOrDefault() is { } target
             && target.Faction != self.Faction)
         {
@@ -209,24 +208,6 @@ internal static class AiScoring
 
         var (hit, graze) = context.Odds(spell, target, inArea: false);
         return DamageValue(Average(orb.Damage) + self.DamageBonus, target, hit, graze) * orb.Strikes * OrbOdds;
-    }
-
-    /// <summary>
-    /// Chain Reaction (Rulebook §16): each enemy in the area that would gain a chemical condition another enemy there holds
-    /// now, by its Hit odds.
-    /// </summary>
-    private static double ChainValue(
-        AiContext context, Unit self, AbilityDefinition spell, IReadOnlyList<Unit> units, IReadOnlySet<string> exploits)
-    {
-        if (!spell.Spell!.Effects.Any(e => e is ChainReactionEffect))
-        {
-            return 0;
-        }
-
-        var enemies = units.Where(u => u.Faction != self.Faction).ToList();
-        var spread = Chemistry.ChemicalStates(context.State, enemies);
-        return enemies.Sum(u => spread.Sum(id => ConditionHarm(context, u, id, hostile: true, exploits))
-            * context.Odds(spell, u, inArea: true).Hit);
     }
 
     /// <summary>Harm to an enemy counts as is; harm to an ally (or the caster) counts 1.5 times against; a benefit to it once.</summary>
@@ -288,7 +269,7 @@ internal static class AiScoring
                     harm += ChillingHarm(context, unit, hostile, exploits) * hit;
                     break;
                 case BurnCellsEffect { BurnsNow: true }: // Flame Line: the burning effect at once (Rulebook §12)
-                    damage += Average(state.Rules.Terrain.BurningDamage);
+                    damage += Average(self.SpellDice(state.Rules.Terrain.BurningDamage)); // its maker's level (§3.4)
                     harm += HeatingHarm(context, unit, hostile, exploits);
                     break;
                 case SiphonHeatEffect when unit.HasCondition(state.Rules.Conditions.Overheated.Id):
@@ -315,6 +296,10 @@ internal static class AiScoring
                     break;
                 case RemoveConditionEffect r when unit.HasCondition(r.ConditionId):
                     harm -= ConditionValue.Harm(context, state.Rules.Conditions.Get(r.ConditionId), unit) * (r.OnGraze ? hit + graze : hit);
+                    break;
+                case RemoveBeneficialEffect: // Alkahest: its buffs end (Rulebook §16)
+                    harm -= unit.Conditions.Where(c => c.Definition.Beneficial)
+                        .Sum(c => ConditionValue.Harm(context, c.Definition, unit)) * hit;
                     break;
                 case HealingEffect h when unit.MaxHp - unit.Hp is var missing and > 0:
                     harm -= Math.Min(Average(h.Amount) + self.Attributes.Might, missing) * DamageWeight

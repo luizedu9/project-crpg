@@ -12,7 +12,7 @@ namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
 /// Objects (Rulebook §4.8), raised by a lab wall: Solidify on oil for mana only (its own rules are in
-/// <c>TransmutationTests</c>). <c>&amp;</c> is oil. 'A' is the test mage (Might 2, Finesse 0, 10 mana) and acts first; 'c' is an enemy dummy (Strike
+/// <c>MatterTests</c>). <c>&amp;</c> is oil. 'A' is the test mage (Might 2, Finesse 0, 10 mana) and acts first; 'c' is an enemy dummy (Strike
 /// melee 1d6+2, Bow 2–6).
 /// </summary>
 public sealed class ObjectTests

@@ -23,7 +23,7 @@ in `ConditionRules`).
 | `ConditionRules.cs` | How active conditions change rule numbers. |
 | `ConductsLightning.cs` | Lightning conducts through the holder as if it had the spell's conductor (Wet, Rulebook §4.9): chain jumps reach it… |
 | `DefenseModifier.cs` | Adds `Bonus` to the unit's Defense against every attack (Hardened +2; Corroded −2). |
-| `DelayedBlast.cs` | Unstable (Rulebook §7): at the end of its bearer's next turn it goes off — the bearer takes `Damage` + the Might of… |
+| `DelayedBlast.cs` | Radiated (Rulebook §7): at the end of its bearer's next turn it goes off — the bearer takes `Damage` + the Might of… |
 | `DoublesMovementCost.cs` | Every step the holder walks costs double movement (Slow; Rulebook §4.3, §7) — like heavy ground, and not again on… |
 | `HpCastingMultiplier.cs` | No effect by itself: each stack multiplies the HP a unit pays to cast with HP (Corruption, Rulebook §9.3) —… |
 | `IgnoresGroundStates.cs` | The holder ignores ground states (Levitated; Rulebook §4.1): no oil slip, no soaking from water, no burning… |

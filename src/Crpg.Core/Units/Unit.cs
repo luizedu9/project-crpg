@@ -152,6 +152,12 @@ public sealed class Unit
     public bool HasReaction { get; internal set; } = true;
 
     /// <summary>
+    /// God mode, a debug cheat (PROJECT_SPEC §4.12): its commands spend no action tokens, its spells take nothing from its
+    /// pools or HP (nor a Draw's Charged), and it may cast the same spell more than once a turn.
+    /// </summary>
+    public bool GodMode { get; internal set; }
+
+    /// <summary>
     /// The unit may react now: it has its reaction and no condition forbids reacting (Arrested). Opportunity attacks and
     /// reaction spells both need it.
     /// </summary>
@@ -352,14 +358,14 @@ public sealed class Unit
     /// <summary>
     /// Whether the unit has the pool of <paramref name="kind"/> (Rulebook §9.2): Kinetic only when it knows a Kinetic
     /// or Gravity spell; Heat only when it knows a Thermal or Atmosphere spell; the three components only
-    /// when it knows a Chemistry spell (Transmutation too, in phase 7); Mana always.
+    /// when it knows a Chemistry spell (Matter too, in phase 7); Mana always.
     /// </summary>
     public bool HasPool(PoolKind kind) => kind switch
     {
         PoolKind.Kinetic => KnownSpells.Any(s => s.Spell?.School is SpellSchool.Kinetic or SpellSchool.Gravity),
         PoolKind.Heat => KnownSpells.Any(s => s.Spell?.School is SpellSchool.Thermal or SpellSchool.Atmosphere),
         PoolKind.Catalyst or PoolKind.Solvent or PoolKind.Precipitate =>
-            KnownSpells.Any(s => s.Spell?.School is SpellSchool.Chemistry or SpellSchool.Transmutation),
+            KnownSpells.Any(s => s.Spell?.School is SpellSchool.Chemistry or SpellSchool.Matter),
         _ => true,
     };
 

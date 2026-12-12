@@ -124,8 +124,8 @@ internal static class SpellExecutor
             }
         }
 
-        // Transmute, Transpose, Solidify, Permute (Rulebook §17): the board or the allies' places change; no roll
-        var transmuted = Transmutation.Cast(state, caster, ability, spell, cell, option, chosen, dice, events);
+        // Transmute, Transpose, Solidify (Rulebook §17): the board changes; no roll
+        var transmuted = Matter.Cast(state, caster, ability, spell, cell, option, chosen, dice, events);
 
         // Flame Line (Rulebook §12): its cells burn, and the units standing on them take the burning effect at once
         if (board is not null && spell.Effects.OfType<BurnCellsEffect>().FirstOrDefault() is { BurnsNow: true } line)
@@ -174,14 +174,11 @@ internal static class SpellExecutor
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
         if (spell.Effects.OfType<FixationEffect>().FirstOrDefault() is { } fixation)
         {
-            foreach (var pending in Fixation(state, reactions, caster, ability, fixation, cell, chosen, dice, events))
-            {
-                yield return pending;
-            }
+            Fixation(state, caster, ability, fixation, cell, dice, events);
         }
-        else if (spell.Effects.Any(e => e is ExchangeEffect))
+        else if (spell.Effects.OfType<DiffusionEffect>().FirstOrDefault() is { } diffusion && target is not null)
         {
-            foreach (var pending in Exchange(state, reactions, caster, ability, cell, option, chosen, events))
+            foreach (var pending in Diffusion(state, reactions, caster, target, ability, diffusion, events))
             {
                 yield return pending;
             }
@@ -227,12 +224,9 @@ internal static class SpellExecutor
                 .ThenBy(u => pulls ? Octagonal.Distance(caster.Position, u.Position) : 0)
                 .ThenBy(u => well ? order.GetValueOrDefault(u.Id, int.MaxValue) : 0) // a well's ties: initiative
                 .ToList();
-            var spread = spell.Effects.Any(e => e is ChainReactionEffect) // Chain Reaction (Rulebook §16): before the cast
-                ? Chemistry.ChemicalStates(state, targets.Where(u => u.Faction != caster.Faction && !u.IsObject))
-                : [];
-            var fission = spell.Effects.OfType<FissionEffect>().FirstOrDefault(); // Fission (Rulebook §17): before the cast
-            var fuel = fission is null ? null
-                : targets.ToDictionary(u => u.Id, u => Math.Min(fission.MaxBonus, Transmutation.ChemicalStates(state, u)));
+            var chainReaction = spell.Effects.OfType<ChainReactionEffect>().FirstOrDefault(); // Chain Reaction (Rulebook §17): before the cast
+            var fuel = chainReaction is null ? null
+                : targets.ToDictionary(u => u.Id, u => Math.Min(chainReaction.MaxBonus, Matter.ChemicalStates(state, u)));
             if (spell.Effects.OfType<FlareEffect>().FirstOrDefault() is { } flare)
             {
                 Light.Flare(state, cell, flare, targets, events); // lit (and unveiled) before the rolls (Rulebook §15)
@@ -249,11 +243,10 @@ internal static class SpellExecutor
                     HeatTally = tally,
                     Shared = shared,
                     Grounded = grounded,
-                    Spread = spread,
                 };
-                for (var i = 0; fission is not null && i < fuel![hit.Id]; i++)
+                for (var i = 0; chainReaction is not null && i < fuel![hit.Id]; i++)
                 {
-                    each.ExtraDice.Add(fission.PerState); // 1d6 per chemical state on it, at most +2d6
+                    each.ExtraDice.Add(chainReaction.PerState); // 1d6 per chemical state on it, at most +2d6
                 }
 
                 casts.Add(each);
@@ -281,9 +274,9 @@ internal static class SpellExecutor
                 CreateZone(state, areaCells, areaZone, cell, caster.Faction, events); // the well, Heat Wave, Tempest stay (§11, §13)
             }
 
-            if (fission is not null && state.Phase != BattlePhase.Ended)
+            if (chainReaction is not null && state.Phase != BattlePhase.Ended)
             {
-                Transmutation.Consume(state, areaCells, events); // every chemical state in the area, allies' too
+                Matter.Consume(state, areaCells, events); // every chemical state in the area, allies' too
             }
 
             if (spell.Effects.Any(e => e is QuicklimeEffect) && state.Phase != BattlePhase.Ended)
@@ -361,6 +354,7 @@ internal static class SpellExecutor
                 Direction = direction,
                 Destination = destination,
                 Grounded = grounded,
+                Shared = spell.Effects.Any(e => e is FusionEffect) ? new SharedRolls() : null, // Fusion's flash: same d20
             };
             foreach (var pending in Resolve(cast))
             {
@@ -609,7 +603,7 @@ internal static class SpellExecutor
 
                 var melee = ability.Delivery == Delivery.Melee && !cast.IsArea; // an area isn't a melee blow
                 foreach (var pending in cast.Reactions.TakeDamage(
-                    caster, target, dealt, ability.DamageType, melee, cast.Events))
+                    caster, target, dealt, ability.DamageType, melee, cast.Events, damage.IgnoresResistance))
                 {
                     yield return pending;
                 }
@@ -796,25 +790,32 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case SynthesizeEffect synthesize:
-                Chemistry.Synthesize(caster, synthesize.Amount, cast.Dice, cast.Events); // Rulebook §16
-                break;
-            case ChainReactionEffect when cast.Graze || target.IsObject || !target.IsAlive:
-                break;
-            case ChainReactionEffect:
-                foreach (var id in cast.Spread)
+            case FusionEffect fusion:
+                foreach (var pending in Fusion(cast, fusion)) // Rulebook §17
                 {
-                    StateOps.ApplyCondition(state, target, state.Rules.Conditions.Get(id), caster, cast.Events);
+                    yield return pending;
                 }
 
                 break;
-            case FissionEffect:
+            case SynthesizeEffect synthesize:
+                Chemistry.Synthesize(caster, synthesize.Amount, cast.Dice, cast.Events); // Rulebook §16
+                break;
+            case RemoveBeneficialEffect when cast.Graze || target.IsObject:
+                break;
+            case RemoveBeneficialEffect: // Alkahest (Rulebook §16)
+                foreach (var held in target.Conditions.Where(c => c.Definition.Beneficial).ToList())
+                {
+                    target.RemoveCondition(held.Definition.Id);
+                    cast.Events.Add(new ConditionRemoved(target.Id, held.Definition.Id, held.Definition.Name));
+                }
+
+                break;
+            case ChainReactionEffect:
             case TransmuteEffect:
             case TransposeEffect:
             case FixationEffect:
-            case ExchangeEffect:
+            case DiffusionEffect:
             case SolidifyEffect:
-            case PermuteEffect:
             case OilEffect:
             case ToxicCloudEffect:
             case ReactiveSalveEffect:
@@ -922,181 +923,150 @@ internal static class SpellExecutor
     /// oil still ignites.
     /// </summary>
     /// <summary>
-    /// Fixation (Rulebook §17): the chosen cells' chemical states go (none chosen: every one in the area), units row by row
-    /// first — an enemy's only on a Hit, when it takes the effect's damage + Might Chemical — then the oil, then each
-    /// Toxic Cloud as a whole; 1 Precipitate per 2 removed, at most the effect's cap.
+    /// Fixation (Rulebook §17), no roll: the chemical conditions of the caster and its allies in the area go (units row by
+    /// row), then the area's oil and Toxic Cloud cells; the caster gains a random component that isn't full per condition
+    /// and per <see cref="FixationEffect.CellsPerComponent"/> cells, at most <see cref="FixationEffect.MaxComponents"/>.
     /// </summary>
-    private static IEnumerable<PendingReaction> Fixation(
+    private static void Fixation(
         BattleState state,
-        Reactions reactions,
         Unit caster,
         AbilityDefinition ability,
         FixationEffect fixation,
         GridPos cell,
-        IReadOnlyList<GridPos> chosen,
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
-        var cells = chosen.Count > 0 ? chosen : Transmutation.FixationCells(state, ability, caster, cell, fixation);
-        var shared = new SharedRolls(); // the area's damage is rolled once (Rulebook §4.7)
-        var removed = 0;
-        var hurt = new List<Unit>();
-
-        // every enemy's attack first (Rulebook §4.7), then the states end and the one damage roll lands
-        var outcomes = new List<(Unit Unit, RollOutcome Outcome)>();
-        foreach (var unit in cells.Select(state.UnitAt).OfType<Unit>().Where(u => !u.IsObject).Distinct()
-                     .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList())
+        var cells = Matter.FixationCells(state, ability, caster, cell);
+        var conditions = 0;
+        foreach (var unit in cells.Select(state.UnitAt).Where(u => Matter.FixationHolder(u, caster)).OfType<Unit>()
+                     .Distinct().OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList())
         {
-            if (state.Phase == BattlePhase.Ended)
-            {
-                yield break;
-            }
-
-            if (!unit.IsPresent || !unit.Conditions.Any(c => fixation.Conditions.Contains(c.Definition.Id)))
-            {
-                continue;
-            }
-
-            var outcome = RollOutcome.Hit;
-            if (unit.Faction != caster.Faction)
-            {
-                var attack = new AttackResult();
-                foreach (var pending in reactions.RollAttack(
-                    caster, unit, ability, unit.CurrentDefense(), attack, events, aimed: false, shared))
-                {
-                    yield return pending;
-                }
-
-                outcome = attack.Roll.Outcome;
-            }
-
-            if (outcome is RollOutcome.Hit or RollOutcome.Critical) // a Graze or a Miss: it keeps the state
-            {
-                outcomes.Add((unit, outcome));
-            }
-        }
-
-        foreach (var (unit, outcome) in outcomes)
-        {
-            if (state.Phase == BattlePhase.Ended)
-            {
-                yield break;
-            }
-
-            var held = unit.Conditions.Where(c => fixation.Conditions.Contains(c.Definition.Id)).ToList();
-            if (held.Count == 0 || !unit.IsPresent)
-            {
-                continue;
-            }
-
-            foreach (var gone in held)
+            foreach (var gone in unit.Conditions.Where(c => c.Definition.Chemical).ToList())
             {
                 unit.RemoveCondition(gone.Definition.Id);
                 events.Add(new ConditionRemoved(unit.Id, gone.Definition.Id, gone.Definition.Name));
-            }
-
-            removed += held.Count;
-            if (unit.Faction != caster.Faction)
-            {
-                var dealt = RollEvents.Damage(caster, unit, RollPurpose.Damage, fixation.Damage, outcome, [], 0,
-                    DamageType.Chemical, dice, state.Rules, events, shared: shared);
-                foreach (var pending in reactions.TakeDamage(caster, unit, dealt, DamageType.Chemical, false, events))
-                {
-                    yield return pending;
-                }
-
-                hurt.Add(unit);
+                conditions++;
             }
         }
 
-        StateOps.ResolveDefeats(state, hurt, events);
-        if (state.Phase == BattlePhase.Ended)
+        var cleared = Matter.RemoveOil(state, cells, events);
+        var clouds = cells.Where(c => state.AreaEffects.Remove(c, Terrain.AreaEffect.ToxicCloud)).ToList();
+        if (clouds.Count > 0)
         {
-            yield break;
+            events.Add(new AreaEffectChanged(Terrain.AreaEffect.ToxicCloud, [], clouds));
         }
 
-        removed += Transmutation.RemoveOil(state, cells, events);
-        foreach (var cloud in cells.Where(c => state.AreaEffects.Has(c, Terrain.AreaEffect.ToxicCloud)).ToList())
-        {
-            if (state.AreaEffects.Has(cloud, Terrain.AreaEffect.ToxicCloud))
-            {
-                Chemistry.Disperse(state, cloud, events); // the whole connected cloud, counted once
-                removed++;
-            }
-        }
-
-        Chemistry.Gain(caster, PoolKind.Precipitate, Math.Min(fixation.MaxPrecipitate, removed / 2), events);
+        cleared += clouds.Count;
+        var gained = Math.Min(fixation.MaxComponents, conditions + (cleared / fixation.CellsPerComponent));
+        Chemistry.Synthesize(caster, gained, dice, events);
     }
 
     /// <summary>
-    /// Exchange (Rulebook §17): the option's condition leaves the units of the area holding it (row by row; an enemy only
-    /// on a Hit), then the chosen units gain it in pick order, one per loss, each with that loser's remaining turns on
-    /// its own clock (an enemy only on a Hit; one that resists doesn't use up the loss).
+    /// Diffusion (Rulebook §17): each enemy near <paramref name="source"/> lacking one of its chemical conditions is
+    /// rolled against (one d20 for all, row by row); on a Hit it gains each one it lacks, with the source's remaining
+    /// turns, Might and dice steps. The source keeps them.
     /// </summary>
-    private static IEnumerable<PendingReaction> Exchange(
+    private static IEnumerable<PendingReaction> Diffusion(
         BattleState state,
         Reactions reactions,
         Unit caster,
+        Unit source,
         AbilityDefinition ability,
-        GridPos cell,
-        string? option,
-        IReadOnlyList<GridPos> chosen,
+        DiffusionEffect diffusion,
         List<IBattleEvent> events)
     {
-        var picked = SpellOptions.Pick(SpellOptions.For(state, caster, ability, cell), option)
-            ?? throw new InvalidOperationException($"Validated Exchange at {cell} has no condition.");
-        var condition = state.Rules.Conditions.Get(picked.Id);
-        var area = Transmutation.AreaUnits(state, ability, caster, cell);
-        var receivers = chosen.Select(state.UnitAt).OfType<Unit>()
-            .Where(u => area.Contains(u) && !u.HasCondition(condition.Id)).ToList();
-        var lost = new List<Conditions.ActiveCondition>();
-        var shared = new SharedRolls(); // one attack d20 for the area (Rulebook §4.7)
-        foreach (var holder in area.Where(u => u.HasCondition(condition.Id)).ToList())
+        var spread = source.Conditions.Where(c => c.Definition.Chemical).ToList();
+        var shared = new SharedRolls(); // one attack d20 for all of them (Rulebook §4.7)
+        foreach (var receiver in Matter.DiffusionReceivers(state, caster, source, diffusion))
         {
-            var landed = true;
-            foreach (var pending in Landed(state, reactions, caster, holder, ability, events, shared, r => landed = r))
-            {
-                yield return pending;
-            }
-
-            if (landed && holder.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id) is { } held)
-            {
-                holder.RemoveCondition(condition.Id);
-                events.Add(new ConditionRemoved(holder.Id, condition.Id, condition.Name));
-                lost.Add(held);
-            }
-        }
-
-        var given = 0;
-        foreach (var receiver in receivers)
-        {
-            if (given >= lost.Count || state.Phase == BattlePhase.Ended)
-            {
-                break;
-            }
-
             var landed = true;
             foreach (var pending in Landed(state, reactions, caster, receiver, ability, events, shared, r => landed = r))
             {
                 yield return pending;
             }
 
-            if (!landed || !receiver.IsPresent)
+            if (!landed || !receiver.IsPresent || state.Phase == BattlePhase.Ended)
             {
                 continue;
             }
 
-            var from = lost[given++];
-            StateOps.ApplyCondition(state, receiver, condition, null, events); // its own clock
-            if (receiver.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id) is { } gained)
+            foreach (var held in spread.Where(h => !receiver.HasCondition(h.Definition.Id)))
             {
-                receiver.SetCondition(gained with { TurnsLeft = from.TurnsLeft, SourceMight = from.SourceMight, DiceSteps = from.DiceSteps });
+                StateOps.ApplyCondition(state, receiver, held.Definition, null, events);
+                if (receiver.Conditions.FirstOrDefault(c => c.Definition.Id == held.Definition.Id) is { } gained)
+                {
+                    receiver.SetCondition(gained with
+                    {
+                        TurnsLeft = held.TurnsLeft, SourceMight = held.SourceMight, DiceSteps = held.DiceSteps,
+                    });
+                }
             }
         }
     }
 
     /// <summary>
-    /// Whether a Transmutation spell takes hold on <paramref name="unit"/>: an ally always, an enemy only on a Hit or a
+    /// Fusion (Rulebook §17), after the target's damage and condition: its water is used up (Wet, the water under it),
+    /// then every other unit within the radius, row by row, is checked with the target's d20 against its own Defense
+    /// (<see cref="CastContext.Shared"/>) and takes the flash on a Hit (no Might; a Graze halves it, a Critical doubles
+    /// the dice; one damage roll for all, Rulebook §4.7).
+    /// </summary>
+    private static IEnumerable<PendingReaction> Fusion(CastContext cast, FusionEffect fusion)
+    {
+        var (state, caster, target, events) = (cast.State, cast.Caster, cast.Target, cast.Events);
+        var wet = state.Rules.Conditions.Get(fusion.WetCondition);
+        if (target.HasCondition(wet.Id))
+        {
+            target.RemoveCondition(wet.Id);
+            events.Add(new ConditionRemoved(target.Id, wet.Id, wet.Name));
+        }
+
+        var dried = target.Cells.Where(c => state.Ground.Remove(c, GroundState.Water)).ToList();
+        if (dried.Count > 0)
+        {
+            events.Add(new GroundChanged(GroundState.Water, [], dried, GroundChangeCause.Transmuted));
+        }
+
+        var shared = cast.Shared ?? new SharedRolls();
+        var hurt = new List<Unit>();
+        foreach (var near in state.Units
+                     .Where(u => u.Id != target.Id && u.IsOnBoard
+                         && u.Cells.Any(c => target.Cells.Any(t => Octagonal.Distance(c, t) <= fusion.Radius)))
+                     .OrderBy(u => u.Position.Y).ThenBy(u => u.Position.X).ToList())
+        {
+            if (state.Phase == BattlePhase.Ended)
+            {
+                break;
+            }
+
+            var attack = new AttackResult();
+            foreach (var pending in cast.Reactions.RollAttack(
+                caster, near, cast.Ability, near.CurrentDefense(), attack, events, aimed: false, shared))
+            {
+                yield return pending;
+            }
+
+            if (!attack.Roll.Landed || !near.IsOnBoard)
+            {
+                continue;
+            }
+
+            var flash = RollEvents.Damage(
+                caster, near, RollPurpose.Damage, fusion.Flash, attack.Roll.Outcome, [], -caster.DamageBonus,
+                fusion.FlashType, cast.Dice, state.Rules, events, shared: shared);
+            foreach (var pending in cast.Reactions.TakeDamage(
+                caster, near, flash, fusion.FlashType, absorbable: false, events))
+            {
+                yield return pending;
+            }
+
+            hurt.Add(near);
+        }
+
+        StateOps.ResolveDefeats(state, hurt, events);
+    }
+
+    /// <summary>
+    /// Whether a Matter spell takes hold on <paramref name="unit"/>: an ally always, an enemy only on a Hit or a
     /// Critical (rolled with its reactions); reported through <paramref name="report"/>.
     /// </summary>
     private static IEnumerable<PendingReaction> Landed(
@@ -1689,9 +1659,6 @@ internal static class SpellExecutor
 
         /// <summary>An Arc Discharge jump or a Ricochet bounce (not aimed).</summary>
         public bool IsJump { get; init; }
-
-        /// <summary>Chain Reaction: the chemical conditions its enemies held before the cast (Rulebook §16).</summary>
-        public IReadOnlyList<string> Spread { get; init; } = [];
 
         /// <summary>The area's clicked cell (Gravity Well's center); null outside an area.</summary>
         public GridPos? Center { get; init; }

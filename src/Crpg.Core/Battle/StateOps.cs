@@ -59,6 +59,11 @@ internal static class StateOps
     /// </summary>
     internal static void PayCost(BattleState state, Unit caster, CostPlan plan, List<IBattleEvent> events)
     {
+        if (caster.GodMode)
+        {
+            return; // the god-mode cheat (PROJECT_SPEC §4.12): the plan stands, nothing is taken
+        }
+
         foreach (var charge in plan.SpentConditions)
         {
             var unit = state.GetUnit(charge.Unit);
@@ -192,8 +197,10 @@ internal static class StateOps
     /// <summary>
     /// Removes HP (floor 0) and records <see cref="DamageDealt"/>; a Downed hero hit for 1 or more loses 1 Bleeding
     /// (Rulebook §3.3). Defeat, going down and falling are announced by <see cref="ResolveDefeats"/>.
+    /// <paramref name="ignoresResistance"/>: a Resistance counts as 0, a Vulnerability still applies (Alkahest, §16).
     /// </summary>
-    internal static void Damage(Unit unit, int amount, DamageType type, List<IBattleEvent> events)
+    internal static void Damage(
+        Unit unit, int amount, DamageType type, List<IBattleEvent> events, bool ignoresResistance = false)
     {
         if (unit.IsUnconscious)
         {
@@ -202,7 +209,8 @@ internal static class StateOps
 
         // Resistance / Vulnerability (Rulebook §2.3): after the outcome and conditions, never below 0
         var incoming = amount;
-        amount = Math.Max(0, amount - unit.Resistance(type)); // its own plus Corroded's (Rulebook §7)
+        var resistance = unit.Resistance(type); // its own plus Corroded's (Rulebook §7)
+        amount = Math.Max(0, amount - (ignoresResistance ? Math.Min(0, resistance) : resistance));
         unit.Hp = Math.Max(0, unit.Hp - amount);
         events.Add(new DamageDealt(unit.Id, amount, type, unit.Hp, amount - incoming));
         if (unit.IsDowned && amount > 0 && unit.Bleeding > 0)

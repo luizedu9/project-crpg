@@ -9,8 +9,8 @@ namespace Crpg.Core.Magic;
 /// The cells a caster may pick for one cast of a spell with an <see cref="ICellChoice"/> effect (validator, previews, UI and
 /// AI share it): Flashpoint's wet cells of its area, Wind's cloud cells within its reach (a picked cloud disperses;
 /// Rulebook §13); a Draw's Charged units (Rulebook §9.7, §15: the cells of the units that pay; unpicked, the suggested
-/// ones); Transmutation's cells (Rulebook §17: Transpose's destinations, Fixation's states, Exchange's receivers, Solidify's
-/// further cells, Permute's allies), which may depend on the cast's option.
+/// ones); Matter's cells (Rulebook §17: Transpose's destinations, Solidify's further cells), which may
+/// depend on the cast's option.
 /// </summary>
 public static class CellChoices
 {
@@ -30,7 +30,7 @@ public static class CellChoices
             return [];
         }
 
-        if (Transmutation.Choices(state, caster, ability, spell, target, option) is { } transmuted)
+        if (Matter.Choices(state, caster, ability, spell, target, option) is { } transmuted)
         {
             return transmuted; // Rulebook §17
         }

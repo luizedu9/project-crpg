@@ -19,11 +19,11 @@ public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLe
     /// <summary>Stacks held (1 unless <see cref="ConditionDefinition.Stacks"/>).</summary>
     public int Stacks { get; init; } = 1;
 
-    /// <summary>The Might of the unit that gave it (Unstable's blast adds the caster's Might, Rulebook §7); 0 = none.</summary>
+    /// <summary>The Might of the unit that gave it (Radiated's blast adds the caster's Might, Rulebook §7); 0 = none.</summary>
     public int SourceMight { get; init; }
 
     /// <summary>
-    /// The dice steps of the unit that gave it (its level, Rulebook §3.4): Poisoned, Unstable, Braced, Accelerated,
+    /// The dice steps of the unit that gave it (its level, Rulebook §3.4): Poisoned, Radiated, Braced, Accelerated,
     /// Superconductor and Searing Weapon roll their dice that many sizes bigger; 0 = base dice.
     /// </summary>
     public int DiceSteps { get; init; }

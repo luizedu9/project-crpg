@@ -1,12 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://game/Presentation/Feedback/SigilEffect.cs" id="1_effect"]
+[ext_resource type="Script" path="res://game/Presentation/Feedback/CloudEffect.cs" id="1_effect"]
 
 [node name="TransmuteEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 1
-Color = Color(0.18, 0.8, 0.75, 1)
-AccentColor = Color(0.95, 0.4, 0.85, 1)
+Color = Color(0.72, 0.8, 0.86, 1)
+AccentColor = Color(0.95, 0.97, 1, 1)
 Radius = 3
-Points = 6
+Rising = true
+Shimmer = true
+Density = 1
+Opacity = 0.35
+Seconds = 1

@@ -11,7 +11,7 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Chemistry on the board and on units (Rulebook §9.8, §16): oil and Toxic Clouds laid by spells, drying, the
-/// components Synthesize and Fixation gain, Chain Reaction's spread, Venom Coating's weapon and
+/// components Synthesize and Fixation gain, Venom Coating's weapon and
 /// Poisoned's turn-start damage.
 /// </summary>
 internal static class Chemistry
@@ -124,16 +124,6 @@ internal static class Chemistry
     }
 
     /// <summary>
-    /// Chain Reaction (Rulebook §16): the chemical conditions (Poisoned, Corroded…) that any of <paramref name="enemies"/>
-    /// holds before the cast, in catalog order.
-    /// </summary>
-    internal static IReadOnlyList<string> ChemicalStates(IReadOnlyBattleState state, IEnumerable<Unit> enemies)
-    {
-        var held = enemies.SelectMany(u => u.Conditions).Select(c => c.Definition.Id).ToHashSet();
-        return state.Rules.Conditions.All.Where(c => c.Chemical && held.Contains(c.Id)).Select(c => c.Id).ToList();
-    }
-
-    /// <summary>
     /// Venom Coating: <paramref name="attacker"/> makes a basic attack (weapon, unarmed, natural or opportunity; not a
     /// spell) — every condition of its with a <see cref="WeaponCondition"/> is used up now, whatever the roll
     /// (<see cref="ConditionRemoved"/>). Returns the conditions the attack gives on a Hit.
@@ -158,7 +148,7 @@ internal static class Chemistry
     }
 
     /// <summary>
-    /// End of <paramref name="unit"/>'s turn, before its conditions count down (Rulebook §7): an Unstable
+    /// End of <paramref name="unit"/>'s turn, before its conditions count down (Rulebook §7): a Radiated
     /// (<see cref="DelayedBlast"/>) whose last turn this is goes off — it ends, the bearer takes the blast's dice + the
     /// giver's Might (<see cref="ActiveCondition.SourceMight"/>), then each other unit within the radius takes the splash
     /// (no roll, no Might), row by row; defeats resolved.

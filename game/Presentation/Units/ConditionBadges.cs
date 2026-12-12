@@ -19,7 +19,7 @@ public partial class ConditionBadges : Node2D
         ["blinded"] = "Bl", ["static_charge"] = "SC", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
         ["dazzled"] = "Dz", ["veiled"] = "Ve", ["silenced"] = "Si", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
         ["venom_coating"] = "VC", ["poisoned"] = "Po", ["corroded"] = "Co", ["corruption"] = "Cr",
-        ["superconductor"] = "Su", ["stunned"] = "St", ["hardened"] = "Hd", ["unstable"] = "Un",
+        ["superconductor"] = "Su", ["stunned"] = "St", ["hardened"] = "Hd", ["radiated"] = "Ra",
     };
 
     private static readonly HashSet<string> Helpful =

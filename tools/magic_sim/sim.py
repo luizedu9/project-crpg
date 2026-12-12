@@ -183,7 +183,7 @@ def enemy_phase(st):
         dmg = reactions(st, h, e, dmg, adj_ids, near_ids)
         st.taken += dmg
         # ---- end of turn
-        pu = e.p('unstable')
+        pu = e.p('radiated')
         if pu > 0:
             w = scale(AUTO, pu) if st.ev else AUTO
             damage(st, e, w, [(3, 6)], h.mig, 'chem')
@@ -192,7 +192,7 @@ def enemy_phase(st):
                 for t in grp:
                     if t is not e: damage(st, t, w, [(1, 6)], 0, 'chem')
                 st.taken += 3.5 * pu * st.sc['ally_r1']
-            e.c.pop('unstable', None); e.d.pop('unstable', None)
+            e.c.pop('radiated', None); e.d.pop('radiated', None)
         for k in list(e.d):
             if k == 'levitated': continue
             e.d[k] -= 1

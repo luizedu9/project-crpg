@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
+[ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
+[ext_resource type="Script" uid="uid://s2pkiom0r0wde" path="res://game/Data/FusionEffectResource.cs" id="s_fusion"]
+[ext_resource type="Texture2D" uid="uid://dgfj6bd2v1p2p" path="res://assets/placeholder/spells/matter/fusion.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_damage")
+Damage = "2d8"
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("s_condition")
+ConditionId = "overheated"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("s_fusion")
+Flash = "2d6"
+Radius = 2
+
+[resource]
+script = ExtResource("s_spell")
+Id = "fusion"
+Name = "Fusion"
+DamageType = 1
+AttackAttribute = 1
+Description = "Needs a Wet enemy or one on water: its water fuses. 2d8 + Might Fire and Overheated; the water is used up, and every other unit within 2 is checked with the same roll and takes 2d6 Luminous from the flash (Graze: half, no Overheated)."
+Tier = 8
+CostTokens = 3
+MinRange = 3
+MaxRange = 8
+TargetRule = 0
+CostMana = 5
+CostCatalyst = 1
+CostPrecipitate = 1
+VisualId = "fusion"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
+Icon = ExtResource("icon")

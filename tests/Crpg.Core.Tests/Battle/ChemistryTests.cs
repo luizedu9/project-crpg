@@ -82,7 +82,7 @@ public sealed class ChemistryTests
 
     private static readonly AbilityDefinition Purge = TestContent.Spell(
         "purge", SpellSchool.Chemistry, Delivery.Melee, 0, 1, TargetRule.SelfOrAlly, "1d1", new ComponentCost(0, 1, 0, 1),
-        new[] { "poisoned", "corroded", "unstable", "wet", "charged", "scorched", "chilled" }
+        new[] { "poisoned", "corroded", "radiated", "wet", "charged", "scorched", "chilled" }
             .Select(c => (SpellEffect)new RemoveConditionEffect(c)).ToArray()) with { Attack = AttackAttribute.None };
 
     private static readonly AbilityDefinition Synthesize = TestContent.WithTokens(3, TestContent.Spell(
@@ -94,13 +94,10 @@ public sealed class ChemistryTests
         new ComponentCost(0, 0, 1, 1), new ReactiveSalveEffect(DiceExpression.Parse("1d4")))
         with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
-    private static readonly AbilityDefinition ChainReaction = Chemical(TestContent.WithIntellect(TestContent.WithTokens(3,
-        TestContent.WithArea(new RadiusArea(2), TestContent.Spell(
-            "chain_reaction", SpellSchool.Chemistry, Delivery.Ranged, 3, 8, TargetRule.Cell, "1d6",
-            new ComponentCost(2, 0, 0, 3), new DamageEffect(DiceExpression.Parse("1d6")), new ChainReactionEffect())))))
-        is var chain
-        ? chain with { Spell = chain.Spell! with { EnemiesOnly = true } }
-        : null!;
+    private static readonly AbilityDefinition Alkahest = Chemical(TestContent.WithIntellect(TestContent.WithTokens(3,
+        TestContent.Spell(
+            "alkahest", SpellSchool.Chemistry, Delivery.Ranged, 2, 6, TargetRule.Enemy, "2d6", new ComponentCost(2, 0, 0, 3),
+            new DamageEffect(DiceExpression.Parse("2d6")) { IgnoresResistance = true }, new RemoveBeneficialEffect()))));
 
     private static readonly AbilityDefinition Panacea = TestContent.WithTokens(3, TestContent.WithArea(new RadiusArea(2),
         TestContent.Spell(
@@ -553,9 +550,9 @@ public sealed class ChemistryTests
     }
 
     [Fact]
-    public void Purge_EndsPoisonedCorrodedUnstableWetChargedScorchedAndChilled()
+    public void Purge_EndsPoisonedCorrodedRadiatedWetChargedScorchedAndChilled()
     {
-        var mark = Mark("poisoned", "corroded", "unstable", "wet", "charged", "scorched", "chilled");
+        var mark = Mark("poisoned", "corroded", "radiated", "wet", "charged", "scorched", "chilled");
         var battle = Started(["Ab", "..", "z."], new FixedDiceRoller(20, 1, 1), Caster(mark, Purge), Friend('b'), Foe('z'));
         battle.Use('A', mark, 'b');
 
@@ -592,32 +589,42 @@ public sealed class ChemistryTests
         Assert.Equal(1, Left(battle, 'A', PoolKind.Precipitate));
     }
 
-    // ---- Chain Reaction
+    // ---- Alkahest
 
-    [Fact]
-    public void ChainReaction_EachEnemyHitGainsEveryChemicalConditionAnEnemyInTheAreaHad()
+    [Theory]
+    [InlineData(5, 25)]  // Chemical Resistance 5 is ignored: 1 + 2 + Might 2
+    [InlineData(0, 25)]
+    [InlineData(-3, 22)] // a Chemical Vulnerability still applies
+    public void Alkahest_IgnoresResistance_ButNotVulnerability(int chemicalResistance, int hpLeft)
     {
-        var poison = Mark("poisoned");
-        var corrode = Mark("corroded");
-        // c and d stand in the area around (5,0); b (an ally) too, and is spared
-        var battle = Started(["A....cd", ".....b."], new FixedDiceRoller(20, 1, 1, 1, 15, 2),
-            Caster(poison, corrode, ChainReaction), Foe('c'), Foe('d'), Friend('b'));
-        battle.Use('A', poison, 'c');
-        battle.Use('A', corrode, 'd');
+        var golem = TestContent.Dummy(hp: 30) with
+        {
+            Resistances = new Dictionary<DamageType, int> { [DamageType.Chemical] = chemicalResistance },
+        };
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 1, 2), Caster(Alkahest), ('c', golem, E));
 
-        var result = battle.Use('A', ChainReaction, new GridPos(5, 0));
+        var result = battle.Use('A', Alkahest, 'c');
 
         Assert.True(result.IsAccepted);
-        foreach (var foe in new[] { 'c', 'd' })
-        {
-            Assert.True(battle.UnitOf(foe).HasCondition("poisoned"), $"{foe} poisoned");
-            Assert.True(battle.UnitOf(foe).HasCondition("corroded"), $"{foe} corroded");
-            Assert.Equal(26, battle.UnitOf(foe).Hp); // 2 + Might 2
-        }
+        Assert.Equal(hpLeft, battle.UnitOf('c').Hp);
+    }
 
-        Assert.Empty(battle.UnitOf('b').Conditions);
-        Assert.Equal(30, battle.UnitOf('b').Hp);
+    [Fact]
+    public void Alkahest_OnAHit_EndsEveryBeneficialCondition_ButNotTheHarmfulOnes()
+    {
+        var mark = Mark("hardened", "braced", "poisoned");
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 19, 1, 2), Caster(mark, Alkahest), Foe('c'));
+        battle.Use('A', mark, 'c');
+
+        var result = battle.Use('A', Alkahest, 'c');
+
+        Assert.True(result.IsAccepted);
+        Assert.False(battle.UnitOf('c').HasCondition("hardened"));
+        Assert.False(battle.UnitOf('c').HasCondition("braced"));
+        Assert.True(battle.UnitOf('c').HasCondition("poisoned"));
+        Assert.Contains(result.Events, e => e is ConditionRemoved { ConditionId: "hardened" });
         Assert.Equal(1, Left(battle, 'A', PoolKind.Catalyst));
+        Assert.Equal(7, battle.UnitOf('A').Mana.Value);
     }
 
     // ---- Refilling: Synthesize (Rulebook §16)

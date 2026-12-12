@@ -38,7 +38,7 @@ internal static class ConditionValue
         NoReactions => 0.5,
         NoRangedAttacks => bearer.Abilities.Any(a => a.Delivery == Delivery.Ranged && !a.IsReaction) ? 2.5 : 0.5,
         NoSpells => bearer.Abilities.Any(a => a.IsSpell && !a.IsReaction) ? 2.5 : 0, // Silenced (Rulebook §15)
-        DelayedBlast b => (b.Damage.Min + b.Damage.Max) / 2.0 * AiScoring.DamageWeight, // Unstable (Rulebook §7)
+        DelayedBlast b => (b.Damage.Min + b.Damage.Max) / 2.0 * AiScoring.DamageWeight, // Radiated (Rulebook §7)
         IncomingAttackModifier i => i.Bonus * 0.5,
         StartOfTurnDamage d => (d.Damage.Min + d.Damage.Max) / 2.0 * AiScoring.DamageWeight * 2,
         DoublesMovementCost => 1,

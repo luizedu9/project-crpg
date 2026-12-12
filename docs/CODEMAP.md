@@ -24,7 +24,7 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Magic/Gravity/` | Gravity school | `Gravity` | [README](../src/Crpg.Core/Magic/Gravity/README.md) |
 | `src/Crpg.Core/Magic/Waves/` | Waves school; light, darkness, silence | `Waves`, `Light` | [README](../src/Crpg.Core/Magic/Waves/README.md) |
 | `src/Crpg.Core/Magic/Chemistry/` | Chemistry school; components, oil, toxins | `Chemistry` | [README](../src/Crpg.Core/Magic/Chemistry/README.md) |
-| `src/Crpg.Core/Magic/Transmutation/` | Transmutation school | `Transmutation` | [README](../src/Crpg.Core/Magic/Transmutation/README.md) |
+| `src/Crpg.Core/Magic/Matter/` | Matter school | `Matter` | [README](../src/Crpg.Core/Magic/Matter/README.md) |
 | `src/Crpg.Core/Exploration/` | Out-of-combat rules: vision cones, exploration numbers | `VisionCone`, `ExplorationRules` | [README](../src/Crpg.Core/Exploration/README.md) |
 | `src/Crpg.Core/Battle/` | Battle state, initiative, engine API, execution | `BattleEngine` | [README](../src/Crpg.Core/Battle/README.md) |
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / UseItem / Equip / Unequip / React / EndTurn / WorldTick / CollectDrop commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |

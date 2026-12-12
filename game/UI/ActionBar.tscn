@@ -23,7 +23,7 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/catalyst.png" id="s_catalyst"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/solvent.png" id="s_solvent"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/ui/precipitate.png" id="s_precipitate"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ui/transmutation.png" id="s_transmutation"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ui/matter.png" id="s_matter"]
 
 [node name="ActionBar" type="PanelContainer" node_paths=PackedStringArray("AbilityButtons", "Status", "ReactionButtons", "InventoryButton", "EndTurnButton")]
 script = ExtResource("1_bar")
@@ -47,7 +47,7 @@ HeatIcon = ExtResource("s_thermal_hot")
 ElectricIcon = ExtResource("s_electric")
 AtmosphereIcon = ExtResource("s_flow")
 ChemistryIcon = ExtResource("s_chemistry")
-TransmutationIcon = ExtResource("s_transmutation")
+MatterIcon = ExtResource("s_matter")
 WavesIcon = ExtResource("s_light")
 GravityIcon = ExtResource("s_gravity")
 OpportunityAttackIcon = ExtResource("s_opportunity")

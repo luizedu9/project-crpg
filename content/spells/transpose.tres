@@ -3,24 +3,26 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
 [ext_resource type="Script" path="res://game/Data/TransposeEffectResource.cs" id="s_transpose"]
-[ext_resource type="Texture2D" uid="uid://cgodhp2ccrbj4" path="res://assets/placeholder/spells/transmutation/transpose.png" id="icon"]
+[ext_resource type="Texture2D" uid="uid://cgodhp2ccrbj4" path="res://assets/placeholder/spells/matter/transpose.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_transpose")
+MaxCells = 12
+Reach = 8
 
 [resource]
 script = ExtResource("s_spell")
 Id = "transpose"
 Name = "Transpose"
 AttackAttribute = 2
-Description = "Move up to 6 cells of a water, oil or ice field to connected cells you pick within 6 of you; the old cells are left clean."
-Tier = 6
+Description = "Move up to 12 cells of a water, oil or ice field to connected cells you pick within 8 of you; the old cells are left clean."
+Tier = 8
 CostTokens = 2
 MinRange = 1
-MaxRange = 6
+MaxRange = 8
 TargetRule = 4
-CostMana = 2
-CostSolvent = 1
+CostMana = 4
+CostSolvent = 2
 VisualId = "transpose"
 School = 7
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])

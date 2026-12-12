@@ -444,8 +444,8 @@ public static class ContentMapper
         var components = spell.CostCatalyst + spell.CostSolvent + spell.CostPrecipitate;
         Require(spell.CostCatalyst >= 0 && spell.CostSolvent >= 0 && spell.CostPrecipitate >= 0, spell,
             "has a negative component cost");
-        Require(components == 0 || spell.School is SpellSchool.Chemistry or SpellSchool.Transmutation, spell,
-            "costs components but is not a Chemistry or Transmutation spell");
+        Require(components == 0 || spell.School is SpellSchool.Chemistry or SpellSchool.Matter, spell,
+            "costs components but is not a Chemistry or Matter spell");
         if (components > 0)
         {
             return new ComponentCost(spell.CostCatalyst, spell.CostSolvent, spell.CostPrecipitate, spell.CostMana);

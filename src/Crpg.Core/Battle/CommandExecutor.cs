@@ -133,7 +133,7 @@ internal sealed class CommandExecutor
                 break;
             case EndTurnCommand:
                 Magic.Weather.EndOfTurn(_state, unit, _dice, events); // Cyclone, Heat Wave, Tempest (Rulebook §13)
-                Chemistry.GoOff(_state, unit, _dice, events); // Unstable (Rulebook §7)
+                Chemistry.GoOff(_state, unit, _dice, events); // Radiated (Rulebook §7)
                 StateOps.TickConditions(_state, unit, events);
                 events.Add(new TurnEnded(unit.Id));
                 if (_state.Phase == BattlePhase.InProgress)
@@ -643,7 +643,9 @@ internal sealed class CommandExecutor
 
         unit.Position = cells[to];
         unit.Facing = FacingSteps.Toward(cells[to - 1], cells[to]);
-        unit.Resources = walk.After;
+        unit.Resources = unit.GodMode // no tokens spent (PROJECT_SPEC §4.12)
+            ? walk.After with { Tokens = unit.Resources.Tokens, Restored = unit.Resources.Restored }
+            : walk.After;
         events.Add(new UnitMoved(unit.Id, walked, walk.Cost));
         var perStride = magic.KineticPerStride + unit.Inventory.Gear.KineticPerStride; // Momentum Greaves (Rulebook §8.9)
         StateOps.GainKinetic(_state, unit, walk.KineticStrides * perStride, events);
@@ -774,7 +776,7 @@ internal sealed class CommandExecutor
     {
         var item = (ConsumableDefinition)(unit.Inventory.FindInBag(use.ItemId)?.Item
             ?? throw new InvalidOperationException($"Validated item '{use.ItemId}' is missing."));
-        if (_state.Phase != BattlePhase.Exploring)
+        if (_state.Phase != BattlePhase.Exploring && !unit.GodMode)
         {
             unit.Resources = unit.Resources with { Tokens = unit.Resources.Tokens - item.Cost.Tokens };
         }
@@ -819,8 +821,8 @@ internal sealed class CommandExecutor
         }
     }
 
-    /// <summary>Pays the equip cost (Rulebook §8.1); free while exploring.</summary>
-    private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring
+    /// <summary>Pays the equip cost (Rulebook §8.1); free while exploring, and in god mode (PROJECT_SPEC §4.12).</summary>
+    private void PayEquipCost(Unit unit) => unit.Resources = _state.Phase == BattlePhase.Exploring || unit.GodMode
         ? unit.Resources
         : unit.Resources with { Tokens = unit.Resources.Tokens - _state.Rules.EquipTokenCost };
 
@@ -851,7 +853,7 @@ internal sealed class CommandExecutor
     {
         var ability = user.FindAbility(use.Ability)
             ?? throw new InvalidOperationException($"Validated ability '{use.Ability}' is missing.");
-        var tokens = user.TokenCost(ability);
+        var tokens = user.GodMode ? 0 : user.TokenCost(ability); // god mode (PROJECT_SPEC §4.12)
         var restored = ability.IsAttack ? Math.Min(user.Resources.Restored, tokens) : 0; // Haste (Rulebook §10)
         user.Resources = user.Resources with
         {

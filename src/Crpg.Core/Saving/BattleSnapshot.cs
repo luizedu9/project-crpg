@@ -111,7 +111,7 @@ public sealed record TerrainSnapshot<TKind>(GridPos Cell, TKind Kind, int? Round
 
 /// <summary>
 /// A condition on a unit (Rulebook §7), by condition id; <paramref name="Clock"/> is a unit id; <paramref name="SourceMight"/>
-/// the giver's Might (Unstable; 0 in older saves); <paramref name="DiceSteps"/> the giver's dice steps (Rulebook §3.4; 0 in
+/// the giver's Might (Radiated; 0 in older saves); <paramref name="DiceSteps"/> the giver's dice steps (Rulebook §3.4; 0 in
 /// older saves).
 /// </summary>
 public sealed record ConditionSnapshot(
@@ -154,4 +154,5 @@ public sealed record UnitSnapshot(
     ObjectSnapshot? Object = null,
     int Xp = 0,
     IReadOnlyList<ResourcePool>? Components = null,
-    PoolKind BoostedComponent = PoolKind.Precipitate);
+    PoolKind BoostedComponent = PoolKind.Precipitate,
+    bool GodMode = false);

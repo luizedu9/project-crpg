@@ -7,7 +7,7 @@ namespace Crpg.Core.Magic;
 /// <param name="Cost">
 /// What casting pays (Rulebook §9.2): always mana, plus kinetic for the Kinetic school; a Thermal fire spell also pays Heat
 /// (<see cref="ResourceAndManaCost"/> with <see cref="EnergyKind.Heat"/>: Flashpoint 5); Electric and Waves spells may
-/// Draw Charged (<see cref="ChargeCost"/>), Chemistry and Transmutation spells pay components (<see cref="ComponentCost"/>).
+/// Draw Charged (<see cref="ChargeCost"/>), Chemistry and Matter spells pay components (<see cref="ComponentCost"/>).
 /// </param>
 /// <param name="Effects">Applied in order on success.</param>
 public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadOnlyList<SpellEffect> Effects)

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellResource" format=3]
+
+[ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
+[ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
+[ext_resource type="Script" uid="uid://y04s2450vyl75" path="res://game/Data/DiffusionEffectResource.cs" id="s_diffusion"]
+[ext_resource type="Texture2D" uid="uid://421m4mogtvmb" path="res://assets/placeholder/spells/matter/diffusion.png" id="icon"]
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("s_diffusion")
+Radius = 2
+
+[resource]
+script = ExtResource("s_spell")
+Id = "diffusion"
+Name = "Diffusion"
+AttackAttribute = 1
+Description = "The unit's chemical conditions (Poisoned, Corroded, Radiated) spread to each enemy within 2 of it on a Hit, keeping their turns; the unit keeps them."
+Tier = 7
+CostTokens = 3
+MinRange = 2
+MaxRange = 8
+TargetRule = 3
+CostMana = 3
+CostSolvent = 1
+VisualId = "diffusion"
+School = 7
+Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
+Icon = ExtResource("icon")

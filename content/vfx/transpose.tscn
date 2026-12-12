@@ -1,13 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://game/Presentation/Feedback/SigilEffect.cs" id="1_effect"]
+[ext_resource type="Script" path="res://game/Presentation/Feedback/StreamEffect.cs" id="1_effect"]
 
 [node name="TransposeEffect" type="Node2D"]
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 1
-Color = Color(0.18, 0.8, 0.75, 1)
-AccentColor = Color(0.95, 0.4, 0.85, 1)
-Radius = 1
-Points = 4
-Link = true
+Color = Color(0.25, 0.55, 0.85, 1)
+AccentColor = Color(0.75, 0.9, 1, 1)
+Count = 22
+TravelSeconds = 0.45
+SpreadSeconds = 0.3
+Wobble = 6
+ArcHeight = 28
+MoteSize = 3

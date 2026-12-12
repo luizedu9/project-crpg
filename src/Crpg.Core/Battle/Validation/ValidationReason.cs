@@ -191,7 +191,7 @@ public enum ValidationReason
     /// <summary>Transpose's or Solidify's cells don't form one connected group (Rulebook §17).</summary>
     NotConnected,
 
-    /// <summary>Transpose or Permute with no cell chosen: the target is fine, the cells still have to be picked (§17).</summary>
+    /// <summary>Transpose with no cell chosen: the target is fine, the cells still have to be picked (§17).</summary>
     NothingChosen,
 
     /// <summary>The unit already cast this spell this turn: each spell at most once per turn (Rulebook §9.2).</summary>

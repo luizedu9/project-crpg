@@ -174,9 +174,19 @@ public sealed class BattleEngine
     }
 
     /// <summary>
+    /// The cells a single-target spell of <paramref name="unit"/> reaches around the unit at <paramref name="target"/>
+    /// (Rulebook §17: Fusion's flash, Diffusion's spread), row then column; empty for other spells or an empty cell.
+    /// </summary>
+    public IReadOnlyList<GridPos> GetReachCells(UnitId unit, AbilityId ability, GridPos target)
+    {
+        var user = _state.GetUnit(unit);
+        return Matter.ReachCells(_state, RequireAbility(user, ability), target);
+    }
+
+    /// <summary>
     /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now
     /// (<see cref="CellChoices.Cells"/>: Flashpoint's wet cells of its area, Wind's clouds,
-    /// a Draw's Charged units, Transmutation's cells), row then column; empty for spells that pick none.
+    /// a Draw's Charged units, Matter's cells), row then column; empty for spells that pick none.
     /// </summary>
     public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target, string? option = null)
     {
@@ -186,7 +196,7 @@ public sealed class BattleEngine
 
     /// <summary>
     /// The named choices <paramref name="unit"/>'s spell offers at <paramref name="target"/> (<see cref="SpellOptions"/>:
-    /// Transmute's conversions, Transpose's field, Exchange's conditions; Rulebook §17); empty for other spells.
+    /// Transmute's conversions, Transpose's field; Rulebook §17); empty for other spells.
     /// </summary>
     public IReadOnlyList<SpellOption> GetSpellOptions(UnitId unit, AbilityId ability, GridPos target)
     {

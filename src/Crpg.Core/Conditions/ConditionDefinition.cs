@@ -48,7 +48,10 @@ public sealed record ConditionDefinition(
     public bool EndsAtTurnStart { get; init; }
 
     /// <summary>
-    /// A chemical state (Rulebook §9.8): Poisoned, Corroded, Unstable; Fixation, Fission and Chain Reaction read them.
+    /// A chemical state (Rulebook §9.8): Poisoned, Corroded, Radiated; Fixation and Chain Reaction read them.
     /// </summary>
     public bool Chemical { get; init; }
+
+    /// <summary>A beneficial condition (Rulebook §7): Hardened, Braced, Veiled…; Alkahest ends them (§16).</summary>
+    public bool Beneficial { get; init; }
 }

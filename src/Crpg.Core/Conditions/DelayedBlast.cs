@@ -4,7 +4,7 @@ using Crpg.Core.Dice;
 namespace Crpg.Core.Conditions;
 
 /// <summary>
-/// Unstable (Rulebook §7): at the end of its bearer's next turn it goes off — the bearer takes <paramref name="Damage"/> +
+/// Radiated (Rulebook §7): at the end of its bearer's next turn it goes off — the bearer takes <paramref name="Damage"/> +
 /// the Might of the unit that gave it (<c>ActiveCondition.SourceMight</c>) as <paramref name="Type"/>, and each other unit
 /// within <paramref name="Radius"/> takes <paramref name="Splash"/> (no roll, no Might); then it ends
 /// (<c>Magic.Chemistry.GoOff</c>).

@@ -99,7 +99,8 @@ internal static class SnapshotWriter
             : null,
         unit.Xp,
         [.. Units.Unit.Components.Select(unit.Pool)],
-        unit.BoostedComponent);
+        unit.BoostedComponent,
+        unit.GodMode);
 
     private static StackSnapshot Stack(Items.ItemStack stack) => new(stack.Id, stack.Quantity);
 }

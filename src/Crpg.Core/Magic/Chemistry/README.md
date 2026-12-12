@@ -12,5 +12,4 @@ Chemistry school: components, oil, toxins, chemical states.
 | `ToxicCloudEffect.cs` | Toxic Cloud on the area |
 | `QuicklimeEffect.cs` | fire vs Wet units, dries the area |
 | `SynthesizeEffect.cs` | Synthesize: gain random components that aren't full |
-| `ChainReactionEffect.cs` | spread chemical conditions between enemies |
 | `ReactiveSalveEffect.cs` | reaction: heal a hurt ally |

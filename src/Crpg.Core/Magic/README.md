@@ -3,7 +3,7 @@
 The magic framework (Rulebook §9): pools, spell data, the shared effects and spell execution. Spells are abilities
 (same `UseAbilityCommand`, validator and events); numbers live in `MagicRules` or content. No Godot types.
 School code is in the subfolders — open only the one you change:
-`Costs/`, `Areas/`, `Kinetic/`, `Thermal/`, `Electric/`, `Atmosphere/`, `Gravity/`, `Waves/`, `Chemistry/`, `Transmutation/`.
+`Costs/`, `Areas/`, `Kinetic/`, `Thermal/`, `Electric/`, `Atmosphere/`, `Gravity/`, `Waves/`, `Chemistry/`, `Matter/`.
 
 **Namespace:** `Crpg.Core.Magic` (every Magic subfolder shares it). Rules: Rulebook §9.
 
@@ -18,10 +18,11 @@ School code is in the subfolders — open only the one you change:
 | `SpellDelivery.cs` | melee or ranged delivery from range and area (Rulebook §4.6) |
 | `SpellEffect.cs` | abstract base of every effect; `virtual WithDiceSteps(steps, sidesPerStep)`, overridden by every effect with dice |
 | `ReactionEffect.cs` | abstract base of reaction-spell effects; type picks the trigger (`Battle/Reactions`) |
-| `DamageEffect.cs` | dice + Might damage; boosted dice vs a condition; object multiplier |
+| `DamageEffect.cs` | dice + Might damage; boosted dice vs a condition; object multiplier; ignoring Resistance |
 | `HealingEffect.cs` | heals roll + Might |
 | `ApplyConditionEffect.cs` | gives a catalog condition |
 | `RemoveConditionEffect.cs` | ends a condition on Hit (optionally Graze) |
+| `RemoveBeneficialEffect.cs` | Alkahest: ends every beneficial condition on a Hit |
 | `ZoneEffect.cs` | gravity or weather zone on the area for N rounds |
 | `ICellChoice.cs` | effect that lets the caster pick cells (`MaxCells`) |
 | `CellChoices.cs` | which cells a cast may pick (validator + UI) |

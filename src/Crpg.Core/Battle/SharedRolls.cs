@@ -8,7 +8,7 @@ namespace Crpg.Core.Battle;
 /// unit's Defense with that unit's own modifiers, and its damage — each dice expression is rolled the first time a unit of
 /// the area needs it, and every later unit gets the same faces; a Critical doubles those faces for a unit and a Graze
 /// halves its total. Rolls are kept apart by damage type (Quicklime's Chemical and Fire
-/// <c>1d6</c> are two rolls), and the same expression needed twice by one unit (Fission's <c>1d6</c> per state) is two
+/// <c>1d6</c> are two rolls), and the same expression needed twice by one unit (Chain Reaction's <c>1d6</c> per state) is two
 /// rolls, each shared in turn. An area's healing is rolled once too (<see cref="Healing"/>, Panacea).
 /// </summary>
 internal sealed class SharedRolls

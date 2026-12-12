@@ -282,7 +282,7 @@ internal sealed class CommandValidator
                 ? ValidationReason.NoTokensLeft // Haste's restored tokens pay only Strides and weapon attacks (§10)
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
             : ability.IsSpell && Magic.Waves.IsSilenced(_state, unit) ? ValidationReason.Silenced // Rulebook §15
-            : ability.IsSpell && PaysCosts && _state.Rules.Magic.SpellOncePerTurn
+            : ability.IsSpell && PaysCosts && _state.Rules.Magic.SpellOncePerTurn && !unit.GodMode // PROJECT_SPEC §4.12
                 && unit.Resources.HasCast(ability.Id)
                 ? ValidationReason.SpellAlreadyCast // each spell once per turn (Rulebook §9.2)
             : ability.Delivery == Delivery.Ranged && ability.Spell is not { Sound: true } // sound: cast while Blind (§15)
@@ -324,7 +324,7 @@ internal sealed class CommandValidator
             : ability.Spell is { } spell ? SecondTargetReason(unit, ability, spell, use) is var second
                 && second != ValidationReason.None ? second
                 : ChosenCellsReason(unit, ability, spell, use) is var chosen && chosen != ValidationReason.None ? chosen
-                : Magic.Transmutation.Reason(_state, unit, ability, spell, target, use.Option, use.Chosen ?? []) is var
+                : Magic.Matter.Reason(_state, unit, ability, spell, target, use.Option, use.Chosen ?? []) is var
                     transmuted && transmuted != ValidationReason.None ? transmuted // Rulebook §17
                 : spell.PlanCost(unit, _state, [], _state.UnitAt(target), Magic.Waves.AreaUnits(_state, ability, unit, target))
                     .Reason
@@ -379,7 +379,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// The cells a spell lets its caster pick (<see cref="Magic.CellChoices"/>: Flashpoint's wet cells to boil, Rulebook
-    /// §12; Wind's clouds, §13; a Draw's Charged units, §9.7; Transmutation's cells, §17): at most <see cref="Magic.CellChoices.Max"/>,
+    /// §12; Wind's clouds, §13; a Draw's Charged units, §9.7; Matter's cells, §17): at most <see cref="Magic.CellChoices.Max"/>,
     /// distinct, each one of <see cref="Magic.CellChoices.Cells"/>. None given is always fine; a spell without a choice
     /// takes none.
     /// </summary>

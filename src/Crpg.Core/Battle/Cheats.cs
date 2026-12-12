@@ -87,6 +87,7 @@ internal static class Cheats
             CheatKind.Remove => unit.IsObject ? ValidationReason.InvalidTarget
                 : !unit.IsOnBoard ? ValidationReason.UnitDefeated
                 : ValidationReason.None,
+            CheatKind.God => unit.IsObject ? ValidationReason.InvalidTarget : ValidationReason.None,
             _ => ValidationReason.InvalidTarget,
         };
     }
@@ -199,6 +200,19 @@ internal static class Cheats
             case CheatKind.Remove:
                 events.Add(new CheatUsed(unit.Id, cheat.Kind, "removed from play"));
                 Remove(unit, events);
+                break;
+            case CheatKind.God:
+                unit.GodMode = !unit.GodMode;
+                events.Add(new CheatUsed(unit.Id, cheat.Kind, unit.GodMode ? "god mode on" : "god mode off"));
+                if (unit.GodMode)
+                {
+                    FillPools(unit, events); // full pools that nothing drains: every cost stays affordable
+                    if (state.Phase == BattlePhase.InProgress && state.ActiveUnit == unit.Id)
+                    {
+                        SetTokens(unit, state.Rules.TokensPerTurn);
+                    }
+                }
+
                 break;
             default:
                 throw new ArgumentException($"Unknown cheat {cheat.Kind}.", nameof(cheat));

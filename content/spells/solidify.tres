@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
 [ext_resource type="Script" path="res://game/Data/SolidifyEffectResource.cs" id="s_solidify"]
-[ext_resource type="Texture2D" uid="uid://xyyyjq2a65ec" path="res://assets/placeholder/spells/transmutation/solidify.png" id="icon"]
+[ext_resource type="Texture2D" uid="uid://xyyyjq2a65ec" path="res://assets/placeholder/spells/matter/solidify.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_solidify")

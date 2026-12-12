@@ -418,6 +418,7 @@ internal sealed class Reactions
     /// <paramref name="absorbable"/> (a melee attack or a collision) and the target is Braced (<see cref="AbsorbsImpact"/>,
     /// Rulebook §7), the damage drops by the roll (to 0 at least) and the prevented amount becomes kinetic, after the
     /// damage. Cryo Snap is offered by the caller once the attack has resolved (<see cref="OfferCryoSnap"/>).
+    /// <paramref name="ignoresResistance"/>: see <see cref="StateOps.Damage"/>.
     /// </summary>
     internal IEnumerable<PendingReaction> TakeDamage(
         Unit source,
@@ -425,7 +426,8 @@ internal sealed class Reactions
         int amount,
         DamageType type,
         bool absorbable,
-        List<IBattleEvent> events)
+        List<IBattleEvent> events,
+        bool ignoresResistance = false)
     {
         var prevented = 0;
         if (absorbable && amount > 0 && target.IsAlive && !target.IsObject
@@ -437,7 +439,7 @@ internal sealed class Reactions
             amount -= prevented;
         }
 
-        StateOps.Damage(target, amount, type, events);
+        StateOps.Damage(target, amount, type, events, ignoresResistance);
         if (prevented > 0 && target.IsAlive)
         {
             StateOps.GainKinetic(_state, target, prevented, events);

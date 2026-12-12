@@ -42,7 +42,7 @@ public enum GroundChangeCause
     /// <summary>Oil Slick oiled the cells (Rulebook §16).</summary>
     Oiled,
 
-    /// <summary>A Transmutation spell converted, moved or removed it (Transmute, Transpose, Fixation, Fission; Rulebook §17).</summary>
+    /// <summary>A Matter spell converted, moved or removed it (Transmute, Transpose, Fixation, Chain Reaction; Rulebook §17).</summary>
     Transmuted,
 }
 

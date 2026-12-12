@@ -7,7 +7,7 @@ namespace Crpg.Core.Magic;
 /// Damage the target by <paramref name="Damage"/> + the caster's Might (dice rolled twice on a critical, bonus once; at
 /// least 1; <see cref="AddsMight"/> false: the dice alone, Rulebook §2.3). With a
 /// <see cref="BoostCondition"/>, a target holding it takes <see cref="BoostedDamage"/> instead (e.g. 4d6 against a
-/// Slow target, Rulebook §11).
+/// Slow target, Rulebook §11). With <see cref="IgnoresResistance"/> a Resistance counts as 0 (Alkahest, Rulebook §16).
 /// </summary>
 public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
 {
@@ -33,6 +33,9 @@ public sealed record DamageEffect(DiceExpression Damage) : SpellEffect
     /// 1 = normal.
     /// </summary>
     public int ObjectMultiplier { get; init; } = 1;
+
+    /// <summary>The target's Resistance to the type counts as 0; a Vulnerability still applies (Alkahest, Rulebook §16).</summary>
+    public bool IgnoresResistance { get; init; }
 
     /// <summary>The dice against <paramref name="target"/>.</summary>
     public DiceExpression DiceFor(Unit target)

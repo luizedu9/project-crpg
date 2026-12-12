@@ -24,7 +24,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 14. [Electric](#14-electric)
 15. [Waves](#15-waves)
 16. [Chemistry](#16-chemistry)
-17. [Transmutation](#17-transmutation)
+17. [Matter](#17-matter)
 18. [Exploration](#18-exploration)
 19. [Bestiary and heroes](#19-bestiary-and-heroes)
 20. [Not yet covered](#20-not-yet-covered)
@@ -71,7 +71,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Condition duration | Your own or an ally's spell aimed at you: caster's turns · otherwise: the affected unit's turns | 7 |
 | Mana | No regeneration in combat; +1 Attunement per victory; Mana Shards | 9.3 |
 | Casting with HP | Mana < cost: +1 Corruption, pay full Mana cost × Corruption in HP, keep Mana; illegal at 0 HP; Corruption ends with combat | 9.3 |
-| Schools | Kinetic → Gravity · Thermal → Atmosphere · Electric → Waves · Chemistry → Transmutation; one basic school per character | 9.1 |
+| Schools | Kinetic → Gravity · Thermal → Atmosphere · Electric → Waves · Chemistry → Matter; one basic school per character | 9.1 |
 | Water | From the map, Condense, Transmute, thawed ice; no spell spends it | 4.9 |
 | Steam | Cell + 8 neighbours, 2 round ends; blocks ranged lines; Blind inside | 4.9 |
 | Ice | Rime, Transmute; apply Chilled at turn start; slick; thaws after 2 round ends or under heat | 4.9 |
@@ -137,7 +137,7 @@ Whether a unit is rolled against depends on the effect:
 
 * **Harmful effects** (damage, forced movement, hindering conditions) roll against **every unit they affect, allies included**, unless the spell excludes allies.
 * **Beneficial effects** (healing, protective or enhancing conditions, helpful movement) always succeed.
-* **Willing targets:** a single-target spell aimed at yourself or an ally always succeeds, even if the same effect harms an enemy (Push, Exchange…). Damage aimed at an ally still rolls.
+* **Willing targets:** a single-target spell aimed at yourself or an ally always succeeds, even if the same effect harms an enemy (Push…). Damage aimed at an ally still rolls.
 * A spell aimed at several units (Forked Spark) or lightning rolls once per unit; an area spell rolls one d20 for all its units (§4.7).
 * A unit hit as a side effect (such as the other unit in a collision) uses the result of the originating attack and is not rolled against again.
 * **Objects** are hit automatically: no roll, no Critical, no Kinetic gain.
@@ -171,7 +171,7 @@ Each attribute is **0–4**, with exactly **8 points** in total. Heroes and crea
 | **Mana** | `0 … base + 2 × Intellect`, `+1` per level after the first (§3.4) | Starts each fight at its current value (§9.3). |
 | **Kinetic** | `0 … 8 + Might` | Only with a Kinetic or Gravity spell (§9.2). Starts at 0; resets to 0 after combat (§9.4). |
 | **Heat** | `0 … 7 + Resilience` (+ worn gear, §8.9) | Only with a Thermal or Atmosphere spell. Starts at 0; resets to 0 after combat (§9.5). |
-| **Components** | Catalyst, Solvent, Precipitate: `0 … 3` each (+ worn gear) | Only with a Chemistry or Transmutation spell. Full at the start of every combat (§9.8). |
+| **Components** | Catalyst, Solvent, Precipitate: `0 … 3` each (+ worn gear) | Only with a Chemistry or Matter spell. Full at the start of every combat (§9.8). |
 
 A unit has a school's pool only if it knows a spell that uses it (§9.2). Temperature and charge on a unit are conditions, not pools: any unit can be Scorched, Chilled, or Charged (§9.6, §9.7).
 
@@ -225,7 +225,7 @@ becomes one size bigger: `d4 → d6 → d8 → d10 → d12 → d14` (each step a
 bonuses don't change). A level-8 caster's `1d8 + Might` Fire Bolt deals `1d12 + Might`, and its Poisoned `1d6`.
 
 * **What grows:** spell damage and healing (Reactive Salve, Tincture), bonus dice (Momentum Strike's per step, Searing
-  Weapon), a spell's collision dice, and the dice of the conditions and terrain a spell makes (Poisoned, Unstable,
+  Weapon), a spell's collision dice, and the dice of the conditions and terrain a spell makes (Poisoned, Radiated,
   Braced, Accelerated, Superconductor, Burning cells, Toxic Cloud) and of overloads (§9.6).
 * **What doesn't:** weapon and ammunition dice (a Thermite Arrow, a Lead Slug), collisions that come from no spell,
   consumables, and the d20.
@@ -355,7 +355,7 @@ Tokens can be spent in any order. A turn ends when the character chooses; unused
 ### 5.3 Start and end of a character's turn
 
 * **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, ice, Toxic Cloud, electrified cell, Magnetic Aura) before it acts, Poisoned first. A Stunned character starts with one fewer `◆`.
-* **End:** each weather zone it stands in acts on it (Cyclone, Heat Wave, Tempest, §13); an Unstable character goes off (§7); then each of its condition durations counts down (§7). Kinetic and Heat do not decay.
+* **End:** each weather zone it stands in acts on it (Cyclone, Heat Wave, Tempest, §13); a Radiated character goes off (§7); then each of its condition durations counts down (§7). Kinetic and Heat do not decay.
 
 ### 5.4 End of the round
 
@@ -388,13 +388,15 @@ Reaction spells (`↺`) are listed in their school's table.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
-* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Dash Strike, Juggernaut, Permute), or being moved instead of walking.
+* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Dash Strike, Juggernaut), or being moved instead of walking.
 
 ## 7. Conditions
 
 * A condition lasts the number of turns in its entry and expires at the end of the last one. **Conditions you receive from your own spell, or from an ally's spell aimed at you, count the caster's turns; all others count the affected character's turns.** The turn in which it is gained does not count.
 * A condition from an attack applies only on a Hit or an automatic Hit.
 * Gaining a condition again refreshes it; it doesn't stack unless its entry says so. Different conditions coexist.
+* **Beneficial conditions:** Accelerated, Braced, Static Charge, Superconductor, Magnetic Aura, Veiled, Hardened,
+  Venom Coating, Frost Tip, and Searing Weapon. Alkahest ends them (§16).
 
 | Condition | Effect | Duration |
 | ----- | ----- | ----- |
@@ -407,7 +409,7 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Chilled** | No effect by itself. Applying Chilled again overloads it into Frostbite (§9.6). | 2 turns |
 | **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. It can't become Scorched (§9.6). | 2 turns |
 | **Frostbite** | Its attacks that deal physical damage are downgraded one tier. It can't become Chilled (§9.6). | 2 turns |
-| **Wet** | Lightning travels through it (§14). Apply Chilled applies twice to it; applying Scorched removes Wet, even off a wet cell (§9.6). | 2 turns |
+| **Wet** | Electric Vulnerability 3: its Electric Resistance is lowered by 3 while it lasts (§2.3). Lightning travels through it (§14). Apply Chilled applies twice to it; applying Scorched removes Wet, even off a wet cell (§9.6). | 2 turns |
 | **Blind** | Cannot make ranged attacks or cast ranged spells (sound spells can still be cast, §15). | While in steam; 1 turn from Blinding Flash (leaving steam doesn't end it) |
 | **Accelerated** | Its next physical projectile gets `+2` to the roll and `+1d4` Physical damage. | Until used, or the end of its next turn |
 | **Braced** | Each melee or collision damage it takes is reduced by `1d4`; it gains Kinetic equal to the damage absorbed (a gain, §9.4). | Until the start of its next turn |
@@ -425,7 +427,7 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Corroded** | `−2` Defense and Fire Vulnerability 3: its Fire Resistance is lowered by 3 while it lasts (a Resistance 5 becomes 2, none becomes Vulnerability 3; §2.3). A chemical state. | 2 turns |
 | **Brittle** | Physical Vulnerability 3: its Physical Resistance is lowered by 3 while it lasts (§2.3). | 2 turns |
 | **Supercooled** | Ice Vulnerability 3: its Ice Resistance is lowered by 3 while it lasts (§2.3). | 2 turns |
-| **Unstable** | At the end of its next turn it takes `3d6 + Might` Chemical (the caster's Might), and each other unit within 1 takes `1d6` Chemical (no roll, no Might); then it ends. A chemical state. | Until it goes off |
+| **Radiated** | At the end of its next turn it takes `3d6 + Might` Chemical (the caster's Might), and each other unit within 1 takes `1d6` Chemical (no roll, no Might); then it ends. A chemical state. | Until it goes off |
 | **Corruption** | No effect by itself. Stacks; sets the HP cost of casting with HP (§9.3). | Until combat ends |
 
 ## 8. Equipment
@@ -566,7 +568,7 @@ weather.
 | **Kinetic** (§10) | Motion | Kinetic: built by moving and striking | **Gravity** (§11) | From your own body to the mass of others, at range |
 | **Thermal** (§12) | Heat | Heat: gained by cold, spent by fire | **Atmosphere** (§13) | From one body to the weather: air, water, ice, steam |
 | **Electric** (§14) | Charge | Charged: marks placed on units | **Waves** (§15) | From charge to the waves it emits: light, darkness, sound, silence |
-| **Chemistry** (§16) | Composition | Catalyst, Solvent, Precipitate: full at the start, hard to refill | **Transmutation** (§17) | From mixing substances to rewriting what things are |
+| **Chemistry** (§16) | Composition | Catalyst, Solvent, Precipitate: full at the start, hard to refill | **Matter** (§17) | From mixing substances to splitting and fusing atoms |
 
 The four pairs use four resource patterns: **built** by acting (Kinetic), **taken** from the enemy (Heat), **placed**
 on units (Charged), and **budgeted** before the fight (components).
@@ -596,7 +598,7 @@ A spell costs its tokens (or its Reaction), Mana, and its school's resource:
 | Kinetic, Gravity | Kinetic, built by moving and striking | 9.4 |
 | Thermal, Atmosphere | Heat: cold spells gain it, fire spells spend it | 9.5 |
 | Electric, Waves | Charged units: the target's Charged, or Draw N | 9.7 |
-| Chemistry, Transmutation | Catalyst, Solvent, Precipitate | 9.8 |
+| Chemistry, Matter | Catalyst, Solvent, Precipitate | 9.8 |
 
 If any part of the cost is missing, the spell can't be cast and nothing is paid. The one exception is Mana (§9.3).
 
@@ -610,7 +612,7 @@ track it at all.
 | ----- | ----- |
 | Kinetic | Kinetic or Gravity |
 | Heat | Thermal or Atmosphere |
-| Catalyst, Solvent, Precipitate (all three together) | Chemistry or Transmutation |
+| Catalyst, Solvent, Precipitate (all three together) | Chemistry or Matter |
 
 * The rule follows **spells, not schools**: a unit that learns a spell of another school gains that school's pool with
   it.
@@ -706,7 +708,7 @@ through it into the ground:
 * All the grounding heats of one spell resolve after its last jump, so they can't dry a Wet unit in the middle of a
   chain.
 * Superconductor is never grounded by its caster's lightning.
-* Losing Charged any other way (a spell's cost, Purge, Exchange, the end of its duration) is not grounding: no heat.
+* Losing Charged any other way (a spell's cost, Purge, the end of its duration) is not grounding: no heat.
 
 **Spending.** A spell's cost names charge in one of two ways:
 
@@ -733,8 +735,10 @@ through it into the ground:
 * A unit with the component pools (§9.2) has each component `0 … 3` (Alembic Bracers raise one, §8.9).
 * All three **start every combat full** and refill at the end of every combat. They are not items (§8.5).
 * **Refilling in combat is slow on purpose:** Synthesize (§16) spends a whole turn and 3 Mana for 3 random
-  components. Transmutation adds Fixation (§17).
-* **Chemical states:** Poisoned, Corroded, and Unstable on units, oiled cells, and Toxic Clouds. Transmutation (§17) reads
+  components. Matter adds Fixation (§17).
+* **Every Chemistry and Matter spell costs at least one component,** except the two that make them: Synthesize
+  and Fixation.
+* **Chemical states:** Poisoned, Corroded, and Radiated on units, oiled cells, and Toxic Clouds. Matter (§17) reads
   them.
 
 ### 9.9 The Energy Cycle
@@ -914,40 +918,40 @@ component runs out, getting it back is costly.
 | I | **Acid Flask** | `◆ ◆` · 1 Catalyst + 1 Mana | INT | 2–6, enemy or object | `1d6 + Might` Chemical; Corroded. Objects take `2 × (1d6 + Might)`. |
 | I | **Oil Slick** | `◆ ◆` · 1 Catalyst + 1 Mana | — | 1–5, Square 2 | The four cells become oiled (not walls or objects). Oil on a burning cell catches fire at once. |
 | I | **Tincture** | `◆ ◆` · 1 Precipitate + 2 Mana | — | 0–1, you or an ally | Heal `1d4 + Might`; Poisoned ends. |
-| II | **Purge** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Ends Poisoned, Corroded, Unstable, Wet, Charged, Scorched, and Chilled. |
+| II | **Purge** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Ends Poisoned, Corroded, Radiated, Wet, Charged, Scorched, and Chilled. |
 | II | **Venom Coating** | `◆` · 1 Solvent + 1 Mana | — | 0–1, you or an ally | Venom Coating. |
 | II | **Mineral Crust** | `◆` · 1 Precipitate + 1 Mana | — | 0–1, you or an ally | Hardened. |
-| III | **Dissolve** | `◆ ◆` · 2 Mana | INT | 1, an enemy | `2d6 + Might` Chemical, `+1d6` if it is Corroded; on a Hit, Corroded ends. |
+| III | **Dissolve** | `◆ ◆` · 1 Solvent + 2 Mana | INT | 1, an enemy | `2d6 + Might` Chemical, `+1d6` if it is Corroded; on a Hit, Corroded ends. |
 | III | **Synthesize** | `◆ ◆ ◆` · 3 Mana | — | Self | **Gain 3 components**, one at a time: each is a random one of those that aren't full. Illegal while all three are full. |
 | III | **Reactive Salve** `↺` | 1 Precipitate + 1 Mana | — | An ally within 3 has just taken damage | Heal it `1d4 + Might`. |
 | IV | **Quicklime** | `◆ ◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, radius 1 | `1d6 + Might` Chemical to each unit. Wet units also take `1d6` Fire (no Might) and get Scorched applied. Wet cells in the area dry without steam; the heat ignites oil. |
-| IV | **Etch** | `◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, enemy | `2d6 + Might` Chemical; Brittle: the acid eats into armor and bone. |
 | IV | **Cryogen Flask** | `◆ ◆` · 1 Solvent + 2 Mana | INT | 2–6, radius 1 | `1d6` Chemical to each unit (no Might); Supercooled: an endothermic brew drinks their warmth. |
+| IV | **Panacea** | `◆ ◆ ◆` · 2 Precipitate + 3 Mana | — | Self, radius 2 | You and each ally in the area heal `1d6 + Might` (one roll for all); Poisoned and Corroded end. |
 | V | **Toxic Cloud** | `◆ ◆` · 2 Solvent + 2 Mana | — | 2–6, radius 1 | A Toxic Cloud (§4.9) for 3 round ends. |
-| V | **Chain Reaction** | `◆ ◆ ◆` · 2 Catalyst + 3 Mana | INT | 3–8, radius 2 | Each enemy in the area takes `1d6 + Might` Chemical. On a Hit, it gains every chemical condition (Poisoned, Corroded) that any enemy in the area had before the cast. |
-| V | **Panacea** | `◆ ◆ ◆` · 2 Precipitate + 3 Mana | — | Self, radius 2 | You and each ally in the area heal `1d6 + Might` (one roll for all); Poisoned and Corroded end. |
+| V | **Alkahest** | `◆ ◆ ◆` · 2 Catalyst + 3 Mana | INT | 2–6, enemy | `2d6 + Might` Chemical that ignores Resistance (a Vulnerability still applies). On a Hit, it loses every beneficial condition (§7): the universal solvent. |
+| V | **Etch** | `◆ ◆` · 1 Catalyst + 2 Mana | INT | 2–6, enemy | `2d6 + Might` Chemical; Brittle: the acid eats into armor and bone. |
 
-## 17. Transmutation
+## 17. Matter
 
-*Advanced Chemistry. "Nothing is created, nothing is lost, everything is transformed."* Transmutation uses the same
+*Advanced Chemistry. "Nothing is created, nothing is lost, everything is transformed."* Matter uses the same
 components (§9.8).
 
-* **Every Transmutation spell needs an input** that already exists: a terrain state, a cloud, a condition, a unit, or a
+* **Every Matter spell needs an input** that already exists: a terrain state, a cloud, a condition, a unit, or a
   component. With no input, the spell is illegal.
-* Its four verbs: **convert** (terrain, and move it), **exchange** (conditions and places), **recycle** (chemical states
+* Its four verbs: **convert** (terrain, and move it), **exchange** (conditions: spread or return them), **recycle** (chemical states
   into components), **release** (chemical states into damage).
 
 | Tier | Spell | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- |
-| A‑I | **Transmute** | `◆ ◆` · 2 Mana | — | 1–8, a cell | Every connected cell within 3 of it that shares its state changes: water → oil or ice; oil → water; ice → water. Or a whole cloud: steam ↔ Toxic Cloud. Units there get the new state's normal effects. |
-| A‑I | **Transpose** | `◆ ◆` · 1 Solvent + 2 Mana | — | 1–6, a connected field of water, oil, or ice | Lift up to 6 of its cells and lay them down as one connected field on cells within 6 of you that hold no wall or object. The old cells are left clean. Units on the new cells get its normal effects. |
-| A‑I | **Fixation** | `◆ ◆ ◆` · 3 Mana | INT (enemies) | 2–8, radius 2 | Remove the chemical states you choose in the area: Corroded or Unstable on units, oiled cells, Toxic Clouds (each counts as one). **Gain 1 Precipitate** per 2 removed (at most 2). A state torn out of an enemy crystallizes inside it: on a Hit, `2d6 + Might` Chemical; on a Graze or Miss, it keeps the state. |
-| A‑II | **Exchange** | `◆ ◆ ◆` · 1 Solvent + 3 Mana | INT against enemies | 2–8, radius 2 | Choose one condition (not Corruption or Levitated). The units in the area that have it lose it, and up to as many other units in the area gain it, with its remaining duration. An enemy that would lose or gain it is rolled against; on a Graze or Miss nothing happens to it. |
-| A‑II | **Half-Life** | `◆ ◆ ◆` · 1 Catalyst + 3 Mana | INT | 2–6, radius 1 | Each enemy in the area: Unstable. |
+| A‑I | **Transmute** | `◆ ◆` · 1 Precipitate + 2 Mana | — | 1–8, a cell | Every connected cell within 3 of it that shares its state changes: water → oil or ice; oil → water; ice → water. Or a whole cloud: steam ↔ Toxic Cloud. Units there get the new state's normal effects. |
+| A‑I | **Chain Reaction** | `◆ ◆ ◆` · 1 Catalyst + 3 Mana | INT | 2–8, radius 2 | Each enemy in the area takes `2d6 + Might` Chemical, `+1d6` if it holds a chemical state (Poisoned, Corroded, Radiated without going off, oil under it, a Toxic Cloud around it). Then every chemical state in the area is consumed, allies' included. Graze: half damage. |
+| A‑I | **Fixation** | `◆ ◆ ◆` · 3 Mana | — | 2–8, radius 2 | Clear every chemical state in the area except the enemies': oiled cells, Toxic Cloud cells, and Poisoned, Corroded, and Radiated on you and allies. **Gain 1 random component** that isn't full (as Synthesize) per condition removed and per 3 cells cleared, at most 3. Illegal with nothing to clear. |
+| A‑II | **Diffusion** | `◆ ◆ ◆` · 1 Solvent + 3 Mana | INT against enemies | 2–8, a unit with a chemical condition | Its chemical conditions (Poisoned, Corroded, Radiated) spread to each enemy within 2 of it, with their remaining duration; the unit keeps them. Each enemy is rolled against (one roll); on a Graze or Miss nothing happens to it. Illegal with no enemy to take one. |
+| A‑II | **Fission** | `◆ ◆ ◆` · 1 Catalyst + 3 Mana | INT | 2–6, an enemy | Radiated. |
 | A‑II | **Equivalence** `↺` | 1 Solvent + 2 Mana | — | An enemy's attack or spell is about to give you or allies within 3 a condition | The attacker receives the condition instead (automatic, same duration), and half the damage each of them would take (rounded down) goes to the attacker. |
 | A‑III | **Solidify** | `◆ ◆ ◆` · 2 Precipitate + 4 Mana | — | 1–8, up to 9 empty cells of water, ice, or oil, in connected lines | They become stone walls: every 3 cells of wall form one object with 30 HP. A destroyed section leaves bare ground. |
-| A‑III | **Permute** | `◆ ◆` · 3 Mana | — | Any allies within 8 (you may be one) | They swap places among themselves as you choose, with no Opportunity Attacks. Each takes the ground state of its new cell. |
-| A‑III | **Fission** | `◆ ◆ ◆` · 1 Catalyst + 1 Solvent + 5 Mana | INT | 3–8, radius 3 | Each enemy in the area takes `2d6 + Might` Chemical, plus `1d6` per chemical state consumed on it, at most `+2d6` (Poisoned, Corroded, Unstable without going off, oil under it, a Toxic Cloud around it). Then every chemical state in the area is consumed, allies' included. Graze: half damage. |
+| A‑III | **Fusion** | `◆ ◆ ◆` · 1 Catalyst + 1 Precipitate + 5 Mana | INT | 3–8, an enemy that is Wet or on water | Its water fuses: `2d8 + Might` Fire and Overheated. The water is used up (its Wet and the water under it), and every other unit within 2, allies included, is checked with the same d20 against its own Defense and takes `2d6` Luminous from the flash (no Might; one damage roll for all). Graze: half damage, no Overheated. |
+| A‑III | **Transpose** | `◆ ◆` · 2 Solvent + 4 Mana | — | 1–8, a connected field of water, oil, or ice | Lift up to 12 of its cells and lay them down as one connected field on cells within 8 of you that hold no wall or object. The old cells are left clean. Units on the new cells get its normal effects. |
 
 ### Cross-school combinations
 
@@ -964,13 +968,14 @@ components (§9.8).
 | Cyclone → Tempest, Rime, Vaporize, Flashpoint | The whirlwind gathers enemies for any area | Atmosphere |
 | Rime on a wet floor → Push | Slick ice: the shove slides | Atmosphere → Kinetic |
 | Wind over the centre of an enemy's Hush, Slipstream or Heat Wave | The gust blows the zone away and shoves its holders out | Atmosphere |
-| Condense → Transmute (water → oil) → Kindle | A burning field | Atmosphere + Transmutation + Thermal |
+| Condense → Transmute (water → oil) → Kindle | A burning field | Atmosphere + Matter + Thermal |
 | Shroud, Hush, Tempest → Searing Beam, Thunderclap | Absorbed waves and storms pay for light and sound | Waves (+ Atmosphere) |
 | Thunderclap on a group of casters | Silenced: no spells, no Cryo Snap | Waves |
 | Superconductor on the Vanguard → Arc Discharge | The Vanguard becomes a lightning relay in the enemy line | Electric + Kinetic |
-| Half-Life on a group → Dilation | Slowed and acting last, they can't scatter before they detonate | Transmutation + Gravity |
+| Condense or Tempest → Fusion | The soaked enemy is the fuel: Fire on it, a Luminous flash around it | Atmosphere → Matter |
+| Fission on an enemy in a group → Dilation | Slowed and acting last, its neighbours can't scatter before it detonates | Matter + Gravity |
 | Warp Field on the archers → Accelerate | `+4` on the shot, and it curves past walls | Gravity + Kinetic |
-| Enemy Pyromancer Scorches an ally → Equivalence | The heat and half the damage go back to the caster | Transmutation |
+| Enemy Pyromancer Scorches an ally → Equivalence | The heat and half the damage go back to the caster | Matter |
 
 ## 18. Exploration
 

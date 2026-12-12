@@ -121,7 +121,7 @@ internal static class SetupValidator
                             ? spell.Cost is Magic.ManaCost or Magic.ChargeCost
                         : spell.School == Magic.SpellSchool.Chemistry
                             ? spell.Cost is Magic.ManaCost or Magic.ComponentCost
-                        : spell.School == Magic.SpellSchool.Transmutation
+                        : spell.School == Magic.SpellSchool.Matter
                             ? spell.Cost is Magic.ManaCost or Magic.ComponentCost
                         : spell.School == Magic.SpellSchool.Thermal
                             ? spell.Cost is Magic.ManaCost or Magic.ResourceAndManaCost { Kind: Magic.EnergyKind.Heat }
@@ -129,7 +129,7 @@ internal static class SetupValidator
                     $"Spell '{ability.Id}' of '{placement.Id}' must cost mana, and kinetic for the Kinetic school " +
                     "unless it produces kinetic; Gravity spells kinetic and mana, or mana; Thermal spells mana, or Heat and " +
                     "mana; Electric spells mana, or a Draw and mana; Atmosphere spells mana, or Heat and mana; " +
-                    "Waves spells mana, or a Draw and mana; Transmutation spells mana, or components and mana; Chemistry spells mana, or " +
+                    "Waves spells mana, or a Draw and mana; Matter spells mana, or components and mana; Chemistry spells mana, or " +
                     "components and mana.");
                 Require(
                     spell.Cost is not Magic.ComponentCost components

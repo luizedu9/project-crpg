@@ -52,6 +52,7 @@ public static class CheatParser
         ("cleanse", "remove every condition"),
         ("tp", "teleport the acting hero / leader to the cell under the mouse"),
         ("full", "full HP, pools, tokens, reaction, no conditions"),
+        ("god", "toggle god mode: no tokens or pools spent, a spell any number of times a turn"),
     ];
 
     private static readonly Dictionary<string, PoolKind> Pools = new(StringComparer.OrdinalIgnoreCase)
@@ -174,6 +175,8 @@ public static class CheatParser
                     : new CheatLine(new CheatCommand(mover, CheatKind.Teleport, Cell: cell), null);
             case "full" or "restore":
                 return On(CheatKind.Restore);
+            case "god" or "godmode":
+                return On(CheatKind.God);
             default:
                 return CheatLine.Text($"Unknown cheat '{verb}' — type help.");
         }

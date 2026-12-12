@@ -56,4 +56,10 @@ public enum CheatKind
     /// fewer heroes).
     /// </summary>
     Remove,
+
+    /// <summary>
+    /// Toggles god mode (<see cref="Units.Unit.GodMode"/>): no tokens, no pools or HP spent, a spell any number of times
+    /// a turn. Turning it on fills every pool (and the tokens, on its turn), so every cost is affordable.
+    /// </summary>
+    God,
 }

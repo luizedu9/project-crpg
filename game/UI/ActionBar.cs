@@ -45,6 +45,11 @@ public partial class ActionBar : PanelContainer
     /// <summary>The End Turn button was pressed.</summary>
     [Signal] public delegate void EndTurnPressedEventHandler();
 
+    /// <summary>The Done button was pressed: cast the spell with the cells picked so far.</summary>
+    [Signal] public delegate void DonePressedEventHandler();
+
+    private Button _doneButton = null!;
+
     /// <summary>Container the ability groups are created in.</summary>
     [Export] public HBoxContainer AbilityButtons { get; set; } = null!;
 
@@ -114,8 +119,8 @@ public partial class ActionBar : PanelContainer
     /// <summary>The Chemistry school group's icon (a flask, Rulebook §16).</summary>
     [Export] public Texture2D? ChemistryIcon { get; set; }
 
-    /// <summary>The Transmutation school group's icon (a teal and magenta circle, Rulebook §17).</summary>
-    [Export] public Texture2D? TransmutationIcon { get; set; }
+    /// <summary>The Matter school group's icon (a stone block and a water drop in a cycle, Rulebook §17).</summary>
+    [Export] public Texture2D? MatterIcon { get; set; }
 
     /// <summary>The inventory (bag) button, before End Turn.</summary>
     [Export] public Button InventoryButton { get; set; } = null!;
@@ -131,8 +136,33 @@ public partial class ActionBar : PanelContainer
         InventoryButton.Pressed += () => EmitSignal(SignalName.InventoryPressed);
         AbilityButtons.AddThemeConstantOverride("separation", 20);
         EndTurnButton.Pressed += () => EmitSignal(SignalName.EndTurnPressed);
+        _doneButton = new Button
+        {
+            Text = "Done",
+            Visible = false,
+            FocusMode = FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(ButtonSize * 1.5f, ButtonSize),
+        };
+        _doneButton.Pressed += () => EmitSignal(SignalName.DonePressed);
+        var row = AbilityButtons.GetParent(); // right after the spells, before the reactions
+        row.AddChild(_doneButton);
+        row.MoveChild(_doneButton, AbilityButtons.GetIndex() + 1);
         SetInteractive(false);
     }
+
+    /// <summary>
+    /// Shows the Done button while the player picks cells or units for a spell (hidden with <paramref name="visible"/>
+    /// false); disabled with <paramref name="why"/> as its tooltip when the picks can't be cast yet.
+    /// </summary>
+    public void ShowDone(bool visible, bool enabled = true, string why = "")
+    {
+        _doneButton.Visible = visible;
+        _doneButton.Disabled = !enabled;
+        _doneButton.TooltipText = enabled ? "Cast with the picks so far" : why;
+    }
+
+    /// <summary>Closes the open school popup (after a cast).</summary>
+    public void CloseSpellPopups() => SetGroupOpen(null);
 
     /// <summary>
     /// Rebuilds the bar for a player turn: status icons, one titled group of buttons per entry, and the unit's reactions

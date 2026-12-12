@@ -493,7 +493,7 @@ public static class TestContent
     /// <paramref name="hp"/> HP that leaves bare ground and stays after combat (Rulebook §17).
     /// </summary>
     public static AbilityDefinition LabWall(int hp = 20, int cells = 3) => Spell(
-        "lab_wall", SpellSchool.Transmutation, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d1",
+        "lab_wall", SpellSchool.Matter, Delivery.Ranged, 1, 6, TargetRule.Cell, "1d1",
         new ManaCost(4), new SolidifyEffect("lab_wall", "Lab Wall", hp, cells, cells)) with { Attack = AttackAttribute.None };
 
     /// <summary>An electrician: the test <see cref="Arcwright"/> (Might 2, Finesse 0, Intellect 0, 10 mana) knowing <paramref name="spells"/>.</summary>

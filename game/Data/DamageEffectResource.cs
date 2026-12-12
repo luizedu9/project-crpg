@@ -23,9 +23,12 @@ public partial class DamageEffectResource : SpellEffectResource
     /// <summary>The caster's Might is added (off for damage with no Might, Rulebook §2.3).</summary>
     [Export] public bool AddsMight { get; set; } = true;
 
+    /// <summary>The target's Resistance counts as 0; a Vulnerability still applies (Alkahest, Rulebook §16).</summary>
+    [Export] public bool IgnoresResistance { get; set; }
+
     /// <inheritdoc />
     public override SpellEffect ToEffect() => ObjectMultiplier >= 1
-        ? Parsed() with { ObjectMultiplier = ObjectMultiplier, AddsMight = AddsMight }
+        ? Parsed() with { ObjectMultiplier = ObjectMultiplier, AddsMight = AddsMight, IgnoresResistance = IgnoresResistance }
         : throw new InvalidOperationException($"Content error: {ResourcePath} needs an ObjectMultiplier of 1 or more.");
 
     private DamageEffect Parsed()

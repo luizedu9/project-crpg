@@ -78,20 +78,22 @@ public sealed record ConditionCatalog
     public ConditionDefinition FrostTip { get; init; } = new(
         "frost_tip", "Frost Tip",
         "Its next ranged attack this turn applies Chilled on a Hit.", 0,
-        [new ProjectileChill()]);
+        [new ProjectileChill()]) { Beneficial = true };
 
     /// <summary>Weapon Hits deal +1d4 Fire and a heating effect until the end of the turn (Searing Weapon, Rulebook §12).</summary>
     public ConditionDefinition SearingWeapon { get; init; } = new(
         "searing_weapon", "Searing Weapon", "Its weapon Hits deal +1d4 Fire and apply Scorched.", 0,
-        [new WeaponHeat(new Dice.DiceExpression(1, 4))]);
+        [new WeaponHeat(new Dice.DiceExpression(1, 4))]) { Beneficial = true };
 
     /// <summary>
     /// A soaked unit, 2 turns (Rulebook §4.9): lightning conducts through it (<see cref="ConductsLightning"/>); fire dries
     /// it and cold bites twice (Rulebook §9.6, Magic's <c>Temperature</c>).
     /// </summary>
     public ConditionDefinition Wet { get; init; } = new(
-        "wet", "Wet", "Lightning travels through it; Chilled is applied to it twice; applying Scorched removes it.", 2,
-        [new ConductsLightning()]);
+        "wet", "Wet",
+        "Electric Vulnerability 3; lightning travels through it; Chilled is applied to it twice; applying Scorched "
+        + "removes it.", 2,
+        [new ConductsLightning(), new ResistanceModifier(DamageType.Electric, -3)]);
 
     /// <summary>
     /// No ranged attacks or ranged spells while the unit stands in steam (Rulebook §4.9): given when steam forms on it,
@@ -115,6 +117,7 @@ public sealed record ConditionCatalog
         "accelerated", "Accelerated", "Its next physical projectile gets +2 to the roll and +1d4 Physical damage.", 1,
         [new ProjectileBoost(2, new Dice.DiceExpression(1, 4))])
     {
+        Beneficial = true,
         BearerClock = true,
     };
 
@@ -127,6 +130,7 @@ public sealed record ConditionCatalog
         "Each melee or collision damage it takes is reduced by 1d4; it gains Kinetic equal to the damage absorbed.", 1,
         [new AbsorbsImpact(new Dice.DiceExpression(1, 4))])
     {
+        Beneficial = true,
         BearerClock = true,
         EndsAtTurnStart = true,
     };
@@ -138,7 +142,7 @@ public sealed record ConditionCatalog
     public ConditionDefinition StaticCharge { get; init; } = new(
         "static_charge", "Static Charge",
         "Its next weapon attack, melee or projectile, makes the target Charged on a Hit; then it ends.", 1,
-        [new WeaponCondition("charged")]);
+        [new WeaponCondition("charged")]) { Beneficial = true };
 
     /// <summary>
     /// No effect of its own, 2 turns: lightning travels through it and grounds it; spells spend it (Rulebook §7, §9.7).
@@ -155,7 +159,7 @@ public sealed record ConditionCatalog
         "superconductor", "Superconductor",
         "Counts as Charged for lightning; its caster's lightning never damages or grounds it and may jump to it or end "
         + "on it. Each jump that leaves it deals +1d6.", 2,
-        [new Superconducts(new Dice.DiceExpression(1, 6))]);
+        [new Superconducts(new Dice.DiceExpression(1, 6))]) { Beneficial = true };
 
     /// <summary>Starts its next turn with one fewer action token (Rulebook §7: Paralyze); until that turn starts.</summary>
     public ConditionDefinition Stunned { get; init; } = new(
@@ -170,7 +174,7 @@ public sealed record ConditionCatalog
         "magnetic_aura", "Magnetic Aura",
         "The bearer becomes Charged on creation and at its turn start; every other unit within 2 when the aura starts, "
         + "at its turn start in range, or when the aura reaches it.",
-        2, [new ChargeAura(2, "charged")]);
+        2, [new ChargeAura(2, "charged")]) { Beneficial = true };
 
     /// <summary>−2 to attack rolls, 1 turn (Rulebook §15).</summary>
     public ConditionDefinition Dazzled { get; init; } = new(
@@ -180,7 +184,7 @@ public sealed record ConditionCatalog
     public ConditionDefinition Veiled { get; init; } = new(
         "veiled", "Veiled",
         "Only units within 1 can target it directly; ends when it attacks, casts a Damage spell or targets an enemy.", 2,
-        [new Veil(1)]);
+        [new Veil(1)]) { Beneficial = true };
 
     /// <summary>No spells, Reaction spells included, 1 turn (Thunderclap, Rulebook §15).</summary>
     public ConditionDefinition Silenced { get; init; } = new(
@@ -192,15 +196,15 @@ public sealed record ConditionCatalog
 
     /// <summary>+2 Defense, 1 turn (Mineral Crust, Hardening Draught; Rulebook §7, §16).</summary>
     public ConditionDefinition Hardened { get; init; } = new(
-        "hardened", "Hardened", "+2 Defense.", 1, [new DefenseModifier(2)]);
+        "hardened", "Hardened", "+2 Defense.", 1, [new DefenseModifier(2)]) { Beneficial = true };
 
     /// <summary>
-    /// Goes off at the end of its bearer's next turn (Rulebook §7, Half-Life §17): 3d6 + the caster's Might Chemical to
+    /// Goes off at the end of its bearer's next turn (Rulebook §7, Fission §17): 3d6 + the caster's Might Chemical to
     /// it, 1d6 Chemical to each other unit within 1 (<see cref="DelayedBlast"/>). Counts the bearer's turns. A chemical state.
     /// </summary>
-    public ConditionDefinition Unstable { get; init; } = new(
-        "unstable", "Unstable",
-        "At the end of its next turn it takes 3d6 + Might Chemical and each other unit within 1 takes 1d6 Chemical; then it ends.",
+    public ConditionDefinition Radiated { get; init; } = new(
+        "radiated", "Radiated",
+        "At the end of its next turn a burst of radiation: it takes 3d6 + Might Chemical and each other unit within 1 takes 1d6 Chemical; then it ends.",
         1, [new DelayedBlast(new Dice.DiceExpression(3, 6), new Dice.DiceExpression(1, 6), 1, DamageType.Chemical)])
     {
         Chemical = true,
@@ -210,7 +214,7 @@ public sealed record ConditionCatalog
     /// <summary>The next weapon attack poisons (Rulebook §16); until used or the caster's next turn ends.</summary>
     public ConditionDefinition VenomCoating { get; init; } = new(
         "venom_coating", "Venom Coating", "Its next weapon attack applies Poisoned on a Hit; then it ends.", 1,
-        [new WeaponCondition("poisoned")]);
+        [new WeaponCondition("poisoned")]) { Beneficial = true };
 
     /// <summary>1d4 Chemical at the start of its turn (no Might), 2 turns (Rulebook §7, §16).</summary>
     public ConditionDefinition Poisoned { get; init; } = new(
@@ -252,7 +256,7 @@ public sealed record ConditionCatalog
     [
         Arrested, Slow, OrbitLocked, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
         Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
-        Hardened, Unstable, VenomCoating, Poisoned, Corroded, Brittle, Supercooled, Corruption, Accelerated, Braced,
+        Hardened, Radiated, VenomCoating, Poisoned, Corroded, Brittle, Supercooled, Corruption, Accelerated, Braced,
     ];
 
     /// <summary>The condition with <paramref name="id"/>; throws <see cref="ArgumentException"/> when there is none.</summary>

@@ -36,7 +36,7 @@ public sealed class PlayerTurnController
     private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Rulebook §14)
     private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Wind, a Draw; Rulebook §12, §13)
     private readonly List<GridPos> _picked = [];
-    private string? _option; // the choice picked at the target (Transmute, Transpose, Exchange; Rulebook §17)
+    private string? _option; // the choice picked at the target (Transmute, Transpose; Rulebook §17)
     private ReachableArea? _reachable;
     private readonly AidMenu _aid;
 
@@ -76,6 +76,7 @@ public sealed class PlayerTurnController
         input.EndTurnRequested += () => Complete(new EndTurnCommand(_unit));
         _actionBar.AbilitySelected += OnAbilitySelected;
         _actionBar.EndTurnPressed += () => Complete(new EndTurnCommand(_unit));
+        _actionBar.DonePressed += OnDone;
         _actionBar.ReactionToggled += OnReactionToggled;
     }
 
@@ -210,7 +211,7 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Weapon | Kinetic | Thermal | Electric | Atmosphere | Gravity | Waves | Chemistry | Transmutation groups (PROJECT_SPEC §5); a disabled button's tooltip
+    /// Weapon | Kinetic | Thermal | Electric | Atmosphere | Gravity | Waves | Chemistry | Matter groups (PROJECT_SPEC §5); a disabled button's tooltip
     /// says why.
     /// </summary>
     private List<ActionGroup> BuildActionGroups()
@@ -240,8 +241,8 @@ public sealed class PlayerTurnController
             new ActionGroup(
                 "Chemistry", Group(a => a.Spell?.School == SpellSchool.Chemistry && !a.IsReaction), _actionBar.ChemistryIcon),
             new ActionGroup(
-                "Transmutation", Group(a => a.Spell?.School == SpellSchool.Transmutation && !a.IsReaction),
-                _actionBar.TransmutationIcon),
+                "Matter", Group(a => a.Spell?.School == SpellSchool.Matter && !a.IsReaction),
+                _actionBar.MatterIcon),
         ];
     }
 
@@ -315,7 +316,7 @@ public sealed class PlayerTurnController
         : (ability.IsAttack ? self.Resources.Tokens : self.Resources.FreeTokens) < self.TokenCost(ability)
             ? ValidationReason.NoTokensLeft
         : ability.IsSpell && _engine.State.Phase != BattlePhase.Exploring && _engine.State.Rules.Magic.SpellOncePerTurn
-            && self.Resources.HasCast(ability.Id)
+            && self.Resources.HasCast(ability.Id) && !self.GodMode // god mode casts it again (PROJECT_SPEC §4.12)
             ? ValidationReason.SpellAlreadyCast
         : null;
 
@@ -360,6 +361,47 @@ public sealed class PlayerTurnController
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
         UpdateHover();
+        if (Self.Abilities[index].TargetRule == TargetRule.Self)
+        {
+            OnCellClicked(Self.Position); // a spell on oneself casts at once (or goes on to its picks)
+        }
+    }
+
+    /// <summary>The Done button: cast the spell being picked for with the picks so far.</summary>
+    private void OnDone()
+    {
+        if (IsActive && Mode == InputMode.Targeting && _pickCenter is { } center && SelectedAbility is { } spell)
+        {
+            Complete(PickedCommand(spell, center));
+        }
+    }
+
+    /// <summary>The cast of <paramref name="spell"/> at <paramref name="center"/> with the cells picked so far.</summary>
+    private UseAbilityCommand PickedCommand(AbilityDefinition spell, GridPos center) =>
+        new(_unit, spell.Id, center, null, _picked.ToList(), _option);
+
+    /// <summary>
+    /// The cells the player may click while picking for <paramref name="spell"/>: the picked ones (to unpick) and the
+    /// choosable ones that keep the picks one connected group where the spell needs it (Solidify, Transpose; Rulebook §17).
+    /// </summary>
+    private List<GridPos> Pickable(AbilityDefinition spell, GridPos center) =>
+        _engine.GetChoosableCells(_unit, spell.Id, center, _option)
+            .Where(c => _picked.Contains(c)
+                || _engine.Validate(new UseAbilityCommand(_unit, spell.Id, center, null, [.. _picked, c], _option)).Reason
+                    != ValidationReason.NotConnected)
+            .ToList();
+
+    /// <summary>The Done button: shown while picking, enabled when the picks so far can be cast.</summary>
+    private void RefreshDone()
+    {
+        if (!IsActive || Mode != InputMode.Targeting || _pickCenter is not { } center || SelectedAbility is not { } spell)
+        {
+            _actionBar.ShowDone(false);
+            return;
+        }
+
+        var valid = _engine.Validate(PickedCommand(spell, center));
+        _actionBar.ShowDone(true, valid.IsValid, TooltipText.ForReason(valid.Reason));
     }
 
     private void OnCancel()
@@ -462,8 +504,8 @@ public sealed class PlayerTurnController
     /// <summary>
     /// Flashpoint (Rulebook §12), Wind (§13), a Draw (§9.7): the first click picks the target cell; if there are
     /// cells to pick (the area's wet cells to boil, clouds to move, Charged units to draw from), the player then clicks up to
-    /// <paramref name="max"/> of them (a second click unpicks) and casts by clicking the target cell again or by picking
-    /// the last one. Escape goes back to the target. A spell with options (Transmute, Transpose, Exchange; Rulebook §17)
+    /// <paramref name="max"/> of them (a second click unpicks) and casts with Done, by clicking the target cell again or by picking
+    /// the last one. Escape goes back to the target. A spell with options (Transmute, Transpose; Rulebook §17)
     /// first asks which one in a menu when the target offers more than one.
     /// </summary>
     private void PickOrCast(AbilityDefinition spell, int max, GridPos cell)
@@ -502,19 +544,20 @@ public sealed class PlayerTurnController
 
             _pickCenter = cell;
             _picked.Clear();
-            _highlights.ShowTargeting(new TargetingArea([], [], choosable));
+            _highlights.ShowTargeting(new TargetingArea([], [], Pickable(spell, cell)));
             _highlights.ShowPicked([]);
             UpdateHover();
             return;
         }
 
-        if (cell != center && _engine.GetChoosableCells(_unit, spell.Id, center, _option).Contains(cell))
+        if (cell != center && Pickable(spell, center).Contains(cell))
         {
             if (!_picked.Remove(cell))
             {
                 _picked.Add(cell);
             }
 
+            _highlights.ShowTargeting(new TargetingArea([], [], Pickable(spell, center)));
             _highlights.ShowPicked(_picked.ToList());
             UpdateHover();
             if (_picked.Count < max)
@@ -527,7 +570,7 @@ public sealed class PlayerTurnController
             return;
         }
 
-        Complete(new UseAbilityCommand(_unit, spell.Id, center, null, _picked.ToList(), _option));
+        Complete(PickedCommand(spell, center));
     }
 
     /// <summary>A spell whose paying Charged units the player may pick (Draw N, Rulebook §9.7).</summary>
@@ -541,6 +584,7 @@ public sealed class PlayerTurnController
 
     private void UpdateHover()
     {
+        RefreshDone();
         if (BoardTaken())
         {
             return;
@@ -595,6 +639,7 @@ public sealed class PlayerTurnController
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } ability && unitThere is not null)
         {
+            _highlights.ShowArea(_engine.GetReachCells(_unit, ability.Id, hovered)); // Fusion's flash, Diffusion (§17)
             var onHit = ability.Ammunition is null
                 ? ""
                 : TooltipText.ForOnHit(Self.EquippedAmmunition?.Item as AmmunitionDefinition, unitThere);
@@ -783,6 +828,12 @@ public sealed class PlayerTurnController
         _pending = null;
         Mode = InputMode.Idle;
         _reachable = null;
+        _actionBar.ShowDone(false);
+        if (command is UseAbilityCommand)
+        {
+            _actionBar.CloseSpellPopups(); // cast: the school popup doesn't come back next turn
+        }
+
         _actionBar.SetInteractive(false);
         _highlights.Clear();
         _tooltip.HideText();

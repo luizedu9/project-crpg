@@ -24,17 +24,17 @@
 [ext_resource type="Resource" path="res://content/spells/etch.tres" id="c_etch"]
 [ext_resource type="Resource" path="res://content/spells/cryogen_flask.tres" id="c_cryogen_flask"]
 [ext_resource type="Resource" path="res://content/spells/toxic_cloud.tres" id="c_toxic_cloud"]
-[ext_resource type="Resource" path="res://content/spells/chain_reaction.tres" id="c_chain_reaction"]
+[ext_resource type="Resource" path="res://content/spells/alkahest.tres" id="c_alkahest"]
 [ext_resource type="Resource" path="res://content/spells/panacea.tres" id="c_panacea"]
 [ext_resource type="Resource" path="res://content/spells/transmute.tres" id="t_transmute"]
 [ext_resource type="Resource" path="res://content/spells/transpose.tres" id="t_transpose"]
 [ext_resource type="Resource" path="res://content/spells/fixation.tres" id="t_fixation"]
-[ext_resource type="Resource" path="res://content/spells/exchange.tres" id="t_exchange"]
-[ext_resource type="Resource" path="res://content/spells/half_life.tres" id="t_half_life"]
+[ext_resource type="Resource" path="res://content/spells/diffusion.tres" id="t_diffusion"]
+[ext_resource type="Resource" path="res://content/spells/fission.tres" id="t_fission"]
 [ext_resource type="Resource" path="res://content/spells/equivalence.tres" id="t_equivalence"]
 [ext_resource type="Resource" path="res://content/spells/solidify.tres" id="t_solidify"]
-[ext_resource type="Resource" path="res://content/spells/permute.tres" id="t_permute"]
-[ext_resource type="Resource" path="res://content/spells/fission.tres" id="t_fission"]
+[ext_resource type="Resource" path="res://content/spells/fusion.tres" id="t_fusion"]
+[ext_resource type="Resource" path="res://content/spells/chain_reaction.tres" id="t_chain_reaction"]
 [ext_resource type="Resource" path="res://content/gear/leather_jerkin.tres" id="g_leather_jerkin"]
 [ext_resource type="Resource" path="res://content/gear/alembic_bracers.tres" id="g_alembic_bracers"]
 [ext_resource type="Resource" path="res://content/gear/tower_shield.tres" id="g_tower_shield"]
@@ -95,7 +95,7 @@ Finesse = 1
 Intellect = 3
 Resilience = 3
 Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_0"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_leather_jerkin"), SubResource("ItemStack_alembic_bracers"), SubResource("ItemStack_tower_shield"), SubResource("ItemStack_hardening_draught")])
-Spells = Array[ExtResource("20_spell")]([ExtResource("c_acid_flask"), ExtResource("c_oil_slick"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_venom_coating"), ExtResource("c_mineral_crust"), ExtResource("c_dissolve"), ExtResource("c_synthesize"), ExtResource("c_reactive_salve"), ExtResource("c_quicklime"), ExtResource("c_etch"), ExtResource("c_cryogen_flask"), ExtResource("c_toxic_cloud"), ExtResource("c_chain_reaction"), ExtResource("c_panacea"), ExtResource("t_transmute"), ExtResource("t_transpose"), ExtResource("t_fixation"), ExtResource("t_exchange"), ExtResource("t_half_life"), ExtResource("t_equivalence"), ExtResource("t_solidify"), ExtResource("t_permute"), ExtResource("t_fission")])
+Spells = Array[ExtResource("20_spell")]([ExtResource("c_acid_flask"), ExtResource("c_oil_slick"), ExtResource("c_tincture"), ExtResource("c_purge"), ExtResource("c_venom_coating"), ExtResource("c_mineral_crust"), ExtResource("c_dissolve"), ExtResource("c_synthesize"), ExtResource("c_reactive_salve"), ExtResource("c_quicklime"), ExtResource("c_cryogen_flask"), ExtResource("c_panacea"), ExtResource("c_toxic_cloud"), ExtResource("c_alkahest"), ExtResource("c_etch"), ExtResource("t_transmute"), ExtResource("t_chain_reaction"), ExtResource("t_fixation"), ExtResource("t_diffusion"), ExtResource("t_fission"), ExtResource("t_equivalence"), ExtResource("t_solidify"), ExtResource("t_fusion"), ExtResource("t_transpose")])
 MaxMana = 8
 Gold = 50
 VisualScene = ExtResource("9_visual")

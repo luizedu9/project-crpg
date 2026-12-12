@@ -241,8 +241,8 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Pools | `ResourcePool` values owned by each runtime `Unit`; every change emits `ResourceChanged(…, cause)` |
 | Rule numbers | `RulesConfig.Magic` (`MagicRules`); spell numbers in spell content |
 | Spells | `AbilityDefinition` with `Source = Spell` and a `SpellDefinition` (school, energy cost, effects, area, targeting extras) |
-| Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Transmutation components), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
-| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Transmutation's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
+| Costs | `EnergyCost` subtypes (Mana, Kinetic, Heat, Draw N Charged, Chemistry and Matter components), planned against the state with `EnergyCost.Plan(caster, state)` and paid all-or-nothing by the executor; casting with HP is part of the plan |
+| Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Matter's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect`; an effect with dice overrides `WithDiceSteps` (§4.1) |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
 | Forced movement | `PushResolver` (Pinned stops it, oil and ice lengthen it; a pull into its caster collides), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
@@ -256,8 +256,8 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 - Setup rejects spell content that breaks a school's cost rules.
 - If the battle ends during a cast, the remaining effects are skipped.
 - **Content choice until progression exists:** each hero knows its whole basic *and* advanced school (Vanguard:
-  Kinetic + Gravity, Emberwarden: Thermal + Atmosphere, Arcwright: Electric + Waves, Alchemist: Chemistry + Transmutation;
-  Transmutation comes later). This is
+  Kinetic + Gravity, Emberwarden: Thermal + Atmosphere, Arcwright: Electric + Waves, Alchemist: Chemistry + Matter;
+  Matter comes later). This is
   unit data only (`content/units/*.tres`); Rulebook §9.1 describes learning.
 
 ### 4.6 Reactions
@@ -338,7 +338,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   subtracts its cost to the caster (Mana, Heat, other resources), adding the Heat a cold spell gives. Options are compared **per action token**; a cast
   needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
   needing real planning (Shroud, Condense, Surge, Conduit Line, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
-  Exchange, Solidify, Permute) are not used.
+  Diffusion, Solidify) are not used.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
   otherwise equips a carried ranged weapon and throws.
@@ -456,6 +456,7 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   | `cleanse` | removes every condition |
   | `tp` (`teleport`) | moves the acting hero / leader to the free walkable cell under the mouse |
   | `full` (`restore`) | full HP (gets up), every pool full, tokens on its turn, reaction back, no conditions |
+  | `god` (`godmode`) | toggles god mode on the target (`Unit.GodMode`, saved): its Strides, abilities, items and equipping spend no tokens; its spells (reactions too) take nothing from its pools or HP, nor a Draw's Charged (`StateOps.PayCost`), and no Charged from spent Kinetic; it may cast a spell any number of times a turn. Turning it on fills every pool (and the tokens, on its turn); the reaction, ammunition and consumables are still used |
 
   Refusals print the reason (e.g. `level` on an enemy, `tokens` off its turn, `tp` onto a unit, `hp` at full HP).
 
@@ -469,13 +470,14 @@ All highlight and preview data comes from **Core queries** (§3.3), so visuals n
 |---|---|
 | **Idle (my turn)** | Active unit marked. Hovering a unit shows its name; right-clicking it (or its portrait) opens the unit sheet; hovering a cell shows its terrain. |
 | **Move** | Border around the reachable area. Hovering a cell shows the **real path**, its cost and the Stride tokens it needs, and warns about opportunity attacks. |
-| **Targeting** | Border around the cells in range; **valid targets** outlined; for a ranged ability that needs LOS, a line to the hovered target (red and cut at the first blocking cell when blocked). Hovering a target: Hit and Graze chances, damage range, cost to pay, the conditions a Hit gives, or why it is not allowed. Area spells tint their cells and list each unit reached with its odds (`PreviewArea`); wall and cell spells tint the cells they would fill. |
-| **Extra picks** | After the target, spells that need choices (wet cells, clouds, Transmutation's cells, a destination, a second unit, the Charged that pays, a named option) outline the valid cells; clicking picks, clicking the target again casts, Escape goes back one step. |
+| **Targeting** | Border around the cells in range; **valid targets** outlined; for a ranged ability that needs LOS, a line to the hovered target (red and cut at the first blocking cell when blocked). Hovering a target: Hit and Graze chances, damage range, cost to pay, the conditions a Hit gives, or why it is not allowed. Area spells tint their cells and list each unit reached with its odds (`PreviewArea`); wall and cell spells tint the cells they would fill; Fusion and Diffusion tint the cells their flash or spread reaches around the hovered unit (`GetReachCells`). |
+| **Extra picks** | After the target, spells that need choices (wet cells, clouds, Matter's cells, a destination, a second unit, the Charged that pays, a named option) outline the valid cells (only those that keep a connected group connected: Solidify, Transpose); clicking picks or unpicks; a **Done** button beside the spells (disabled, with the reason, while the picks can't be cast) or clicking the target again casts; Escape goes back one step. |
 | **Enemy turn** | Input disabled. The active enemy is marked; its moves and attacks are animated. |
 
 **Controls**
 - Left click a cell → move. **Click** an action bar button → select an ability (no number-key shortcuts). Left click
-  a target → use it. Clicking the selected button again, right click (not on a unit) or `Esc` cancels.
+  a target → use it; a spell on oneself (target Self) casts on the click that selects it. Casting closes the school
+  popup. Clicking the selected button again, right click (not on a unit) or `Esc` cancels.
 - Right click a unit or a portrait → the **unit sheet** in the middle of the screen, one column: portrait,
   name in its faction's colour, Defense and reaction, level and XP; HP, Mana, Stride and pools; condition chips;
   attributes; resistances and vulnerabilities; the inventory's equipment slots (read-only); ability and spell icons.

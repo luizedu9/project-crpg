@@ -2,16 +2,17 @@
 
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
-[ext_resource type="Script" path="res://game/Data/ChainReactionEffectResource.cs" id="s_chain"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
-[ext_resource type="Texture2D" uid="uid://y5p1qfsbx23m" path="res://assets/placeholder/spells/chemistry/chain_reaction.png" id="icon"]
+[ext_resource type="Script" path="res://game/Data/ChainReactionEffectResource.cs" id="s_chain_reaction"]
+[ext_resource type="Texture2D" uid="uid://dwwce18sqro3p" path="res://assets/placeholder/spells/matter/chain_reaction.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_damage")
-Damage = "1d6"
+Damage = "2d6"
 
 [sub_resource type="Resource" id="Effect_1"]
-script = ExtResource("s_chain")
+script = ExtResource("s_chain_reaction")
+MaxBonus = 1
 
 [resource]
 script = ExtResource("s_spell")
@@ -19,18 +20,18 @@ Id = "chain_reaction"
 Name = "Chain Reaction"
 DamageType = 4
 AttackAttribute = 1
-Description = "1d6 + Might Chemical to each enemy; on a Hit it gains every Poisoned or Corroded any enemy in the area had."
-Tier = 5
+Description = "2d6 + Might Chemical to each enemy, +1d6 Chemical if it holds a chemical state; then every chemical state in the area is consumed."
+Tier = 6
 CostTokens = 3
-MinRange = 3
+MinRange = 2
 MaxRange = 8
 TargetRule = 4
 CostMana = 3
-CostCatalyst = 2
+CostCatalyst = 1
 AreaShape = 1
 AreaSize = 2
 EnemiesOnly = true
 VisualId = "chain_reaction"
-School = 6
+School = 7
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1")])
 Icon = ExtResource("icon")

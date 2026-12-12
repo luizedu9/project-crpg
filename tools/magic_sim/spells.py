@@ -605,7 +605,7 @@ def _dissolve(st, h, e):
     w = roll(st, h.int, e)
     damage(st, e, w, [(2, 6), (pc, 6)], h.mig, 'chem') # +1d6 against a Corroded enemy
     remc(st, e, 'corroded', onhit(w))
-S('Dissolve', 'chem', 3, 2, mana=2, tgt='M', run=_dissolve)
+S('Dissolve', 'chem', 3, 2, mana=2, sol=1, tgt='M', run=_dissolve)
 
 def _synth(st, h, e):
     for _ in range(3): # one at a time, a random one that isn't full
@@ -630,7 +630,7 @@ S('Quicklime', 'chem', 4, 3, mana=2, cat=1, run=_quick)
 def _etch(st, h, e):
     w = roll(st, h.int, e, True)
     damage(st, e, w, [(2, 6)], h.mig, 'chem'); addc(st, e, 'brittle', onhit(w)) # Physical Vulnerability 3: not modelled
-S('Etch', 'chem', 4, 2, mana=2, cat=1, tgt='E', run=_etch)
+S('Etch', 'chem', 5, 2, mana=2, cat=1, tgt='E', run=_etch)
 
 def _cryogen(st, h, e):
     for t in area(st, 'r1'):
@@ -643,90 +643,79 @@ def _toxic(st, h, e):
     st.zones.append(Zone('toxic', 3, {t.i: 1.0 for t in area(st, 'r1')}))
 S('Toxic Cloud', 'chem', 5, 2, mana=2, sol=2, run=_toxic)
 
-def _chainr(st, h, e):
-    mem = area(st, 'r2')
-    pp = max([t.p('poisoned') for t in mem] + [0]); pk = max([t.p('corroded') for t in mem] + [0])
-    for t in mem:
-        w = roll(st, h.int, t, True)
-        damage(st, t, w, [(1, 6)], h.mig, 'chem')
-        addc(st, t, 'poisoned', onhit(w) * pp); addc(st, t, 'corroded', onhit(w) * pk)
-S('Chain Reaction', 'chem', 5, 3, mana=3, cat=2, run=_chainr)
+def _alkahest(st, h, e):
+    w = roll(st, h.int, e, True)
+    # ignores Resistance (a Vulnerability still counts); enemy buffs it strips are not modelled
+    damage(st, e, w, [(2, 6)], h.mig, 'chem' if e.res.get('chem', 0) < 0 else 'none')
+S('Alkahest', 'chem', 5, 3, mana=3, cat=2, tgt='E', run=_alkahest)
 def _panacea(st, h, e):
     amt = dsum(st, 1, 6) + h.mig # one roll for all
     for _ in range(1 + int(round(st.sc.get('ally_self', 1)))): _heal(st, amt)
-S('Panacea', 'chem', 5, 3, mana=3, pre=2, run=_panacea, dmg=False, extra=lambda st, h: st.taken - st.healed > 8)
+S('Panacea', 'chem', 4, 3, mana=3, pre=2, run=_panacea, dmg=False, extra=lambda st, h: st.taken - st.healed > 8)
 
-# ================================================================ Transmutation
+# ================================================================ Matter
 def _field_under(st, key):
     return sum(t.on.get(key, 0) for t in area(st, 'r2'))
 def _tm_ice(st, h, e):
     for t in area(st, 'r2'):
         pw = t.on.get('water', 0)
         if pw > 0: t.on['ice'] = pw; t.od['ice'] = 2
-S('Transmute (ice)', 'trans', 6, 2, mana=2, run=_tm_ice, dmg=False, family='Transmute',
+S('Transmute (ice)', 'trans', 6, 2, mana=2, pre=1, run=_tm_ice, dmg=False, family='Transmute',
   extra=lambda st, h: _field_under(st, 'water') >= 0.5)
 def _tm_oil(st, h, e):
     for t in area(st, 'r2'):
         pw = t.on.get('water', 0)
         if pw > 0: t.on['oil'] = pw; t.on['water'] = 0.0 if not st.sc['water'] else pw
-S('Transmute (oil)', 'trans', 6, 2, mana=2, run=_tm_oil, dmg=False, family='Transmute',
+S('Transmute (oil)', 'trans', 6, 2, mana=2, pre=1, run=_tm_oil, dmg=False, family='Transmute',
   extra=lambda st, h: _field_under(st, 'water') >= 0.5)
 
 def _has_field(st):
     return st.sc['water'] or st.sc['oil'] or any(t.on.get('oil', 0) + t.on.get('water', 0) >= 0.5 for t in st.en)
 def _tp(kind):
     def f(st, h, e):
-        for t in area(st, 'r2')[:3]: t.on[kind] = 1.0
+        for t in area(st, 'r2')[:5]: t.on[kind] = 1.0
     return f
-S('Transpose (oil)', 'trans', 6, 2, mana=2, sol=1, run=_tp('oil'), dmg=False, family='Transpose', extra=lambda st, h: _has_field(st))
-S('Transpose (water)', 'trans', 6, 2, mana=2, sol=1, run=_tp('water'), dmg=False, family='Transpose', extra=lambda st, h: _has_field(st))
+S('Transpose (oil)', 'trans', 8, 2, mana=4, sol=2, run=_tp('oil'), dmg=False, family='Transpose', extra=lambda st, h: _has_field(st))
+S('Transpose (water)', 'trans', 8, 2, mana=4, sol=2, run=_tp('water'), dmg=False, family='Transpose', extra=lambda st, h: _has_field(st))
 
-def _chemstates(st, t):
-    return 1 - (1 - t.p('corroded')) * (1 - t.p('unstable'))
 def _fixation(st, h, e):
-    removed = 0.0
+    # Rulebook §17: no roll; clears the area's oil and Toxic Cloud (enemies keep their states); a random component
+    # per 3 cells cleared (the sim's party holds no chemical states), at most 3 — modelled as Precipitate
+    cleared = 0.0
     for t in area(st, 'r2'):
-        p = _chemstates(st, t)
-        if p > 0:
-            w = roll(st, h.int, t, True, need=p)
-            damage(st, t, w, [(2, 6)], h.mig, 'chem')
-            remc(st, t, 'corroded', onhit(w) / max(p, 1e-9) if st.ev else onhit(w))
-            remc(st, t, 'unstable', onhit(w) / max(p, 1e-9) if st.ev else onhit(w))
-            removed += onhit(w)
         po = t.on.get('oil', 0)
-        if po > 0: t.on['oil'] = 0.0; removed += po
+        if po > 0: t.on['oil'] = 0.0; cleared += po
     for z in list(st.zones):
-        if z.kind == 'toxic': st.zones.remove(z); removed += 1
-    hgain(h, 'pre', min(2, removed // 2 if not st.ev else removed / 2), 3)
-S('Fixation', 'trans', 6, 3, mana=3, run=_fixation,
-  extra=lambda st, h: sum(_chemstates(st, t) for t in area(st, 'r2')) >= (0.5 if st.ev else 1))
-S('Exchange', 'trans', 7, 3, mana=3, sol=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
+        if z.kind == 'toxic': st.zones.remove(z); cleared += 3
+    hgain(h, 'pre', min(3, cleared // 3 if not st.ev else cleared / 3), 3)
+S('Fixation', 'trans', 6, 3, mana=3, run=_fixation, dmg=False,
+  extra=lambda st, h: any(t.on.get('oil', 0) > 0 for t in area(st, 'r2')) or any(z.kind == 'toxic' for z in st.zones))
+S('Diffusion', 'trans', 7, 3, mana=3, sol=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)  # not modelled
 
-def _halflife(st, h, e):
-    for t in area(st, 'r1'):
-        addc(st, t, 'unstable', onhit(roll(st, h.int, t, True)))
-S('Half-Life', 'trans', 7, 3, mana=3, cat=1, run=_halflife)
+def _fission(st, h, e):
+    addc(st, e, 'radiated', onhit(roll(st, h.int, e, True)))  # one enemy (Rulebook §17)
+S('Fission', 'trans', 7, 3, mana=3, cat=1, run=_fission)
 S('Equivalence', 'trans', 7, 0, mana=2, sol=1, react=True, dmg=False)
 
 def _solidify(st, h, e):
     st.zones.append(Zone('wall', 2, {t.i: 1.0 for t in area(st, 'r2')[:3]}))
 S('Solidify', 'trans', 8, 3, mana=4, pre=2, run=_solidify, dmg=False,
   extra=lambda st, h: (_has_field(st) or any(t.on.get('ice', 0) >= .5 for t in st.en)) and not any(z.kind == 'wall' for z in st.zones))
-S('Permute', 'trans', 8, 2, mana=3, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)
+S('Fusion', 'trans', 8, 3, mana=5, cat=1, pre=1, run=lambda st, h, e: None, dmg=False, extra=lambda st, h: False)  # not modelled (needs Wet)
 
-def _fission(st, h, e):
+def _chain_reaction(st, h, e):
     tox = set()
     for z in st.zones:
         if z.kind == 'toxic': tox |= set(z.mem)
-    for t in area(st, 'r3'):
-        n = t.p('poisoned') + t.p('corroded') + t.p('unstable') + t.on.get('oil', 0) + (1 if t.i in tox else 0)
+    for t in area(st, 'r2'):
+        n = t.p('poisoned') + t.p('corroded') + t.p('radiated') + t.on.get('oil', 0) + (1 if t.i in tox else 0)
         w = roll(st, h.int, t, True)
-        n = min(2.0, n)
+        n = min(1.0, n)
         damage(st, t, w, [(2, 6), (n if st.ev else int(round(n)), 6)], h.mig, 'chem')
-        for k in ('poisoned', 'corroded', 'unstable'): remc(st, t, k, 1.0)
+        for k in ('poisoned', 'corroded', 'radiated'): remc(st, t, k, 1.0)
         t.on['oil'] = 0.0
     st.zones = [z for z in st.zones if z.kind != 'toxic']
-S('Fission', 'trans', 8, 3, mana=5, cat=1, sol=1, run=_fission)
+S('Chain Reaction', 'trans', 6, 3, mana=3, cat=1, run=_chain_reaction)
 
 def _shard(n):
     def run(st, h, e):

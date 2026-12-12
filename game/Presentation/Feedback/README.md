@@ -26,7 +26,6 @@
 | `ProjectileView.cs` | v1 projectile (arrow, javelin): a short line flying from user to target at constant speed. |
 | `PulseEffect.cs` | Rings that roll across an area one after another: a shockwave, a sound blast (`Dashed` rings, like sound marks), a… |
 | `RiseEffect.cs` | What grows out of the ground in a `RiseEffect`. |
-| `SigilEffect.cs` | An alchemical circle drawn on the ground: two rings turning against each other with rune marks and a star of… |
 | `SlashEffect.cs` | A weapon spell's blow: bright crescents cut across the target (`Arcs` of them, crossing), or one full circle around… |
 | `SpellEffect.cs` | Base for the code-drawn spell effects (PROJECT_SPEC §7): school colours, a particle list, grid helpers and a… |
 | `StreamEffect.cs` | Motes flow along wavy paths from the caster to the target (or back with `Reverse`), then flash where they arrive. |

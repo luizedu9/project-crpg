@@ -15,7 +15,7 @@ ConditionId = "corroded"
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("s_remove")
-ConditionId = "unstable"
+ConditionId = "radiated"
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("s_remove")
@@ -38,7 +38,7 @@ script = ExtResource("s_spell")
 Id = "purge"
 Name = "Purge"
 AttackAttribute = 2
-Description = "Ends Poisoned, Corroded, Unstable, Wet, Charged, Scorched and Chilled."
+Description = "Ends Poisoned, Corroded, Radiated, Wet, Charged, Scorched and Chilled."
 Tier = 2
 CostTokens = 1
 MinRange = 0

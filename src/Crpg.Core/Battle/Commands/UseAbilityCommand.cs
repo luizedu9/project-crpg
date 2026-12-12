@@ -9,7 +9,7 @@ namespace Crpg.Core.Battle.Commands;
 /// <paramref name="SecondTarget"/> is the second unit's cell for a spell that takes two (Conduit Line;
 /// Rulebook §14); null otherwise. <paramref name="Chosen"/> are the cells the caster picks inside the area (Flashpoint's
 /// wet cells to boil, Rulebook §12); null or empty = none. <paramref name="Option"/> is the named choice a spell offers at
-/// its target (<c>Magic.SpellOptions</c>: Transmute's conversion, Exchange's condition; Rulebook §17); null = the first.
+/// its target (<c>Magic.SpellOptions</c>: Transmute's conversion, Transpose's field; Rulebook §17); null = the first.
 /// </summary>
 public sealed record UseAbilityCommand(
     UnitId Unit,
