@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
 [ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
-[ext_resource type="Script" uid="uid://s2pkiom0r0wde" path="res://game/Data/FusionEffectResource.cs" id="s_fusion"]
+[ext_resource type="Script" uid="uid://dfigecl6d13wg" path="res://game/Data/FusionEffectResource.cs" id="s_fusion"]
 [ext_resource type="Texture2D" uid="uid://dgfj6bd2v1p2p" path="res://assets/placeholder/spells/matter/fusion.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
