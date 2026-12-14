@@ -7,63 +7,10 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Where Kinetic spells move units (Rulebook §10) — Dash Strike's dash, Juggernaut's charge and the units it shoves
-/// aside, Ricochet's bounce — and the destinations a caster picks (Arc Step, §14). Validator, execution, previews, the UI
-/// and the AI share it.
+/// aside, Ricochet's bounce. Validator, execution, previews, the UI and the AI share it.
 /// </summary>
 public static class SpellMoves
 {
-    /// <summary>The 8 cells around a cell, clockwise on screen from the one above it.</summary>
-    private static readonly (int Dx, int Dy)[] Ring =
-        [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
-
-    /// <summary>
-    /// Whether the spell's second click is a destination: for the caster beside its target (Arc Step, Rulebook §14).
-    /// </summary>
-    public static bool PicksDestination(SpellDefinition spell)
-    {
-        ArgumentNullException.ThrowIfNull(spell);
-        return spell.Effects.Any(e => e is ArcStepEffect);
-    }
-
-    /// <summary>
-    /// Every destination <paramref name="caster"/>'s <paramref name="spell"/> could carry <paramref name="moved"/> to now,
-    /// row then column; empty for a spell that picks none.
-    /// </summary>
-    public static IReadOnlyList<GridPos> Destinations(
-        IReadOnlyBattleState state, Unit caster, SpellDefinition spell, Unit moved)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(spell);
-        ArgumentNullException.ThrowIfNull(moved);
-        IEnumerable<GridPos> cells = spell.Effects.Any(e => e is ArcStepEffect) ? ArcStepCells(state, moved) : [];
-        return cells.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
-    }
-
-    /// <summary>
-    /// The cells the caster passes to <paramref name="to"/> (both included) — Arc Step's jump beside
-    /// <paramref name="moved"/> — or null when <paramref name="to"/> isn't one of its <see cref="Destinations"/>.
-    /// </summary>
-    public static IReadOnlyList<GridPos>? Path(
-        IReadOnlyBattleState state, Unit caster, SpellDefinition spell, Unit moved, GridPos to)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(spell);
-        ArgumentNullException.ThrowIfNull(moved);
-        return spell.Effects.Any(e => e is ArcStepEffect) && ArcStepCells(state, moved).Contains(to)
-            ? [caster.Position, to] // the caster teleports
-            : null;
-    }
-
-    /// <summary>Arc Step's landings (Rulebook §14): every free cell adjacent to the Charged <paramref name="unit"/>.</summary>
-    public static IReadOnlyList<GridPos> ArcStepCells(IReadOnlyBattleState state, Unit unit)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(unit);
-        return Ring.Select(d => unit.Position.Offset(d.Dx, d.Dy)).Where(c => IsFree(state, c)).ToList();
-    }
-
     /// <summary>
     /// Dash Strike's dash (Rulebook §10) from <paramref name="caster"/>'s cell to the cell before <paramref name="target"/>,
     /// both included: the target lies 1 to <paramref name="maxCells"/> + 1 steps away in one of the 8 directions, and every

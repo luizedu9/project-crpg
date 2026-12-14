@@ -5,7 +5,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Arc Step (Rulebook §14): a bolt from where the unit stood to where it lands, then the unit snaps there.</summary>
+/// <summary>A teleport (god mode, PROJECT_SPEC §4.12): a bolt from where the unit stood to where it lands, then the unit snaps there.</summary>
 public sealed class UnitTeleportedPresenter(UnitViewRegistry units, GridLayout layout, FeedbackLayer feedback)
     : IEventPresenter<UnitTeleported>
 {

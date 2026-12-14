@@ -43,7 +43,7 @@
 | `ItemUsed.cs` | `Unit` used one consumable `ItemId` from its bag; `Remaining` are left (0 = gone). |
 | `ItemsDropped.cs` | The defeated `Unit` dropped everything it carried on `Cell` (Rulebook §8.6): its equipment, then its bag. |
 | `LevelReached.cs` | The hero `Unit` reached `Level` (Rulebook §3.4); one event per level gained. |
-| `LightningJumped.cs` | Arc Discharge (Rulebook §14) jumped from `From` to `To`, a Charged or Wet enemy; its own roll follows. |
+| `LightningJumped.cs` | Arc Discharge (Rulebook §14) jumped from `From` to `To`, a Charged or Wet enemy; the cast's d20 is judged against it next. |
 | `MovePointsGained.cs` | Surge (Rulebook §10): `Unit` gains `Points` movement points this turn. |
 | `MovementAnchored.cs` | Anchor (Rulebook §11): `Reactor` held `Target` in place against `Source`'s shove, pull or slide; the movement (and… |
 | `OrbitLockChanged.cs` | Orbit Lock (Rulebook §11): `First` and `Second` were linked (`Locked`) or their link ended — they met, the… |
@@ -58,7 +58,7 @@
 | `RollCheck.cs` | The number a roll had to reach (a Defense) and its outcome tier. |
 | `RollPurpose.cs` | What a `DiceRolled` was for (the presentation labels and may hide rolls by purpose). |
 | `RoundStarted.cs` | A new round began (first round is 1). |
-| `ShotRicocheted.cs` | Ricochet (Rulebook §10): the shot that hit `From` bounced to `To`, another enemy; its own roll follows. |
+| `ShotRicocheted.cs` | Ricochet (Rulebook §10): the shot that hit `From` bounced to `To`, another enemy; the shot's d20 is judged against it next. |
 | `SneakChanged.cs` | A hero entered (`Sneaking` true) or left stealth by choice (Rulebook §18). |
 | `TokensRestored.cs` | Haste (Rulebook §10): `Unit` regained `Tokens` spent action tokens (for Strides and weapon attacks only) and now has… |
 | `TurnDelayed.cs` | Dilation (Rulebook §11): `Unit`'s place in the initiative moved to the end; `TurnOrder` is the new order. |
@@ -71,7 +71,7 @@
 | `UnitMoved.cs` | `Unit` walked `Path` (start cell first) for `CostSpent` points. |
 | `UnitPushed.cs` | Forced move (Rulebook §10): `Unit` slid along `Path` (start cell first; may be just the start when it couldn't move). |
 | `UnitStabilized.cs` | `Helper` stabilized the Downed hero `Unit` (Rulebook §3.3): its Bleeding stops dropping at its turn start. |
-| `UnitTeleported.cs` | `Unit` teleported from `From` to `To` (Arc Step, Rulebook §14). |
+| `UnitTeleported.cs` | `Unit` teleported from `From` to `To` (the god-mode teleport, PROJECT_SPEC §4.12). |
 | `UnitTurned.cs` | A patrolling enemy turned to look `Facing` (Rulebook §18); its vision cone turns with it. |
 | `UnitUnconscious.cs` | The Downed hero `Unit` ran out of Bleeding and is Unconscious (Rulebook §3.3): out of the turn order, still lying on… |
 | `UnitsWalked.cs` | Units walked outside combat on one world tick (PROJECT_SPEC §4.7, Rulebook §18): the party's step and the patrols'… |

@@ -6,16 +6,16 @@
 [ext_resource type="Resource" path="res://content/spells/shock.tres" id="e_shock"]
 [ext_resource type="Resource" uid="uid://byxvtmbwv0tw5" path="res://content/spells/static_charge.tres" id="e_static_charge"]
 [ext_resource type="Resource" path="res://content/spells/forked_spark.tres" id="e_forked_spark"]
-[ext_resource type="Resource" path="res://content/spells/arc_step.tres" id="e_arc_step"]
+[ext_resource type="Resource" path="res://content/spells/electric_boost.tres" id="e_electric_boost"]
 [ext_resource type="Resource" path="res://content/spells/jolt.tres" id="e_jolt"]
 [ext_resource type="Resource" uid="uid://ctu7ha8amhc48" path="res://content/spells/arc_discharge.tres" id="e_arc_discharge"]
 [ext_resource type="Resource" path="res://content/spells/thunderbolt.tres" id="e_thunderbolt"]
 [ext_resource type="Resource" path="res://content/spells/electrify.tres" id="e_electrify"]
-[ext_resource type="Resource" uid="uid://cdxj7v8v5urfe" path="res://content/spells/conduit_line.tres" id="e_conduit_line"]
-[ext_resource type="Resource" uid="uid://cbjxlwq3c1d1a" path="res://content/spells/magnetic_aura.tres" id="e_magnetic_aura"]
+[ext_resource type="Resource" uid="uid://cdxj7v8v5urfe" path="res://content/spells/lightning_bolt.tres" id="e_lightning_bolt"]
+[ext_resource type="Resource" uid="uid://cbjxlwq3c1d1a" path="res://content/spells/magnetic_outburst.tres" id="e_magnetic_outburst"]
 [ext_resource type="Resource" path="res://content/spells/ball_lightning.tres" id="e_ball_lightning"]
 [ext_resource type="Resource" path="res://content/spells/grid_collapse.tres" id="e_grid_collapse"]
-[ext_resource type="Resource" path="res://content/spells/superconductor.tres" id="e_superconductor"]
+[ext_resource type="Resource" path="res://content/spells/capacitor.tres" id="e_capacitor"]
 [ext_resource type="Resource" path="res://content/spells/paralyze.tres" id="e_paralyze"]
 [ext_resource type="Resource" path="res://content/spells/flare.tres" id="e_flare"]
 [ext_resource type="Resource" path="res://content/spells/bend_light.tres" id="e_bend_light"]
@@ -25,7 +25,7 @@
 [ext_resource type="Resource" path="res://content/spells/mirage.tres" id="e_mirage"]
 [ext_resource type="Resource" path="res://content/spells/shroud.tres" id="e_shroud"]
 [ext_resource type="Resource" path="res://content/spells/hush.tres" id="e_hush"]
-[ext_resource type="Resource" path="res://content/spells/blinding_flash.tres" id="e_blinding_flash"]
+[ext_resource type="Resource" path="res://content/spells/sunburst.tres" id="e_sunburst"]
 [ext_resource type="Script" uid="uid://d81akkljjx24" path="res://game/Data/ItemStackResource.cs" id="90_stack"]
 [ext_resource type="Resource" path="res://content/consumables/rousing_draught.tres" id="99_tonic"]
 [ext_resource type="PackedScene" path="res://content/visuals/arcwright_visual.tscn" id="6_visual"]
@@ -36,6 +36,7 @@
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_minor.tres" id="95_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_standard.tres" id="96_potion"]
 [ext_resource type="Resource" path="res://content/consumables/vitality_salve_major.tres" id="97_potion"]
+[ext_resource type="Resource" path="res://content/weapons/electric_wand.tres" id="79_wand"]
 [ext_resource type="Resource" path="res://content/weapons/sling.tres" id="80_sling"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_dagger"]
 [ext_resource type="Resource" path="res://content/ammunition/scraps.tres" id="82_scraps"]
@@ -43,10 +44,14 @@
 [ext_resource type="Resource" path="res://content/gear/conductors_circlet.tres" id="g_conductors_circlet"]
 [ext_resource type="Resource" path="res://content/consumables/static_phial.tres" id="g_static_phial"]
 
+[sub_resource type="Resource" id="ItemStack_wand"]
+script = ExtResource("90_stack")
+Item = ExtResource("79_wand")
+Equipped = true
+
 [sub_resource type="Resource" id="ItemStack_sling"]
 script = ExtResource("90_stack")
 Item = ExtResource("80_sling")
-Equipped = true
 
 [sub_resource type="Resource" id="ItemStack_dagger"]
 script = ExtResource("90_stack")
@@ -111,8 +116,8 @@ Might = 2
 Finesse = 1
 Intellect = 4
 Resilience = 1
-Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_spellweave_robe"), SubResource("ItemStack_conductors_circlet"), SubResource("ItemStack_static_phial")])
-Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_shock"), ExtResource("e_static_charge"), ExtResource("e_forked_spark"), ExtResource("e_arc_step"), ExtResource("e_jolt"), ExtResource("e_arc_discharge"), ExtResource("e_thunderbolt"), ExtResource("e_electrify"), ExtResource("e_conduit_line"), ExtResource("e_magnetic_aura"), ExtResource("e_ball_lightning"), ExtResource("e_grid_collapse"), ExtResource("e_superconductor"), ExtResource("e_paralyze"), ExtResource("e_flare"), ExtResource("e_bend_light"), ExtResource("e_resonant_pulse"), ExtResource("e_searing_beam"), ExtResource("e_thunderclap"), ExtResource("e_mirage"), ExtResource("e_shroud"), ExtResource("e_hush"), ExtResource("e_blinding_flash")])
+Items = Array[ExtResource("90_stack")]([SubResource("ItemStack_wand"), SubResource("ItemStack_sling"), SubResource("ItemStack_dagger"), SubResource("ItemStack_scraps"), SubResource("ItemStack_crystal0"), SubResource("ItemStack_crystal1"), SubResource("ItemStack_crystal2"), SubResource("ItemStack_potion0"), SubResource("ItemStack_potion1"), SubResource("ItemStack_potion2"), SubResource("ItemStack_tonic"), SubResource("ItemStack_spellweave_robe"), SubResource("ItemStack_conductors_circlet"), SubResource("ItemStack_static_phial")])
+Spells = Array[ExtResource("2_spell")]([ExtResource("e_spark"), ExtResource("e_shock"), ExtResource("e_static_charge"), ExtResource("e_forked_spark"), ExtResource("e_electric_boost"), ExtResource("e_jolt"), ExtResource("e_arc_discharge"), ExtResource("e_thunderbolt"), ExtResource("e_electrify"), ExtResource("e_lightning_bolt"), ExtResource("e_magnetic_outburst"), ExtResource("e_ball_lightning"), ExtResource("e_grid_collapse"), ExtResource("e_capacitor"), ExtResource("e_paralyze"), ExtResource("e_flare"), ExtResource("e_searing_beam"), ExtResource("e_resonant_pulse"), ExtResource("e_bend_light"), ExtResource("e_thunderclap"), ExtResource("e_mirage"), ExtResource("e_shroud"), ExtResource("e_hush"), ExtResource("e_sunburst")])
 MaxMana = 6
 Gold = 50
 VisualScene = ExtResource("6_visual")

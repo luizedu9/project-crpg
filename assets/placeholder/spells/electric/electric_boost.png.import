@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsdq6a3ud57nn"
-path="res://.godot/imported/blinding_flash.png-a03f712e0f9164ee5570064d89c64162.ctex"
+uid="uid://cbu23nmb18akv"
+path="res://.godot/imported/electric_boost.png-e9ab5da9a32dbe1df7ada8350afa2038.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/waves/blinding_flash.png"
-dest_files=["res://.godot/imported/blinding_flash.png-a03f712e0f9164ee5570064d89c64162.ctex"]
+source_file="res://assets/placeholder/spells/electric/electric_boost.png"
+dest_files=["res://.godot/imported/electric_boost.png-e9ab5da9a32dbe1df7ada8350afa2038.ctex"]
 
 [params]
 

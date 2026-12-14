@@ -125,7 +125,7 @@ public static class TooltipText
     {
         ArgumentNullException.ThrowIfNull(unit);
         return string.Join("\n", unit.Conditions.Select(c =>
-            $"{c.Definition.Name}{(c.Stacks > 1 ? $" ×{c.Stacks}" : "")} ({ForDuration(c)}): {Crpg.Core.Dice.DiceText.Stepped(c.Definition.Description, c.DiceSteps)}"));
+            $"{c.Definition.Name}{(c.Stacks > 1 || c.Definition.Stacks ? $" ×{c.Stacks}" : "")} ({ForDuration(c)}): {Crpg.Core.Dice.DiceText.Stepped(c.Definition.Description, c.DiceSteps)}"));
     }
 
     /// <summary>How long a condition still lasts: <c>2 turns</c>, <c>this turn</c>, <c>until combat ends</c>.</summary>
@@ -208,7 +208,7 @@ public static class TooltipText
             AreaEffect.ToxicCloud => "entering or starting a turn inside: Poisoned (no roll); doesn't block sight",
             AreaEffect.Darkness => "units outside can't target units inside at range",
             AreaEffect.Electrified => "entering or starting a turn here: Electric damage and Charged, once per Electrify",
-            AreaEffect.BallLightning => "an orb: strikes the nearest Charged or Wet enemy within 3 at the round's end",
+            AreaEffect.BallLightning => "an orb: strikes every Charged or Wet enemy within 3 at the round's end",
             AreaEffect.GravityWell => "at each round end, every unit inside slides 1 cell toward the centre",
             AreaEffect.Cyclone => "entering or ending a turn inside: apply Chilled (no roll); entering costs double movement; at each round end, every unit inside is pulled 1 cell toward the centre",
             AreaEffect.HeatWave => "entering or ending a turn inside: apply Scorched (no roll); ice thaws, water boils into steam",
@@ -576,6 +576,7 @@ public static class TooltipText
         RadiusArea r => $"radius {r.Radius} around the cell",
         ConeArea c => $"cone of radius {c.Radius} toward the cell",
         LineArea l => $"line of {l.Length} toward the cell",
+        RayArea r => $"line of {r.Length} through the cell, any angle",
         _ => "area",
     };
 
@@ -587,10 +588,10 @@ public static class TooltipText
         {
             DeflectEffect => "when a physical projectile would Hit, Graze or Crit you or an adjacent ally",
             CryoSnapEffect => "after an enemy's melee attack Hits or Grazes you",
-            JoltEffect => "before an enemy attacks you in melee",
+            JoltEffect => "when an enemy steps into your melee reach",
             QuenchEffect => "when a spell is about to apply Scorched to you or an ally in range",
             AnchorEffect => "when another unit is about to shove, pull or slide you or an adjacent ally",
-            MirageEffect => "when an attack or area spell would Hit, Graze or Crit you or an ally in range",
+            MirageEffect => "when an attack or area spell would Hit, Graze or Crit you",
             ReactiveSalveEffect => "after an ally in range takes damage",
             EquivalenceEffect => "when an enemy's attack or spell is about to give you or an ally in range a condition",
             _ => "never",
@@ -630,6 +631,8 @@ public static class TooltipText
         var range = ability.MinRange == ability.MaxRange ? $"{ability.MaxRange}" : $"{ability.MinRange}–{ability.MaxRange}";
         var thrown = ability.ConsumesWeapon ? " (thrown, weapon lost)"
             : ability.Ammunition is { } ammo ? $" (spends one {ammo.ToString().ToLowerInvariant()})"
+            : ability.ChargeReach is { } reach
+                ? $" (needs a Charged unit within {reach}: spends one Charged, yours first, else the nearest)"
             : "";
         var summary = $"{kind} {range}, {ability.Damage} + Might {ability.DamageType}{thrown}";
         return withName ? $"{ability.Name}: {summary}" : char.ToUpperInvariant(summary[0]) + summary[1..];
@@ -663,7 +666,7 @@ public static class TooltipText
         ValidationReason.NotEnoughResources => "Not enough resources",
         ValidationReason.InvalidDestination => "Can't get there: pick one of the highlighted cells",
         ValidationReason.Blinded => "Blind: no ranged attacks",
-        ValidationReason.NoChargeToSpend => "No Charged unit within 2 (you included) to spend",
+        ValidationReason.NoChargeToSpend => "No Charged unit in reach (you included) to spend",
         ValidationReason.TargetVeiled => "Veiled: only targetable from an adjacent cell",
         ValidationReason.TargetInDarkness => "In darkness: can't be targeted at range from outside it",
         ValidationReason.NotUsable => "Can't be used",

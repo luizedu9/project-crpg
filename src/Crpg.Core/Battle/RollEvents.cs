@@ -76,6 +76,11 @@ internal static class RollEvents
         List<IBattleEvent> events,
         SharedRolls? shared = null)
     {
+        if (shared is { AttackOnly: true })
+        {
+            shared = null; // a chain shares its d20, not its damage (Rulebook §2.4)
+        }
+
         var faces = new List<DieResult>();
         var bonus = roller.DamageBonus + flatBonus;
         var critical = outcome == RollOutcome.Critical;

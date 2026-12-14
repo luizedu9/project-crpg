@@ -6,11 +6,12 @@ Electric school: Charged, Draw costs, lightning and electrified ground.
 
 | File | What |
 |---|---|
+| `ChargedWeapon.cs` | The Electric Wand's cost (Rulebook §8): one Charged from the user, else the nearest Charged unit in reach. |
 | `ChargeCost.cs` | Draw N Charged + mana |
-| `ChargeField.cs` | Magnetic Aura pulses |
 | `Electricity.cs` | electrified cells, orb strikes |
 | `Lightning.cs` | conduction rules shared by execution and previews |
-| `JoltEffect.cs` | reaction: cancel a melee attack, shock the attacker |
-| `ArcStepEffect.cs` | teleport beside a Charged target |
+| `JoltEffect.cs` | reaction: shock an enemy walking into melee reach, making it Charged |
 | `ElectrifyEffect.cs` | electrify area + connected water |
 | `BallLightningEffect.cs` | orb that strikes over rounds |
+| `CapacitorEffect.cs` | Capacitor: a stack per charge drawn |
+| `Capacitor.cs` | stored charge: bonus dice on the next Electric damage |

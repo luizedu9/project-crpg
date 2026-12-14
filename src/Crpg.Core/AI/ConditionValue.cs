@@ -51,7 +51,8 @@ internal static class ConditionValue
         AbsorbsImpact => Threatened(context, bearer) ? -1.5 : 0, // Braced
         WeaponCondition => bearer.Abilities.Any(a => a.IsAttack) && CanAttackAfter(bearer) ? -1.5 : 0,
         TokenLoss t => t.Tokens * 3, // Stunned: an action lost (Rulebook §7)
-        Superconducts => -1, // jumps through, harmless to its caster's lightning (Rulebook §7)
+        TokenGain t => -t.Tokens * 3, // Boosted: an action gained (Rulebook §7)
+        StoredCharge s => -(s.PerStack.Count * (s.PerStack.Sides + 1) / 2.0), // Capacitor: dice on the next lightning (§14)
         _ => 0, // mixed or no effect by itself (Levitated's melee ban, Charged, Scorched and Chilled)
     };
 

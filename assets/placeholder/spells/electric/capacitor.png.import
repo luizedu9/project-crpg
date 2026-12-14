@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drixdmj5g8krt"
-path="res://.godot/imported/conduit_line.png-e8bedc0681a6c501ae16901d822a5f13.ctex"
+uid="uid://clr2bhk2m1f1r"
+path="res://.godot/imported/capacitor.png-0b7bf58a0f5df98b9957b3b4de67bba0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/electric/conduit_line.png"
-dest_files=["res://.godot/imported/conduit_line.png-e8bedc0681a6c501ae16901d822a5f13.ctex"]
+source_file="res://assets/placeholder/spells/electric/capacitor.png"
+dest_files=["res://.godot/imported/capacitor.png-0b7bf58a0f5df98b9957b3b4de67bba0.ctex"]
 
 [params]
 

@@ -338,17 +338,21 @@ public static class TestContent
         "arc_discharge", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.Enemy, "2d6",
         new ManaCost(3), new DamageEffect(DiceExpression.Parse("2d6"))), jumpRange: 2)));
 
-    /// <summary>Magnetic Aura (Rulebook §14): 1 token, self, 2 mana; the Magnetic Aura condition.</summary>
-    public static readonly AbilityDefinition MagneticAura = Spell(
-        "magnetic_aura", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ManaCost(2), new ApplyConditionEffect("magnetic_aura")) with { Attack = AttackAttribute.None };
+    /// <summary>
+    /// Magnetic Outburst (Rulebook §14): 2 tokens, self, radius 3, 2 mana, no roll; you and every unit in the area become
+    /// Charged.
+    /// </summary>
+    public static readonly AbilityDefinition MagneticOutburst = WithTokens(2, WithArea(new RadiusArea(3), Spell(
+        "magnetic_outburst", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ManaCost(2), new ApplyConditionEffect("charged")))) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Static Charge (Rulebook §14): 1 token, self or ally within 0–4, 1 mana, no roll; the Static Charge condition.
+    /// Static Charge (Rulebook §14): 1 token, any unit within 0–4, 1 mana, INT; the target becomes Charged (an enemy is
+    /// rolled against, you or an ally always succeeds).
     /// </summary>
-    public static readonly AbilityDefinition StaticCharge = Spell(
-        "static_charge", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(1), new ApplyConditionEffect("static_charge")) with { Attack = AttackAttribute.None };
+    public static readonly AbilityDefinition StaticCharge = WithIntellect(Spell(
+        "static_charge", SpellSchool.Electric, Delivery.Ranged, 0, 4, TargetRule.AnyUnit, "1d1",
+        new ManaCost(1), new ApplyConditionEffect("charged")));
 
     /// <summary>Shock (Rulebook §14): melee at an enemy, 1 mana; 1d8 + Might and the target becomes Charged.</summary>
     public static readonly AbilityDefinition Shock = WithIntellect(WithTokens(2, Spell(
@@ -366,18 +370,25 @@ public static class TestContent
         : null!;
 
     /// <summary>
-    /// Arc Step (Rulebook §14): 1 token, ranged 1–6 at another Charged unit, 1 mana + its Charged, no roll; the caster
-    /// teleports to a free cell adjacent to it (the second click).
+    /// Electric Boost (Rulebook §14): 1 token, the caster or an ally within 6 that is Charged, 1 mana + its Charged, no roll;
+    /// it becomes Boosted (one more action token next turn).
     /// </summary>
-    public static readonly AbilityDefinition ArcStep = Spell(
-        "arc_step", SpellSchool.Electric, Delivery.Ranged, 1, 6, TargetRule.OtherUnit, "1d1",
-        new ManaCost(1), new ArcStepEffect()) is var step
-        ? step with
+    public static readonly AbilityDefinition ElectricBoost = Spell(
+        "electric_boost", SpellSchool.Electric, Delivery.Ranged, 0, 6, TargetRule.SelfOrAlly, "1d1",
+        new ManaCost(1), new ApplyConditionEffect("boosted")) is var clock
+        ? clock with
         {
             Attack = AttackAttribute.None,
-            Spell = step.Spell! with { TargetCondition = "charged", SpendsTargetCondition = true },
+            Spell = clock.Spell! with { TargetCondition = "charged", SpendsTargetCondition = true },
         }
         : null!;
+
+    /// <summary>
+    /// The Electric Wand's Zap (Rulebook §8): a 2-token ranged attack 2–6, INT, 1d8 + Might Electric; spends one Charged
+    /// (the user's, else the nearest within 3).
+    /// </summary>
+    public static readonly AbilityDefinition WandZap =
+        Ranged("wand_zap", 2, 6, "1d8", DamageType.Electric) with { Attack = AttackAttribute.Intellect, ChargeReach = 3 };
 
     /// <summary>Thunderbolt (Rulebook §14): ranged 2–8 at a Charged enemy, 2 mana; 3d6 + Might, grounded on a Hit.</summary>
     public static readonly AbilityDefinition Thunderbolt = WithIntellect(RequireTargetCondition("charged", WithTokens(2, Spell(
@@ -395,8 +406,8 @@ public static class TestContent
         new ManaCost(2), new ElectrifyEffect(DiceExpression.Parse("1d6"))))) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Ball Lightning (Rulebook §14): ranged 2–6 at an empty cell, 3 mana; an orb striking the nearest Charged or Wet enemy
-    /// within 3 at each of the next 2 round ends for 1d8 + Might, lightning.
+    /// Ball Lightning (Rulebook §14): ranged 2–6 at an empty cell, 3 mana; an orb striking every Charged or Wet enemy
+    /// within 3 at each of the next 2 round ends for 1d8 + Might, one roll for all, lightning.
     /// </summary>
     public static readonly AbilityDefinition BallLightning = WithIntellect(Lightning(WithTokens(2, Spell(
         "ball_lightning", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Cell, "1d8",
@@ -404,7 +415,7 @@ public static class TestContent
 
     /// <summary>
     /// Grid Collapse (Rulebook §14): 3 tokens, self, radius 6, 4 mana; every Charged or Wet enemy takes 2d6 + Might,
-    /// lightning.
+    /// one roll for all, lightning.
     /// </summary>
     public static readonly AbilityDefinition GridCollapse = WithIntellect(Lightning(WithTokens(3, WithArea(new RadiusArea(6),
         Spell("grid_collapse", SpellSchool.Electric, Delivery.Ranged, 0, 0, TargetRule.Self, "2d6",
@@ -412,40 +423,45 @@ public static class TestContent
         ? grid with { Spell = grid.Spell! with { EnemiesOnly = true } }
         : null!;
 
-    /// <summary>Superconductor (Rulebook §14): 2 tokens, self or ally within 0–4, 3 mana, no roll; Superconductor.</summary>
-    public static readonly AbilityDefinition Superconductor = WithTokens(2, Spell(
-        "superconductor", SpellSchool.Electric, Delivery.Melee, 0, 4, TargetRule.SelfOrAlly, "1d1",
-        new ManaCost(3), new ApplyConditionEffect("superconductor"))) with { Attack = AttackAttribute.None };
+    /// <summary>
+    /// Capacitor (Rulebook §14): 1 token, self, 3 mana + every charge within 3 (at least 1), no roll; a Capacitor stack
+    /// per charge drawn (at most 3).
+    /// </summary>
+    public static readonly AbilityDefinition Capacitor = WithTokens(1, Spell(
+        "capacitor", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
+        new ChargeCost(3, 1, Reach: 3) { All = true }, new CapacitorEffect())) with { Attack = AttackAttribute.None };
 
     /// <summary>
-    /// Paralyze (Rulebook §14): 3 tokens, ranged 2–6 at a Charged enemy, 3 mana + Draw 1; on a Hit Stunned and grounded.
+    /// Paralyze (Rulebook §14): 2 tokens, ranged 2–6 at a Charged enemy, 3 mana; on a Hit Stunned and grounded.
     /// </summary>
-    public static readonly AbilityDefinition Paralyze = WithIntellect(RequireTargetCondition("charged", WithTokens(3, Spell(
+    public static readonly AbilityDefinition Paralyze = WithIntellect(RequireTargetCondition("charged", WithTokens(2, Spell(
         "paralyze", SpellSchool.Electric, Delivery.Ranged, 2, 6, TargetRule.Enemy, "1d1",
-        new ChargeCost(3), new ApplyConditionEffect("stunned"))))) is var paralyze
+        new ManaCost(3), new ApplyConditionEffect("stunned"))))) is var paralyze
         ? paralyze with { Spell = paralyze.Spell! with { Grounds = true } }
         : null!;
 
     /// <summary>
-    /// Jolt (Rulebook §14): reaction, 1 mana + Draw 1, before an enemy's melee roll; its attack is lost and it takes 1d4 +
-    /// Might Electric; still Charged, it is grounded.
+    /// Jolt (Rulebook §14): reaction, 1 mana, when an enemy walks into the caster's melee reach; it takes 1d6 + Might
+    /// Electric on a hit roll (Graze: half damage only), and on a Hit it becomes Charged. Never grounds.
     /// </summary>
     public static readonly AbilityDefinition Jolt = Spell(
         "jolt", SpellSchool.Electric, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
-        new ChargeCost(1), new JoltEffect(DiceExpression.Parse("1d4"))) with
+        new ManaCost(1), new JoltEffect(DiceExpression.Parse("1d6"))) with
     {
         Cost = AbilityCost.Reaction,
-        Attack = AttackAttribute.None,
+        Attack = AttackAttribute.Intellect,
         DamageType = DamageType.Electric,
     };
 
     /// <summary>
-    /// Conduit Line (Rulebook §14): ranged 2–8 at two Charged or Wet units, 2 mana; 1d8 + Might to every unit on the line
-    /// between them, allies included (a roll each), grounding every unit hit.
+    /// Lightning Bolt (Rulebook §14): 3 tokens, a ray of 10 at any angle, 3 mana; 2d6 + Might Electric to every unit on the line, allies
+    /// included, one roll for all; grounds the Charged units it Hits.
     /// </summary>
-    public static readonly AbilityDefinition ConduitLine = WithIntellect(WithTokens(2, Pair(Lightning(Spell(
-        "conduit_line", SpellSchool.Electric, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "1d8",
-        new ManaCost(2), new DamageEffect(DiceExpression.Parse("1d8")))))));
+    public static readonly AbilityDefinition LightningBolt = WithIntellect(WithTokens(3, WithArea(new RayArea(10), Spell(
+        "lightning_bolt", SpellSchool.Electric, Delivery.Ranged, 1, 10, TargetRule.Cell, "2d6",
+        new ManaCost(3), new DamageEffect(DiceExpression.Parse("2d6")))))) is var bolt10
+        ? bolt10 with { Spell = bolt10.Spell! with { Grounds = true }, DamageType = DamageType.Electric }
+        : null!;
 
     /// <summary>
     /// Lab spell: 1 token, free, at any cell within 9 (melee, so adjacent cells count): every unit within
@@ -514,10 +530,6 @@ public static class TestContent
                 JumpDamage = jumpRange > 0 ? DiceExpression.Parse("1d6") : null,
             },
         };
-
-    /// <summary><paramref name="spell"/> taking a second Charged (or Wet) unit target (Conduit Line).</summary>
-    public static AbilityDefinition Pair(AbilityDefinition spell) =>
-        spell with { Spell = spell.Spell! with { SecondTarget = true, TargetCondition = "charged" } };
 
     /// <summary>Lab spell: free (no mana, no tokens), no roll; the caster gains <paramref name="amount"/> Heat.</summary>
     public static AbilityDefinition Stoke(int amount) => Spell(

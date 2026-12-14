@@ -47,7 +47,7 @@ internal static class Light
     }
 
     /// <summary>
-    /// Flare and Blinding Flash (Rulebook §15), before their rolls: the darkness within <see cref="FlareEffect.Radius"/>
+    /// Flare and Sunburst (Rulebook §15), before their rolls: the darkness within <see cref="FlareEffect.Radius"/>
     /// of <paramref name="center"/> clears (<see cref="AreaEffectChanged"/>) and, with <see cref="FlareEffect.Unveils"/>,
     /// every unit of <paramref name="caught"/> loses Veiled.
     /// </summary>

@@ -5,7 +5,7 @@ namespace Crpg.Game.Presentation.Feedback;
 
 /// <summary>
 /// Electric effect (PROJECT_SPEC §5): a jagged bolt from the caster (or the last unit reached) to the target that flickers
-/// a few times and fades. Used for Spark, Arc Discharge, Conduit Line and each chain jump.
+/// a few times and fades. Used for Spark, Arc Discharge, Lightning Bolt and each chain jump.
 /// </summary>
 public partial class LightningEffect : Node2D, IAbilityEffect
 {

@@ -80,9 +80,9 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
-    public void Heating_EndsChilled_AndChilling_EndsScorched()
+    public void Heating_AChilledUnit_OrChilling_AScorchedOne_IsAThermalShock_1d4_AndBothEnd()
     {
-        var battle = Duel("A...c", new FixedDiceRoller(20, 1));
+        var battle = Duel("A...c", new FixedDiceRoller(20, 1, 3, 2)); // the shocks: 3 Fire, then 2 Ice
 
         battle.Use('A', Frost, 'c');
         battle.Use('A', Scald, 'c');
@@ -91,7 +91,7 @@ public sealed class ThermalSpellTests
         battle.Use('A', Frost, 'c');
 
         Assert.Empty(C(battle).Conditions);
-        Assert.Equal(30, C(battle).Hp);
+        Assert.Equal(30 - 3 - 2, C(battle).Hp);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class ThermalSpellTests
     [Fact]
     public void ASpell_IsCastAtMostOncePerTurn()
     {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1), new RulesConfig(),
+        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 1), new RulesConfig(), // 1: Frost's thermal shock
             ('A', TestContent.Thermalist([Scald, Frost]), P), ('c', TestContent.Dummy(hp: 30), E));
         Assert.True(battle.Use('A', Scald, 'c').IsAccepted);
 

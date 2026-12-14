@@ -161,7 +161,7 @@ public partial class ActionBar : PanelContainer
         _doneButton.TooltipText = enabled ? "Cast with the picks so far" : why;
     }
 
-    /// <summary>Closes the open school popup (after a cast).</summary>
+    /// <summary>Closes the open school popup (after a cast; picking a spell closes it too).</summary>
     public void CloseSpellPopups() => SetGroupOpen(null);
 
     /// <summary>
@@ -743,7 +743,11 @@ public partial class ActionBar : PanelContainer
         }
 
         var index = action.AbilityIndex;
-        button.Pressed += () => EmitSignal(SignalName.AbilitySelected, index);
+        button.Pressed += () =>
+        {
+            SetGroupOpen(null); // a spell picked from a school popup closes it
+            EmitSignal(SignalName.AbilitySelected, index);
+        };
         _buttons[index] = button;
         return button;
     }

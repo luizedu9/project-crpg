@@ -9,7 +9,8 @@ namespace Crpg.Core.Magic;
 
 /// <summary>
 /// Temperature on units is a condition, never a number (Rulebook §9.6). Applying Scorched (a heating effect) makes a unit
-/// Scorched, ends its Chilled, or — when it is already Scorched — overloads it: <see cref="MagicRules.OverloadDamage"/>
+/// Scorched, gives a Chilled one a thermal shock (<see cref="MagicRules.OverloadDamage"/> Fire, no Might, and Chilled ends),
+/// or — when it is already Scorched — overloads it: <see cref="MagicRules.OverloadDamage"/>
 /// Fire (no Might), Overheated, and Scorched ends; an Overheated unit can't become Scorched. Applying Chilled mirrors it
 /// (Chilled, Frostbite, Ice; a Frostbitten unit can't become Chilled) and applies twice to a Wet unit.
 /// A heating effect also removes Wet, and heats the unit's
@@ -42,7 +43,7 @@ internal static class Temperature
             }
             else if (target.HasCondition(conditions.Chilled.Id))
             {
-                End(target, conditions.Chilled, events);
+                Shock(state, target, conditions.Chilled, DamageType.Fire, steps, dice, events); // thermal shock
             }
             else if (!target.HasCondition(conditions.Overheated.Id)) // an Overheated unit can't be Scorched (§9.6)
             {
@@ -84,7 +85,7 @@ internal static class Temperature
             }
             else if (target.HasCondition(conditions.Scorched.Id))
             {
-                End(target, conditions.Scorched, events);
+                Shock(state, target, conditions.Scorched, DamageType.Ice, steps, dice, events); // thermal shock
             }
             else if (!target.HasCondition(conditions.Frostbite.Id)) // a Frostbitten unit can't be Chilled (§9.6)
             {
@@ -114,6 +115,29 @@ internal static class Temperature
     {
         End(unit, mark, events);
         StateOps.ApplyCondition(state, unit, result, null, events);
+        TemperatureDamage(state, unit, type, diceSteps, dice, events);
+    }
+
+    /// <summary>
+    /// A thermal shock (Rulebook §9.6): the opposite effect on a Scorched or Chilled unit ends <paramref name="mark"/>
+    /// and deals <see cref="MagicRules.OverloadDamage"/> of <paramref name="type"/> (the incoming one), no Might.
+    /// </summary>
+    private static void Shock(
+        BattleState state,
+        Unit unit,
+        ConditionDefinition mark,
+        DamageType type,
+        int diceSteps,
+        IDiceRoller dice,
+        List<IBattleEvent> events)
+    {
+        End(unit, mark, events);
+        TemperatureDamage(state, unit, type, diceSteps, dice, events);
+    }
+
+    private static void TemperatureDamage(
+        BattleState state, Unit unit, DamageType type, int diceSteps, IDiceRoller dice, List<IBattleEvent> events)
+    {
         var overload = state.Rules.Magic.OverloadDamage.Stepped(diceSteps, state.Rules.Levels.SidesPerDiceStep);
         var damage = RollEvents.Roll(unit.Id, RollPurpose.OverloadDamage, overload, dice, events, type);
         StateOps.Damage(unit, damage, type, events);

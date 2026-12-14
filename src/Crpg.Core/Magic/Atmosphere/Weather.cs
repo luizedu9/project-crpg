@@ -21,6 +21,9 @@ internal static class Weather
         zone is AreaEffect.Cyclone or AreaEffect.HeatWave or AreaEffect.Tempest or AreaEffect.Hush
             or AreaEffect.Slipstream;
 
+    /// <summary>Whether Wind blows <paramref name="zone"/> away: every weather zone but Hush (Rulebook §13, §15).</summary>
+    internal static bool Blowable(AreaEffect zone) => IsWeather(zone) && zone != AreaEffect.Hush;
+
     /// <summary>
     /// A weather zone of <paramref name="zone"/> over <paramref name="cells"/> for its round ends, centred on
     /// <paramref name="centre"/> (<see cref="WeatherCentre"/>), then its effect on the cells when cast: Heat Wave heats the

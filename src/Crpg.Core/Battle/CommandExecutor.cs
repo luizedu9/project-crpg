@@ -543,8 +543,8 @@ internal sealed class CommandExecutor
     /// <summary>
     /// Walks the cheapest path. Each opportunity attack it provokes (Rulebook §6.2) interrupts it as the unit leaves the
     /// cell: the walk so far is one <see cref="UnitMoved"/>, then the reactor is asked; if it strikes, a defeated unit
-    /// stops there. Each burning cell entered interrupts it the same way and burns the unit (Rulebook §4.9). Otherwise the
-    /// rest of the path follows.
+    /// stops there. Each burning cell entered interrupts it the same way and burns the unit (Rulebook §4.9), and so does
+    /// each step into the melee reach of an enemy with Jolt (Rulebook §14). Otherwise the rest of the path follows.
     /// </summary>
     private IEnumerable<PendingReaction> Move(Unit unit, MoveCommand move, List<IBattleEvent> events)
     {
@@ -554,7 +554,8 @@ internal sealed class CommandExecutor
         var threats = OpportunityAttacks.Along(_state, unit, cells).GroupBy(t => t.Step).ToDictionary(g => g.Key);
         var burning = Enumerable.Range(1, cells.Count - 1)
             .Where(i => TerrainEffects.Hurts(_state, unit, cells[i], cells[i - 1]));
-        foreach (var step in threats.Keys.Concat(burning).Distinct().Order())
+        var jolts = _reactions.JoltSteps(unit, cells).ToHashSet();
+        foreach (var step in threats.Keys.Concat(burning).Concat(jolts).Distinct().Order())
         {
             if (step > 0 && TerrainEffects.Hurts(_state, unit, cells[step], cells[step - 1]))
             {
@@ -563,6 +564,22 @@ internal sealed class CommandExecutor
                 Walk(unit, cells, start, step, stride, events);
                 start = step;
                 TerrainEffects.Enter(_state, unit, cells[step], _dice, events, cells[step - 1]);
+                if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
+                {
+                    yield break;
+                }
+            }
+
+            if (jolts.Contains(step))
+            {
+                // into an enemy's melee reach: its Jolt (Rulebook §14); a unit that falls stops there
+                Walk(unit, cells, start, step, stride, events);
+                start = step;
+                foreach (var pending in _reactions.OfferJolt(unit, cells[step - 1], events))
+                {
+                    yield return pending;
+                }
+
                 if (!unit.IsAlive || _state.Phase == BattlePhase.Ended)
                 {
                     yield break;
@@ -649,7 +666,6 @@ internal sealed class CommandExecutor
         events.Add(new UnitMoved(unit.Id, walked, walk.Cost));
         var perStride = magic.KineticPerStride + unit.Inventory.Gear.KineticPerStride; // Momentum Greaves (Rulebook §8.9)
         StateOps.GainKinetic(_state, unit, walk.KineticStrides * perStride, events);
-        ChargeField.AfterWalk(_state, unit, walked, events);
         TerrainEffects.AfterWalk(_state, unit, walked, events); // wet cells soak the walker (Rulebook §4.9)
     }
 
@@ -866,12 +882,19 @@ internal sealed class CommandExecutor
         {
             user.Resources = user.Resources.WithCast(ability.Id); // once per turn (Rulebook §9.2)
         }
-        events.Add(new AbilityUsed(user.Id, ability.Id, use.Target, ability.VisualId, ability.Source));
+        // a ray is drawn to its far end, past the clicked cell (Lightning Bolt, Rulebook §4.7)
+        var shown = ability.Spell?.Area is Magic.RayArea ray
+            && ray.Cells(_state.AreaMapFor(ability), user.Position, use.Target) is { Count: > 0 } rayCells
+            ? rayCells[^1]
+            : use.Target;
+        events.Add(new AbilityUsed(user.Id, ability.Id, shown, ability.VisualId, ability.Source,
+            ability.Spell is { SecondTarget: true } ? use.SecondTarget : null)); // Forked Spark: both at once
         var affected = ability.Spell?.Area is { } area
             ? area.Cells(_state.AreaMapFor(ability), user.Position, use.Target).Select(_state.UnitAt)
             : [_state.UnitAt(use.Target), use.SecondTarget is { } other ? _state.UnitAt(other) : null];
         Light.BreakVeil(user, ability, affected.OfType<Unit>().Distinct().ToList(), events); // Rulebook §15
         var ammunition = SpendItems(user, ability, events);
+        ChargedWeapon.Spend(_state, user, ability, events); // the Electric Wand's charge (Rulebook §8)
 
         if (ability.IsAid)
         {
@@ -883,7 +906,7 @@ internal sealed class CommandExecutor
         {
             foreach (var pending in SpellExecutor.Cast(
                 _state, _reactions, user, ability, use.Target, _state.UnitAt(use.Target), _dice, events, ammunition,
-                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen, use.SecondTarget, use.Option))
+                use.SecondTarget is { } second ? _state.UnitAt(second) : null, use.Chosen, use.Option))
             {
                 yield return pending;
             }
@@ -1131,19 +1154,19 @@ internal sealed class CommandExecutor
         unit.Resources = downed ? TurnResources.None : TurnResources.ForTurnStart(_state.Rules.TokensPerTurn);
         unit.HasReaction = true;
         events.Add(new TurnStarted(unit.Id));
-        var stunned = unit.Conditions.SelectMany(c => c.Definition.Effects).OfType<TokenLoss>().Sum(t => t.Tokens);
-        if (stunned > 0 && !downed)
+        var effects = unit.Conditions.SelectMany(c => c.Definition.Effects).ToList();
+        var stunned = effects.OfType<TokenLoss>().Sum(t => t.Tokens) - effects.OfType<TokenGain>().Sum(t => t.Tokens);
+        if (stunned != 0 && !downed)
         {
-            // Stunned (Rulebook §7): one fewer action token this turn
+            // Stunned (Rulebook §7): one fewer action token this turn; Boosted: one more
             var left = Math.Max(0, unit.Resources.Tokens - stunned);
             unit.Resources = unit.Resources with { Tokens = left, TurnTokens = left };
         }
 
-        StateOps.EndAtTurnStart(unit, events); // Braced and Stunned end (Rulebook §7)
+        StateOps.EndAtTurnStart(unit, events); // Braced ends (Rulebook §7)
         Chemistry.StartOfTurn(_state, unit, _dice, events); // Poisoned first (Rulebook §5.3)
         if (unit.IsPresent && _state.Phase == BattlePhase.InProgress)
         {
-            ChargeField.StartOfTurn(_state, unit, events); // Magnetic Aura (Rulebook §14)
             TerrainEffects.StartOfTurn(_state, unit, _dice, events); // water, steam, fire (Rulebook §5.3)
         }
 

@@ -3,6 +3,7 @@ using Crpg.Core.Battle.Commands;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Conditions;
 using Crpg.Core.Dice;
+using Crpg.Core.Grid;
 using Crpg.Core.Magic;
 using Crpg.Core.Units;
 
@@ -23,8 +24,6 @@ internal sealed class AttackResult
     /// <summary>The cold the shot carries (Frost Tip), with the unit that loaded it and gains its Heat.</summary>
     internal List<(Unit Causer, ProjectileChill Chill)> OnHitChill { get; } = [];
 
-    /// <summary>The target Jolted the attack before its roll (Rulebook §14): it is lost, with no roll.</summary>
-    internal bool Jolted { get; set; }
 }
 
 /// <summary>
@@ -67,7 +66,7 @@ internal sealed class Reactions
     private readonly Dictionary<UnitId, UnitId> _quenched = [];
 
     /// <summary>
-    /// The units a Mirage taken against this cast's area protects (Rulebook §15), with the unit that cast the Mirage.
+    /// The units that took a Mirage against this cast's area (Rulebook §15): each is covered for the rest of the cast.
     /// </summary>
     private readonly Dictionary<UnitId, UnitId> _miraged = [];
 
@@ -252,8 +251,7 @@ internal sealed class Reactions
     /// <summary>
     /// The d20 of <paramref name="attacker"/>'s attack on <paramref name="target"/> against <paramref name="armor"/> (its
     /// current Defense), with the ability's attack attribute, recorded as <see cref="AttackRolled"/>. A melee attack
-    /// first offers the target Jolt (before the roll, Rulebook §6.1, §14; taken, the attack is lost: a Miss with no roll
-    /// and no <see cref="AttackRolled"/>). A physical projectile first uses up
+    /// A physical projectile first uses up
     /// the shooter's Frost Tip and Accelerated (<see cref="LoadShot"/>) and, once the outcome is
     /// known, offers Deflect (the target's side, once) when its Defense bonus would lower the outcome: the roll is judged again
     /// against the raised Defense (bonuses don't stack), a natural 20 by its total.
@@ -274,19 +272,6 @@ internal sealed class Reactions
         {
             LoadShot(attacker, ability, result, events);
             bonus += result.RollBonus; // Accelerated (Rulebook §10)
-        }
-        else if (ability.Delivery == Delivery.Melee)
-        {
-            foreach (var pending in OfferJolt(attacker, target, result, events))
-            {
-                yield return pending;
-            }
-
-            if (result.Jolted)
-            {
-                result.Roll = new AttackRoll(0, 0, RollOutcome.Miss); // the attack is lost: no roll, no effects
-                yield break;
-            }
         }
 
         if (!attacker.IsAlive || !target.IsPresent || _state.Phase == BattlePhase.Ended)
@@ -313,7 +298,7 @@ internal sealed class Reactions
         {
             var offers = new List<(PendingReaction Offer, Action Apply)>();
             var deflected = false;
-            var area = !aimed && ability.Spell?.Area is not null; // an area spell's roll (Mirage covers the group)
+            var area = !aimed && ability.Spell?.Area is not null; // an area spell's roll (a Mirage covers its reactor for the cast)
             if (area && !downgraded && _miraged.TryGetValue(target.Id, out var mirror))
             {
                 events.Add(new AttackMiraged(mirror, attacker.Id, target.Id)); // this cast's Mirage covers it (§15)
@@ -348,15 +333,10 @@ internal sealed class Reactions
                 }));
             }
 
-            // Mirage (Rulebook §15): the target or an ally in range of it, in the same window; not after another
-            // downgrade (§2.2). Taken against an area spell, it covers the reactor and its allies in range for the cast.
-            foreach (var (reactor, spell, _) in downgraded ? [] : Offers<MirageEffect>(target))
+            // Mirage (Rulebook §15): only the target itself, in the same window; not after another downgrade (§2.2).
+            // Taken against an area spell, it covers the reactor for the rest of the cast.
+            foreach (var (reactor, spell, _) in downgraded ? [] : Offers<MirageEffect>(target, sideToo: false))
             {
-                if (!AbilityTargeting.IsInRange(spell, reactor.Position, target.Position))
-                {
-                    continue;
-                }
-
                 var offer = new PendingReaction(
                     reactor.Id, spell.Id, ReactionTrigger.AttackLanded, attacker.Id, target.Id, roll.Total);
                 offers.Add((offer, () =>
@@ -369,12 +349,7 @@ internal sealed class Reactions
                     Spend(reactor, spell, offer, events);
                     if (area)
                     {
-                        foreach (var held in _state.Units.Where(u => u.IsAlive && !u.IsObject
-                                     && u.Faction == reactor.Faction
-                                     && AbilityTargeting.IsInRange(spell, reactor.Position, u.Position)))
-                        {
-                            _miraged.TryAdd(held.Id, reactor.Id); // the whole group, for the rest of the cast
-                        }
+                        _miraged.TryAdd(reactor.Id, reactor.Id); // for the rest of the cast
                     }
 
                     events.Add(new AttackMiraged(reactor.Id, attacker.Id, target.Id));
@@ -656,71 +631,97 @@ internal sealed class Reactions
     }
 
     /// <summary>
-    /// Jolt (Rulebook §14): an enemy is about to roll a melee attack against <paramref name="target"/> — the target alone
-    /// is offered it (its cost draws a Charged, Rulebook §9.7). Taken: the cost, then the attack is lost
-    /// (<see cref="AttackResult.Jolted"/>) and the attacker takes the effect's damage + the reactor's Might Electric, no
-    /// roll; if it is still Charged, it is grounded.
+    /// The steps of <paramref name="cells"/> (a walk by <paramref name="mover"/>) on which it walks into the melee reach of a
+    /// hostile unit that knows Jolt (Rulebook §14): adjacent to that cell, not to the one before. Who can still react is
+    /// checked when the step comes (<see cref="OfferJolt"/>).
     /// </summary>
-    private IEnumerable<PendingReaction> OfferJolt(
-        Unit attacker, Unit target, AttackResult result, List<IBattleEvent> events)
+    internal IEnumerable<int> JoltSteps(Unit mover, IReadOnlyList<GridPos> cells)
     {
-        if (attacker.Faction == target.Faction || attacker.IsObject || target.IsObject)
+        var holders = _state.Units
+            .Where(u => u.IsAlive && !u.IsObject && u.Faction != mover.Faction
+                && u.KnownSpells.Any(s => s.IsReaction && s.Spell!.Effects.Any(e => e is JoltEffect)))
+            .ToList();
+        return Enumerable.Range(1, Math.Max(cells.Count - 1, 0)).Where(i => holders.Any(h =>
+            Octagonal.Distance(h.Position, cells[i]) == 1 && Octagonal.Distance(h.Position, cells[i - 1]) > 1));
+    }
+
+    /// <summary>
+    /// Jolt (Rulebook §14): <paramref name="mover"/> has just walked from <paramref name="from"/> into the melee reach of
+    /// each hostile unit now beside it — each may react with its Jolt (one group). Taken: the cost, then an attack roll
+    /// (<see cref="Jolt"/>).
+    /// </summary>
+    internal IEnumerable<PendingReaction> OfferJolt(Unit mover, GridPos from, List<IBattleEvent> events)
+    {
+        if (!mover.IsAlive || mover.IsObject)
         {
             yield break;
         }
 
         var offers = new List<(PendingReaction Offer, Action Apply)>();
-        foreach (var (reactor, spell, jolt) in Offers<JoltEffect>(target, sideToo: false))
+        var reached = _state.Initiative.Select(_state.GetUnit).Where(u => u.Faction != mover.Faction
+            && Octagonal.Distance(u.Position, mover.Position) == 1 && Octagonal.Distance(u.Position, from) > 1);
+        foreach (var unit in reached.ToList())
         {
-            var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.MeleeAttack, attacker.Id, target.Id);
-            offers.Add((offer, () =>
+            foreach (var (reactor, spell, jolt) in Offers<JoltEffect>(unit, sideToo: false))
             {
-                if (result.Jolted)
+                var offer = new PendingReaction(reactor.Id, spell.Id, ReactionTrigger.EnteredReach, mover.Id, reactor.Id);
+                offers.Add((offer, () =>
                 {
-                    return;
-                }
-
-                Spend(reactor, spell, offer, events);
-                result.Jolted = true;
-                Jolt(reactor, attacker, spell, jolt, events);
-            }));
+                    Spend(reactor, spell, offer, events);
+                    Jolt(reactor, mover, spell, jolt, events);
+                }));
+            }
         }
 
-        foreach (var pending in OfferAndApply(offers, oneEachAbility: true))
+        foreach (var pending in OfferAndApply(offers, oneEachAbility: false))
         {
             yield return pending;
         }
     }
 
-    /// <summary>Jolt's discharge into <paramref name="attacker"/>: the damage, then grounding if it is still Charged.</summary>
-    private void Jolt(Unit reactor, Unit attacker, AbilityDefinition spell, JoltEffect jolt, List<IBattleEvent> events)
+    /// <summary>
+    /// Jolt's discharge into <paramref name="mover"/> (Rulebook §14): an attack roll against its Defense; a Hit deals the
+    /// effect's damage + the reactor's Might Electric (a Graze half, no condition) and makes it Charged. It never grounds.
+    /// A Capacitor is spent, hit or miss.
+    /// </summary>
+    private void Jolt(Unit reactor, Unit mover, AbilityDefinition spell, JoltEffect jolt, List<IBattleEvent> events)
     {
-        if (!attacker.IsAlive || _state.Phase == BattlePhase.Ended)
+        if (!mover.IsAlive || _state.Phase == BattlePhase.Ended)
         {
             return;
         }
 
-        var damage = RollEvents.Damage(
-            reactor, attacker, RollPurpose.Damage, jolt.Damage, RollOutcome.Hit, extraDice: null, spell.DamageType,
-            _dice, _state.Rules, events);
-        StateOps.Damage(attacker, damage, spell.DamageType, events);
-        var charged = _state.Rules.Conditions.Charged.Id;
-        if (attacker.IsAlive && attacker.HasCondition(charged))
+        var bonus = reactor.AttackBonusFor(spell) + ConditionRules.AttackRollBonus(reactor.Conditions)
+            + ConditionRules.IncomingAttackBonus(mover.Conditions, spell.Delivery);
+        var armor = mover.CurrentDefense();
+        var roll = RollEvents.Attack(reactor, mover, bonus, armor, _dice, _state.Rules, events);
+        if (ConditionRules.DowngradesAttack(reactor.Conditions, physicalDamage: false))
         {
-            RemoveCondition(attacker, charged, events); // grounded (Rulebook §9.7)
-            SpellExecutor.HeatGrounded(_state, reactor, [attacker], _dice, events);
+            roll = roll.Downgraded();
         }
 
-        StateOps.ResolveDefeats(_state, [attacker], events);
-    }
-
-    private static void RemoveCondition(Unit unit, string conditionId, List<IBattleEvent> events)
-    {
-        if (unit.Conditions.FirstOrDefault(c => c.Definition.Id == conditionId) is { } held)
+        events.Add(new AttackRolled(
+            reactor.Id, mover.Id, roll.NaturalRoll, roll.Total, armor, roll.Outcome, spell.Delivery));
+        var stored = Capacitor.Held(reactor); // spent by Jolt's Electric damage (Rulebook §14)
+        if (roll.Landed)
         {
-            unit.RemoveCondition(conditionId);
-            events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
+            var damage = RollEvents.Damage(
+                reactor, mover, RollPurpose.Damage, jolt.Damage, roll.Outcome, extraDice: stored, spell.DamageType,
+                _dice, _state.Rules, events);
+            StateOps.Damage(mover, damage, spell.DamageType, events);
         }
+
+        if (stored is not null)
+        {
+            Capacitor.Discharge(_state, reactor, events);
+        }
+
+        if (mover.IsAlive && roll.Outcome >= RollOutcome.Hit) // a Graze gives no condition (Rulebook §2.2)
+        {
+            StateOps.ApplyCondition(_state, mover, _state.Rules.Conditions.Charged, reactor, events);
+        }
+
+        StateOps.ResolveDefeats(_state, [mover], events);
     }
 
     /// <summary>

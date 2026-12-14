@@ -330,9 +330,9 @@ public sealed class KineticSpellTests
             ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E), ('e', TestContent.Dummy(hp: 30), E));
 
     [Fact]
-    public void Ricochet_OnAHit_BouncesToTheNearestOtherEnemyWithin3_ForANewRoll()
+    public void Ricochet_OnAHit_BouncesToTheNearestOtherEnemyWithin3_OnTheSameD20()
     {
-        var battle = Ricocheter("K....c.d....e", 15, 3, 15, 4); // c: 3 + 2; d: 4 + 2
+        var battle = Ricocheter("K....c.d....e", 15, 3, 4); // one d20; c: 3 + 2; d: 4 + 2
 
         var result = battle.Use('K', TestContent.Ricochet, 'c');
 

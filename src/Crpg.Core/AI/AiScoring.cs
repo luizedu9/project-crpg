@@ -59,7 +59,7 @@ internal static class AiScoring
     /// <summary>
     /// Known spells the scorer can value: not reactions, not two-target spells, and none of the effects that need real
     /// planning (Shroud, Condense, Wind, zone-only spells — Warp Field, Slipstream, Hush —, Surge,
-    /// Dash Strike, Juggernaut, Haste, Arc Step, and
+    /// Dash Strike, Juggernaut, Haste, and
     /// Matter's board and exchange spells — Transmute, Transpose, Fixation, Diffusion, Solidify).
     /// </summary>
     internal static IEnumerable<AbilityDefinition> ScorableSpells(Unit self) =>
@@ -75,7 +75,7 @@ internal static class AiScoring
 
     private static bool Unscored(SpellEffect effect) =>
         effect is DarknessEffect or CondenseEffect or WindEffect or SurgeEffect or ReactionEffect
-            or DashEffect or ChargeEffect or RestoreTokensEffect or ArcStepEffect
+            or DashEffect or ChargeEffect or RestoreTokensEffect
             or TransmuteEffect or TransposeEffect or FixationEffect or DiffusionEffect or SolidifyEffect;
 
     /// <summary>
@@ -195,19 +195,21 @@ internal static class AiScoring
     }
 
     /// <summary>
-    /// Ball Lightning on <paramref name="cell"/> (Rulebook §14): each strike at the enemy it would pick now, discounted by
-    /// <see cref="OrbOdds"/> (units move before the round ends).
+    /// Ball Lightning on <paramref name="cell"/> (Rulebook §14): each strike at every enemy it would strike now, discounted
+    /// by <see cref="OrbOdds"/> (units move before the round ends).
     /// </summary>
     private static double OrbValue(AiContext context, Unit self, AbilityDefinition spell, GridPos cell)
     {
-        if (spell.Spell!.Effects.OfType<BallLightningEffect>().FirstOrDefault() is not { } orb
-            || Electricity.OrbTarget(context.State, self, spell.Spell, cell, orb.Radius) is not { } target)
+        if (spell.Spell!.Effects.OfType<BallLightningEffect>().FirstOrDefault() is not { } orb)
         {
             return 0;
         }
 
-        var (hit, graze) = context.Odds(spell, target, inArea: false);
-        return DamageValue(Average(orb.Damage) + self.DamageBonus, target, hit, graze) * orb.Strikes * OrbOdds;
+        return Electricity.OrbTargets(context.State, self, spell.Spell, cell, orb.Radius).Sum(target =>
+        {
+            var (hit, graze) = context.Odds(spell, target, inArea: true);
+            return DamageValue(Average(orb.Damage) + self.DamageBonus, target, hit, graze);
+        }) * orb.Strikes * OrbOdds;
     }
 
     /// <summary>Harm to an enemy counts as is; harm to an ally (or the caster) counts 1.5 times against; a benefit to it once.</summary>
@@ -244,7 +246,8 @@ internal static class AiScoring
             {
                 case DamageEffect d:
                     damage += Average(d.DiceFor(unit)) + (d.AddsMight ? self.DamageBonus : 0)
-                        + (ammo?.BonusDamage is { } b ? Average(b) : 0);
+                        + (ammo?.BonusDamage is { } b ? Average(b) : 0)
+                        + (Capacitor.Bonus(self, spell) is { } stored ? Average(stored) : 0); // Rulebook §14
                     break;
                 case MomentumStrikeEffect:
                     damage += context.PreviewAverageDamage(spell, unit.Position);
@@ -294,6 +297,10 @@ internal static class AiScoring
                 case ApplyConditionEffect c:
                     harm += ConditionHarm(context, unit, c.ConditionId, hostile, exploits) * hit;
                     break;
+                case CapacitorEffect c when unit.Id == self.Id && data.Cost is ChargeCost draw: // a stack per charge (§14)
+                    harm += ConditionValue.Harm(context, state.Rules.Conditions.Get(c.ConditionId), unit)
+                        * Math.Min(draw.Draw, draw.Sources(state, self).Count);
+                    break;
                 case RemoveConditionEffect r when unit.HasCondition(r.ConditionId):
                     harm -= ConditionValue.Harm(context, state.Rules.Conditions.Get(r.ConditionId), unit) * (r.OnGraze ? hit + graze : hit);
                     break;
@@ -322,7 +329,7 @@ internal static class AiScoring
         }
 
         // grounding (Rulebook §9.7): a Hit on a Charged unit spends its Charged and heats it
-        if (data.IsGrounding && unit.HasCondition(state.Rules.Conditions.Charged.Id) && !Lightning.Shields(self, unit))
+        if (data.IsGrounding && unit.HasCondition(state.Rules.Conditions.Charged.Id))
         {
             harm += (HeatingHarm(context, unit, hostile, exploits)
                 - ConditionValue.Harm(context, state.Rules.Conditions.Charged, unit)) * hit;
@@ -616,7 +623,7 @@ internal static class AiScoring
 
     /// <summary>
     /// The conditions the caster's side (itself and its living allies) can cash in: a spell's target condition (Detonate,
-    /// Shatter, Drop, Flare, Blinding Flash), its conductor and the conditions that conduct (Charged, Wet), a boost condition
+    /// Shatter, Drop, Flare, Sunburst), its conductor and the conditions that conduct (Charged, Wet), a boost condition
     /// (Drop: Slow), an area's required condition (e.g. Scorched); Scorched and <see cref="OilCombo"/> when
     /// some spell heats, Chilled when some spell chills.
     /// </summary>

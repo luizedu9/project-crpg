@@ -15,7 +15,7 @@ namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
 /// Waves (Rulebook §15): sound (no sight, walls don't shelter, cast while Blind), Silenced and Hush, a Draw from the
-/// spell's own area, Mirage for a group, Blinding Flash. 'A' is the test mage (Might 2, Intellect 0, 10 mana, Defense
+/// spell's own area, Mirage (self only), Sunburst. 'A' is the test mage (Might 2, Intellect 0, 10 mana, Defense
 /// 12); other letters are 30 HP dummies (Defense 12, Strike and Bow) unless said. <see cref="Charge"/> is a lab spell (no
 /// roll, no mana, no sight) that makes a unit Charged. Initiative rolls come first, one per unit in argument order.
 /// </summary>
@@ -51,16 +51,23 @@ public sealed class WavesTests
 
     private static readonly AbilityDefinition SearingBeam = Beam("searing_beam", fromArea: true);
 
+    /// <summary>Thunderclap as content maps it: its Draw takes the nearest Charged units (Rulebook §15).</summary>
+    private static readonly AbilityDefinition NearestClap = Thunderclap with
+    {
+        Spell = Thunderclap.Spell! with { Cost = new ChargeCost(3) { FromArea = true, Nearest = true } },
+    };
+
     private static readonly AbilityDefinition Mirage = TestContent.Spell(
-        "mirage", SpellSchool.Waves, Delivery.Melee, 0, 2, TargetRule.SelfOrAlly, "1d1", new ChargeCost(1),
+        "mirage", SpellSchool.Waves, Delivery.Melee, 0, 0, TargetRule.Self, "1d1", new ChargeCost(1),
         new MirageEffect()) with { Cost = AbilityCost.Reaction, Attack = AttackAttribute.None };
 
-    private static readonly AbilityDefinition BlindingFlash = TestContent.WithIntellect(TestContent.RequireTargetCondition(
-        Charged, TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
-            "blinding_flash", SpellSchool.Waves, Delivery.Ranged, 2, 8, TargetRule.AnyUnit, "1d6",
-            new ChargeCost(4) { FromArea = true }, new FlareEffect(1, Unveils: false, SeesIntoDarkness: false),
-            new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("blinded")))))
-        is var flash ? flash with { DamageType = DamageType.Luminous, Spell = flash.Spell! with { SpendsTargetCondition = true } }
+    private static readonly AbilityDefinition Sunburst = TestContent.WithIntellect(
+        TestContent.WithArea(new RadiusArea(1), TestContent.Spell(
+            "sunburst", SpellSchool.Waves, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
+            new ChargeCost(4, Draw: 2) { FromArea = true, Nearest = true },
+            new FlareEffect(1, Unveils: false, SeesIntoDarkness: false),
+            new DamageEffect(DiceExpression.Parse("1d6")), new ApplyConditionEffect("blinded"))))
+        is var flash ? flash with { DamageType = DamageType.Luminous }
         : null!;
 
     /// <summary>A lab ranged area blast (Electric, radius 1, 1d6 + Might, no cost) for an enemy caster.</summary>
@@ -101,6 +108,39 @@ public sealed class WavesTests
 
         Assert.True(Validate(battle, 'A', Thunderclap, battle.UnitOf('c').Position).IsValid);
         Assert.Equal(ValidationReason.Blinded, Validate(battle, 'A', Charge, battle.UnitOf('c').Position).Reason);
+    }
+
+    // ---- the Draw: the nearest Charged units, any side, never picked
+
+    [Fact]
+    public void AWavesDraw_TakesTheNearestChargedUnit_AnySide_AndCantBePicked()
+    {
+        var battle = Started(["AcB......."], new FixedDiceRoller(20, 1, 1), Caster(Charge, NearestClap),
+            Foe('c'), ('B', TestContent.Dummy(hp: 30), P));
+        battle.Use('A', Charge, 'c');
+        battle.Use('A', Charge, 'B');
+
+        Assert.Equal(ValidationReason.InvalidChosenCell, // no picking
+            battle.Use('A', NearestClap, new GridPos(8, 0), battle.UnitOf('B').Position).Reason);
+
+        var result = battle.Use('A', NearestClap, new GridPos(8, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.False(battle.UnitOf('c').HasCondition(Charged)); // the enemy, 1 away
+        Assert.True(battle.UnitOf('B').HasCondition(Charged)); // the ally, 2 away
+    }
+
+    [Fact]
+    public void AWavesDraw_InGodMode_StillSpendsTheCharge()
+    {
+        var battle = Started(["Ac........"], new FixedDiceRoller(20, 1), Caster(Charge, NearestClap), Foe('c'));
+        battle.Use('A', Charge, 'c');
+        Assert.True(battle.Engine.Execute(new CheatCommand(new Crpg.Core.Units.UnitId("A"), CheatKind.God, null)).IsAccepted);
+
+        Assert.True(battle.Use('A', NearestClap, new GridPos(8, 0)).IsAccepted);
+
+        Assert.False(battle.UnitOf('c').HasCondition(Charged));
+        Assert.Equal(ValidationReason.NoChargeToSpend, battle.Use('A', NearestClap, new GridPos(8, 0)).Reason);
     }
 
     // ---- Silenced
@@ -179,10 +219,10 @@ public sealed class WavesTests
         Assert.True(c.HasCondition("scorched"));
     }
 
-    // ---- Mirage for a group
+    // ---- Mirage is self only
 
     [Fact]
-    public void Mirage_AgainstAnAreaSpell_LowersItForTheReactorAndItsAlliesInRange()
+    public void Mirage_AgainstAnAreaSpell_LowersItForTheReactorOnly()
     {
         var battle = Started(
             ["Ab..c"], new FixedDiceRoller(20, 1, 2, 15, 4), Caster(Charge, Mirage), Friend('b'),
@@ -192,16 +232,17 @@ public sealed class WavesTests
 
         var result = battle.Use('c', Blast, 'A');
 
-        Assert.Equal(2, result.Events.OfType<AttackMiraged>().Count());
+        Assert.Single(result.Events.OfType<AttackMiraged>());
         Assert.Single(result.Events.OfType<ReactionUsed>());
-        Assert.All(result.Events.OfType<AttackRolled>(), r => Assert.Equal(RollOutcome.Graze, r.Outcome));
-        Assert.Equal((17, 27), (battle.UnitOf('A').Hp, battle.UnitOf('b').Hp)); // (4 + 2) halved
+        Assert.Equal(
+            [RollOutcome.Graze, RollOutcome.Hit],
+            result.Events.OfType<AttackRolled>().OrderBy(r => r.Target == Id('A') ? 0 : 1).Select(r => r.Outcome));
+        Assert.Equal((17, 24), (battle.UnitOf('A').Hp, battle.UnitOf('b').Hp)); // A: (4 + 2) halved; b: 4 + 2
         Assert.False(battle.UnitOf('A').HasCondition(Charged));
-        Assert.Equal(9, battle.UnitOf('A').Mana.Value);
     }
 
     [Fact]
-    public void Mirage_ProtectsAnAllyWithinTwo_AgainstAWeaponAttack()
+    public void Mirage_IsNotOffered_ToProtectAnAlly()
     {
         var battle = Started(["A.bc"], new FixedDiceRoller(20, 1, 2, 15, 4), Caster(Charge, Mirage), Friend('b'), Foe('c'));
         battle.Use('A', Charge, 'A');
@@ -209,44 +250,38 @@ public sealed class WavesTests
 
         var result = battle.Use('c', TestContent.Strike, 'b');
 
-        Assert.Contains(result.Events, e => e is AttackMiraged);
-        Assert.Equal(RollOutcome.Graze, result.Events.OfType<AttackRolled>().Single().Outcome);
+        Assert.DoesNotContain(result.Events, e => e is AttackMiraged);
+        Assert.Equal(RollOutcome.Hit, result.Events.OfType<AttackRolled>().Single().Outcome);
     }
 
-    // ---- Blinding Flash
+    // ---- Sunburst
 
     [Fact]
-    public void BlindingFlash_SpendsTheTargetsChargedAndAnother_LightsTheDarkness_DamagesAndBlinds()
+    public void Sunburst_DrawsTwoCharges_LightsTheDarkness_DamagesAndBlinds()
     {
         var engine = Dark(["A...c", "....."], new FixedDiceRoller(20, 1, 15, 3), [new GridPos(3, 1)],
-            Caster(Charge, BlindingFlash), Foe('c'));
+            Caster(Charge, Sunburst), Foe('c'));
         engine.Execute(new UseAbilityCommand(Id('A'), Charge.Id, new GridPos(4, 0)));
         engine.Execute(new UseAbilityCommand(Id('A'), Charge.Id, new GridPos(0, 0)));
 
-        var result = engine.Execute(new UseAbilityCommand(Id('A'), BlindingFlash.Id, new GridPos(4, 0)));
+        var result = engine.Execute(new UseAbilityCommand(Id('A'), Sunburst.Id, new GridPos(4, 0)));
 
         Assert.True(result.IsAccepted);
         var c = engine.State.GetUnit(Id('c'));
         Assert.False(c.HasCondition(Charged));
-        Assert.False(engine.State.GetUnit(Id('A')).HasCondition(Charged)); // the Draw: the target can't pay it too
+        Assert.False(engine.State.GetUnit(Id('A')).HasCondition(Charged)); // the nearest charge: yours
         Assert.False(engine.State.AreaEffects.Has(new GridPos(3, 1), AreaEffect.Darkness));
         Assert.Equal(25, c.Hp);
         Assert.True(c.HasCondition("blinded"));
     }
 
     [Fact]
-    public void BlindingFlash_NeedsAnotherCharged_AndCantAimAtAUnitInDarkness()
+    public void Sunburst_NeedsTwoCharges()
     {
-        var alone = Dark(["A...c"], new FixedDiceRoller(20, 1), [], Caster(Charge, BlindingFlash), Foe('c'));
+        var alone = Dark(["A...c"], new FixedDiceRoller(20, 1), [], Caster(Charge, Sunburst), Foe('c'));
         alone.Execute(new UseAbilityCommand(Id('A'), Charge.Id, new GridPos(4, 0)));
         Assert.Equal(ValidationReason.NoChargeToSpend,
-            alone.Validate(new UseAbilityCommand(Id('A'), BlindingFlash.Id, new GridPos(4, 0))).Reason);
-
-        var hidden = Dark(["A...c"], new FixedDiceRoller(20, 1), [new GridPos(4, 0)], Caster(Charge, BlindingFlash), Foe('c'));
-        hidden.Execute(new UseAbilityCommand(Id('A'), Charge.Id, new GridPos(4, 0)));
-        hidden.Execute(new UseAbilityCommand(Id('A'), Charge.Id, new GridPos(0, 0)));
-        Assert.Equal(ValidationReason.TargetInDarkness,
-            hidden.Validate(new UseAbilityCommand(Id('A'), BlindingFlash.Id, new GridPos(4, 0))).Reason);
+            alone.Validate(new UseAbilityCommand(Id('A'), Sunburst.Id, new GridPos(4, 0))).Reason);
     }
 
     // ---- setup

@@ -109,29 +109,15 @@ public sealed class WaterTests
     [Fact]
     public void ArcDischarge_JumpsThroughAWetEnemy_WhichStaysWet()
     {
-        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 20, 15, 3, 3, 15, 4),
+        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 20, 15, 3, 3, 4),
             Arcwright(TestContent.SoakField(0), TestContent.ArcDischarge), Foe('c'), Foe('d'));
         battle.Use('A', TestContent.SoakField(0), new GridPos(5, 0));
 
         var result = battle.Use('A', TestContent.ArcDischarge, 'c');
 
         Assert.Equal([new LightningJumped(Id('c'), Id('d'))], result.Events.OfType<LightningJumped>());
-        Assert.Equal(24, battle.UnitOf('d').Hp); // its own roll: 1d6 + Might
+        Assert.Equal(24, battle.UnitOf('d').Hp); // the same d20, its own damage: 1d6 + Might
         Assert.True(battle.UnitOf('d').HasCondition(Wet));
-    }
-
-    [Fact]
-    public void ConduitLine_AcceptsWetEnds()
-    {
-        var battle = Started(["A.c..d"], new FixedDiceRoller(20, 1, 1, 20, 15, 15, 5),
-            Arcwright(TestContent.SoakField(2), TestContent.ConduitLine), Foe('c'), Foe('d'));
-        battle.Use('A', TestContent.SoakField(2), new GridPos(4, 0)); // c and d
-
-        var result = Pair(battle, TestContent.ConduitLine, 'c', 'd');
-
-        Assert.True(result.IsAccepted);
-        Assert.Equal([7, 7], result.Events.OfType<DamageDealt>().Select(d => d.Amount));
-        Assert.True(battle.UnitOf('c').HasCondition(Wet));
     }
 
     [Fact]

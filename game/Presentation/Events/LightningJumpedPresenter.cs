@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Draws a lightning bolt from the unit the chain left to the enemy it jumps to (its own roll follows).</summary>
+/// <summary>Draws a lightning bolt from the unit the chain left to the enemy it jumps to (the cast's d20 is judged against it next).</summary>
 public sealed class LightningJumpedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<LightningJumped>
 {

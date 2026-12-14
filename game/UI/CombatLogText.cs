@@ -42,10 +42,10 @@ public static class CombatLogText
         ResourceChanged e => Resource(state, e),
         UnitPushed e => Pushed(state, e),
         LightningJumped e => $"  Lightning jumps from {Name(state, e.From)} to {Name(state, e.To)}",
-        UnitTeleported e => $"  {Name(state, e.Unit)} arc-steps to ({e.To.X}, {e.To.Y})",
-        OrbStruck e => $"  {Name(state, e.Caster)}'s Ball Lightning strikes {Name(state, e.Target)}",
+        UnitTeleported e => $"  {Name(state, e.Unit)} teleports to ({e.To.X}, {e.To.Y})",
+        OrbStruck e => $"  {Name(state, e.Caster)}'s Ball Lightning strikes {string.Join(", ", e.Targets.Select(id => Name(state, id)))}",
         ShotRicocheted e => $"  The shot ricochets from {Name(state, e.From)} to {Name(state, e.To)}",
-        ConditionApplied { Stacks: > 1 } e => $"  {Name(state, e.Unit)}: {e.Name} ×{e.Stacks}",
+        ConditionApplied e when e.Stacks > 1 || Crpg.Game.Presentation.Units.ConditionBadges.Stacking(e.ConditionId) => $"  {Name(state, e.Unit)}: {e.Name} ×{e.Stacks}",
         ConditionApplied { Turns: 0 } e => $"  {Name(state, e.Unit)} is {e.Name} ({ConditionText(state, e.Unit, e.ConditionId)})",
         ConditionApplied e => $"  {Name(state, e.Unit)} is {e.Name} for {e.Turns} {(e.Turns == 1 ? "turn" : "turns")}"
             + $"{(e.Clock != e.Unit ? $" of {Name(state, e.Clock)}" : "")} ({ConditionText(state, e.Unit, e.ConditionId)})",
@@ -159,7 +159,7 @@ public static class CombatLogText
         var about = e.Trigger switch
         {
             ReactionTrigger.ProjectileHit => $" ({Name(state, e.Source)}'s shot at {Name(state, e.Target)})",
-            ReactionTrigger.MeleeAttack => $" ({Name(state, e.Source)}'s attack)",
+            ReactionTrigger.EnteredReach => $" ({Name(state, e.Source)} closes in)",
             ReactionTrigger.ForcedMovement => $" ({Name(state, e.Source)} moving {Name(state, e.Target)})",
             ReactionTrigger.AttackLanded => $" ({Name(state, e.Source)}'s attack)",
             ReactionTrigger.Afflicted => $" ({Name(state, e.Source)}'s hit on {Name(state, e.Target)})",

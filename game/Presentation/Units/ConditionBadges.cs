@@ -16,16 +16,16 @@ public partial class ConditionBadges : Node2D
         ["arrested"] = "Ar", ["slow"] = "Sl", ["orbit_locked"] = "Or", ["levitated"] = "Lv", ["overheated"] = "Oh",
         ["frostbite"] = "Fb", ["scorched"] = "Sc", ["chilled"] = "Cl", ["frost_tip"] = "FT", ["searing_weapon"] = "SW",
         ["wet"] = "We", ["blind"] = "Bl",
-        ["blinded"] = "Bl", ["static_charge"] = "SC", ["charged"] = "Ch", ["magnetic_aura"] = "MA",
+        ["blinded"] = "Bl", ["charged"] = "Ch",
         ["dazzled"] = "Dz", ["veiled"] = "Ve", ["silenced"] = "Si", ["luminous_aura"] = "LA", ["pinned"] = "Pi", ["stoneskin"] = "Sk",
         ["venom_coating"] = "VC", ["poisoned"] = "Po", ["corroded"] = "Co", ["corruption"] = "Cr",
-        ["superconductor"] = "Su", ["stunned"] = "St", ["hardened"] = "Hd", ["radiated"] = "Ra",
+        ["capacitor"] = "Cp", ["stunned"] = "St", ["boosted"] = "Bo", ["hardened"] = "Hd", ["radiated"] = "Ra",
     };
 
     private static readonly HashSet<string> Helpful =
     [
-        "frost_tip", "searing_weapon", "static_charge", "magnetic_aura", "veiled", "luminous_aura",
-        "stoneskin", "venom_coating", "superconductor", "hardened",
+        "frost_tip", "searing_weapon", "veiled", "luminous_aura",
+        "stoneskin", "venom_coating", "capacitor", "boosted", "hardened",
     ];
 
     private static readonly HashSet<string> Neutral = ["wet", "charged", "levitated"];
@@ -54,13 +54,13 @@ public partial class ConditionBadges : Node2D
     public int Count => _shown.Count;
 
     /// <summary>
-    /// Shows <paramref name="conditionId"/> (added at the end, or updated in place when already shown); stacks above 1
-    /// are appended to the label. Unknown ids use the name's initials.
+    /// Shows <paramref name="conditionId"/> (added at the end, or updated in place when already shown); a stacking
+    /// condition's count (Capacitor) is appended as <c>×n</c>, ×1 included. Unknown ids use the name's initials.
     /// </summary>
     public void Set(string conditionId, string name, int stacks = 1)
     {
         var text = Labels.GetValueOrDefault(conditionId) ?? Initials(name);
-        text = stacks > 1 ? $"{text}{stacks}" : text;
+        text = stacks > 1 || Stacking(conditionId) ? $"{text}×{stacks}" : text; // ×1 too: never read as turns
         var index = _shown.FindIndex(s => s.Id == conditionId);
         if (index >= 0)
         {
@@ -117,4 +117,8 @@ public partial class ConditionBadges : Node2D
 
     private static string Initials(string name) =>
         string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0])));
+
+    /// <summary>Whether the condition stacks (Rulebook §7: Capacitor, Corruption).</summary>
+    public static bool Stacking(string conditionId) =>
+        Crpg.Core.Conditions.ConditionCatalog.Default.All.Any(c => c.Id == conditionId && c.Stacks);
 }

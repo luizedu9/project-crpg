@@ -27,7 +27,7 @@ public static class ReactionText
     public static string Window(ReactionTrigger trigger) => trigger switch
     {
         ReactionTrigger.OpportunityAttack => "Opportunity attack",
-        ReactionTrigger.MeleeAttack => "Before the roll",
+        ReactionTrigger.EnteredReach => "Enemy closes in",
         ReactionTrigger.MeleeHit or ReactionTrigger.AllyHurt => "After effects",
         _ => "Before effects",
     };
@@ -89,7 +89,7 @@ public static class ReactionText
             ReactionTrigger.MeleeHit =>
                 $"{source.Definition.Name}'s melee attack hit {target.Definition.Name} ({reaction.Amount} damage).",
             ReactionTrigger.Heat => $"{source.Definition.Name}'s fire is about to heat {target.Definition.Name}.",
-            ReactionTrigger.MeleeAttack => $"{source.Definition.Name} is about to attack {target.Definition.Name} in melee.",
+            ReactionTrigger.EnteredReach => $"{source.Definition.Name} steps next to {target.Definition.Name}.",
             ReactionTrigger.ForcedMovement => $"{source.Definition.Name} is about to move {target.Definition.Name}.",
             ReactionTrigger.AttackLanded =>
                 $"{source.Definition.Name}'s attack would land on {target.Definition.Name} ({reaction.Amount}).",
@@ -126,10 +126,10 @@ public static class ReactionText
         {
             DeflectEffect d => $"+{d.DefenseBonus} Defense against it, recalculated (a natural 20 becomes a Hit)",
             CryoSnapEffect c => $"apply Chilled to the attacker; you gain {c.Heat} Heat",
-            JoltEffect j => $"the attack is lost; the attacker takes {j.Damage} + Might Electric",
+            JoltEffect j => $"roll to hit: it takes {j.Damage} + Might Electric and becomes Charged",
             QuenchEffect => "no Scorched applied to you and your allies in range; each becomes Wet",
             AnchorEffect => "it doesn't move",
-            MirageEffect => "the attack drops one tier (against an area spell, for you and your allies in range too)",
+            MirageEffect => "the attack on you drops one tier",
             EquivalenceEffect e => $"for the rest of it, the attacker takes the conditions, heat and cold meant for you and "
                 + $"your allies within {e.Reach}, and half of the damage",
             _ => ability.Name,

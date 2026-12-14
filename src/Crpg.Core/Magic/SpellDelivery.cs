@@ -11,7 +11,7 @@ public static class SpellDelivery
 {
     /// <summary>The delivery of a spell with <paramref name="maxRange"/>, <paramref name="area"/> and <paramref name="effects"/>.</summary>
     public static Delivery For(int maxRange, SpellArea? area, IEnumerable<SpellEffect>? effects = null) =>
-        maxRange > 1 && area is not (ConeArea or LineArea) && effects?.Any(e => e is DashEffect) != true
+        maxRange > 1 && area is not (ConeArea or LineArea or RayArea) && effects?.Any(e => e is DashEffect) != true
             ? Delivery.Ranged
             : Delivery.Melee;
 }

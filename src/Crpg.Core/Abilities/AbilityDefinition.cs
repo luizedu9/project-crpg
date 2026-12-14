@@ -101,6 +101,12 @@ public sealed record AbilityDefinition(
         e is DamageEffect or MomentumStrikeEffect or DashEffect or PushEffect or PullEffect or SlideEffect or GravityWellEffect
             or DropEffect or OrbitLockEffect) == true;
 
+    /// <summary>
+    /// A weapon that runs on charge (the Electric Wand, Rulebook §8): each use spends one Charged from the user or a unit
+    /// within this many cells — the user's own first, then the nearest (<c>Magic.ChargedWeapon</c>); null = none.
+    /// </summary>
+    public int? ChargeReach { get; init; }
+
     /// <summary>True for abilities offered as reactions (never used with a command).</summary>
     public bool IsReaction => Cost == AbilityCost.Reaction;
 }

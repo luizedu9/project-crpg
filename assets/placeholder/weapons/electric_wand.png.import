@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clr2bhk2m1f1r"
-path="res://.godot/imported/superconductor.png-a241053460622fec265e09b83b32a2db.ctex"
+uid="uid://6aqybjsovp4n"
+path="res://.godot/imported/electric_wand.png-c31805afca42cc3a543ca1ba5fd35afe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/electric/superconductor.png"
-dest_files=["res://.godot/imported/superconductor.png-a241053460622fec265e09b83b32a2db.ctex"]
+source_file="res://assets/placeholder/weapons/electric_wand.png"
+dest_files=["res://.godot/imported/electric_wand.png-c31805afca42cc3a543ca1ba5fd35afe.ctex"]
 
 [params]
 

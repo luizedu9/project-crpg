@@ -33,7 +33,8 @@ public sealed class PlayerTurnController
     private bool _reopenInventory;
     private UnitId _unit;
     private int? _abilityIndex;
-    private GridPos? _firstTarget; // a two-target spell's first pick (Conduit Line, Rulebook §14)
+    private GridPos? _firstTarget; // a two-target spell's first pick (Forked Spark, Orbit Lock; Rulebook §11, §14)
+    private bool _confirming; // a spell on oneself with a range, waiting for Done (Grid Collapse, Capacitor)
     private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Wind, a Draw; Rulebook §12, §13)
     private readonly List<GridPos> _picked = [];
     private string? _option; // the choice picked at the target (Transmute, Transpose; Rulebook §17)
@@ -329,6 +330,7 @@ public sealed class PlayerTurnController
         _abilityIndex = null;
         _firstTarget = null;
         _pickCenter = null;
+        _confirming = false;
         _option = null;
         _picked.Clear();
         _actionBar.SetSelected(null);
@@ -354,6 +356,7 @@ public sealed class PlayerTurnController
         _abilityIndex = index;
         _firstTarget = null;
         _pickCenter = null;
+        _confirming = false;
         _option = null;
         _picked.Clear();
         _highlights.ShowPicked([]);
@@ -361,10 +364,49 @@ public sealed class PlayerTurnController
         Mode = InputMode.Targeting;
         _highlights.ShowTargeting(_engine.GetTargetingArea(_unit, Self.Abilities[index].Id));
         UpdateHover();
-        if (Self.Abilities[index].TargetRule == TargetRule.Self)
+        if (Self.Abilities[index] is { TargetRule: TargetRule.Self } own && HasSelfRange(own))
+        {
+            _confirming = true; // its range shows; Done (or a click on oneself) casts it
+            _pickCenter = Self.Position;
+            UpdateHover();
+        }
+        else if (Self.Abilities[index].TargetRule == TargetRule.Self)
         {
             OnCellClicked(Self.Position); // a spell on oneself casts at once (or goes on to its picks)
         }
+    }
+
+    /// <summary>A spell on oneself that reaches other cells: an area around the caster, or a Draw's reach (Capacitor).</summary>
+    private static bool HasSelfRange(AbilityDefinition ability) =>
+        ability.Spell is { } spell && (spell.Area is not null || spell.Cost is ChargeCost);
+
+    /// <summary>
+    /// The cells a spell on oneself reaches (<see cref="HasSelfRange"/>): its area, or every cell within its Draw's reach.
+    /// </summary>
+    private List<GridPos> SelfRange(AbilityDefinition ability)
+    {
+        var center = Self.Position;
+        if (ability.Spell?.Area is not null)
+        {
+            return _engine.GetAreaCells(_unit, ability.Id, center).ToList();
+        }
+
+        var reach = ability.Spell?.Cost is ChargeCost charge ? charge.Reach : 0;
+        var map = _engine.State.Map;
+        var cells = new List<GridPos>();
+        for (var y = center.Y - reach; y <= center.Y + reach; y++)
+        {
+            for (var x = center.X - reach; x <= center.X + reach; x++)
+            {
+                var cell = new GridPos(x, y);
+                if (map.Contains(cell) && Octagonal.Distance(center, cell) <= reach)
+                {
+                    cells.Add(cell);
+                }
+            }
+        }
+
+        return cells;
     }
 
     /// <summary>The Done button: cast the spell being picked for with the picks so far.</summary>
@@ -414,6 +456,10 @@ public sealed class PlayerTurnController
         if (_inventory.IsOpen)
         {
             _inventory.Close();
+        }
+        else if (Mode == InputMode.Targeting && _confirming)
+        {
+            EnterDefaultMode(); // a spell on oneself has no target to go back to
         }
         else if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { } picking)
         {
@@ -474,6 +520,14 @@ public sealed class PlayerTurnController
         else if (Mode == InputMode.Move && _reachable?.CanReach(cell) == true)
         {
             Complete(new MoveCommand(_unit, cell));
+        }
+        else if (Mode == InputMode.Targeting && _confirming && SelectedAbility is { } own
+            && own.Spell?.Effects.OfType<ICellChoice>().Any() != true)
+        {
+            if (cell == Self.Position)
+            {
+                Complete(PickedCommand(own, cell)); // like Done
+            }
         }
         else if (Mode == InputMode.Targeting && _pickCenter is null && SelectedAbility is { } pair && IsTwoStep(pair))
         {
@@ -577,10 +631,9 @@ public sealed class PlayerTurnController
     private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargeCost;
 
     /// <summary>
-    /// A spell with a second click: Conduit Line's second unit (Rulebook §14), or the caster's landing for Arc Step (§14).
+    /// A spell with a second click: Forked Spark's or Orbit Lock's second unit (Rulebook §11, §14).
     /// </summary>
-    private static bool IsTwoStep(AbilityDefinition ability) =>
-        ability.Spell is { } spell && (spell.SecondTarget || SpellMoves.PicksDestination(spell));
+    private static bool IsTwoStep(AbilityDefinition ability) => ability.Spell is { SecondTarget: true };
 
     private void UpdateHover()
     {
@@ -596,6 +649,11 @@ public sealed class PlayerTurnController
         _highlights.ShowArea([]);
         _highlights.ShowSightLine(null, null);
         _tooltip.HideText();
+        if (IsActive && Mode == InputMode.Targeting && _confirming && SelectedAbility is { } own)
+        {
+            _highlights.ShowArea(SelfRange(own)); // stays while the player decides
+        }
+
         if (!IsActive || cell is not { } hovered)
         {
             return;
@@ -605,7 +663,10 @@ public sealed class PlayerTurnController
         var unitThere = _engine.State.UnitAt(hovered) is { IsHidden: false } seen ? seen : null; // ambushers stay unseen
         if (Mode == InputMode.Targeting && _pickCenter is not null && SelectedAbility is { Spell.Area: null } picker)
         {
-            _tooltip.ShowText(IsChargeSpell(picker) ? TooltipText.ForChargePicking()
+            var confirm = _engine.Validate(PickedCommand(picker, _pickCenter.Value));
+            _tooltip.ShowText(_confirming
+                ? confirm.IsValid ? $"{picker.Name}: Done, or click yourself, to cast" : TooltipText.ForReason(confirm.Reason)
+                : IsChargeSpell(picker) ? TooltipText.ForChargePicking()
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -615,6 +676,7 @@ public sealed class PlayerTurnController
             _highlights.ShowArea(cells);
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var picking = _pickCenter is null ? ""
+                : _confirming && area.Spell!.Effects.OfType<ICellChoice>().Any() != true ? "\nDone, or click yourself, to cast"
                 : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
                 : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
@@ -736,7 +798,7 @@ public sealed class PlayerTurnController
 
     /// <summary>
     /// Hover while targeting a two-target spell (Rulebook §14): before the first pick, the unit's preview (or "pick
-    /// the first target"); after it, the first target stays marked and Conduit Line shows its line to the hovered unit.
+    /// the first target"); after it, the first target stays marked.
     /// </summary>
     private void ShowPairHover(AbilityDefinition pair, GridPos hovered, Unit? unitThere)
     {
@@ -753,21 +815,7 @@ public sealed class PlayerTurnController
             return;
         }
 
-        if (SpellMoves.PicksDestination(pair.Spell!))
-        {
-            // Arc Step (Rulebook §14): the jump to the hovered landing, when it is one
-            var moved = _engine.State.UnitAt(first);
-            var path = moved is null ? null : SpellMoves.Path(_engine.State, Self, pair.Spell!, moved, hovered);
-            _highlights.ShowArea(path ?? [first]);
-            _tooltip.ShowText(path is null ? TooltipText.ForReason(ValidationReason.InvalidDestination)
-                : TooltipText.ForAttack(moved!, _engine.PreviewAbility(_unit, pair.Id, first, hovered), ability: pair));
-            return;
-        }
-
-        var line = pair.Spell!.Conductor is not null && hovered != first
-            ? BattleEngine.GetConduitLineCells(first, hovered)
-            : [first];
-        _highlights.ShowArea(line);
+        _highlights.ShowArea([first]);
         if (unitThere is not null)
         {
             _tooltip.ShowText(TooltipText.ForAttack(

@@ -5,8 +5,8 @@ using Godot;
 namespace Crpg.Game.Data;
 
 /// <summary>
-/// Jolt effect content (Rulebook §14): an enemy about to attack the reactor in melee loses the attack and takes Electric
-/// damage; still Charged, it is grounded.
+/// Jolt effect content (Rulebook §14): an enemy walking into the reactor's melee reach is rolled against; a Hit deals
+/// Electric damage and makes it Charged.
 /// </summary>
 [GlobalClass]
 public partial class JoltEffectResource : SpellEffectResource

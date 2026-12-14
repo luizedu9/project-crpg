@@ -52,18 +52,13 @@ internal static class StateOps
     }
 
     /// <summary>
-    /// Pays a spell's cost <paramref name="plan"/> (Rulebook §9.2): the Charged units drawn lose it, then each pool change
+    /// Pays a spell's cost <paramref name="plan"/> (Rulebook §9.2): the Charged units drawn lose it (in god mode too), then each pool change
     /// (cause <c>Cost</c>). Casting with HP (Rulebook §9.3): the caster gains 1 Corruption, then pays
     /// <see cref="CostPlan.Hp"/> (<see cref="HpSpent"/>; the plan was made before the new stack, with it counted).
     /// Spending <see cref="MagicRules.ChargedKineticSpent"/> or more kinetic makes the caster Charged (Rulebook §9.4).
     /// </summary>
     internal static void PayCost(BattleState state, Unit caster, CostPlan plan, List<IBattleEvent> events)
     {
-        if (caster.GodMode)
-        {
-            return; // the god-mode cheat (PROJECT_SPEC §4.12): the plan stands, nothing is taken
-        }
-
         foreach (var charge in plan.SpentConditions)
         {
             var unit = state.GetUnit(charge.Unit);
@@ -72,6 +67,11 @@ internal static class StateOps
                 unit.RemoveCondition(charge.ConditionId); // a Draw: one Charged from each payer (Rulebook §9.7)
                 events.Add(new ConditionRemoved(unit.Id, held.Definition.Id, held.Definition.Name));
             }
+        }
+
+        if (caster.GodMode)
+        {
+            return; // the god-mode cheat (PROJECT_SPEC §4.12): the charges go, but no pool or HP is taken
         }
 
         foreach (var change in plan.Changes)
@@ -135,6 +135,11 @@ internal static class StateOps
             : unit.Id;
         var held = unit.Conditions.FirstOrDefault(c => c.Definition.Id == condition.Id);
         var stacks = condition.Stacks && held is not null ? held.Stacks + 1 : 1;
+        if (condition.MaxStacks > 0)
+        {
+            stacks = Math.Min(stacks, condition.MaxStacks);
+        }
+
         unit.SetCondition(new ActiveCondition(condition, condition.DurationTurns, state.ActiveUnit == clock)
         {
             Clock = clock,

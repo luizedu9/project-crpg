@@ -4,7 +4,7 @@ using Crpg.Game.Presentation.Units;
 
 namespace Crpg.Game.Presentation.Events;
 
-/// <summary>Flies Ricochet's shot from the unit it hit to the enemy it bounces to (its own roll follows; Rulebook §10).</summary>
+/// <summary>Flies Ricochet's shot from the unit it hit to the enemy it bounces to (the shot's d20 is judged against it next; Rulebook §10).</summary>
 public sealed class ShotRicochetedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
     : IEventPresenter<ShotRicocheted>
 {

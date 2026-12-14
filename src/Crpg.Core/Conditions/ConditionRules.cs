@@ -122,13 +122,6 @@ public static class ConditionRules
     public static bool ConductsLightning(IEnumerable<ActiveCondition> conditions) =>
         conditions.Any(c => c.Definition.Effects.OfType<ConductsLightning>().Any());
 
-    /// <summary>The auras the conditions give their holder (Magnetic Aura's <see cref="ChargeAura"/>).</summary>
-    public static IEnumerable<ChargeAura> Auras(IEnumerable<ActiveCondition> conditions)
-    {
-        ArgumentNullException.ThrowIfNull(conditions);
-        return conditions.SelectMany(c => c.Definition.Effects.OfType<ChargeAura>());
-    }
-
     /// <summary>The reach of the holder's <see cref="Veil"/> (Veiled: 1), or null when it isn't veiled.</summary>
     public static int? VeilReach(IEnumerable<ActiveCondition> conditions)
     {

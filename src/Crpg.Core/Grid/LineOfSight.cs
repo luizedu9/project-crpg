@@ -66,6 +66,40 @@ public static class LineOfSight
     }
 
     /// <summary>
+    /// A thin ray (Lightning Bolt, Rulebook §4.7): the cells a straight segment from <paramref name="from"/>'s center
+    /// through <paramref name="toward"/>'s center enters, at any angle and beyond <paramref name="toward"/>, nearest first,
+    /// one cell per step (through a corner it goes straight to the diagonal cell). It takes every cell within
+    /// <paramref name="length"/> of <paramref name="from"/> (octagonal distance, a radius) and stops before the map edge,
+    /// a cell that isn't walkable (a wall, a Stone Wall, a chasm), or a corner whose two side cells both block sight.
+    /// Empty when <paramref name="toward"/> is <paramref name="from"/>.
+    /// </summary>
+    public static IReadOnlyList<GridPos> Ray(GridMap map, GridPos from, GridPos toward, int length)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var (dx, dy) = (toward.X - from.X, toward.Y - from.Y);
+        var cells = new List<GridPos>();
+        if ((dx, dy) == (0, 0) || length <= 0)
+        {
+            return cells;
+        }
+
+        var scale = (2 * length / Math.Max(Math.Abs(dx), Math.Abs(dy))) + 2; // a far point on the same ray
+        var far = new GridPos(from.X + (dx * scale), from.Y + (dy * scale));
+        foreach (var (cell, corner) in Steps(from, far))
+        {
+            if (Octagonal.Distance(from, cell) > length || !map.Contains(cell) || !map.IsWalkable(cell)
+                || (corner is { } c && map.Contains(c.A) && map.Contains(c.B) && map.BlocksSight(c.A) && map.BlocksSight(c.B)))
+            {
+                break;
+            }
+
+            cells.Add(cell);
+        }
+
+        return cells;
+    }
+
+    /// <summary>
     /// Walks the segment cell by cell. Each step enters <c>Cell</c>; when it does so exactly through a corner,
     /// <c>Corner</c> holds the two side cells the segment touches on the way.
     /// </summary>

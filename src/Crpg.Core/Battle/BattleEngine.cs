@@ -256,22 +256,13 @@ public sealed class BattleEngine
     }
 
     /// <summary>
-    /// A two-target spell (Conduit Line; Rulebook §14) after its first target <paramref name="first"/>: the range
+    /// A two-target spell (Forked Spark, Orbit Lock; Rulebook §11, §14) after its first target <paramref name="first"/>: the range
     /// cells again, and the second targets that would be accepted now.
     /// </summary>
     public TargetingArea GetSecondTargetingArea(UnitId unit, AbilityId ability, GridPos first)
     {
         var area = GetTargetingArea(unit, ability);
         var cells = area.VisibleCells.Concat(area.BlockedCells);
-        var user = _state.GetUnit(unit);
-        if (RequireAbility(user, ability).Spell is { } spell && SpellMoves.PicksDestination(spell))
-        {
-            // Arc Step (Rulebook §14): the landings beside the first target, not the spell's range
-            cells = _state.UnitAt(first) is { } carried ? SpellMoves.Destinations(_state, user, spell, carried) : [];
-            var destinations = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
-            return new TargetingArea(destinations, [], destinations);
-        }
-
         var valid = cells.Where(c => Validate(new UseAbilityCommand(unit, ability, first, c)).IsValid).ToList();
         return area with { ValidTargets = valid };
     }
@@ -288,8 +279,6 @@ public sealed class BattleEngine
             : Lightning.ChainPath(_state, spell, _state.GetUnit(unit), first).Select(j => (j.From.Id, j.To.Id)).ToList();
     }
 
-    /// <summary>Conduit Line's cells (Rulebook §14): the line between two targets' cells, both included.</summary>
-    public static IReadOnlyList<GridPos> GetConduitLineCells(GridPos first, GridPos second) => Lightning.ConduitLineCells(first, second);
 
     /// <summary>
     /// The units an area spell (Rulebook §4.7) would resolve if <paramref name="unit"/> cast it at

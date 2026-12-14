@@ -57,7 +57,7 @@ public static class CellChoices
         ArgumentNullException.ThrowIfNull(spell);
         if (spell.Cost is ChargeCost charge)
         {
-            return charge.Draw; // the caster picks which Charged units pay (Rulebook §9.7)
+            return charge.All || charge.Nearest ? 0 : charge.Draw; // the caster picks which Charged units pay (Rulebook §9.7); Capacitor takes all, Waves the nearest
         }
 
         return spell.Effects.OfType<ICellChoice>().Sum(c => c.MaxCells);

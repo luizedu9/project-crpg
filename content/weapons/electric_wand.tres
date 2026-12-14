@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_ability"]
+[ext_resource type="Resource" path="res://content/abilities/wand_zap.tres" id="2_zap"]
+[ext_resource type="Script" path="res://game/Data/WeaponResource.cs" id="3_weapon"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/weapons/electric_wand.png" id="4_sprite"]
+
+[resource]
+script = ExtResource("3_weapon")
+Id = "electric_wand"
+Name = "Electric Wand"
+Description = "A copper rod wound with wire. It fires only on stored charge: yours first, else the nearest Charged unit within 3."
+Sprite = ExtResource("4_sprite")
+Abilities = Array[ExtResource("1_ability")]([ExtResource("2_zap")])

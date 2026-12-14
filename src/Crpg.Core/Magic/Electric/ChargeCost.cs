@@ -20,7 +20,20 @@ public sealed record ChargeCost(int Mana, int Draw = 1, string ConditionId = "ch
     /// A Waves area spell (Rulebook §9.7, §15): the units in its own area can pay the Draw too, whatever their distance
     /// (<c>Waves.AreaUnits</c>). Before the target is known (no area given), any Charged unit on the map counts.
     /// </summary>
+    /// <remarks>Waves draws are never picked: <see cref="Nearest"/>.</remarks>
     public bool FromArea { get; init; }
+
+    /// <summary>
+    /// Draw every charge (Capacitor, Rulebook §14): every Charged unit in reach pays, no picking; the spell needs at least
+    /// <see cref="Draw"/> of them.
+    /// </summary>
+    public bool All { get; init; }
+
+    /// <summary>
+    /// Every Waves spell (Rulebook §9.7, §15): the Draw takes the Charged units nearest the caster, any side (the caster
+    /// itself first, at distance 0), and the caster can't pick them.
+    /// </summary>
+    public bool Nearest { get; init; }
 
     /// <summary>The mana part only: the Draw needs the battle (<see cref="Plan(Unit, IReadOnlyBattleState)"/>).</summary>
     public override CostPlan Plan(Unit caster) => Energy.GiveMana(caster, Mana);
@@ -51,12 +64,12 @@ public sealed record ChargeCost(int Mana, int Draw = 1, string ConditionId = "ch
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(chosen);
         var sources = Sources(state, caster, spent, area);
-        var payers = chosen
+        var payers = (Nearest ? [] : chosen)
             .Select(cell => sources.FirstOrDefault(u => u.Position == cell))
             .OfType<Unit>()
             .Concat(sources)
             .Distinct()
-            .Take(Draw)
+            .Take(All ? int.MaxValue : Draw)
             .ToList();
         if (payers.Count < Draw)
         {
@@ -71,7 +84,8 @@ public sealed record ChargeCost(int Mana, int Draw = 1, string ConditionId = "ch
 
     /// <summary>
     /// The units whose <see cref="ConditionId"/> <paramref name="caster"/> could draw, in the suggested order: itself,
-    /// then its allies, then the others — each group nearest first, ties row then column; never
+    /// then its allies, then the others — each group nearest first, ties row then column (<see cref="Nearest"/>: itself,
+    /// then every other unit nearest first, any side); never
     /// <paramref name="spent"/> (a target whose Charged the spell spends). With <see cref="FromArea"/>, the units of
     /// <paramref name="area"/> too (every unit when it is null).
     /// </summary>
@@ -84,7 +98,7 @@ public sealed record ChargeCost(int Mana, int Draw = 1, string ConditionId = "ch
             .Where(u => u.IsAlive && !u.IsObject && u.HasCondition(ConditionId) && u.Id != spent?.Id
                 && (Octagonal.Distance(caster.Position, u.Position) <= Reach
                     || (FromArea && (area is null || area.Any(a => a.Id == u.Id)))))
-            .OrderBy(u => u.Id == caster.Id ? 0 : u.Faction == caster.Faction ? 1 : 2)
+            .OrderBy(u => u.Id == caster.Id ? 0 : Nearest || u.Faction == caster.Faction ? 1 : 2)
             .ThenBy(u => Octagonal.Distance(caster.Position, u.Position))
             .ThenBy(u => u.Position.Y)
             .ThenBy(u => u.Position.X)

@@ -10,9 +10,13 @@ namespace Crpg.Core.Battle;
 /// halves its total. Rolls are kept apart by damage type (Quicklime's Chemical and Fire
 /// <c>1d6</c> are two rolls), and the same expression needed twice by one unit (Chain Reaction's <c>1d6</c> per state) is two
 /// rolls, each shared in turn. An area's healing is rolled once too (<see cref="Healing"/>, Panacea).
+/// With <see cref="AttackOnly"/> only the d20 is shared (a chain, a bounce: Rulebook §2.4).
 /// </summary>
 internal sealed class SharedRolls
 {
+    /// <summary>Only the attack d20 is shared; each unit's damage and healing are rolled on their own.</summary>
+    internal bool AttackOnly { get; init; }
+
     private int? _attackDie;
 
     private int? _healing;

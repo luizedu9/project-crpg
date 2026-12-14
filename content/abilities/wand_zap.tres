@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityResource" format=3]
+
+[ext_resource type="Script" path="res://game/Data/AbilityResource.cs" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+Id = "wand_zap"
+Name = "Zap"
+Description = "1d8 + Might Electric. Needs a Charged unit to fire: each Zap spends one Charged, your own first, else the nearest Charged unit within 3 (ally or enemy). With none in reach, the wand can't be used."
+ChargeReach = 3
+Delivery = 1
+CostTokens = 2
+MinRange = 2
+MaxRange = 6
+Damage = "1d8"
+DamageType = 3
+VisualId = "spark"
+AttackAttribute = 1
+SpendsCharge = true

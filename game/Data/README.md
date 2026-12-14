@@ -13,10 +13,10 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `AbilityResource.cs` | Ability content (PROJECT_SPEC §4.2) edited as `content/abilities/*.tres`; mapped by `ContentMapper`. |
 | `AmmunitionResource.cs` | Ammunition content edited as `content/ammunition/*.tres` (Rulebook §8): stacks, fits the Ammunition slot. |
 | `AnchorEffectResource.cs` | Anchor effect content (Rulebook §11): a reaction that stops a shove, pull or slide on the caster or an adjacent ally. |
-| `ArcStepEffectResource.cs` | Arc Step effect content (Rulebook §14): the caster teleports to a free cell adjacent to the Charged target. |
 | `BallLightningEffectResource.cs` | Ball Lightning effect content (Rulebook §14): an orb on an empty cell that strikes the nearest Charged or Wet enemy… |
 | `BounceEffectResource.cs` | Bounce effect content (Ricochet, Rulebook §10): how far the shot bounces after a Hit, and its damage there. |
 | `BurnCellsEffectResource.cs` | The spell's area burns (Rulebook §4.9, §12): Flame Line (at once, at most twice per unit) and Inferno (after its rolls). |
+| `CapacitorEffectResource.cs` | Capacitor effect content (Rulebook §14): the caster gains a Capacitor stack for each charge its Draw took. |
 | `ChargeEffectResource.cs` | Charge effect content (Juggernaut, Rulebook §10): the caster charges through enemies in a straight line. |
 | `ChillingEffectResource.cs` | A chilling effect on the target (Rulebook §9.6): Ice spells. |
 | `ChosenBoilEffectResource.cs` | Flashpoint (Rulebook §12): up to N wet cells of the area, picked by the caster, boil into steam. |
@@ -38,7 +38,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `DiffusionEffectResource.cs` | Diffusion (Rulebook §17): the target's chemical conditions spread to the enemies within `Radius` of it. |
 | `ChainReactionEffectResource.cs` | Chain Reaction (Rulebook §17): `PerState` more damage per chemical state on each enemy, at most `MaxBonus`; then the area's… |
 | `FixationEffectResource.cs` | Fixation (Rulebook §17): removes the area's oil, Toxic Cloud and the allies' chemical conditions; a random component… |
-| `FlareEffectResource.cs` | Flare and Blinding Flash effect content (Rulebook §15): lights the darkness near its target; Flare also ends Veiled… |
+| `FlareEffectResource.cs` | Flare and Sunburst effect content (Rulebook §15): lights the darkness near its target; Flare also ends Veiled… |
 | `GainHeatEffectResource.cs` | The caster gains Heat (Rulebook §9.5): `Hit` on a Hit, Critical or Graze (or with no roll), per unit reached, at… |
 | `GearResource.cs` | Worn gear edited as `content/gear/*.tres` (Rulebook §8.8, §8.9): armor (Chest), a shield (Left Hand) or a body… |
 | `GravityWellEffectResource.cs` | Gravity Well effect content (Rulebook §11), on an area spell: cells each unit slides toward the center, on a Graze,… |
@@ -47,7 +47,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `ItemCatalog.cs` | Every item in the content by id (PROJECT_SPEC §4.11): a saved game names items by id, and a hero may carry one that… |
 | `ItemResource.cs` | Base of item content (Rulebook §8): weapons and ammunition derive from it. |
 | `ItemStackResource.cs` | A starting item of a unit (Rulebook §8): the item, how many, and whether it starts equipped. |
-| `JoltEffectResource.cs` | Jolt effect content (Rulebook §14): an enemy about to attack the reactor in melee loses the attack and takes… |
+| `JoltEffectResource.cs` | Jolt effect content (Rulebook §14): an enemy walking into the reactor's melee reach is rolled against; a… |
 | `LoseReactionEffectResource.cs` | Resonant Pulse's effect content (Rulebook §15): on a Hit the target loses its reaction until its next turn. |
 | `MapEntryResource.cs` | Where the party stands when it arrives on a campaign map through an exit (Rulebook §18). |
 | `MapExitResource.cs` | A way off a campaign map (Rulebook §18): its highlighted cells, the map it leads to and the entry of that map the… |

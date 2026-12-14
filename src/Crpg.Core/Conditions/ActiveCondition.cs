@@ -24,7 +24,7 @@ public sealed record ActiveCondition(ConditionDefinition Definition, int TurnsLe
 
     /// <summary>
     /// The dice steps of the unit that gave it (its level, Rulebook §3.4): Poisoned, Radiated, Braced, Accelerated,
-    /// Superconductor and Searing Weapon roll their dice that many sizes bigger; 0 = base dice.
+    /// Capacitor and Searing Weapon roll their dice that many sizes bigger; 0 = base dice.
     /// </summary>
     public int DiceSteps { get; init; }
 

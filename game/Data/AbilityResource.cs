@@ -57,4 +57,13 @@ public partial class AbilityResource : Resource
 
     /// <summary>The ammunition spent when <see cref="UsesAmmunition"/> is set.</summary>
     [Export] public Crpg.Core.Items.AmmoType AmmoType { get; set; }
+
+    /// <summary>The attribute added to its d20 (Rulebook §2.2): Finesse by default; Intellect for the Electric Wand.</summary>
+    [Export] public AttackAttribute AttackAttribute { get; set; } = AttackAttribute.Finesse;
+
+    /// <summary>Each use spends one Charged (the Electric Wand, Rulebook §8): the user's own, else the nearest in reach.</summary>
+    [Export] public bool SpendsCharge { get; set; }
+
+    /// <summary>How far <see cref="SpendsCharge"/> reaches for a Charged unit.</summary>
+    [Export] public int ChargeReach { get; set; } = 2;
 }

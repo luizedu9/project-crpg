@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbu23nmb18akv"
-path="res://.godot/imported/arc_step.png-05ce94498c0e787d32b8398ec9467190.ctex"
+uid="uid://d16a0pjr7u8q5"
+path="res://.godot/imported/magnetic_outburst.png-262822f6a4b0be29353fda69380e39d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/electric/arc_step.png"
-dest_files=["res://.godot/imported/arc_step.png-05ce94498c0e787d32b8398ec9467190.ctex"]
+source_file="res://assets/placeholder/spells/electric/magnetic_outburst.png"
+dest_files=["res://.godot/imported/magnetic_outburst.png-262822f6a4b0be29353fda69380e39d9.ctex"]
 
 [params]
 

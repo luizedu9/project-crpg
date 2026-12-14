@@ -17,4 +17,7 @@ public enum SpellAreaShape
 
     /// <summary>A 2×2 block with the clicked cell as a corner, toward the caster (Rulebook §4.7; Oil Slick).</summary>
     Square,
+
+    /// <summary>A line from the caster through the clicked cell at any angle, <see cref="SpellResource.AreaSize"/> long (Lightning Bolt: 10).</summary>
+    Ray,
 }

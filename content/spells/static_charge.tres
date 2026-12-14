@@ -7,19 +7,19 @@
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_condition")
-ConditionId = "static_charge"
+ConditionId = "charged"
 
 [resource]
 script = ExtResource("s_spell")
 Id = "static_charge"
 Name = "Static Charge"
-AttackAttribute = 2
-Description = "Its next weapon attack makes the target Charged on a Hit (until used, or the end of your next turn)."
+AttackAttribute = 1
+Description = "The target becomes Charged. Against an enemy, roll to hit; you or an ally always succeeds."
 Tier = 1
 CostTokens = 1
 MinRange = 0
 MaxRange = 4
-TargetRule = 6
+TargetRule = 3
 CostMana = 1
 VisualId = "static_charge"
 School = 2

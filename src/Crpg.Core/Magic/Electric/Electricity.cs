@@ -114,10 +114,11 @@ internal static class Electricity
     }
 
     /// <summary>
-    /// The end of a round (Rulebook §5.4), before anything ages: each orb, row by row, strikes its target
-    /// (<see cref="OrbTarget"/>) — <see cref="OrbStruck"/>, a roll with its caster's attack bonus (no reactions at a round's
-    /// end), on a Hit or Graze the damage + its caster's Might as Electric; a Hit grounds a Charged target. An orb whose
-    /// caster is gone, or with no target, does nothing this round.
+    /// The end of a round (Rulebook §5.4), before anything ages: each orb, row by row, strikes every target
+    /// (<see cref="OrbTargets"/>) at once — one <see cref="OrbStruck"/> naming them all, then, like an area (Rulebook §4.7),
+    /// one attack d20 judged against each Defense with its caster's attack bonus (no reactions at a round's end), every
+    /// roll first, then one damage roll: on a Hit or Graze the damage + its caster's Might as Electric. A Hit grounds a Charged target; the grounding heats
+    /// resolve after the orb's last target. An orb whose caster is gone, or with no target, does nothing this round.
     /// </summary>
     internal static void StrikeOrbs(BattleState state, IDiceRoller dice, List<IBattleEvent> events)
     {
@@ -129,51 +130,81 @@ internal static class Electricity
             }
 
             if (state.FindUnit(orb.Caster) is not { } caster || caster.FindAbility(orb.Spell) is not { } ability
-                || ability.Spell?.Effects.OfType<BallLightningEffect>().FirstOrDefault() is not { } ball
-                || OrbTarget(state, caster, ability.Spell, cell, ball.Radius) is not { } target)
+                || ability.Spell?.Effects.OfType<BallLightningEffect>().FirstOrDefault() is not { } ball)
             {
                 continue;
             }
 
-            events.Add(new OrbStruck(caster.Id, cell, target.Id));
-            var bonus = caster.AttackBonusFor(ability) + ConditionRules.AttackRollBonus(caster.Conditions)
-                + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery);
-            var armor = target.CurrentDefense();
-            var roll = RollEvents.Attack(caster, target, bonus, armor, dice, state.Rules, events);
-            if (ConditionRules.DowngradesAttack(caster.Conditions, physicalDamage: false))
-            {
-                roll = roll.Downgraded();
-            }
-
-            events.Add(new AttackRolled(
-                caster.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Outcome, ability.Delivery));
-            if (!roll.Landed)
-            {
-                continue;
-            }
-
-            var damage = RollEvents.Damage(
-                caster, target, RollPurpose.Damage, ball.Damage, roll.Outcome, extraDice: null, DamageType.Electric,
-                dice, state.Rules, events);
-            StateOps.Damage(target, damage, DamageType.Electric, events);
+            var targets = OrbTargets(state, caster, ability.Spell, cell, ball.Radius);
+            var stored = targets.Count > 0 ? Capacitor.Held(caster) : null; // spent by this strike (Rulebook §14)
+            IReadOnlyList<DiceExpression> extra = stored is { } charge ? [charge] : [];
+            var shared = new SharedRolls(); // one attack d20 and one damage roll for the orb's strike (Rulebook §4.7)
+            var grounded = new List<Unit>();
             var charged = state.Rules.Conditions.Charged;
-            if (roll.Outcome != RollOutcome.Graze && target.IsAlive && target.HasCondition(charged.Id))
+            if (targets.Count > 0)
             {
-                target.RemoveCondition(charged.Id); // grounded (Rulebook §9.7)
-                events.Add(new ConditionRemoved(target.Id, charged.Id, charged.Name));
-                SpellExecutor.HeatGrounded(state, caster, [target], dice, events);
+                events.Add(new OrbStruck(caster.Id, cell, targets.Select(t => t.Id).ToList()));
             }
 
-            StateOps.ResolveDefeats(state, [target], events);
+            var landed = new List<(Unit Target, AttackRoll Roll)>();
+            foreach (var target in targets)
+            {
+                var bonus = caster.AttackBonusFor(ability) + ConditionRules.AttackRollBonus(caster.Conditions)
+                    + ConditionRules.IncomingAttackBonus(target.Conditions, ability.Delivery);
+                var armor = target.CurrentDefense();
+                var roll = RollEvents.Attack(caster, target, bonus, armor, dice, state.Rules, events, shared);
+                if (ConditionRules.DowngradesAttack(caster.Conditions, physicalDamage: false))
+                {
+                    roll = roll.Downgraded();
+                }
+
+                events.Add(new AttackRolled(
+                    caster.Id, target.Id, roll.NaturalRoll, roll.Total, armor, roll.Outcome, ability.Delivery));
+                if (roll.Landed)
+                {
+                    landed.Add((target, roll));
+                }
+            }
+
+            foreach (var (target, roll) in landed)
+            {
+                if (state.Phase == BattlePhase.Ended || !caster.IsAlive)
+                {
+                    break;
+                }
+
+                var damage = RollEvents.Damage(
+                    caster, target, RollPurpose.Damage, ball.Damage, roll.Outcome, extra, 0, DamageType.Electric,
+                    dice, state.Rules, events, shared);
+                StateOps.Damage(target, damage, DamageType.Electric, events);
+                if (roll.Outcome != RollOutcome.Graze && target.IsAlive && target.HasCondition(charged.Id))
+                {
+                    target.RemoveCondition(charged.Id); // grounded (Rulebook §9.7)
+                    events.Add(new ConditionRemoved(target.Id, charged.Id, charged.Name));
+                    grounded.Add(target);
+                }
+            }
+
+            if (stored is not null)
+            {
+                Capacitor.Discharge(state, caster, events);
+            }
+
+            if (grounded.Count > 0 && state.Phase != BattlePhase.Ended)
+            {
+                SpellExecutor.HeatGrounded(state, caster, grounded, dice, events);
+            }
+
+            StateOps.ResolveDefeats(state, targets, events);
         }
     }
 
     /// <summary>
-    /// The unit an orb on <paramref name="cell"/> strikes (Rulebook §14): the nearest living enemy of
-    /// <paramref name="caster"/> (no object) within <paramref name="radius"/> that the lightning conducts through (Charged,
-    /// Wet, Superconductor); ties in placement order. Null when there is none.
+    /// The units an orb on <paramref name="cell"/> strikes (Rulebook §14): every living enemy of <paramref name="caster"/>
+    /// (no object) within <paramref name="radius"/> that the lightning conducts through (Charged, Wet),
+    /// nearest first; ties in placement order. Empty when there is none.
     /// </summary>
-    internal static Unit? OrbTarget(
+    internal static IReadOnlyList<Unit> OrbTargets(
         IReadOnlyBattleState state, Unit caster, SpellDefinition spell, GridPos cell, int radius) =>
         state.Units
             .Select((unit, order) => (unit, order))
@@ -182,5 +213,5 @@ internal static class Electricity
             .OrderBy(c => Octagonal.Distance(cell, c.unit.Position))
             .ThenBy(c => c.order)
             .Select(c => c.unit)
-            .FirstOrDefault();
+            .ToList();
 }

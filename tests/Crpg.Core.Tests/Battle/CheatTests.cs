@@ -187,6 +187,21 @@ public sealed class CheatTests
     }
 
     [Fact]
+    public void God_Capacitor_StillRemovesTheChargesItDraws()
+    {
+        var battle = Started(["Ac...."], new FixedDiceRoller(20, 1, 15),
+            ('A', TestContent.Electrician(TestContent.ChargeField(9), TestContent.Capacitor), P), ('c', TestContent.Dummy(hp: 60), E));
+        Assert.True(Cheat(battle, 'A', CheatKind.God).IsAccepted);
+        battle.Use('A', TestContent.ChargeField(9), 'A');
+
+        Assert.True(battle.Use('A', TestContent.Capacitor, 'A').IsAccepted);
+
+        Assert.False(battle.UnitOf('A').HasCondition("charged"));
+        Assert.False(battle.UnitOf('c').HasCondition("charged"));
+        Assert.Equal(2, battle.UnitOf('A').Conditions.Single(c => c.Definition.Id == "capacitor").Stacks);
+    }
+
+    [Fact]
     public void God_SpendsNoTokensOrPools_CastsASpellAgain_AndTogglesOff()
     {
         var battle = Started(["A...c...."], new FixedDiceRoller([20, 1, .. Enumerable.Repeat(1, 40)]), new Crpg.Core.Abilities.RulesConfig(),

@@ -61,14 +61,14 @@ public sealed record ConditionCatalog
     /// No effect by itself, 2 turns (Rulebook §7, §9.6): the next heating effect overloads it; a chilling effect ends it.
     /// </summary>
     public ConditionDefinition Scorched { get; init; } = new(
-        "scorched", "Scorched", "No effect by itself. Applying Scorched again overloads it into Overheated; applying Chilled ends it.", 2,
+        "scorched", "Scorched", "No effect by itself. Applying Scorched again overloads it into Overheated; applying Chilled ends it with a thermal shock (1d4 Ice).", 2,
         []);
 
     /// <summary>
     /// No effect by itself, 2 turns (Rulebook §7, §9.6): the next chilling effect overloads it; a heating effect ends it.
     /// </summary>
     public ConditionDefinition Chilled { get; init; } = new(
-        "chilled", "Chilled", "No effect by itself. Applying Chilled again overloads it into Frostbite; applying Scorched ends it.", 2,
+        "chilled", "Chilled", "No effect by itself. Applying Chilled again overloads it into Frostbite; applying Scorched ends it with a thermal shock (1d4 Fire).", 2,
         []);
 
     /// <summary>
@@ -103,7 +103,7 @@ public sealed record ConditionCatalog
         "blind", "Blind", "Cannot make ranged attacks or cast ranged spells.", 1, [new NoRangedAttacks()]);
 
     /// <summary>
-    /// No ranged attacks or ranged spells, 1 turn (Blinding Flash, Rulebook §15): Blind with a duration, kept apart from the
+    /// No ranged attacks or ranged spells, 1 turn (Sunburst, Rulebook §15): Blind with a duration, kept apart from the
     /// steam's <see cref="Blind"/> so that leaving steam doesn't end it.
     /// </summary>
     public ConditionDefinition Blinded { get; init; } = new(
@@ -136,15 +136,6 @@ public sealed record ConditionCatalog
     };
 
     /// <summary>
-    /// The next weapon attack, melee or projectile, charges its target on a Hit (Static Charge, Rulebook §7, §14); until
-    /// used or the end of the caster's next turn.
-    /// </summary>
-    public ConditionDefinition StaticCharge { get; init; } = new(
-        "static_charge", "Static Charge",
-        "Its next weapon attack, melee or projectile, makes the target Charged on a Hit; then it ends.", 1,
-        [new WeaponCondition("charged")]) { Beneficial = true };
-
-    /// <summary>
     /// No effect of its own, 2 turns: lightning travels through it and grounds it; spells spend it (Rulebook §7, §9.7).
     /// </summary>
     public ConditionDefinition Charged { get; init; } = new(
@@ -152,29 +143,36 @@ public sealed record ConditionCatalog
         "No effect by itself. Lightning travels through it and grounds it (apply Scorched); spells spend it.", 2, []);
 
     /// <summary>
-    /// Counts as Charged for lightning, but its caster's lightning never hurts or grounds it; a jump leaving it deals
-    /// +1d6; 2 turns (Rulebook §7, §14).
+    /// Stored charge: the next Electric damage the bearer deals adds +1d6 per stack (at most 3); 2 turns (Rulebook §7, §14).
     /// </summary>
-    public ConditionDefinition Superconductor { get; init; } = new(
-        "superconductor", "Superconductor",
-        "Counts as Charged for lightning; its caster's lightning never damages or grounds it and may jump to it or end "
-        + "on it. Each jump that leaves it deals +1d6.", 2,
-        [new Superconducts(new Dice.DiceExpression(1, 6))]) { Beneficial = true };
-
-    /// <summary>Starts its next turn with one fewer action token (Rulebook §7: Paralyze); until that turn starts.</summary>
-    public ConditionDefinition Stunned { get; init; } = new(
-        "stunned", "Stunned", "Starts its next turn with one fewer action token.", 1, [new TokenLoss(1)])
+    public ConditionDefinition Capacitor { get; init; } = new(
+        "capacitor", "Capacitor",
+        "The next Electric damage you deal adds +1d6 per stack to it (at most 3 stacks), then this ends.", 2,
+        [new StoredCharge(new Dice.DiceExpression(1, 6))])
     {
-        BearerClock = true,
-        EndsAtTurnStart = true,
+        Beneficial = true,
+        Stacks = true,
+        MaxStacks = 3,
     };
 
-    /// <summary>The bearer and units within 2 cells become Charged, 2 turns (Rulebook §14).</summary>
-    public ConditionDefinition MagneticAura { get; init; } = new(
-        "magnetic_aura", "Magnetic Aura",
-        "The bearer becomes Charged on creation and at its turn start; every other unit within 2 when the aura starts, "
-        + "at its turn start in range, or when the aura reaches it.",
-        2, [new ChargeAura(2, "charged")]) { Beneficial = true };
+    /// <summary>
+    /// Starts its next turn with one fewer action token and can't Stride (Rulebook §7: Paralyze); until the end of that
+    /// turn.
+    /// </summary>
+    public ConditionDefinition Stunned { get; init; } = new(
+        "stunned", "Stunned", "Starts its next turn with one fewer action token, and can't Stride until that turn ends.",
+        1, [new TokenLoss(1), new NoStride()])
+    {
+        BearerClock = true,
+    };
+
+    /// <summary>Starts its next turn with one more action token (Rulebook §7: Electric Boost); until the end of that turn.</summary>
+    public ConditionDefinition Boosted { get; init; } = new(
+        "boosted", "Boosted", "Starts its next turn with one more action token.", 1, [new TokenGain(1)])
+    {
+        Beneficial = true,
+        BearerClock = true,
+    };
 
     /// <summary>−2 to attack rolls, 1 turn (Rulebook §15).</summary>
     public ConditionDefinition Dazzled { get; init; } = new(
@@ -255,7 +253,7 @@ public sealed record ConditionCatalog
     public IReadOnlyList<ConditionDefinition> All =>
     [
         Arrested, Slow, OrbitLocked, Levitated, Scorched, Chilled, Overheated, Frostbite, FrostTip, SearingWeapon, Wet,
-        Blind, Blinded, StaticCharge, Charged, Superconductor, Stunned, MagneticAura, Dazzled, Veiled, Silenced, Pinned,
+        Blind, Blinded, Charged, Capacitor, Stunned, Boosted, Dazzled, Veiled, Silenced, Pinned,
         Hardened, Radiated, VenomCoating, Poisoned, Corroded, Brittle, Supercooled, Corruption, Accelerated, Braced,
     ];
 

@@ -15,8 +15,8 @@ public enum ReactionTrigger
     /// <summary>A heating spell effect is about to hit the reactor or an ally in range (Quench, Rulebook §13).</summary>
     Heat,
 
-    /// <summary>An enemy is about to roll a melee attack against the reactor (Jolt, before the d20, Rulebook §14).</summary>
-    MeleeAttack,
+    /// <summary>An enemy walked into the reactor's melee reach (Jolt, Rulebook §14).</summary>
+    EnteredReach,
 
     /// <summary>Another unit's shove, pull or slide is about to move the reactor or an adjacent ally (Anchor, Rulebook §11).</summary>
     ForcedMovement,

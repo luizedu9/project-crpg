@@ -36,7 +36,7 @@ public sealed class AbilityTests
             result.Events.Where(e => e is not DiceRolled));
         Assert.Equal(
             [
-                "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike, Source = Innate }",
+                "AbilityUsed { User = A, Ability = strike, Target = (1, 0), VisualId = strike, Source = Innate, SecondTarget =  }",
                 "DiceRolled A → c Attack [d20 10] +4 = 14 vs 12 hit",
                 "AttackRolled { Attacker = A, Target = c, NaturalRoll = 10, Total = 14, TargetDefense = 12, Outcome = Hit, Delivery = Melee, Hit = True, Critical = False, Graze = False }",
                 "DiceRolled A → c Damage [d6 4] +2 = 6 Physical",

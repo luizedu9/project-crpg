@@ -3,29 +3,29 @@
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="s_spell"]
 [ext_resource type="Script" uid="uid://coki8b3d5sibi" path="res://game/Data/SpellEffectResource.cs" id="s_effect"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
-[ext_resource type="Texture2D" uid="uid://drixdmj5g8krt" path="res://assets/placeholder/spells/electric/conduit_line.png" id="icon"]
+[ext_resource type="Texture2D" uid="uid://drixdmj5g8krt" path="res://assets/placeholder/spells/electric/lightning_bolt.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_damage")
-Damage = "1d8"
+Damage = "2d6"
 
 [resource]
 script = ExtResource("s_spell")
-Id = "conduit_line"
-Name = "Conduit Line"
+Id = "lightning_bolt"
+Name = "Lightning Bolt"
 DamageType = 3
 AttackAttribute = 1
-Description = "Lightning between two Charged or Wet units that see each other: every unit on the line, allies included, takes 1d8 + Might Electric (a roll each); grounds the Charged units it Hits."
+Description = "A bolt in any direction, 10 cells long: every unit on the line, allies included, takes 2d6 + Might Electric (one roll for all); grounds the Charged units it Hits."
 Tier = 4
 CostTokens = 3
-MinRange = 2
-MaxRange = 8
-TargetRule = 3
-CostMana = 2
-TargetCondition = "charged"
-Conductor = "charged"
-SecondTarget = true
-VisualId = "conduit_line"
+MinRange = 1
+MaxRange = 10
+TargetRule = 4
+CostMana = 3
+AreaShape = 5
+AreaSize = 10
+Grounds = true
+VisualId = "lightning_bolt"
 School = 2
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0")])
 Icon = ExtResource("icon")

@@ -8,7 +8,7 @@ Waves school: light, darkness, sound and silence.
 |---|---|
 | `Waves.cs` | Silenced / Hush checks |
 | `Light.cs` | darkness and Veiled on the board |
-| `FlareEffect.cs` | clear darkness, unveil (Flare, Blinding Flash) |
+| `FlareEffect.cs` | clear darkness, unveil (Flare, Sunburst) |
 | `DarknessEffect.cs` | Shroud: darkness on cells |
 | `MirageEffect.cs` | reaction: lower an attack's outcome a tier |
 | `LoseReactionEffect.cs` | Resonant Pulse: target loses its reaction |

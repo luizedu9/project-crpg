@@ -245,9 +245,9 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
 | Casting | `UseAbilityCommand`, validated by the single validator, executed by `SpellExecutor`; extra picks (Flashpoint's wet cells, Matter's cells and option, a second unit or a destination, the Charged units that pay) travel in the command |
 | Effects | `SpellEffect` subtypes, one per kind of effect; reaction spells carry one `ReactionEffect`; an effect with dice overrides `WithDiceSteps` (§4.1) |
 | Areas | `SpellArea` (`RadiusArea`, `ConeArea`, `LineArea`, `SquareArea`) |
-| Forced movement | `PushResolver` (Pinned stops it, oil and ice lengthen it; a pull into its caster collides), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash, Arc Step's landing) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
+| Forced movement | `PushResolver` (Pinned stops it, oil and ice lengthen it; a pull into its caster collides), slides and pulls; `UnitPushed` events. Destinations and paths the player picks (Juggernaut's charge, Dash Strike's dash) come from `SpellMoves`, shared by the validator, execution, targeting and the UI |
 | Temperature | `Magic/Thermal/Temperature` (heating and chilling effects, overloads); its conditions from the catalog |
-| Lightning | `Lightning` (chains and lines through conductors, Superconductor); `SpellExecutor` grounds the Charged units hit and heats them after the last jump; `Electricity` keeps Electrify's fields and Ball Lightning's orbs on the battle state (saved) |
+| Lightning | `Lightning` (chains and lines through conductors); `Capacitor` (stored charge: bonus dice on the next Electric damage); `SpellExecutor` grounds the Charged units hit and heats them after the last jump; `Electricity` keeps Electrify's fields and Ball Lightning's orbs on the battle state (saved) |
 | Terrain | Two `Terrain/TerrainLayer`s on the battle state (ground states, area effects); `Battle/TerrainEffects` applies them; `Water` handles wet cells, steam and ice; the derived `Map` flags oil and the heavy ground of Cyclone for `Pathfinder` / `StrideSteps` (which double every step of a Slow unit); `GroundChanged` / `AreaEffectChanged` events |
 | Objects | Units with a `BattleObject` (walls on the derived map; terrain left when destroyed) |
 | Per-character data | `UnitDefinition.MaxMana`, `Spells` (content: `UnitResource`) |
@@ -337,7 +337,7 @@ How the Rulebook's systems are represented in code. Behaviour is whatever the Ru
   and Wet for lightning, Slow for Drop, Overheated / Frostbite / Levitated for their payoffs, Scorched / Chilled for an overload, oil for heat), and
   subtracts its cost to the caster (Mana, Heat, other resources), adding the Heat a cold spell gives. Options are compared **per action token**; a cast
   needs a gain of at least 0.5 before its cost. Conditions are valued from their effects (`ConditionValue`). Spells
-  needing real planning (Shroud, Condense, Surge, Conduit Line, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
+  needing real planning (Shroud, Condense, Surge, Orbit Lock, Wind, zone-only spells — Warp Field, Hush, Slipstream — and Transmute, Transpose, Fixation,
   Diffusion, Solidify) are not used.
 - **MeleeBrain:** casts when its best cast beats its best swing now (or walking up to swing); otherwise attacks in
   reach; otherwise walks the planned path to the best attack cell. Keeps its melee weapon when it can strike this turn,
@@ -456,7 +456,7 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
   | `cleanse` | removes every condition |
   | `tp` (`teleport`) | moves the acting hero / leader to the free walkable cell under the mouse |
   | `full` (`restore`) | full HP (gets up), every pool full, tokens on its turn, reaction back, no conditions |
-  | `god` (`godmode`) | toggles god mode on the target (`Unit.GodMode`, saved): its Strides, abilities, items and equipping spend no tokens; its spells (reactions too) take nothing from its pools or HP, nor a Draw's Charged (`StateOps.PayCost`), and no Charged from spent Kinetic; it may cast a spell any number of times a turn. Turning it on fills every pool (and the tokens, on its turn); the reaction, ammunition and consumables are still used |
+  | `god` (`godmode`) | toggles god mode on the target (`Unit.GodMode`, saved): its Strides, abilities, items and equipping spend no tokens; its spells (reactions too) take nothing from its pools or HP (`StateOps.PayCost`), though a Draw still spends the Charged it takes and still needs them, and no Charged from spent Kinetic; it may cast a spell any number of times a turn. Turning it on fills every pool (and the tokens, on its turn); the reaction, ammunition and consumables are still used |
 
   Refusals print the reason (e.g. `level` on an enemy, `tokens` off its turn, `tp` onto a unit, `hp` at full HP).
 
@@ -535,7 +535,7 @@ never the battle controller's logic (§7).
 **Logic finishes instantly; presentation takes time; the controller waits for presentation.**
 
 1. `engine.Execute(cmd)` returns e.g. `[AbilityUsed, AttackRolled, DamageDealt, UnitDefeated]`.
-2. `EventPlayer.PlayAsync(events)` runs each event's presenter **in order** and awaits it.
+2. `EventPlayer.PlayAsync(events)` runs each event's presenter **in order** and awaits it; a run of consecutive `AttackRolled` (an area's one roll) plays together.
 3. Presenters drive unit visuals **through an interface**:
 
    `IUnitVisual` (`game/Presentation/Units/README.md`): play move / slide / ability / hit / miss / death (each a `Task`

@@ -193,4 +193,28 @@ public sealed class LineOfSightTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => LineOfSight.HasLineOfSight(TestMap.Open(3, 3), new GridPos(0, 0), new GridPos(5, 0)));
     }
+
+    [Fact]
+    public void Ray_GoesThroughTheClickedCellAtAnyAngle_OneCellPerStep_WithinTheRadius()
+    {
+        var map = TestMap.Open(20, 10);
+        var from = new GridPos(0, 0);
+
+        var ray = LineOfSight.Ray(map, from, new GridPos(2, 1), 10);
+
+        Assert.DoesNotContain(from, ray);
+        Assert.Contains(new GridPos(2, 1), ray);
+        Assert.Contains(new GridPos(6, 3), ray); // past the clicked cell, on the same line
+        Assert.All(ray, c => Assert.True(Octagonal.Distance(from, c) <= 10));
+        Assert.All(ray.Zip(ray.Skip(1)), p => Assert.True(
+            Math.Max(Math.Abs(p.First.X - p.Second.X), Math.Abs(p.First.Y - p.Second.Y)) == 1)); // thin: one cell a step
+    }
+
+    [Fact]
+    public void Ray_StopsBeforeAWall()
+    {
+        var map = TestMap.Parse("...#..").Map;
+
+        Assert.Equal([new GridPos(1, 0), new GridPos(2, 0)], LineOfSight.Ray(map, new GridPos(0, 0), new GridPos(1, 0), 10));
+    }
 }

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d16a0pjr7u8q5"
-path="res://.godot/imported/magnetic_aura.png-ff794524b9ab2b8937794622d98b4f99.ctex"
+uid="uid://drixdmj5g8krt"
+path="res://.godot/imported/lightning_bolt.png-1e68b537f86da890bb21513581f11217.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/spells/electric/magnetic_aura.png"
-dest_files=["res://.godot/imported/magnetic_aura.png-ff794524b9ab2b8937794622d98b4f99.ctex"]
+source_file="res://assets/placeholder/spells/electric/lightning_bolt.png"
+dest_files=["res://.godot/imported/lightning_bolt.png-1e68b537f86da890bb21513581f11217.ctex"]
 
 [params]
 

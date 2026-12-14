@@ -270,7 +270,7 @@ public partial class UnitPanel : PanelContainer
             style.ContentMarginLeft = style.ContentMarginRight = 6;
             chip.AddThemeStyleboxOverride("panel", style);
             var turns = condition.Definition.UntilCombatEnds ? "" : $" {Math.Max(condition.TurnsLeft, 1)}";
-            var stacks = condition.Stacks > 1 ? $" ×{condition.Stacks}" : "";
+            var stacks = condition.Stacks > 1 || condition.Definition.Stacks ? $" ×{condition.Stacks}" : ""; // ×1 too
             chip.AddChild(new Label { Text = $"{condition.Definition.Name}{stacks}{turns}", MouseFilter = MouseFilterEnum.Ignore });
             _conditions.AddChild(chip);
         }

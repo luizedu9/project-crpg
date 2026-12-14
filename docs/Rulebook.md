@@ -57,7 +57,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Once per turn | A unit casts each spell at most once per turn | 9.2 |
 | Kinetic | `0 … 8 + Might`; +2 per Stride, except circling inside an enemy's reach; weapon attack +4 melee, +2 ranged, even on a Graze or Miss; no decay | 9.4 |
 | Heat | `0 … 7 + RES`; cold spells gain it, fire spells spend it; always the full amount, even on a Graze or Miss; no decay, no self-overload | 9.5 |
-| Temperature | Apply Scorched: Scorched; already Scorched → overload (`1d4` Fire, Overheated). Apply Chilled: Chilled; already Chilled → overload (`1d4` Ice, Frostbite). The opposite ends Scorched / Chilled; Overheated can't be Scorched, Frostbite can't be Chilled; Wet doubles Apply Chilled | 9.6 |
+| Temperature | Apply Scorched: Scorched; already Scorched → overload (`1d4` Fire, Overheated). Apply Chilled: Chilled; already Chilled → overload (`1d4` Ice, Frostbite). The opposite ends Scorched / Chilled with a thermal shock (`1d4` of the incoming type); Overheated can't be Scorched, Frostbite can't be Chilled; Wet doubles Apply Chilled | 9.6 |
 | Charged | Friction: max Kinetic, or 5+ Kinetic spent on one spell; spent as the target's Charged or Draw N (units within 2); a lightning Hit grounds it (apply Scorched) | 9.4, 9.7 |
 | Components | Catalyst, Solvent, Precipitate `0 … 3`; full at every combat start; one slow refill (Synthesize) | 9.8 |
 | Distance | `max(dx,dy) + floor(min(dx,dy)/2)`; all 8 neighbours = 1 | 4.2 |
@@ -66,7 +66,7 @@ Where a rule is not covered here, use the ability's explicit text; if that is si
 | Collisions | Stopped early → collision damage; unit vs unit: roll once, each takes half; a pull into its caster: all to the pulled unit | 4.4 |
 | Turn | `◆ ◆ ◆` + `↺`; every weapon, unarmed, or natural attack `◆ ◆` | 5.2 |
 | Initiative | `d20 + Finesse`, once per fight | 5.1 |
-| Reactions | One, refreshes at the start of your turn. Before the roll: Jolt. Before effects: Deflect, Mirage, Anchor, Quench, Equivalence. After effects: Cryo Snap, Reactive Salve | 6.1 |
+| Reactions | One, refreshes at the start of your turn. On a walk: Opportunity Attack, Jolt. Before effects: Deflect, Mirage, Anchor, Quench, Equivalence. After effects: Cryo Snap, Reactive Salve | 6.1 |
 | Opportunity Attack | Walking out of melee reach; not forced movement; no bows, slings, or thrown weapons | 6.2 |
 | Condition duration | Your own or an ally's spell aimed at you: caster's turns · otherwise: the affected unit's turns | 7 |
 | Mana | No regeneration in combat; +1 Attunement per victory; Mana Shards | 9.3 |
@@ -138,7 +138,10 @@ Whether a unit is rolled against depends on the effect:
 * **Harmful effects** (damage, forced movement, hindering conditions) roll against **every unit they affect, allies included**, unless the spell excludes allies.
 * **Beneficial effects** (healing, protective or enhancing conditions, helpful movement) always succeed.
 * **Willing targets:** a single-target spell aimed at yourself or an ally always succeeds, even if the same effect harms an enemy (Push…). Damage aimed at an ally still rolls.
-* A spell aimed at several units (Forked Spark) or lightning rolls once per unit; an area spell rolls one d20 for all its units (§4.7).
+* **One d20 per cast:** the caster rolls one attack d20 for the whole spell, judged against each unit's own Defense with
+  that unit's modifiers. An area spell (§4.7) and a spell aimed at several units (Forked Spark) also share their damage
+  roll. A chain (Arc Discharge's jumps, Ricochet's bounce) uses the same d20 but roll each unit's damage on its own; a chain
+  goes on only after a Hit, so a Graze or a Miss stops it.
 * A unit hit as a side effect (such as the other unit in a collision) uses the result of the originating attack and is not rolled against again.
 * **Objects** are hit automatically: no roll, no Critical, no Kinetic gain.
 * An **automatic Hit** cannot be a Critical unless the ability says so.
@@ -226,7 +229,7 @@ bonuses don't change). A level-8 caster's `1d8 + Might` Fire Bolt deals `1d12 + 
 
 * **What grows:** spell damage and healing (Reactive Salve, Tincture), bonus dice (Momentum Strike's per step, Searing
   Weapon), a spell's collision dice, and the dice of the conditions and terrain a spell makes (Poisoned, Radiated,
-  Braced, Accelerated, Superconductor, Burning cells, Toxic Cloud) and of overloads (§9.6).
+  Braced, Accelerated, Capacitor, Burning cells, Toxic Cloud) and of overloads (§9.6).
 * **What doesn't:** weapon and ammunition dice (a Thermite Arrow, a Lead Slug), collisions that come from no spell,
   consumables, and the d20.
 * **Whose level:** the unit that caused the die. A condition keeps the level of the unit that gave it; a burning cell,
@@ -283,7 +286,7 @@ A **collision** happens when forced movement stops early at a wall, map edge, bl
 
 * Every ability has a minimum and a maximum range. Melee is range 1.
 * **Ranged weapons have a minimum range of 2**; spells use their printed range (`0–X`, `1–X`…).
-* **Spell delivery:** every spell is melee or ranged, which decides Blind, Levitated's `+2`, Jolt, and Cryo Snap. A spell is **ranged** if it can target beyond distance 1; cones, lines, `Self`, and `Self, radius` spells are melee, and so is Dash Strike (its blow lands from beside the target). Sound spells (§15) can be cast while Blind.
+* **Spell delivery:** every spell is melee or ranged, which decides Blind, Levitated's `+2`, and Cryo Snap. A spell is **ranged** if it can target beyond distance 1; cones, lines, rays, `Self`, and `Self, radius` spells are melee, and so is Dash Strike (its blow lands from beside the target). Sound spells (§15) can be cast while Blind.
 * Range above 1 requires line of sight unless the ability says otherwise.
 
 ### 4.7 Areas
@@ -295,6 +298,7 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 | **Radius r** | Every cell within distance r of the target (radius 1 = 3×3). |
 | **Cone X** | From the caster toward the target, a 53° cone X long and as wide as it is long. Cone 3 is 7 cells straight, 6 diagonal. |
 | **Line X** | Up to X cells straight from the caster, stopping at walls and sight-blocking objects. |
+| **Ray X** | A line from the caster through the target cell at any angle, not only the 8 directions: every cell the straight line enters (one per step), out to distance X from the caster, past the target cell. It stops at walls like a line. |
 | **Square 2** | A 2×2 block with the target as one corner, extending toward the caster. On an axis where the caster is level with the target, it extends 90° clockwise from the caster → target direction. |
 
 * **Walls shelter:** a cell is affected only if the origin sees it (the target cell for radius and square; the caster for cones and lines).
@@ -302,10 +306,10 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 * **One attack roll, one damage roll:** an area spell rolls one d20; with each unit's own modifiers it is judged
   against that unit's Defense (a natural 20 is a Critical against all, a natural 1 misses all, and each unit's reactions
   still apply to it). Then it rolls its damage once; each unit takes that damage on a Hit, double the dice on a Critical,
-  half on a Graze, nothing on a Miss. Juggernaut's charge, Sweep and Drop's landing roll the same way. Lightning
-  (Conduit Line, Grid Collapse, Arc Discharge's jumps) keeps one attack roll per unit. Different damage types
+  half on a Graze, nothing on a Miss. Juggernaut's charge, Sweep, Drop's landing, Grid Collapse and each Ball Lightning
+  strike roll the same way. Chains share only the d20 (§2.4). Different damage types
   are separate rolls (Quicklime's Chemical and Fire). Collisions roll on their own.
-* Area damage is never a melee hit (Braced doesn't reduce it; it doesn't trigger Cryo Snap or Jolt).
+* Area damage is never a melee hit (Braced doesn't reduce it; it doesn't trigger Cryo Snap).
 * A caster inside its own area is affected without a roll, unless the spell excludes it (Shockwave, Resonant Pulse).
 
 ### 4.8 Objects
@@ -327,13 +331,13 @@ Solidify's stone walls (§17) are the only objects. An object has HP, occupies c
 
 **Burning.** Any heating effect on an oiled cell (Fire Bolt, Kindle, Flashpoint, Thermite Arrow, Quicklime…) consumes the oil and makes the cell burn for 2 round ends. Fire spreads instantly to every connected oiled cell (8 directions). A unit that enters or starts its turn on a burning cell takes `1d4` Fire damage and gets Scorched applied (§9.6), with no roll. A burning wet cell boils (the water is removed and steam forms) but keeps burning. Condense puts the fire out (its water boils into steam, §13). A burning cell lights itself and the cells within 1.
 
-**Darkness.** Lasts as long as its spell says (Shroud: 3 round ends). A unit inside sees and attacks out normally; a unit outside cannot target a unit inside with ranged attacks or spells. Melee is unaffected and areas still affect cells inside. Light removes darkness: Flare (within 2 of its target), Blinding Flash (within 3 of its target), burning cells (within 1).
+**Darkness.** Lasts as long as its spell says (Shroud: 3 round ends). A unit inside sees and attacks out normally; a unit outside cannot target a unit inside with ranged attacks or spells. Melee is unaffected and areas still affect cells inside. Light removes darkness: Flare (within 2 of its target), Sunburst (within 3 of its target), burning cells (within 1).
 
 **Toxic Cloud.** A 3×3 area effect from Chemistry's Toxic Cloud and Transmute (§16, §17). A unit that enters it or starts its turn inside becomes Poisoned (no roll). It doesn't block sight. Wind blows it away (§13). It is a chemical state (§9.8).
 
 **Electrified cells.** Made by Electrify (§14).
 
-**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Cyclone, Heat Wave, Tempest, Hush, Slipstream) are in the air, each around a **centre**: the cell it was cast on. Wind blows a weather zone away only when its gust covers that centre, and then the whole zone goes; a gust over its edge does nothing (§13); **gravity zones** (Gravity Well, Warp Field) bend the ground, and Wind never moves them: it blows away only what is in the air (steam, Toxic Clouds, weather). Both affect every unit inside, Levitated ones included, which ignore only ground states.
+**Zones.** Some spells make a zone over their area for a number of round ends. **Weather zones** (Cyclone, Heat Wave, Tempest, Hush, Slipstream) are in the air, each around a **centre**: the cell it was cast on. Wind never blows Hush away (§15); it blows any other weather zone away only when its gust covers that centre, and then the whole zone goes; a gust over its edge does nothing (§13); **gravity zones** (Gravity Well, Warp Field) bend the ground, and Wind never moves them: it blows away only what is in the air (steam, Toxic Clouds, weather). Both affect every unit inside, Levitated ones included, which ignore only ground states.
 
 ## 5. The turn
 
@@ -354,7 +358,7 @@ Tokens can be spent in any order. A turn ends when the character chooses; unused
 
 ### 5.3 Start and end of a character's turn
 
-* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, ice, Toxic Cloud, electrified cell, Magnetic Aura) before it acts, Poisoned first. A Stunned character starts with one fewer `◆`.
+* **Start:** the character's Reaction refreshes; then start-of-turn effects resolve (Poisoned, burning cell, wet cell, ice, Toxic Cloud, electrified cell) before it acts, Poisoned first. A Stunned character starts with one fewer `◆`.
 * **End:** each weather zone it stands in acts on it (Cyclone, Heat Wave, Tempest, §13); a Radiated character goes off (§7); then each of its condition durations counts down (§7). Kinetic and Heat do not decay.
 
 ### 5.4 End of the round
@@ -375,7 +379,7 @@ An effect created during a round ages at the very next round end.
 * Eligible units decide in Initiative order. Reactions resolve immediately; if one cancels the trigger, later Reactions to that trigger are lost.
 * A unit that uses its Reaction to protect an adjacent ally cannot react again to the same area spell.
 * **Timing windows:**
-  1. **Before the roll:** Jolt.
+  1. **On a walk:** Opportunity Attack (§6.2) and Jolt (§14), as the mover leaves or enters your reach.
   2. **Before effects** (outcome known, before damage, conditions, or movement apply): Deflect, Mirage, Anchor, Quench, Equivalence.
   3. **After effects** (the attack or spell has resolved): Cryo Snap, Reactive Salve.
 * A **physical projectile** is an arrow, a sling shot, a Fling or Ricochet shot, or a thrown Javelin. Spell missiles are not. A **projectile** is any ranged attack or ranged spell aimed at one unit or cell (not an area), physical or not; a Warp Field bends them (§11).
@@ -388,14 +392,14 @@ Reaction spells (`↺`) are listed in their school's table.
 * Steps that stay within reach, forced movement, and spell movement don't provoke.
 * The mover pauses while it resolves and continues if it survives. With several attackers, resolve them in the order the mover leaves their reach.
 * It doesn't count against the attacker's Basic Weapon Attack limit.
-* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Arc Step, Dash Strike, Juggernaut), or being moved instead of walking.
+* Ways to avoid it: Arrest the enemy first, walk out of your side's Slipstream, a spell that moves you without Opportunity Attacks (Dash Strike, Juggernaut), or being moved instead of walking.
 
 ## 7. Conditions
 
 * A condition lasts the number of turns in its entry and expires at the end of the last one. **Conditions you receive from your own spell, or from an ally's spell aimed at you, count the caster's turns; all others count the affected character's turns.** The turn in which it is gained does not count.
 * A condition from an attack applies only on a Hit or an automatic Hit.
 * Gaining a condition again refreshes it; it doesn't stack unless its entry says so. Different conditions coexist.
-* **Beneficial conditions:** Accelerated, Braced, Static Charge, Superconductor, Magnetic Aura, Veiled, Hardened,
+* **Beneficial conditions:** Accelerated, Braced, Capacitor, Boosted, Veiled, Hardened,
   Venom Coating, Frost Tip, and Searing Weapon. Alkahest ends them (§16).
 
 | Condition | Effect | Duration |
@@ -410,17 +414,16 @@ Reaction spells (`↺`) are listed in their school's table.
 | **Overheated** | Its attacks that deal non-physical damage are downgraded one tier. It can't become Scorched (§9.6). | 2 turns |
 | **Frostbite** | Its attacks that deal physical damage are downgraded one tier. It can't become Chilled (§9.6). | 2 turns |
 | **Wet** | Electric Vulnerability 3: its Electric Resistance is lowered by 3 while it lasts (§2.3). Lightning travels through it (§14). Apply Chilled applies twice to it; applying Scorched removes Wet, even off a wet cell (§9.6). | 2 turns |
-| **Blind** | Cannot make ranged attacks or cast ranged spells (sound spells can still be cast, §15). | While in steam; 1 turn from Blinding Flash (leaving steam doesn't end it) |
+| **Blind** | Cannot make ranged attacks or cast ranged spells (sound spells can still be cast, §15). | While in steam; 1 turn from Sunburst (leaving steam doesn't end it) |
 | **Accelerated** | Its next physical projectile gets `+2` to the roll and `+1d4` Physical damage. | Until used, or the end of its next turn |
 | **Braced** | Each melee or collision damage it takes is reduced by `1d4`; it gains Kinetic equal to the damage absorbed (a gain, §9.4). | Until the start of its next turn |
-| **Static Charge** | Its next weapon attack, melee or projectile, makes the target Charged on a Hit. | Until used, or the end of the caster's next turn |
 | **Charged** | No effect by itself. Lightning travels through it and grounds it; spells spend it (§9.7). | 2 turns |
-| **Superconductor** | Counts as Charged for lightning but is never grounded or damaged by its caster's lightning. It can be a jump of the caster's Arc Discharge and an endpoint of Conduit Line. Each jump that leaves it deals `+1d6`. | 2 turns |
-| **Magnetic Aura** | The bearer becomes Charged on creation and at the start of each of its turns. Every other unit within 2 becomes Charged on creation, at the start of its turn while in range, or when it enters or is passed by the aura. Moves with the bearer. | 2 turns |
+| **Capacitor** | Stacks, at most 3 (gaining a stack restarts its 2 turns). The next Electric damage it deals adds `+1d6` per stack: a spell cast (every unit the cast hits, not Arc Discharge's jumps), Jolt, or its Ball Lightning's next strike (every unit struck). That spends it, hit or miss. | Until used, or 2 turns |
 | **Dazzled** | `−2` to attack rolls. | 1 turn |
-| **Veiled** | Enemies farther than 1 cannot target it directly (as a single target, a second target, or Flare's target); allies can, and areas aimed at a cell affect it normally. Ends early when it attacks (opportunity attacks included), casts a spell that deals damage, casts a spell that rolls against an enemy (aimed or in its area), or is caught by Flare. Reaction spells don't end it. | 2 turns |
+| **Veiled** | Enemies farther than 1 cannot target it directly (as a single target or a second target); allies can, and areas aimed at a cell affect it normally. Ends early when it attacks (opportunity attacks included), casts a spell that deals damage, casts a spell that rolls against an enemy (aimed or in its area), or is caught by Flare. Reaction spells don't end it. | 2 turns |
 | **Silenced** | Cannot cast spells, Reaction spells included. | 1 turn |
-| **Stunned** | Starts its next turn with one fewer `◆`. | Until its next turn starts |
+| **Stunned** | Starts its next turn with one fewer `◆`, and can't Stride. | Until the end of its next turn |
+| **Boosted** | Starts its next turn with one more `◆`. | Until the end of its next turn |
 | **Hardened** | `+2` Defense. | 1 turn |
 | **Venom Coating** | Its next weapon attack (melee or projectile; unarmed, natural, and opportunity attacks too, not spells) applies Poisoned on a Hit; it ends with that attack, whatever it rolls. | Until used, or the end of the caster's next turn |
 | **Poisoned** | At the start of its turn, takes `1d4` Chemical damage (no Might). A chemical state (§9.8). | 2 turns |
@@ -445,7 +448,7 @@ Reaction spells (`↺`) are listed in their school's table.
 
 ### 8.2 Weapons
 
-Each **Basic Weapon Attack** (weapon, unarmed, or natural) costs `◆ ◆`, so a unit attacks once a turn, plus a Stride or another `◆` action. All weapon attacks use Finesse, deal Physical damage, and add Might.
+Each **Basic Weapon Attack** (weapon, unarmed, or natural) costs `◆ ◆`, so a unit attacks once a turn, plus a Stride or another `◆` action. All weapon attacks use Finesse, deal Physical damage, and add Might, except the Electric Wand (Intellect, Electric).
 
 | Weapon | Hands | Ability |
 | ----- | ----- | ----- |
@@ -455,6 +458,7 @@ Each **Basic Weapon Attack** (weapon, unarmed, or natural) costs `◆ ◆`, so a
 | **Javelin** | 2 | Thrust — melee, `1d8`; Hurl — ranged 2–6, `1d6`, the Javelin is lost |
 | **Recurve Bow** | 2 | Shoot — ranged 2–8, `1d6`, spends an Arrow |
 | **Sling** | 1 | Sling Shot — ranged 2–6, `1d4`, spends a Shot |
+| **Electric Wand** | 1 | Zap — ranged 2–6, `1d8` Electric, INT; spends one Charged: yours, else the nearest Charged unit within 3 (any side). No Charged in reach: it can't be used |
 | **Unarmed** | — | Strike — melee, `1d4` |
 | **Natural** | — | Bite — melee, `2d4` (Crag Hound) |
 
@@ -676,8 +680,8 @@ Temperature on a unit is a condition, never a number.
 | The unit has | Apply Scorched | Apply Chilled |
 | ----- | ----- | ----- |
 | Neither | **Scorched** | **Chilled** |
-| Scorched | **Overload**: `1d4` Fire (no Might), **Overheated**; Scorched ends | Scorched ends |
-| Chilled | Chilled ends | **Overload**: `1d4` Ice (no Might), **Frostbite**; Chilled ends |
+| Scorched | **Overload**: `1d4` Fire (no Might), **Overheated**; Scorched ends | **Thermal shock**: `1d4` Ice (no Might); Scorched ends |
+| Chilled | **Thermal shock**: `1d4` Fire (no Might); Chilled ends | **Overload**: `1d4` Ice (no Might), **Frostbite**; Chilled ends |
 | Overheated (no Scorched or Chilled) | Nothing: an Overheated unit can't become Scorched | **Chilled** |
 | Frostbite (no Scorched or Chilled) | **Scorched** | Nothing: a Frostbitten unit can't become Chilled |
 
@@ -692,10 +696,10 @@ Temperature on a unit is a condition, never a number.
 Charged is a condition (§7): any unit can carry it, a unit has it or not, and gaining it again restarts its 2 turns.
 Electric and Waves use it in three ways.
 
-**Conducting.** Lightning (Arc Discharge, Conduit Line, Ball Lightning, Grid Collapse) travels through Charged and Wet
+**Conducting.** Lightning (Arc Discharge, Ball Lightning, Grid Collapse) travels through Charged and Wet
 units (§14).
 
-**Grounding.** When lightning, Thunderbolt, Paralyze, or Jolt Hits (or Crits) a **Charged** unit, the charge runs out
+**Grounding.** When lightning, Thunderbolt, Lightning Bolt, or Paralyze Hits (or Crits) a **Charged** unit, the charge runs out
 through it into the ground:
 
 1. It loses Charged.
@@ -703,25 +707,24 @@ through it into the ground:
 
 * That is all grounding does. It adds no damage of its own (the spell deals its damage as usual), and it is not a
   condition.
-* A Graze or a Miss doesn't ground. Jolt has no roll, so it always grounds a Charged attacker.
+* A Graze or a Miss doesn't ground.
 * A Wet unit that isn't Charged conducts lightning but is never grounded.
 * All the grounding heats of one spell resolve after its last jump, so they can't dry a Wet unit in the middle of a
   chain.
-* Superconductor is never grounded by its caster's lightning.
 * Losing Charged any other way (a spell's cost, Purge, the end of its duration) is not grounding: no heat.
 
 **Spending.** A spell's cost names charge in one of two ways:
 
 | Cost | Meaning | Used when |
 | ----- | ----- | ----- |
-| **The target's Charged** | The target must be Charged; its Charged is spent as the spell says. | The charge itself is the effect: Arc Step lands next to it, Flare and Blinding Flash burst from it, Paralyze locks it. |
-| **Draw N** | Remove Charged from N different units within 2 of you, you included, any side, without line of sight. You pick; a Reaction takes yours first, then the nearest ally's, then the nearest enemy's. A target whose Charged the same spell spends can't also pay the Draw. | Every other charge cost. Without N charges in reach, the spell can't be cast. |
+| **The target's Charged** | The target must be Charged; its Charged is spent as the spell says. | The charge itself is the effect: Electric Boost turns it into an action, Paralyze locks it. |
+| **Draw N** | Remove Charged from N different units within 2 of you, you included, any side, without line of sight. You pick; a Reaction takes yours first, then the nearest ally's, then the nearest enemy's. A Waves Draw is never picked: it takes yours first, then the nearest Charged units, any side (§15). A target whose Charged the same spell spends can't also pay the Draw. | Every other charge cost. Without N charges in reach, the spell can't be cast. |
 
 * Any Charged unit within 2 can pay a Draw, so **a Vanguard Charged by Friction is a battery** for an Electric or Waves
   caster beside it.
 * A **Waves** spell can also Draw from units inside its own area (§15): Electric's marks on enemies feed Waves without
   anyone standing next to them.
-* Spark, Shock, Forked Spark, Static Charge, and Electrify make units Charged. Hitting an already Charged unit with them
+* Spark, Shock, Forked Spark, Static Charge, Electrify, and Magnetic Outburst make units Charged. Hitting an already Charged unit with them
   only restarts its Charged.
 
 ### 9.8 Components
@@ -760,7 +763,7 @@ Kinetic ──Friction──▶ Electric ──Resistance──▶ Thermal ◀�
 **The cycle in the starting party.** Each hero's ordinary play feeds the next one's:
 
 * The Vanguard (Kinetic) runs and strikes until it's Charged: a battery for the Arcwright.
-* The Arcwright (Electric) draws that charge (Jolt, Paralyze) and chains lightning through Charged enemies; every unit it
+* The Arcwright (Electric) draws that charge and chains lightning through Charged enemies; every unit it
   grounds comes out Scorched.
 * The Emberwarden (Thermal) overloads Scorched enemies, and its fire bites deeper into the Alchemist's Corroded enemies.
 * The Alchemist (Chemistry) slicks the floor with oil, and the Vanguard's shoves now slide enemies into walls.
@@ -789,7 +792,7 @@ Kinetic (§9.4).
 | III | **Brace** | `◆` · 1 Mana | — | Self | Braced. |
 | III | **Knockback** | `◆ ◆` · 3 Kinetic + 1 Mana | FIN | 1, enemy; a melee weapon | Weapon dice + Might, then the target is shoved 2 cells away (collision `1d6 + Might`). Graze: half damage, no shove. A spell, not a Basic Weapon Attack. |
 | IV | **Sweep** | `◆ ◆ ◆` · 4 Kinetic + 2 Mana | FIN | Every enemy within 1; a melee weapon | Weapon dice + Might against each, one roll each. |
-| IV | **Ricochet** | `◆ ◆` · 3 Kinetic + 2 Mana + 1 Shot | FIN | 2–6, enemy | `1d6 + Might` Physical plus the Shot's bonus. On a Hit it bounces to another enemy within 3 of the first that the first can see: a new roll, `1d6 + Might`. |
+| IV | **Ricochet** | `◆ ◆` · 3 Kinetic + 2 Mana + 1 Shot | FIN | 2–6, enemy | `1d6 + Might` Physical plus the Shot's bonus. On a Hit it bounces to another enemy within 3 of the first that the first can see: the same d20 against its Defense, `1d6 + Might`. |
 | IV | **Dash Strike** | `◆ ◆` · 4 Kinetic + 2 Mana | FIN | 2–5, enemy in a straight line (8 directions); a melee weapon | Dash to the cell before it, with no Opportunity Attacks; every cell on the way must be free (no unit, wall, or object), and only the cell you end on applies its ground state. Then weapon dice + Might, `+1d6` if you moved 2 or more cells. A melee spell, not a Basic Weapon Attack. |
 | V | **Shockwave** | `◆ ◆ ◆` · 5 Kinetic + 2 Mana | FIN | Self, radius 1 | Every other unit, allies included, is shoved 2 cells away (Graze 1). Collision `2d6 + Might`. |
 | V | **Juggernaut** | `◆ ◆ ◆` · 6 Kinetic + 3 Mana | FIN | Line 6 | Charge up to 6 cells in a straight line, passing through enemies (not allies, walls, or objects) and ending on a free cell, with no Opportunity Attacks. Each enemy passed takes `2d6 + Might` Physical and is shoved 1 cell aside (collision `1d6 + Might`). |
@@ -851,7 +854,7 @@ to you; boiling, blowing, and heating the air cost it.** Only Wind and Cyclone m
 | A‑I | **Vaporize** | `◆ ◆ ◆` · 2 Heat + 2 Mana | INT (units) | 2–8, radius 2 | Every wet or icy cell in the area boils into steam. Each unit on a boiled cell is scalded: `2d6 + Might` Fire and apply Scorched (Graze: half damage). |
 | A‑I | **Slipstream** | `◆ ◆` · 2 Heat + 2 Mana | — | 3–8, radius 3 | A zone for 3 round ends (a tailwind; no roll). Your side's units inside: their movement provokes no Opportunity Attacks (a step leaving a cell of the zone), and each Stride gets +2. Enemies inside: each Stride gets −2 (they walk against the wind). A Stride's points are set where the move begins. |
 | A‑II | **Rime** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, radius 2 | Wet cells in the area become ice. Apply Chilled to each unit in the area (twice if Wet). **Gain 1 Heat** per cell frozen (at most 6). |
-| A‑II | **Wind** | `◆ ◆` · 2 Heat + 2 Mana | INT | Cone 5 | A gust. First, with no roll, what is in the air is blown away (never a gravity zone): the steam and Toxic Cloud in the cone, and every weather zone (Cyclone, Heat Wave, Tempest, Hush, Slipstream) whose centre is in the cone: the whole zone, even its cells outside the cone. A cone that covers only a zone's edge leaves it. Then every unit in the cone, allies included, is shoved 1 cell away; a Graze moves no one. Collision `1d6 + Might`. |
+| A‑II | **Wind** | `◆ ◆` · 2 Heat + 2 Mana | INT | Cone 5 | A gust. First, with no roll, what is in the air is blown away (never a gravity zone): the steam and Toxic Cloud in the cone, and every weather zone but Hush (Cyclone, Heat Wave, Tempest, Slipstream) whose centre is in the cone: the whole zone, even its cells outside the cone. A cone that covers only a zone's edge leaves it. Then every unit in the cone, allies included, is shoved 1 cell away; a Graze moves no one. Collision `1d6 + Might`. |
 | A‑II | **Quench** `↺` | 1 Mana | — | One effect's heating is about to affect you or allies within 3 | Cancel it for all of them (not the damage). Each becomes Wet. **Gain 1 Heat** per unit protected. |
 | A‑III | **Cyclone** | `◆ ◆ ◆` · 4 Heat + 3 Mana | INT | 3–8, radius 3 | A freezing whirlwind zone for 3 round ends. When cast, each unit inside, allies included, is rolled against: `1d6 + Might` Ice, apply Chilled, and it slides 1 cell straight toward the centre (Graze: half damage only, no slide); farthest first, stopping before blocked or occupied cells. A unit that enters it or ends its turn inside gets Chilled applied (no roll). At each round end, every unit inside slides 1 cell toward the centre (no roll, no damage). Entering a cell of the cyclone costs double movement, like Press (a diagonal twice its alternating cost), for every unit. |
 | A‑III | **Heat Wave** | `◆ ◆ ◆` · 5 Heat + 3 Mana | INT | 3–8, radius 3 | A zone for 3 round ends. When cast, each unit inside is rolled against: `2d6 + Might` Fire and apply Scorched (Graze: half damage only). A unit that enters it or ends its turn inside gets Scorched applied (no roll). When cast and at each round end, it heats its cells: ice thaws into water, water boils into steam, oil ignites. |
@@ -861,8 +864,8 @@ to you; boiling, blowing, and heating the air cost it.** Only Wind and Cyclone m
 
 *No pool of its own: mark units Charged, then send lightning through them.*
 
-* **Lightning** (Arc Discharge, Conduit Line, Ball Lightning, Grid Collapse) travels through Charged and Wet units.
-  Lightning, Thunderbolt, Paralyze, and Jolt **ground** the Charged units they Hit: Charged ends and apply Scorched
+* **Lightning** (Arc Discharge, Ball Lightning, Grid Collapse) travels through Charged and Wet units.
+  Lightning, Thunderbolt, Lightning Bolt, and Paralyze **ground** the Charged units they Hit: Charged ends and apply Scorched
   follows (§9.7).
 * Electric spends charge as **the target's Charged** or **Draw** (§9.7). Waves spends the same charges.
 
@@ -870,43 +873,45 @@ to you; boiling, blowing, and heating the air cost it.** Only Wind and Cyclone m
 | ----- | ----- | ----- | ----- | ----- | ----- |
 | I | **Spark** | `◆ ◆` · 1 Mana | INT | 2–6, enemy | `1d6 + Might` Electric; Charged. |
 | I | **Shock** | `◆ ◆` · 1 Mana | INT | 1, enemy | `1d8 + Might` Electric; Charged. |
-| I | **Static Charge** | `◆` · 1 Mana | — | 0–4, you or an ally | Static Charge. |
-| II | **Forked Spark** | `◆ ◆` · 2 Mana | INT | 2–6, two enemies within 3 of each other | `1d6 + Might` Electric to each, rolled separately; Charged. |
-| II | **Arc Step** | `◆` · 1 Mana + the target's Charged | — | A Charged unit within 6 that you see | Teleport to a free cell adjacent to it, with no Opportunity Attacks. Its Charged is spent (not grounded). |
-| II | **Jolt** `↺` | 1 Mana + Draw 1 | — | An enemy is about to attack you in melee | Automatic: the attack is lost (its tokens are spent) and the attacker takes `1d4 + Might` Electric. If it is still Charged, it is grounded. |
-| III | **Arc Discharge** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, enemy | `2d6 + Might` Electric. On a Hit it chains to up to 3 more enemies, each Charged or Wet and within 2 of the last unit hit (no sight needed). Each jump is rolled separately for `1d6 + Might`; a Graze deals half and stops the chain, a Miss stops it. No unit is hit twice; allies are never jumps. |
+| I | **Static Charge** | `◆` · 1 Mana | INT | 0–4, any unit | The target becomes Charged. An enemy is rolled against; you or an ally always succeeds (§2.4). |
+| II | **Forked Spark** | `◆ ◆` · 2 Mana | INT | 2–6, two enemies within 3 of each other | `1d6 + Might` Electric to each: one d20 against each Defense and one damage roll for both; Charged. |
+| II | **Electric Boost** | `◆` · 1 Mana + the target's Charged | — | 0–6, you or a Charged ally you see | Boosted: it starts its next turn with one more `◆`. Its Charged is spent (not grounded). |
+| II | **Jolt** `↺` | 1 Mana | INT | An enemy walks into your melee reach | `1d6 + Might` Electric, and it becomes Charged (Graze: half damage only). It is not grounded. Its walk goes on if it survives. |
+| III | **Arc Discharge** | `◆ ◆ ◆` · 3 Mana | INT | 2–8, enemy | `2d6 + Might` Electric. On a Hit it chains to up to 3 more enemies, each Charged or Wet and within 2 of the last unit hit (no sight needed). Each jump uses the same d20 against its own Defense, for `1d6 + Might`; a Graze deals half and stops the chain, a Miss stops it. No unit is hit twice; allies are never jumps. |
 | III | **Thunderbolt** | `◆ ◆` · 2 Mana | INT | 2–8, a Charged enemy | `3d6 + Might` Electric; on a Hit, it is grounded. |
 | III | **Electrify** | `◆ ◆` · 2 Mana | — | 2–6, radius 1 | The cells are electrified until the end of the next round; if any of them is wet, every wet cell connected to it is electrified too. A unit that enters or starts its turn on an electrified cell takes `1d6` Electric (no roll, no Might) and becomes Charged, at most once from the same Electrify. |
-| IV | **Conduit Line** | `◆ ◆ ◆` · 2 Mana | INT | 2–8, two Charged or Wet units | You must see both endpoints and they must see each other. Every unit on the line between them, endpoints and allies included, takes `1d8 + Might` Electric. |
-| IV | **Magnetic Aura** | `◆ ◆` · 2 Mana | — | Self | Gain Magnetic Aura. |
-| IV | **Ball Lightning** | `◆ ◆` · 3 Mana | INT | 2–6, an empty cell | An orb that can't be targeted. At each of the next 2 round ends, it strikes the nearest Charged or Wet enemy within 3 of its cell: `1d8 + Might` Electric, lightning. |
-| V | **Grid Collapse** | `◆ ◆ ◆` · 4 Mana | INT | Self, radius 6 | Every Charged or Wet enemy within 6 that you see takes `2d6 + Might` Electric, rolled separately; lightning. |
-| V | **Superconductor** | `◆ ◆` · 3 Mana | — | 0–4, you or an ally | Superconductor. |
-| V | **Paralyze** | `◆ ◆ ◆` · 3 Mana + the target's Charged + Draw 1 | INT | 2–6, a Charged enemy | On a Hit: Stunned, and it is grounded. On a Graze or Miss it keeps its Charged; the drawn charge is spent anyway. |
+| IV | **Lightning Bolt** | `◆ ◆ ◆` · 3 Mana | INT | Ray 10 | Every unit on the line, allies included: `2d6 + Might` Electric, one roll for all (§4.7; Graze: half). It grounds the Charged units it Hits. |
+| IV | **Magnetic Outburst** | `◆ ◆` · 2 Mana | — | Self, radius 3 | You and every unit in the area, allies included, become Charged (no roll). |
+| IV | **Ball Lightning** | `◆ ◆` · 3 Mana | INT | 2–6, an empty cell | An orb that can't be targeted. At each of the next 2 round ends, it strikes every Charged or Wet enemy within 3 of its cell, one roll for all (§4.7): `1d8 + Might` Electric, lightning. |
+| V | **Grid Collapse** | `◆ ◆ ◆` · 4 Mana | INT | Self, radius 6 | Every Charged or Wet enemy within 6 that you see takes `2d6 + Might` Electric, one roll for all (§4.7); lightning. |
+| V | **Capacitor** | `◆` · 3 Mana + every charge within 3 | — | Self | Every Charged unit within 3, you included, any side, loses Charged (a Draw of all of them, §9.7; at least 1, or it can't be cast; not grounding). You gain a Capacitor stack for each (at most 3). |
+| V | **Paralyze** | `◆ ◆` · 3 Mana + the target's Charged | INT | 2–6, a Charged enemy | On a Hit: Stunned, and it is grounded. On a Graze or Miss it keeps its Charged. |
 
 ## 15. Waves
 
 *Advanced Electric. Charge that oscillates becomes a wave: **emitting light or sound spends Charged; absorbing light or
 sound (darkness, silence) makes you Charged.***
 
-* Waves pays with charge (§9.7): **Draw** for most spells, **the target's Charged** when the light bursts from the
-  target itself (Flare, Blinding Flash).
+* Waves pays with charge (§9.7): every light and sound spell **Draws**; no Waves spell needs a Charged target.
 * A Waves spell **draws from its own area** as well as from within 2 of you: Thunderclap can spend the Charged of the
-  enemies it hits, Searing Beam of those on its line, Blinding Flash of those within 3 of its target.
+  enemies it hits, Searing Beam of those on its line, Sunburst of those within 3 of its target.
+* **The Draw takes the nearest charge:** your own Charged first, then the Charged units nearest you, ally or enemy; you
+  don't pick them. Every light and sound spell spends its charge this way, and every dark or silence spell makes you
+  Charged.
 * **Light** needs line of sight and aims precisely. **Sound** (Resonant Pulse, Thunderclap, Hush) needs no line of
   sight, walls don't shelter its areas, and it can be cast while Blind.
 
 | Tier | Spell | Side | Cost | Atk | Range / target | Effect |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| A‑I | **Flare** | Light | `◆ ◆` · 1 Mana + the target's Charged | INT | 2–8, a Charged unit (any side) | It and every unit within 2, allies included, are rolled against and become Dazzled. Before the rolls, darkness within 2 of it clears and every unit there loses Veiled. Can target a unit in darkness without sight. Its Charged is spent even on a Miss. |
-| A‑I | **Bend Light** | Dark | `◆ ◆` · 2 Mana; you become Charged | — | Self, radius 2 | You and each ally in the area: Veiled. |
+| A‑I | **Flare** | Light | `◆ ◆` · 1 Mana + Draw 1 | INT | 2–8, radius 2 | Every unit in the area, allies included, is rolled against and becomes Dazzled. Before the rolls, darkness in the area clears and every unit there loses Veiled. Can be aimed into darkness without sight. |
+| A‑I | **Searing Beam** | Light | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | Ray 8 | Each unit on the line, allies included: `2d6 + Might` Luminous, Dazzled, and apply Scorched (Graze: half damage only). |
 | A‑I | **Resonant Pulse** | Sound | `◆ ◆ ◆` · 2 Mana + Draw 1 | INT | Self, radius 3 | Every other unit in the area, allies included: `1d6 + Might` Physical, and it loses its available Reaction until the start of its next turn (Graze: half damage only). |
-| A‑II | **Searing Beam** | Light | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | Line 8 | Each unit on the line, allies included: `2d6 + Might` Luminous (`3d6 + Might` if already Dazzled), Dazzled, and apply Scorched (Graze: half damage only). |
+| A‑II | **Bend Light** | Dark | `◆ ◆` · 2 Mana; you become Charged | — | Self | You: Veiled. |
 | A‑II | **Thunderclap** | Sound | `◆ ◆ ◆` · 3 Mana + Draw 1 | INT | 2–8, radius 2 | Each unit in the area, allies included: `2d6 + Might` Physical and Silenced (Graze: half damage only). |
-| A‑II | **Mirage** `↺` | Light | 1 Mana + Draw 1 | — | An attack or area spell would Hit, Graze, or Crit you or allies within 2 | Downgrade it one tier for each of them (this can reduce a natural-20 Critical). Not offered if the attack was already downgraded. |
-| A‑III | **Shroud** | Dark | `◆ ◆` · 4 Mana; you become Charged | — | 2–8, radius 3 | Darkness in the area for 3 round ends. |
-| A‑III | **Hush** | Silence | `◆ ◆ ◆` · 4 Mana; you become Charged | — | 2–8, radius 3 | For 3 round ends, units inside can't cast spells, Reaction spells included. |
-| A‑III | **Blinding Flash** | Light | `◆ ◆ ◆` · 4 Mana + the target's Charged + Draw 1 | INT | 2–8, a Charged unit (any side) | It and every unit within 3, allies included: `2d6 + Might` Luminous and Blind for 1 turn (Graze: half damage only). Darkness within 3 of it clears. Both charges are spent even on a Miss. |
+| A‑II | **Mirage** `↺` | Light | 1 Mana + Draw 1 | — | An attack or area spell would Hit, Graze, or Crit you | Downgrade it one tier for you (this can reduce a natural-20 Critical). Self only. Not offered if the attack was already downgraded. |
+| A‑III | **Shroud** | Dark | `◆ ◆` · 4 Mana; you become Charged | — | Self, radius 2 | Darkness around you for 3 round ends. |
+| A‑III | **Hush** | Silence | `◆ ◆ ◆` · 4 Mana; you become Charged | — | 2–8, radius 3 | For 3 round ends, units inside can't cast spells, Reaction spells included. Wind doesn't blow it away. |
+| A‑III | **Sunburst** | Light | `◆ ◆ ◆` · 4 Mana + Draw 2 | INT | 2–8, radius 3 | Harsh sunlight: darkness in the area clears, then every unit in it, allies included: `3d6 + Might` Luminous and Blind for 1 turn (Graze: half damage only). |
 
 ## 16. Chemistry
 
@@ -957,7 +962,7 @@ components (§9.8).
 
 | Setup | Payoff | Schools |
 | ----- | ----- | ----- |
-| The Vanguard reaches max Kinetic (Friction) within 2 of the caster → Jolt, Paralyze, Searing Beam | The Vanguard's charge is drawn as fuel | Kinetic → Electric / Waves |
+| The Vanguard reaches max Kinetic (Friction) within 2 of the caster → Searing Beam | The Vanguard's charge is drawn as fuel | Kinetic → Electric / Waves |
 | Arc Discharge or Grid Collapse → Flashpoint | Every grounded enemy is Scorched; Flashpoint overloads them all into Overheated | Electric → Thermal |
 | Acid Flask → Fire Bolt, Flashpoint, Inferno | Corrosion: `+3` to each Fire hit on a Corroded unit | Chemistry → Thermal |
 | Oil Slick → Push, Shockwave, Gravitic Pull | Lubrication slides them 2 more cells, into walls | Chemistry → Kinetic / Gravity |
@@ -967,11 +972,11 @@ components (§9.8).
 | Tempest → Arc Discharge, Grid Collapse | Lightning through the whole zone | Atmosphere → Electric |
 | Cyclone → Tempest, Rime, Vaporize, Flashpoint | The whirlwind gathers enemies for any area | Atmosphere |
 | Rime on a wet floor → Push | Slick ice: the shove slides | Atmosphere → Kinetic |
-| Wind over the centre of an enemy's Hush, Slipstream or Heat Wave | The gust blows the zone away and shoves its holders out | Atmosphere |
+| Wind over the centre of an enemy's Slipstream or Heat Wave | The gust blows the zone away and shoves its holders out | Atmosphere |
 | Condense → Transmute (water → oil) → Kindle | A burning field | Atmosphere + Matter + Thermal |
 | Shroud, Hush, Tempest → Searing Beam, Thunderclap | Absorbed waves and storms pay for light and sound | Waves (+ Atmosphere) |
 | Thunderclap on a group of casters | Silenced: no spells, no Cryo Snap | Waves |
-| Superconductor on the Vanguard → Arc Discharge | The Vanguard becomes a lightning relay in the enemy line | Electric + Kinetic |
+| The Vanguard reaches max Kinetic (Friction) → Capacitor → Grid Collapse | The Vanguard's charge (and the enemies' marks) feed `+1d6` each into the next lightning | Kinetic → Electric |
 | Condense or Tempest → Fusion | The soaked enemy is the fuel: Fire on it, a Luminous flash around it | Atmosphere → Matter |
 | Fission on an enemy in a group → Dilation | Slowed and acting last, its neighbours can't scatter before it detonates | Matter + Gravity |
 | Warp Field on the archers → Accelerate | `+4` on the shot, and it curves past walls | Gravity + Kinetic |
@@ -1021,7 +1026,7 @@ HP, Stride, and Mana are shown as `total (base)`; Defense is base Defense with t
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
 | **Vanguard** (Kinetic) | Hero | 2 | 3 | 2 | 1 | 21 (18) | 16 | 7 (4) | 14 (10) | Longsword; Javelin; Scraps ×10; Lead Slug ×3; Chain Shirt, Buckler, Momentum Greaves; Kinetic Tonic ×2 |
 | **Emberwarden** (Thermal) | Hero | 2 | 2 | 3 | 1 | 16 (13) | 14 | 6 (4) | 14 (8) | Recurve Bow; Arrow ×20; Thermite Arrow ×10; Dagger; Leather Jerkin, Salamander Torc; Tempering Draught ×2 |
-| **Arcwright** (Electric) | Hero | 2 | 1 | 4 | 1 | 12 (9) | 12 | 5 (4) | 14 (6) | Sling (equipped); Dagger; Scraps ×20; Spellweave Robe, Conductor's Circlet; Static Phial ×2 |
+| **Arcwright** (Electric) | Hero | 2 | 1 | 4 | 1 | 12 (9) | 12 | 5 (4) | 14 (6) | Electric Wand (equipped); Sling; Dagger; Scraps ×20; Spellweave Robe, Conductor's Circlet; Static Phial ×2 |
 | **Alchemist** (Chemistry) | Hero | 1 | 1 | 3 | 3 | 29 (20) | 14 | 5 (4) | 14 (8) | Longsword; Leather Jerkin, Alembic Bracers; Tower Shield (in the bag); Hardening Draught ×2 |
 | **Ash-Kin Marauder** | Enemy | 2 | 4 | 0 | 2 | 12 (6) | 14 | 8 (4) | 0 | Scimitar; Javelin; Leather Jerkin |
 | **Ash-Kin Skirmisher** | Enemy | 2 | 4 | 0 | 2 | 8 (2) | 14 | 8 (4) | 0 | Recurve Bow; Arrow ×20; Dagger; Leather Jerkin |

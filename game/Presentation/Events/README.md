@@ -19,7 +19,7 @@
 | `ConditionRemovedPresenter.cs` | Floats "<Name> ends" over the unit when a condition runs out; hides its badge and the Charged / Wet mark. |
 | `DamageAbsorbedPresenter.cs` | Floats "Absorbed N" over the unit (Rulebook §10); the reduced damage and the kinetic gain follow. |
 | `DamageDealtPresenter.cs` | Floats the damage number and updates the target's health bar from the event. |
-| `EventPlayer.cs` | Plays battle events strictly in order, awaiting each presenter (PROJECT_SPEC §7). |
+| `EventPlayer.cs` | Plays battle events in order, awaiting each presenter; a run of attack results plays together (PROJECT_SPEC §7). |
 | `EventPlayerFactory.cs` | Wires the default presenter for every battle event type. |
 | `GroundChangedPresenter.cs` | Updates the board's ground tiles (Rulebook §4.9); floats "Fire!" where oil ignites. |
 | `HpSpentPresenter.cs` | Casting with HP (Rulebook §9.3): floats the HP paid like damage and updates the health bar. |
@@ -46,7 +46,7 @@
 | `UnitMovedPresenter.cs` | Walks the unit along the event's path, cell by cell. |
 | `UnitPushedPresenter.cs` | Slides a pushed unit along its path (no walk cycle, no facing change) and floats "Pushed N". |
 | `UnitStabilizedPresenter.cs` | A Downed hero is stabilized (Rulebook §3.3): floats "Stabilized" over it. |
-| `UnitTeleportedPresenter.cs` | Arc Step (Rulebook §14): a bolt from where the unit stood to where it lands, then the unit snaps there. |
+| `UnitTeleportedPresenter.cs` | A teleport (god mode, PROJECT_SPEC §4.12): a bolt from where the unit stood to where it lands, then the unit snaps there. |
 | `UnitTurnedPresenter.cs` | A patrol turned (Rulebook §18): its sprite faces the new direction at once (the cone is redrawn after). |
 | `UnitUnconsciousPresenter.cs` | A Downed hero bleeds out (Rulebook §3.3): floats "Unconscious"; the figure keeps lying on its cell (it already lies… |
 | `UnitsWalkedPresenter.cs` | Walks every unit of a world tick at once (PROJECT_SPEC §4.7, Rulebook §18: the party and the patrols): all paths… |

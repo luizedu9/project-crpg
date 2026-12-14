@@ -56,7 +56,7 @@ public static class WeatherCentre
     internal static IReadOnlyDictionary<AreaEffect, List<GridPos>> Blown(BattleState state, IReadOnlyCollection<GridPos> cells)
     {
         var gust = cells.ToHashSet();
-        return Enum.GetValues<AreaEffect>().Where(Weather.IsWeather)
+        return Enum.GetValues<AreaEffect>().Where(Weather.Blowable) // never Hush (Rulebook §15)
             .Select(zone => (zone, cells: state.AreaEffects.CellsWith(zone)
                 .Where(c => gust.Contains(Of(state, c, zone)!.Value)).ToList()))
             .Where(z => z.cells.Count > 0)

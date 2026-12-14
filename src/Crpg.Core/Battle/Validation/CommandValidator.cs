@@ -59,7 +59,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// Darkness (Rulebook §4.9): a unit outside it can't target a unit inside it beyond melee reach — an area aimed at a
-    /// unit too (Blinding Flash), except Flare (§15). Areas aimed at a cell still reach inside; a unit inside sees out.
+    /// unit too. Areas aimed at a cell still reach inside (Flare, Sunburst, §15); a unit inside sees out.
     /// </summary>
     private bool HiddenInDarkness(Unit unit, AbilityDefinition ability, GridPos target) =>
         (ability.Spell?.Area is null || ability.TargetRule is not (TargetRule.Cell or TargetRule.Self))
@@ -281,6 +281,8 @@ internal sealed class CommandValidator
             : (ability.IsAttack ? unit.Resources.Tokens : unit.Resources.FreeTokens) < unit.TokenCost(ability)
                 ? ValidationReason.NoTokensLeft // Haste's restored tokens pay only Strides and weapon attacks (§10)
             : ability.Ammunition is { } ammo && !unit.Inventory.HasAmmunition(ammo) ? ValidationReason.NoAmmunition
+            : ability.ChargeReach is not null && !unit.GodMode && Magic.ChargedWeapon.Source(_state, unit, ability) is null
+                ? ValidationReason.NoChargeToSpend // the Electric Wand (Rulebook §8)
             : ability.IsSpell && Magic.Waves.IsSilenced(_state, unit) ? ValidationReason.Silenced // Rulebook §15
             : ability.IsSpell && PaysCosts && _state.Rules.Magic.SpellOncePerTurn && !unit.GodMode // PROJECT_SPEC §4.12
                 && unit.Resources.HasCast(ability.Id)
@@ -335,23 +337,13 @@ internal sealed class CommandValidator
     }
 
     /// <summary>
-    /// A spell with a second target (Conduit Line, Forked Spark; Rulebook §14): it must be given, inside the map,
+    /// A spell with a second target (Forked Spark, Orbit Lock; Rulebook §14): it must be given, inside the map,
     /// another unit than the first, in range, matching the target rule, in the caster's sight, with the spell's target
     /// condition, within its pair range of the first (Forked Spark) and, for lightning, in sight of the first. <see cref="ValidationReason.None"/> for other spells.
     /// </summary>
     private ValidationReason SecondTargetReason(
         Unit unit, AbilityDefinition ability, Magic.SpellDefinition spell, UseAbilityCommand use)
     {
-        if (Magic.SpellMoves.PicksDestination(spell))
-        {
-            // Arc Step (Rulebook §14): the landing picked beside the target
-            return use.SecondTarget is not { } to ? ValidationReason.SecondTargetMissing
-                : _state.UnitAt(use.Target) is not { } carried
-                    || Magic.SpellMoves.Path(_state, unit, spell, carried, to) is null
-                    ? ValidationReason.InvalidDestination
-                : ValidationReason.None;
-        }
-
         if (!spell.SecondTarget)
         {
             return ValidationReason.None;

@@ -218,6 +218,21 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
+    public void Wind_NeverBlowsHushAway_EvenOverItsCentre()
+    {
+        var hush = Ground("hush_zone", new ZoneEffect(AreaEffect.Hush, 3));
+        var battle = Started(["A........", ".........", "........c"], new FixedDiceRoller(20, 1),
+            Mage(Wind, hush), Foe('c'));
+        battle.Use('A', hush, new GridPos(3, 1)); // (2..4, 0..2)
+        battle.EndTurn('A');
+        battle.EndTurn('c');
+
+        Assert.True(battle.Use('A', Wind, new GridPos(1, 0)).IsAccepted); // the cone covers its centre
+
+        Assert.Equal(9, battle.State.AreaEffects.CellsWith(AreaEffect.Hush).Count);
+    }
+
+    [Fact]
     public void Wind_NeverBlowsAGravityZoneAway_EvenOverItsCentre()
     {
         var warp = Ground("warp_zone", new ZoneEffect(AreaEffect.WarpField, 3));

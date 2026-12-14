@@ -10,8 +10,6 @@
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_damage")
 Damage = "2d6"
-BoostCondition = "dazzled"
-BoostedDamage = "3d6"
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("s_condition")
@@ -26,15 +24,15 @@ Id = "searing_beam"
 Name = "Searing Beam"
 DamageType = 5
 AttackAttribute = 1
-Description = "Each unit on the line: 2d6 + Might Luminous (3d6 Luminous if Dazzled), Dazzled and Scorched (Graze: half damage only)."
-Tier = 7
+Description = "Each unit on the line: 2d6 + Might Luminous Dazzled and Scorched (Graze: half damage only)."
+Tier = 6
 CostTokens = 3
 MinRange = 1
 MaxRange = 8
 TargetRule = 4
 CostMana = 3
 CostDraw = 1
-AreaShape = 3
+AreaShape = 5
 AreaSize = 8
 VisualId = "searing_beam"
 School = 5

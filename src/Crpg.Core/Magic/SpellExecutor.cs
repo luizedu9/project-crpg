@@ -33,12 +33,10 @@ internal static class SpellExecutor
         AmmunitionDefinition? ammunition = null,
         Unit? second = null,
         IReadOnlyList<GridPos>? chosen = null,
-        GridPos? destination = null,
         string? option = null)
     {
         return Resolve(
-            state, reactions, caster, ability, cell, target, dice, events, ammunition, second, chosen ?? [], destination,
-            option);
+            state, reactions, caster, ability, cell, target, dice, events, ammunition, second, chosen ?? [], option);
     }
 
     private static IEnumerable<PendingReaction> Resolve(
@@ -53,7 +51,6 @@ internal static class SpellExecutor
         AmmunitionDefinition? ammunition,
         Unit? second,
         IReadOnlyList<GridPos> chosen,
-        GridPos? destination,
         string? option)
     {
         var spell = ability.Spell ?? throw new InvalidOperationException($"Spell '{ability.Id}' has no spell data.");
@@ -146,6 +143,13 @@ internal static class SpellExecutor
             Electricity.Electrify(state, board, electrify, events);
         }
 
+        // Capacitor (Rulebook §14): a stack for each charge drawn; no roll
+        var capacitor = spell.Effects.OfType<CapacitorEffect>().FirstOrDefault();
+        if (capacitor is not null)
+        {
+            Capacitor.Store(state, caster, capacitor, plan.SpentConditions, events);
+        }
+
         // Ball Lightning (Rulebook §14): an orb on the empty cell, striking at the next round ends
         var orb = spell.Effects.OfType<BallLightningEffect>().FirstOrDefault();
         if (orb is not null)
@@ -169,7 +173,7 @@ internal static class SpellExecutor
         }
 
         var cellSpell = board is not null || siphon is not null || kindled
-            || orb is not null || transmuted || spell.Effects.Any(e => e is CondenseEffect);
+            || orb is not null || capacitor is not null || transmuted || spell.Effects.Any(e => e is CondenseEffect);
 
         var direction = cell == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, cell);
         if (spell.Effects.OfType<FixationEffect>().FirstOrDefault() is { } fixation)
@@ -317,17 +321,9 @@ internal static class SpellExecutor
                 yield return pending;
             }
         }
-        else if (spell.SecondTarget && target is not null && second is not null && spell.Conductor is null)
-        {
-            foreach (var pending in Fork(state, reactions, caster, [target, second], ability, spell, dice, events))
-            {
-                yield return pending;
-            }
-        }
         else if (spell.SecondTarget && target is not null && second is not null)
         {
-            foreach (var pending in ConduitLine(
-                state, reactions, caster, target, second, ability, spell, ammunition, dice, events, grounded))
+            foreach (var pending in Fork(state, reactions, caster, [target, second], ability, spell, dice, events))
             {
                 yield return pending;
             }
@@ -352,9 +348,11 @@ internal static class SpellExecutor
                 state, reactions, caster, target, ability, spell, ammunition, KineticSpent(plan), dice, events)
             {
                 Direction = direction,
-                Destination = destination,
                 Grounded = grounded,
-                Shared = spell.Effects.Any(e => e is FusionEffect) ? new SharedRolls() : null, // Fusion's flash: same d20
+                Shared = spell.Effects.Any(e => e is FusionEffect) ? new SharedRolls() // Fusion's flash: same d20
+                    : spell.Conductor is not null || spell.Effects.Any(e => e is BounceEffect)
+                        ? new SharedRolls { AttackOnly = true } // a chain's jumps use the cast's d20 (Rulebook §2.4)
+                        : null,
             };
             foreach (var pending in Resolve(cast))
             {
@@ -386,6 +384,11 @@ internal static class SpellExecutor
         }
 
         HeatGrounded(state, caster, grounded, dice, events);
+        if (Capacitor.Spends(ability))
+        {
+            Capacitor.Discharge(state, caster, events); // spent by the cast, hit or miss (Rulebook §14)
+        }
+
         // Bend Light and Shroud make the caster Charged, hit or miss (Rulebook §15)
         if (spell.CasterCondition is { } gained && state.Phase != BattlePhase.Ended && caster.IsAlive)
         {
@@ -486,19 +489,12 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// The attack against <see cref="CastContext.Target"/> (or none: an auto-success, the caster's own Superconductor),
-    /// kept on the cast for <see cref="Land"/>.
+    /// The attack against <see cref="CastContext.Target"/> (or none: an auto-success), kept on the cast for
+    /// <see cref="Land"/>.
     /// </summary>
     private static IEnumerable<PendingReaction> RollFor(CastContext cast)
     {
         var (caster, target) = (cast.Caster, cast.Target);
-        if (cast.Spell.Conductor is not null && Lightning.Shields(caster, target))
-        {
-            cast.Hit = true; // the caster's own Superconductor: its lightning passes through, harmless (Rulebook §7)
-            cast.Landed = false;
-            yield break;
-        }
-
         var attack = cast.Attack;
         var rolled = Rolls(caster, target, cast.Ability, cast.IsArea);
         if (rolled)
@@ -506,7 +502,7 @@ internal static class SpellExecutor
             var armor = target.CurrentDefense();
             foreach (var pending in cast.Reactions.RollAttack(
                 caster, target, cast.Ability, armor, attack, cast.Events, aimed: !cast.IsArea && !cast.IsJump,
-                shared: cast.Spell.Conductor is null ? cast.Shared : null)) // one d20 per area (§4.7), Orbit Lock (§11)
+                shared: cast.Shared)) // one d20 per area (§4.7), Orbit Lock (§11)
             {
                 yield return pending;
             }
@@ -553,6 +549,11 @@ internal static class SpellExecutor
         }
 
         cast.ExtraDice.AddRange(attack.ExtraDice);
+        if (!cast.IsJump && Capacitor.Bonus(caster, cast.Ability) is { } stored)
+        {
+            cast.ExtraDice.Add(stored); // Capacitor's stored charge (Rulebook §14)
+        }
+
         if (!cast.Graze && cast.Spell.Effects.Any(e => e is ApplyConditionEffect or HeatingEffect or ChillingEffect))
         {
             foreach (var pending in cast.Reactions.OfferEquivalence(caster, target, cast.Events))
@@ -622,7 +623,7 @@ internal static class SpellExecutor
             case RemoveConditionEffect:
                 break;
             case HealingEffect heal:
-                var healed = (cast.Shared is { } sharedHeal // an area heals one roll for all (Panacea, Rulebook §4.7)
+                var healed = (cast.Shared is { AttackOnly: false } sharedHeal // an area heals one roll for all (Panacea, Rulebook §4.7)
                         ? sharedHeal.Healing(() => RollEvents.Roll(
                             caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events, shared: true))
                         : RollEvents.Roll(caster.Id, RollPurpose.Healing, heal.Amount, cast.Dice, cast.Events))
@@ -682,15 +683,9 @@ internal static class SpellExecutor
                 }
 
                 break;
-            case ArcStepEffect when cast.Destination is { } stepTo && caster.IsAlive && state.UnitAt(stepTo) is null:
-                var stepFrom = caster.Position; // a teleport: no Opportunity Attacks (Rulebook §14)
-                caster.Position = stepTo;
-                cast.Events.Add(new UnitTeleported(caster.Id, stepFrom, stepTo));
-                TerrainEffects.AfterSlide(state, caster, [stepFrom, stepTo], cast.Dice, cast.Events);
-                break;
-            case ArcStepEffect:
             case ElectrifyEffect:
             case BallLightningEffect:
+            case CapacitorEffect:
                 break;
             case WeaponStrikeEffect:
                 foreach (var pending in WeaponBlow(cast, null))
@@ -736,10 +731,6 @@ internal static class SpellExecutor
                 }
 
                 StateOps.ApplyCondition(state, target, applied, caster, cast.Events, aimed: !cast.IsArea);
-                if (applied.Effects.Any(e => e is Conditions.ChargeAura))
-                {
-                    ChargeField.Pulse(state, target, cast.Events); // Magnetic Aura charges its reach at once
-                }
 
                 break;
             case LoseReactionEffect when !cast.Graze && target.IsAlive && !target.IsObject:
@@ -1257,8 +1248,8 @@ internal static class SpellExecutor
 
     /// <summary>
     /// Arc Discharge (Rulebook §14), after a Hit on the first target: up to <see cref="SpellDefinition.MaxJumps"/> jumps,
-    /// each to <see cref="Lightning.NextJump"/> from the last unit hit (<c>LightningJumped</c>), rolled against on its own
-    /// for <see cref="SpellDefinition.JumpDamage"/> + Might. A Hit grounds it and the chain goes on from it; a Graze deals
+    /// each to <see cref="Lightning.NextJump"/> from the last unit hit (<c>LightningJumped</c>), judged with the cast's one
+    /// d20 against its own Defense, for <see cref="SpellDefinition.JumpDamage"/> + Might. A Hit grounds it and the chain goes on from it; a Graze deals
     /// half and stops the chain, a Miss stops it. Every unit jumped to is added to <paramref name="reached"/>.
     /// </summary>
     private static IEnumerable<PendingReaction> Chain(CastContext first, List<Unit> reached)
@@ -1281,12 +1272,8 @@ internal static class SpellExecutor
                 Damage = first.Spell.JumpDamage,
                 IsJump = true,
                 Grounded = first.Grounded,
+                Shared = first.Shared,
             };
-            if (Lightning.JumpBonus(last) is { } bonus)
-            {
-                hit.ExtraDice.Add(bonus); // a jump leaving a Superconductor (Rulebook §7)
-            }
-
             foreach (var pending in Resolve(hit))
             {
                 yield return pending;
@@ -1304,8 +1291,8 @@ internal static class SpellExecutor
 
     /// <summary>
     /// Ricochet (Rulebook §10), after a Hit on the first target: the shot bounces to <see cref="SpellMoves.BounceTarget"/>
-    /// (<see cref="ShotRicocheted"/>), rolled against on its own for <see cref="BounceEffect.Damage"/> + Might, without the
-    /// shot's bonus. The unit bounced to is added to <paramref name="reached"/>.
+    /// (<see cref="ShotRicocheted"/>), judged with the shot's d20 against its own Defense, for
+    /// <see cref="BounceEffect.Damage"/> + Might, without the shot's bonus. The unit bounced to is added to <paramref name="reached"/>.
     /// </summary>
     private static IEnumerable<PendingReaction> Bounce(CastContext first, BounceEffect bounce, List<Unit> reached)
     {
@@ -1323,6 +1310,7 @@ internal static class SpellExecutor
         {
             Damage = bounce.Damage,
             IsJump = true,
+            Shared = first.Shared,
         };
         foreach (var pending in Resolve(hit))
         {
@@ -1427,8 +1415,8 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Forked Spark (Rulebook §14): each of the two targets, in order, is resolved like a single target — its own roll and
-    /// effects (aimed) — then defeats.
+    /// Forked Spark (Rulebook §14): each of the two targets, in order, is resolved like a single target — the cast's one
+    /// d20 against its own Defense and its one damage roll, then its effects (aimed) — then defeats.
     /// </summary>
     private static IEnumerable<PendingReaction> Fork(
         BattleState state,
@@ -1440,6 +1428,7 @@ internal static class SpellExecutor
         IDiceRoller dice,
         List<IBattleEvent> events)
     {
+        var shared = new SharedRolls(); // one d20 and one damage roll for both (Rulebook §2.4)
         foreach (var unit in targets)
         {
             if (state.Phase == BattlePhase.Ended || !caster.IsAlive)
@@ -1455,6 +1444,7 @@ internal static class SpellExecutor
             var each = new CastContext(state, reactions, caster, unit, ability, spell, null, 0, dice, events)
             {
                 Direction = unit.Position == caster.Position ? (0, 0) : GridDirection.Snap(caster.Position, unit.Position),
+                Shared = shared,
             };
             foreach (var pending in Resolve(each))
             {
@@ -1528,43 +1518,8 @@ internal static class SpellExecutor
     }
 
     /// <summary>
-    /// Conduit Line (Rulebook §14): lightning between the two targets — every living unit on the line between them (both
-    /// included, allies too, row order) is resolved like an area unit (a roll per unit; the caster, if on the line, is hit
-    /// without one); every unit it hits is grounded (not on a Graze or a Miss).
-    /// </summary>
-    private static IEnumerable<PendingReaction> ConduitLine(
-        BattleState state,
-        Reactions reactions,
-        Unit caster,
-        Unit first,
-        Unit second,
-        AbilityDefinition ability,
-        SpellDefinition spell,
-        AmmunitionDefinition? ammunition,
-        IDiceRoller dice,
-        List<IBattleEvent> events,
-        List<Unit> grounded)
-    {
-        var units = Lightning.ConduitLineUnits(state, first.Position, second.Position);
-        var shared = new SharedRolls(); // the line's damage is rolled once (Rulebook §4.7)
-        var casts = units.Select(unit =>
-            new CastContext(state, reactions, caster, unit, ability, spell, ammunition, 0, dice, events)
-            {
-                IsArea = true,
-                Shared = shared,
-                Grounded = grounded,
-            }).ToList();
-        foreach (var pending in ResolveArea(casts, after: Ground))
-        {
-            yield return pending;
-        }
-
-        StateOps.ResolveDefeats(state, units, events);
-    }
-
-    /// <summary>
     /// Grounding (Rulebook §9.7): a Hit or Critical of a grounding spell (<see cref="SpellDefinition.IsGrounding"/>) on a
-    /// standing Charged unit — not the caster's own Superconductor — makes it lose Charged now; its heating effect waits
+    /// standing Charged unit makes it lose Charged now; its heating effect waits
     /// in <see cref="CastContext.Grounded"/> for <see cref="HeatGrounded"/>. A Graze, a Miss or a Wet unit that isn't
     /// Charged doesn't ground.
     /// </summary>
@@ -1573,7 +1528,6 @@ internal static class SpellExecutor
         var target = cast.Target;
         var charged = cast.State.Rules.Conditions.Charged.Id;
         if (!cast.Hit || cast.Graze || !cast.Spell.IsGrounding || !target.IsAlive || target.IsObject
-            || Lightning.Shields(cast.Caster, target)
             || target.Conditions.FirstOrDefault(c => c.Definition.Id == charged) is not { } charge)
         {
             return;
@@ -1663,19 +1617,16 @@ internal static class SpellExecutor
         /// <summary>The area's clicked cell (Gravity Well's center); null outside an area.</summary>
         public GridPos? Center { get; init; }
 
-        /// <summary>
-        /// The destination picked for the caster (<c>UseAbilityCommand.SecondTarget</c>: Arc Step); null for other
-        /// spells.
-        /// </summary>
-        public GridPos? Destination { get; init; }
-
         /// <summary>The cells the caster dashed before its blow (Dash Strike); 0 for other spells.</summary>
         public int Dashed { get; init; }
 
         /// <summary>The Heat an area's units have given the caster so far (Endothermic Cone's cap); null for one target.</summary>
         public HeatTally? HeatTally { get; init; }
 
-        /// <summary>The area's one damage roll, shared by its units (Rulebook §4.7); null for one target.</summary>
+        /// <summary>
+        /// The area's one attack d20 and damage roll, shared by its units (Rulebook §4.7), or only the d20 of a chain
+        /// (<see cref="SharedRolls.AttackOnly"/>); null for one target.
+        /// </summary>
         public SharedRolls? Shared { get; init; }
 
         /// <summary>The units this spell grounded so far, whose heating effects wait for its end (Rulebook §9.7).</summary>

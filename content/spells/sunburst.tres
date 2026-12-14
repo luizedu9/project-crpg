@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://eip628vsrqqg" path="res://game/Data/ConditionEffectResource.cs" id="s_condition"]
 [ext_resource type="Script" uid="uid://byh553chyoak0" path="res://game/Data/DamageEffectResource.cs" id="s_damage"]
 [ext_resource type="Script" path="res://game/Data/FlareEffectResource.cs" id="s_flare"]
-[ext_resource type="Texture2D" uid="uid://dsdq6a3ud57nn" path="res://assets/placeholder/spells/waves/blinding_flash.png" id="icon"]
+[ext_resource type="Texture2D" uid="uid://dsdq6a3ud57nn" path="res://assets/placeholder/spells/waves/sunburst.png" id="icon"]
 
 [sub_resource type="Resource" id="Effect_0"]
 script = ExtResource("s_flare")
@@ -15,7 +15,7 @@ SeesIntoDarkness = false
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("s_damage")
-Damage = "2d6"
+Damage = "3d6"
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("s_condition")
@@ -23,23 +23,21 @@ ConditionId = "blinded"
 
 [resource]
 script = ExtResource("s_spell")
-Id = "blinding_flash"
-Name = "Blinding Flash"
+Id = "sunburst"
+Name = "Sunburst"
 DamageType = 5
 AttackAttribute = 1
-Description = "Draws the target's Charged and one more. Clears darkness, then each unit within 3 of the target, allies included: 2d6 + Might Luminous and Blind for 1 turn (Graze: half damage only)."
+Description = "Draws 2 Charged. A blaze of harsh sunlight: darkness within 3 of the cell clears, then each unit there, allies included: 3d6 + Might Luminous and Blind for 1 turn (Graze: half damage only)."
 Tier = 8
 CostTokens = 3
 MinRange = 2
 MaxRange = 8
-TargetRule = 3
+TargetRule = 4
 CostMana = 4
-CostDraw = 1
-TargetCondition = "charged"
-SpendsTargetCondition = true
+CostDraw = 2
 AreaShape = 1
 AreaSize = 3
-VisualId = "blinding_flash"
+VisualId = "sunburst"
 School = 5
 Effects = Array[ExtResource("s_effect")]([SubResource("Effect_0"), SubResource("Effect_1"), SubResource("Effect_2")])
 Icon = ExtResource("icon")

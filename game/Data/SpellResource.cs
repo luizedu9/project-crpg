@@ -65,6 +65,15 @@ public partial class SpellResource : Resource
     /// </summary>
     [Export] public int CostDraw { get; set; }
 
+    /// <summary>
+    /// Draw every charge in reach (Capacitor, Rulebook §14), needing at least <see cref="CostDraw"/>; false = exactly
+    /// <see cref="CostDraw"/>.
+    /// </summary>
+    [Export] public bool CostDrawAll { get; set; }
+
+    /// <summary>How far a Draw reaches (Rulebook §9.7: 2; Capacitor: 3).</summary>
+    [Export] public int CostDrawReach { get; set; } = 2;
+
     /// <summary>Catalyst spent on every cast, Chemistry school only (Acid Flask: 1; Rulebook §9.8); 0 = none.</summary>
     [Export] public int CostCatalyst { get; set; }
 
@@ -131,7 +140,7 @@ public partial class SpellResource : Resource
     /// <summary>Arc Discharge: each jump's damage dice (<c>1d6</c>; + Might), rolled with its own d20; empty = none.</summary>
     [Export] public string JumpDamage { get; set; } = "";
 
-    /// <summary>The spell takes a second unit target (Conduit Line, Forked Spark; Rulebook §14).</summary>
+    /// <summary>The spell takes a second unit target (Forked Spark, Orbit Lock; Rulebook §11, §14).</summary>
     [Export] public bool SecondTarget { get; set; }
 
     /// <summary>The two targets must be within this distance of each other (Forked Spark: 3); 0 = no limit.</summary>

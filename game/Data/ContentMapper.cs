@@ -350,6 +350,8 @@ public static class ContentMapper
             ability.VisualId, ability.ConsumesWeapon, Ammunition: ability.UsesAmmunition ? ability.AmmoType : null)
         {
             Tokens = ability.CostTokens,
+            Attack = ability.AttackAttribute,
+            ChargeReach = ability.SpendsCharge ? ability.ChargeReach : null,
         };
     }
 
@@ -414,6 +416,7 @@ public static class ContentMapper
         {
             SpellAreaShape.Radius => new RadiusArea(spell.AreaSize),
             SpellAreaShape.Line => new LineArea(spell.AreaSize),
+            SpellAreaShape.Ray => new RayArea(spell.AreaSize),
             SpellAreaShape.Square => new SquareArea(),
             _ => new ConeArea(spell.AreaSize),
         };
@@ -453,9 +456,12 @@ public static class ContentMapper
 
         if (spell.CostDraw > 0)
         {
-            return new ChargeCost(spell.CostMana, spell.CostDraw)
+            Require(spell.CostDrawReach > 0, spell, "needs a positive Draw reach");
+            return new ChargeCost(spell.CostMana, spell.CostDraw, Reach: spell.CostDrawReach)
             {
+                All = spell.CostDrawAll,
                 FromArea = spell.School == SpellSchool.Waves && spell.AreaShape != SpellAreaShape.None, // Rulebook §15
+                Nearest = spell.School == SpellSchool.Waves, // the nearest Charged units, no picking (Rulebook §15)
             };
         }
 

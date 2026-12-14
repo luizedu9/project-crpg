@@ -15,8 +15,11 @@ namespace Crpg.Core.Conditions;
 public sealed record ConditionDefinition(
     string Id, string Name, string Description, int DurationTurns, IReadOnlyList<ConditionEffect> Effects)
 {
-    /// <summary>Gaining it again adds a stack instead of refreshing it (Corruption).</summary>
+    /// <summary>Gaining it again adds a stack and refreshes it (Corruption, Capacitor).</summary>
     public bool Stacks { get; init; }
+
+    /// <summary>The most stacks it can hold (Capacitor: 3); 0 = no limit.</summary>
+    public int MaxStacks { get; init; }
 
     /// <summary>It never counts down; it ends when the combat ends (Corruption).</summary>
     public bool UntilCombatEnds { get; init; }

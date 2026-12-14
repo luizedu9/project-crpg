@@ -52,7 +52,7 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public string? AreaCondition { get; init; }
 
     /// <summary>
-    /// Lightning (Rulebook §14): the condition it travels through (<c>charged</c>; Wet and Superconductor conduct too).
+    /// Lightning (Rulebook §14): the condition it travels through (<c>charged</c>; Wet conducts too).
     /// Lightning grounds the Charged units it Hits (<see cref="IsGrounding"/>). Null = not lightning.
     /// </summary>
     public string? Conductor { get; init; }
@@ -93,7 +93,7 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     }
 
     /// <summary>
-    /// The spell takes a second unit target (Conduit Line; Rulebook §14): both obey the target rule and
+    /// The spell takes a second unit target (Forked Spark; Rulebook §14): both obey the target rule and
     /// <see cref="TargetCondition"/>, are in range and sight of the caster, differ, and see each other.
     /// </summary>
     public bool SecondTarget { get; init; }

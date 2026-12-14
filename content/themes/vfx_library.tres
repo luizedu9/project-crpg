@@ -56,16 +56,16 @@
 [ext_resource type="PackedScene" path="res://content/vfx/shock.tscn" id="s_shock"]
 [ext_resource type="PackedScene" path="res://content/vfx/static_charge.tscn" id="s_static_charge"]
 [ext_resource type="PackedScene" path="res://content/vfx/forked_spark.tscn" id="s_forked_spark"]
-[ext_resource type="PackedScene" path="res://content/vfx/arc_step.tscn" id="s_arc_step"]
+[ext_resource type="PackedScene" path="res://content/vfx/electric_boost.tscn" id="s_electric_boost"]
 [ext_resource type="PackedScene" path="res://content/vfx/jolt.tscn" id="s_jolt"]
 [ext_resource type="PackedScene" path="res://content/vfx/arc_discharge.tscn" id="s_arc_discharge"]
 [ext_resource type="PackedScene" path="res://content/vfx/thunderbolt.tscn" id="s_thunderbolt"]
 [ext_resource type="PackedScene" path="res://content/vfx/electrify.tscn" id="s_electrify"]
-[ext_resource type="PackedScene" path="res://content/vfx/conduit_line.tscn" id="s_conduit_line"]
-[ext_resource type="PackedScene" path="res://content/vfx/magnetic_aura.tscn" id="s_magnetic_aura"]
+[ext_resource type="PackedScene" path="res://content/vfx/lightning_bolt.tscn" id="s_lightning_bolt"]
+[ext_resource type="PackedScene" path="res://content/vfx/magnetic_outburst.tscn" id="s_magnetic_outburst"]
 [ext_resource type="PackedScene" path="res://content/vfx/ball_lightning.tscn" id="s_ball_lightning"]
 [ext_resource type="PackedScene" path="res://content/vfx/grid_collapse.tscn" id="s_grid_collapse"]
-[ext_resource type="PackedScene" path="res://content/vfx/superconductor.tscn" id="s_superconductor"]
+[ext_resource type="PackedScene" path="res://content/vfx/capacitor.tscn" id="s_capacitor"]
 [ext_resource type="PackedScene" path="res://content/vfx/paralyze.tscn" id="s_paralyze"]
 [ext_resource type="PackedScene" path="res://content/vfx/flare.tscn" id="s_flare"]
 [ext_resource type="PackedScene" path="res://content/vfx/bend_light.tscn" id="s_bend_light"]
@@ -75,7 +75,7 @@
 [ext_resource type="PackedScene" path="res://content/vfx/mirage.tscn" id="s_mirage"]
 [ext_resource type="PackedScene" path="res://content/vfx/shroud.tscn" id="s_shroud"]
 [ext_resource type="PackedScene" path="res://content/vfx/hush.tscn" id="s_hush"]
-[ext_resource type="PackedScene" path="res://content/vfx/blinding_flash.tscn" id="s_blinding_flash"]
+[ext_resource type="PackedScene" path="res://content/vfx/sunburst.tscn" id="s_sunburst"]
 [ext_resource type="PackedScene" path="res://content/vfx/acid_flask.tscn" id="s_acid_flask"]
 [ext_resource type="PackedScene" path="res://content/vfx/purge.tscn" id="s_purge"]
 [ext_resource type="PackedScene" path="res://content/vfx/tincture.tscn" id="s_tincture"]
@@ -159,16 +159,16 @@ Effects = Dictionary[String, PackedScene]({
 "shock": ExtResource("s_shock"),
 "static_charge": ExtResource("s_static_charge"),
 "forked_spark": ExtResource("s_forked_spark"),
-"arc_step": ExtResource("s_arc_step"),
+"electric_boost": ExtResource("s_electric_boost"),
 "jolt": ExtResource("s_jolt"),
 "arc_discharge": ExtResource("s_arc_discharge"),
 "thunderbolt": ExtResource("s_thunderbolt"),
 "electrify": ExtResource("s_electrify"),
-"conduit_line": ExtResource("s_conduit_line"),
-"magnetic_aura": ExtResource("s_magnetic_aura"),
+"lightning_bolt": ExtResource("s_lightning_bolt"),
+"magnetic_outburst": ExtResource("s_magnetic_outburst"),
 "ball_lightning": ExtResource("s_ball_lightning"),
 "grid_collapse": ExtResource("s_grid_collapse"),
-"superconductor": ExtResource("s_superconductor"),
+"capacitor": ExtResource("s_capacitor"),
 "paralyze": ExtResource("s_paralyze"),
 "flare": ExtResource("s_flare"),
 "bend_light": ExtResource("s_bend_light"),
@@ -178,7 +178,7 @@ Effects = Dictionary[String, PackedScene]({
 "mirage": ExtResource("s_mirage"),
 "shroud": ExtResource("s_shroud"),
 "hush": ExtResource("s_hush"),
-"blinding_flash": ExtResource("s_blinding_flash"),
+"sunburst": ExtResource("s_sunburst"),
 "acid_flask": ExtResource("s_acid_flask"),
 "purge": ExtResource("s_purge"),
 "tincture": ExtResource("s_tincture"),
