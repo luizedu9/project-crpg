@@ -166,6 +166,11 @@ public partial class BattleController : Node
         {
             _flow.BeginPresenting();
             await player.PlayAsync(events);
+            if (_left)
+            {
+                return; // the scene was left or reloaded mid-presentation (a restart, the menu); its nodes are gone
+            }
+
             Hud.RefreshUnitInfo();
             ShowVision(engine);
             if (campaign && TravelIfOnExit(engine, encounter))
@@ -217,6 +222,11 @@ public partial class BattleController : Node
                     await player.PauseAsync(Settings.AiThinkSeconds);
                     command = BrainSelector.For(context.Self).ChooseNext(context);
                     break;
+            }
+
+            if (_left)
+            {
+                return;
             }
 
             events = Execute(engine, command);
