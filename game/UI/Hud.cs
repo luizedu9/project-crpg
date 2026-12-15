@@ -112,6 +112,7 @@ public partial class Hud : CanvasLayer
         TurnOrderBar.Initialize(state, portraits);
         TurnOrderBar.PortraitInspected += InspectUnit;
         DiceTray.Initialize(state);
+        DiceTray.Below = ActionBar;
         _leaveDialog = new ConfirmationDialog
         {
             Title = "Main menu",

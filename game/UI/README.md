@@ -21,7 +21,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 | `DiceAdvance.cs` | How the dice tray (`DiceTray`) moves on from a landed card. |
 | `DiceCard.cs` | Code-only card for one `DiceRolled`: title (what for), subtitle (who → whom), the dice, then — once landed — the… |
 | `DiceRollText.cs` | Labels for a dice card (`DiceCard`); text only, no rules. |
-| `DiceTray.cs` | The dice HUD in the screen center: presents every `DiceRolled` as a `DiceCard` (roll, land, hold), blocking the… |
+| `DiceTray.cs` | The dice HUD at the bottom, just above the action bar: presents every `DiceRolled` as a `DiceCard` (roll, land, hold), blocking the… |
 | `DieView.cs` | Code-only die (PROJECT_SPEC §10 allows code trees for tiny dynamic nodes): tumbles showing random faces, then lands… |
 | `EquipmentView.cs` | A unit's equipment as slot buttons (Rulebook §8), shared by the inventory and the unit sheet: the body… |
 | `EndScreen.cs` | Full-screen victory/defeat overlay with Restart and Main menu buttons; blocks board input while shown. |

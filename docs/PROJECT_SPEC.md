@@ -497,7 +497,7 @@ trigger and each option with its cost (one column per reactor); one click resume
 
 **HUD:** the party on the left (a portrait per hero, its frame showing its state; the chain and formation buttons), the combat's turn order
 with portraits (top center, combat only; right-clicking a portrait or card opens the unit sheet),
-combat log (right), target tooltip (follows the mouse), dice tray (center), loot window, end screen with restart.
+combat log (right), target tooltip (follows the mouse), dice tray (bottom, above the action bar), loot window, end screen with restart.
 
 **Feedback:** floating text for costs, resource changes, Heat gains, conditions gained and lost, reactions and pushes;
 temperature is shown by condition chips (Scorched, Chilled, Overheated, Frostbite); condition chips above the HP bar

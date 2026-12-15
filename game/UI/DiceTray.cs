@@ -7,7 +7,7 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// The dice HUD in the screen center: presents every <see cref="DiceRolled"/> as a <see cref="DiceCard"/> (roll, land,
+/// The dice HUD at the bottom of the screen, just above the action bar: presents every <see cref="DiceRolled"/> as a <see cref="DiceCard"/> (roll, land,
 /// hold), blocking the event player so the board waits. Initiative rolls all tumble at once and land together (one roll
 /// time and one hold for the whole battle start). Rolls of one action line up left to right (to hit, then
 /// damage); an area's one d20 and damage roll show once (repeats for later units are skipped); the row clears when the next action starts or after <see cref="LingerSeconds"/> without a roll. Space while
@@ -17,6 +17,8 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
 {
     private const double SkippedHoldSeconds = 0.25;
     private const double FadeSeconds = 0.25;
+    private const float BarGap = 12f; // between the dice and the action bar's top
+    private float _barSpace = 130f; // from the screen's bottom edge up to the action bar's top; grows if the bar is taller
 
     private IReadOnlyBattleState _state = null!;
     private UnitId? _lastRoller;
@@ -48,6 +50,12 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
 
     /// <summary>Gives the tray read access for unit names.</summary>
     public void Initialize(IReadOnlyBattleState state) => _state = state;
+
+    /// <summary>
+    /// The bar the dice sit on (the action bar). Its space stays reserved while it is hidden, so the dice never move
+    /// when it appears.
+    /// </summary>
+    public Control? Below { get; set; }
 
     /// <summary>True when rolls for <paramref name="purpose"/> are shown.</summary>
     public bool Shows(RollPurpose purpose) => (HiddenPurposes & (1 << (int)purpose)) == 0;
@@ -128,8 +136,9 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
             MouseFilter = MouseFilterEnum.Ignore,
             AnchorLeft = 0.1f,
             AnchorRight = 0.9f,
-            AnchorTop = 0.3f,
-            AnchorBottom = 0.7f,
+            AnchorTop = 1f,
+            AnchorBottom = 1f,
+            GrowVertical = GrowDirection.Begin, // more cards wrap upward, away from the bar
         };
         _row.AddThemeConstantOverride("h_separation", 16);
         _row.AddThemeConstantOverride("v_separation", 12);
@@ -140,6 +149,11 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
     /// <inheritdoc />
     public override void _Process(double delta)
     {
+        if (Visible)
+        {
+            PlaceRow();
+        }
+
         if (_idle < 0)
         {
             return;
@@ -153,6 +167,22 @@ public partial class DiceTray : Control, IEventPresenter<DiceRolled>
             _fade.TweenProperty(this, "modulate:a", 0f, FadeSeconds);
             _fade.TweenCallback(Callable.From(Clear));
         }
+    }
+
+    /// <summary>
+    /// Keeps the row's bottom edge a fixed height above the screen's bottom: the action bar's space, shown or not. A
+    /// taller bar than reserved raises it for good (never back down), so the dice don't bob between turns.
+    /// </summary>
+    private void PlaceRow()
+    {
+        var screenBottom = GetViewportRect().Size.Y;
+        if (Below is { Visible: true } bar)
+        {
+            _barSpace = Math.Max(_barSpace, screenBottom - bar.GetGlobalRect().Position.Y);
+        }
+
+        _row.OffsetTop = 0;
+        _row.OffsetBottom = screenBottom - _barSpace - BarGap - GetGlobalRect().End.Y;
     }
 
     /// <inheritdoc />
