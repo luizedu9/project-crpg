@@ -14,10 +14,10 @@ public partial class ObjectBlockVisual : Node2D, IUnitVisual
     private Node2D? _body;
 
     /// <summary>Block fill.</summary>
-    [Export] public Color FillColor { get; set; } = new("8c8073");
+    [Export] public Color FillColor { get; set; } = new("888888");
 
     /// <summary>Block outline.</summary>
-    [Export] public Color EdgeColor { get; set; } = new("4d453d");
+    [Export] public Color EdgeColor { get; set; } = new("444444");
 
     /// <summary>Fraction of the cell the block leaves empty on each side.</summary>
     [Export] public float Inset { get; set; } = 0.06f;

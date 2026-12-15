@@ -79,10 +79,10 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     [Export] public float DownedAlpha { get; set; } = 0.7f;
 
     /// <summary>Color flashed on a critical hit.</summary>
-    [Export] public Color CriticalFlash { get; set; } = new(1f, 0.85f, 0.2f);
+    [Export] public Color CriticalFlash { get; set; } = new(1f, 0.835f, 0.063f);
 
     /// <summary>Ring drawn at the feet during the unit's turn.</summary>
-    [Export] public Color ActiveRingColor { get; set; } = new("f5d76e");
+    [Export] public Color ActiveRingColor { get; set; } = new("e6d55a");
 
     /// <summary>Ring radius.</summary>
     [Export] public float RingRadius { get; set; } = 24f;

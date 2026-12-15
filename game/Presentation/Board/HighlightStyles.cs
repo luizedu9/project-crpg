@@ -7,7 +7,7 @@ namespace Crpg.Game.Presentation.Board;
 public partial class HighlightStyles : Resource
 {
     /// <summary>Border around the reachable area in Move mode.</summary>
-    [Export] public Color ReachableBorder { get; set; } = new(0.35f, 0.7f, 1f, 0.95f);
+    [Export] public Color ReachableBorder { get; set; } = new(0.29f, 0.643f, 1f, 0.95f);
 
     /// <summary>Hovered path line and dots.</summary>
     [Export] public Color PathColor { get; set; } = new(1f, 1f, 1f, 0.85f);
@@ -19,19 +19,19 @@ public partial class HighlightStyles : Resource
     [Export] public Color PathCellFill { get; set; } = new(1f, 1f, 1f, 0.18f);
 
     /// <summary>Warning ring on path cells where leaving provokes an opportunity attack.</summary>
-    [Export] public Color ProvokeColor { get; set; } = new(1f, 0.25f, 0.2f, 0.95f);
+    [Export] public Color ProvokeColor { get; set; } = new(1f, 0.235f, 0.039f, 0.95f);
 
     /// <summary>Radius of that warning ring.</summary>
     [Export] public float ProvokeRadius { get; set; } = 14f;
 
     /// <summary>Border around every in-range cell, with or without line of sight.</summary>
-    [Export] public Color RangeBorder { get; set; } = new(1f, 0.6f, 0.2f, 0.95f);
+    [Export] public Color RangeBorder { get; set; } = new(1f, 0.647f, 0.235f, 0.95f);
 
     /// <summary>Outline of valid targets.</summary>
-    [Export] public Color TargetOutline { get; set; } = new(1f, 0.3f, 0.25f, 1f);
+    [Export] public Color TargetOutline { get; set; } = new(1f, 0.235f, 0.039f, 1f);
 
     /// <summary>Border around the cells an area spell would hit (hovering a target cell).</summary>
-    [Export] public Color AreaBorder { get; set; } = new(1f, 0.85f, 0.2f, 1f);
+    [Export] public Color AreaBorder { get; set; } = new(1f, 0.835f, 0.063f, 1f);
 
     /// <summary>Dark strip under every area border, so it reads on textured ground.</summary>
     [Export] public Color BorderShadowColor { get; set; } = new(0f, 0f, 0f, 0.55f);
@@ -43,13 +43,13 @@ public partial class HighlightStyles : Resource
     [Export] public Color SightLineColor { get; set; } = new(1f, 1f, 1f, 0.9f);
 
     /// <summary>Sight line to an in-range cell without line of sight: it stops where it hits the blocker.</summary>
-    [Export] public Color SightBlockedColor { get; set; } = new(1f, 0.3f, 0.25f, 0.95f);
+    [Export] public Color SightBlockedColor { get; set; } = new(1f, 0.235f, 0.039f, 0.95f);
 
     /// <summary>Width of the sight line (its shadow is <see cref="PathShadowColor"/>).</summary>
     [Export] public float SightLineWidth { get; set; } = 3f;
 
     /// <summary>Outline of the cells the player picked inside an area (Flashpoint's wet cells to boil, Rulebook §12).</summary>
-    [Export] public Color PickedOutline { get; set; } = new(1f, 0.55f, 0.15f, 0.95f);
+    [Export] public Color PickedOutline { get; set; } = new(1f, 0.498f, 0f, 0.95f);
 
     /// <summary>Outline of the hovered cell.</summary>
     [Export] public Color HoverOutline { get; set; } = new(1f, 1f, 1f, 0.6f);

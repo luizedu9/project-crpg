@@ -18,7 +18,7 @@ public partial class ActionBar : PanelContainer
     private const int StatIconSize = 28;
     private const int CostIconSize = 20;
     private const int CostGap = 6;
-    private static readonly Color ReactionOffTint = new(1f, 0.45f, 0.45f, 0.55f);
+    private static readonly Color ReactionOffTint = new(1f, 0.506f, 0.506f, 0.55f);
     private static readonly Color ReactionIdleTint = new(1f, 1f, 1f, 0.55f);
 
     private const float PopupGap = 6f;
@@ -662,7 +662,7 @@ public partial class ActionBar : PanelContainer
             {
                 Text = $"{cost.Hp} HP",
                 VerticalAlignment = VerticalAlignment.Center,
-                Modulate = new Color(1f, 0.45f, 0.45f), // casting with HP (Rulebook §9.3)
+                Modulate = new Color(1f, 0.506f, 0.506f), // casting with HP (Rulebook §9.3)
             });
         }
 

@@ -22,6 +22,14 @@ public sealed class TempRepository : IDisposable
         File.WriteAllText(path, content);
     }
 
+    /// <summary>Writes a binary file at a root-relative path, creating folders as needed.</summary>
+    public void WriteBytes(string relativePath, byte[] content)
+    {
+        var path = Path.Combine(Root, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
+    }
+
     /// <summary>Deletes the repository tree.</summary>
     public void Dispose() => Directory.Delete(Root, recursive: true);
 }

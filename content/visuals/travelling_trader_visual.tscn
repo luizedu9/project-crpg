@@ -10,7 +10,6 @@ Weapon = NodePath("Weapon")
 ImpactFrame = 1
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
-modulate = Color(0.78, 0.95, 0.72, 1)
 position = Vector2(0, -2)
 sprite_frames = ExtResource("2_frames")
 animation = &"idle"

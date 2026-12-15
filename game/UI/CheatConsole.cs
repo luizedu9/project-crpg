@@ -38,7 +38,7 @@ public partial class CheatConsole : PanelContainer
         var title = new Label { Text = "Cheats — type help · Esc / F2 closes" };
         title.AddThemeFontSizeOverride("font_size", 18);
         console._target = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        console._target.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.4f));
+        console._target.AddThemeColorOverride("font_color", new Color(0.902f, 0.835f, 0.353f));
         console._output = new RichTextLabel
         {
             CustomMinimumSize = new Vector2(Width, OutputHeight),

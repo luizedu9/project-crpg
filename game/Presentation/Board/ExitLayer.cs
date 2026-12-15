@@ -14,10 +14,10 @@ public partial class ExitLayer : Node2D
     private float _time;
 
     /// <summary>The glow's colour (its alpha pulses).</summary>
-    [Export] public Color GlowColor { get; set; } = new(1f, 0.85f, 0.35f, 0.32f);
+    [Export] public Color GlowColor { get; set; } = new(1f, 0.835f, 0.063f, 0.32f);
 
     /// <summary>The rim's colour.</summary>
-    [Export] public Color RimColor { get; set; } = new(1f, 0.92f, 0.55f, 0.9f);
+    [Export] public Color RimColor { get; set; } = new(1f, 0.918f, 0.29f, 0.9f);
 
     /// <summary>Seconds per pulse.</summary>
     [Export] public float PulseSeconds { get; set; } = 1.6f;

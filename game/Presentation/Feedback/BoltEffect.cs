@@ -144,7 +144,7 @@ public partial class BoltEffect : SpellEffect
             case BoltShape.Flask:
                 DrawSetTransform(head, Elapsed * 14f, Vector2.One);
                 DrawCircle(new Vector2(0, Size * 0.3f), Size * 0.75f, Color);
-                DrawRect(new Rect2(-Size * 0.25f, -Size, Size * 0.5f, Size * 0.8f), new Color("c8d8e0"));
+                DrawRect(new Rect2(-Size * 0.25f, -Size, Size * 0.5f, Size * 0.8f), new Color("dddddd"));
                 DrawCircle(new Vector2(-Size * 0.25f, Size * 0.1f), Size * 0.22f, AccentColor);
                 DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
                 break;

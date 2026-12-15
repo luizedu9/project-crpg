@@ -18,7 +18,7 @@ public partial class LightningEffect : Node2D, IAbilityEffect
     [Export] public AbilityMotion Motion { get; set; } = AbilityMotion.Cast;
 
     /// <summary>Bolt color.</summary>
-    [Export] public Color Color { get; set; } = new("aee6ff");
+    [Export] public Color Color { get; set; } = new("91ebff");
 
     /// <summary>Line width in pixels.</summary>
     [Export] public float Width { get; set; } = 3f;

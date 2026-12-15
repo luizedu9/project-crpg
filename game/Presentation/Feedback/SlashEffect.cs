@@ -129,7 +129,7 @@ public partial class SlashEffect : SpellEffect
             for (var i = 0; i < 12; i++)
             {
                 Sparks.Add(feet + new Vector2(Random.RandfRange(-18f, 18f), 0), new Vector2(Random.RandfRange(-90f, 90f), Random.RandfRange(-140f, -60f)),
-                    Random.RandfRange(0.4f, 0.7f), Random.RandfRange(2f, 3.5f), new Color("8a7a66"), 380f);
+                    Random.RandfRange(0.4f, 0.7f), Random.RandfRange(2f, 3.5f), new Color("8f7357"), 380f);
             }
         }
     }
@@ -170,7 +170,7 @@ public partial class SlashEffect : SpellEffect
     private void DrawCrack()
     {
         var feet = _center + new Vector2(0, FeetOffset);
-        var color = new Color("2a2018") with { A = 0.75f * Alpha };
+        var color = new Color("222222") with { A = 0.75f * Alpha };
         for (var i = 0; i < 5; i++)
         {
             var direction = Vector2.Right.Rotated((i * Mathf.Tau / 5f) + 0.4f) * new Vector2(1f, 0.45f);

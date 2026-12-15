@@ -9,7 +9,7 @@ namespace Crpg.Game.UI;
 public static class PartyIcons
 {
     private const int Size = 20;
-    private static readonly Color Ink = new("e8e8e8");
+    private static readonly Color Ink = new("eeeeee");
     private static Texture2D? _chain;
     private static Texture2D? _brokenChain;
     private static Texture2D? _line;

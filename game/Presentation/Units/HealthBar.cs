@@ -11,10 +11,10 @@ public partial class HealthBar : Node2D
     [Export] public Vector2 Size { get; set; } = new(48, 6);
 
     /// <summary>Background color.</summary>
-    [Export] public Color BackColor { get; set; } = new("1b1e24");
+    [Export] public Color BackColor { get; set; } = new("222222");
 
     /// <summary>Fill color.</summary>
-    [Export] public Color FillColor { get; set; } = new("5cb85c");
+    [Export] public Color FillColor { get; set; } = new("05b450");
 
     /// <summary>Shows <paramref name="hp"/> of <paramref name="maxHp"/>.</summary>
     public void SetHealth(int hp, int maxHp)

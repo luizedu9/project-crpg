@@ -4,5 +4,5 @@
 
 [node name="StoneObjectVisual" type="Node2D"]
 script = ExtResource("1_visual")
-FillColor = Color(0.55, 0.5, 0.45, 1)
-EdgeColor = Color(0.3, 0.27, 0.24, 1)
+FillColor = Color(0.533, 0.533, 0.533, 1)
+EdgeColor = Color(0.267, 0.267, 0.267, 1)

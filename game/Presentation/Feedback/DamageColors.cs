@@ -11,22 +11,22 @@ namespace Crpg.Game.Presentation.Feedback;
 public static class DamageColors
 {
     /// <summary>Physical.</summary>
-    public static readonly Color Physical = new("c98b5a");
+    public static readonly Color Physical = new("bf7f3f");
 
     /// <summary>Fire.</summary>
-    public static readonly Color Fire = new("ff4433");
+    public static readonly Color Fire = new("ff3c0a");
 
     /// <summary>Ice.</summary>
-    public static readonly Color Ice = new("a8e6ff");
+    public static readonly Color Ice = new("91ebff");
 
     /// <summary>Electric.</summary>
-    public static readonly Color Electric = new("4d9bff");
+    public static readonly Color Electric = new("4aa4ff");
 
     /// <summary>Chemical.</summary>
-    public static readonly Color Chemical = new("7ddc4a");
+    public static readonly Color Chemical = new("96dc19");
 
     /// <summary>Luminous.</summary>
-    public static readonly Color Luminous = new("ffd23f");
+    public static readonly Color Luminous = new("ffd510");
 
     /// <summary>The colour of <paramref name="type"/>; null without a type.</summary>
     public static Color? For(DamageType? type) => type switch

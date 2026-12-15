@@ -520,6 +520,11 @@ All highlight colors live in a theme resource (`HighlightStyles.tres`), not in c
 never the battle controller's logic (§7).
 
 - **Style:** top-down pixel art, 64 px cells; sprites may be taller than a cell. Textures use the Nearest filter.
+  The look is clean, colourful and well lit.
+- **Palette:** every colour comes from **DB Aurora** (DawnBringer, 256 colours), listed in
+  `assets/palette/db_aurora.hex`: tiles, props, sprites, portraits, icons, and the colours set in code, themes and VFX
+  scenes. In-between colours are allowed only where they come from rendering: alpha, fades, glows, blending, or
+  `modulate` tints that darken (such as a dimmed unit).
 - **Resolution:** 1920×1080 base, `canvas_items` stretch, UI built with containers / anchors.
 - **Sprites:** up to **8 facings**; units face the way they step and attack; a missing direction uses its mirror,
   flipped. Character sheets are drawn empty-handed; the weapon is the weapon's own sprite, shown only while a weapon ability

@@ -11,7 +11,7 @@ public partial class WetMarker : Node2D
     private float _time;
 
     /// <summary>Ring and drop color.</summary>
-    [Export] public Color Color { get; set; } = new("3f7fe0");
+    [Export] public Color Color { get; set; } = new("2378dc");
 
     /// <summary>Ring radius in pixels.</summary>
     [Export] public float Radius { get; set; } = 18f;

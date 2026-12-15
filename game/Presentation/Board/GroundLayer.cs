@@ -26,67 +26,67 @@ public partial class GroundLayer : Node2D
     private IReadOnlyBattleState? _state;
 
     /// <summary>Water fill.</summary>
-    [Export] public Color WaterColor { get; set; } = new(0.2f, 0.45f, 0.85f, 0.45f);
+    [Export] public Color WaterColor { get; set; } = new(0.137f, 0.471f, 0.863f, 0.45f);
 
     /// <summary>Ripple line color.</summary>
-    [Export] public Color RippleColor { get; set; } = new(0.75f, 0.9f, 1f, 0.35f);
+    [Export] public Color RippleColor { get; set; } = new(0.816f, 0.855f, 0.973f, 0.35f);
 
     /// <summary>Ice fill.</summary>
-    [Export] public Color IceColor { get; set; } = new(0.75f, 0.92f, 1f, 0.6f);
+    [Export] public Color IceColor { get; set; } = new(0.78f, 0.945f, 0.945f, 0.6f);
 
     /// <summary>Oil sheen.</summary>
-    [Export] public Color OilColor { get; set; } = new(0.12f, 0.08f, 0.16f, 0.6f);
+    [Export] public Color OilColor { get; set; } = new(0.059f, 0.098f, 0.176f, 0.6f);
 
     /// <summary>Fire.</summary>
-    [Export] public Color FireColor { get; set; } = new(1f, 0.45f, 0.1f, 0.6f);
+    [Export] public Color FireColor { get; set; } = new(1f, 0.498f, 0f, 0.6f);
 
     /// <summary>Steam puff color.</summary>
-    [Export] public Color SteamColor { get; set; } = new(0.92f, 0.94f, 0.96f, 0.7f);
+    [Export] public Color SteamColor { get; set; } = new(0.933f, 0.933f, 0.933f, 0.7f);
 
     /// <summary>Toxic Cloud puff color (sickly green).</summary>
-    [Export] public Color ToxicCloudColor { get; set; } = new(0.55f, 0.8f, 0.25f, 0.6f);
+    [Export] public Color ToxicCloudColor { get; set; } = new(0.451f, 0.784f, 0.02f, 0.6f);
 
     /// <summary>Darkness veil.</summary>
-    [Export] public Color DarknessColor { get; set; } = new(0.02f, 0.02f, 0.06f, 0.65f);
+    [Export] public Color DarknessColor { get; set; } = new(0.067f, 0.067f, 0.067f, 0.65f);
 
     /// <summary>Electrified cell sparks (Electrify, Rulebook §14).</summary>
-    [Export] public Color ElectrifiedColor { get; set; } = new(0.55f, 0.8f, 1f, 0.85f);
+    [Export] public Color ElectrifiedColor { get; set; } = new(0.49f, 0.843f, 0.941f, 0.85f);
 
     /// <summary>Ball Lightning orb (Rulebook §14).</summary>
-    [Export] public Color OrbColor { get; set; } = new(0.75f, 0.9f, 1f, 0.9f);
+    [Export] public Color OrbColor { get; set; } = new(0.816f, 0.855f, 0.973f, 0.9f);
 
     /// <summary>
     /// Warp Field (Rulebook §11): a dark violet tint with a bent line; its side's colour (allies' or enemies') tints the
     /// bend.
     /// </summary>
-    [Export] public Color WarpColor { get; set; } = new(0.3f, 0.15f, 0.45f, 0.35f);
+    [Export] public Color WarpColor { get; set; } = new(0.353f, 0.094f, 0.482f, 0.35f);
 
     /// <summary>The bend of a Warp Field of the player's side.</summary>
-    [Export] public Color WarpAllyColor { get; set; } = new(0.6f, 0.75f, 1f, 0.7f);
+    [Export] public Color WarpAllyColor { get; set; } = new(0.565f, 0.69f, 1f, 0.7f);
 
     /// <summary>The bend of a Warp Field of the enemy side.</summary>
-    [Export] public Color WarpEnemyColor { get; set; } = new(1f, 0.5f, 0.55f, 0.7f);
+    [Export] public Color WarpEnemyColor { get; set; } = new(1f, 0.506f, 0.506f, 0.7f);
 
     /// <summary>A Gravity Well: violet rings.</summary>
-    [Export] public Color WellColor { get; set; } = new(0.6f, 0.35f, 0.9f, 0.5f);
+    [Export] public Color WellColor { get; set; } = new(0.561f, 0.341f, 0.78f, 0.5f);
 
     /// <summary>Cyclone (Rulebook §13): pale grey arcs spinning around its centre.</summary>
-    [Export] public Color CycloneColor { get; set; } = new(0.75f, 0.8f, 0.85f, 0.55f);
+    [Export] public Color CycloneColor { get; set; } = new(0.8f, 0.8f, 0.8f, 0.55f);
 
     /// <summary>A weather zone's centre (Rulebook §13): the eye Wind must blow, a ring and a dot in the zone's colour.</summary>
     [Export] public float CentreAlpha { get; set; } = 0.9f;
 
     /// <summary>Heat Wave: a shimmering orange tint.</summary>
-    [Export] public Color HeatWaveColor { get; set; } = new(1f, 0.55f, 0.15f, 0.25f);
+    [Export] public Color HeatWaveColor { get; set; } = new(1f, 0.498f, 0f, 0.25f);
 
     /// <summary>Tempest: dark grey swirls.</summary>
-    [Export] public Color TempestColor { get; set; } = new(0.35f, 0.4f, 0.5f, 0.45f);
+    [Export] public Color TempestColor { get; set; } = new(0.341f, 0.451f, 0.561f, 0.45f);
 
     /// <summary>Hush (Rulebook §15): a pale violet tint with slowly fading rings.</summary>
-    [Export] public Color HushColor { get; set; } = new(0.75f, 0.7f, 0.95f, 0.4f);
+    [Export] public Color HushColor { get; set; } = new(0.745f, 0.725f, 0.98f, 0.4f);
 
     /// <summary>Slipstream (Rulebook §13): a pale airy tint with gusts streaming across.</summary>
-    [Export] public Color SlipstreamColor { get; set; } = new(0.8f, 0.95f, 1f, 0.35f);
+    [Export] public Color SlipstreamColor { get; set; } = new(0.78f, 0.945f, 0.945f, 0.35f);
 
     /// <summary>Uses <paramref name="layout"/> to place cells.</summary>
     public void Initialize(GridLayout layout) => _layout = layout;
@@ -173,7 +173,7 @@ public partial class GroundLayer : Node2D
         {
             var center = _layout.CellCenter(cell);
             DrawRect(new Rect2(center - (size / 2f), size), OilColor);
-            var shine = new Color(0.6f, 0.4f, 0.8f, 0.25f + (0.1f * Mathf.Sin((_time * 2f) + cell.X)));
+            var shine = new Color(0.561f, 0.341f, 0.78f, 0.25f + (0.1f * Mathf.Sin((_time * 2f) + cell.X)));
             DrawCircle(center + new Vector2(size.X * 0.15f, -size.Y * 0.15f), size.X * 0.12f, shine);
         }
 
@@ -182,7 +182,7 @@ public partial class GroundLayer : Node2D
             var center = _layout.CellCenter(cell);
             var flicker = 0.75f + (0.25f * Mathf.Sin((_time * 9f) + (cell.X * 3) + cell.Y));
             DrawRect(new Rect2(center - (size / 2f), size), FireColor with { A = FireColor.A * flicker });
-            DrawCircle(center + new Vector2(0, size.Y * 0.1f), size.X * 0.2f * flicker, new Color(1f, 0.85f, 0.3f, 0.7f));
+            DrawCircle(center + new Vector2(0, size.Y * 0.1f), size.X * 0.2f * flicker, new Color(1f, 0.835f, 0.063f, 0.7f));
         }
 
         Puffs(_effects[AreaEffect.Steam], SteamColor, 0.4f);

@@ -6,8 +6,8 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 2
-Color = Color(0.102, 0.063, 0.157, 1)
-AccentColor = Color(0.541, 0.361, 1, 1)
+Color = Color(0.059, 0.098, 0.176, 1)
+AccentColor = Color(0.471, 0.431, 0.941, 1)
 Radius = 3
 Opacity = 0.75
 Density = 1.4

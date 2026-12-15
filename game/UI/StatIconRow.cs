@@ -17,7 +17,7 @@ public partial class StatIconRow : HBoxContainer
 {
     private const int IconSize = 28;
     private const string IconFolder = "res://assets/placeholder/ui/";
-    private static readonly Color VulnerabilityColor = new(1f, 0.45f, 0.4f);
+    private static readonly Color VulnerabilityColor = new(1f, 0.384f, 0.384f);
     private int _used; // pairs filled by the current Show… call
 
     /// <inheritdoc />

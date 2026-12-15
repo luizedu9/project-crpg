@@ -14,7 +14,7 @@ namespace Crpg.Game.UI;
 /// </summary>
 public partial class InventoryPanel : PanelContainer
 {
-    private static readonly Color FitColor = new(0.55f, 1f, 0.55f);
+    private static readonly Color FitColor = new(0.49f, 1f, 0.451f);
     private static readonly Color DimColor = new(1f, 1f, 1f, 0.45f);
 
     private readonly Dictionary<EquipmentSlot, Button> _slotButtons = [];
@@ -52,8 +52,8 @@ public partial class InventoryPanel : PanelContainer
         Visible = false;
         AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            BgColor = new Color(0.11f, 0.12f, 0.15f),
-            BorderColor = new Color(0.35f, 0.37f, 0.45f),
+            BgColor = new Color(0.133f, 0.133f, 0.133f),
+            BorderColor = new Color(0.4f, 0.4f, 0.4f),
             BorderWidthLeft = 2,
             BorderWidthTop = 2,
             BorderWidthRight = 2,

@@ -19,7 +19,7 @@ public partial class ProjectileView : Node2D, IAbilityEffect
     [Export] public float Width { get; set; } = 3f;
 
     /// <summary>Projectile color.</summary>
-    [Export] public Color Color { get; set; } = new("e8e0c8");
+    [Export] public Color Color { get; set; } = new("f5e1d2");
 
     /// <inheritdoc />
     public async Task PlayAsync(Vector2 from, Vector2 to)

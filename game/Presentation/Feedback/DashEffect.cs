@@ -101,7 +101,7 @@ public partial class DashEffect : SpellEffect
         {
             var direction = AnyDirection() * new Vector2(1f, 0.45f);
             Sparks.Add(feet + (direction * 8f), direction * Random.RandfRange(60f, 160f) + new Vector2(0, -30f), Random.RandfRange(0.3f, 0.6f),
-                Random.RandfRange(2f, 3.5f), i % 3 == 0 ? AccentColor : new Color("8a7a66"), 200f, 2f);
+                Random.RandfRange(2f, 3.5f), i % 3 == 0 ? AccentColor : new Color("8f7357"), 200f, 2f);
         }
     }
 }

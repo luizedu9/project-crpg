@@ -18,10 +18,10 @@ public partial class DropLayer : Node2D
     [Export] public Texture2D? SackTexture { get; set; }
 
     /// <summary>The fallback sack's fill.</summary>
-    [Export] public Color SackColor { get; set; } = new(0.85f, 0.65f, 0.25f, 0.95f);
+    [Export] public Color SackColor { get; set; } = new(0.843f, 0.608f, 0.059f, 0.95f);
 
     /// <summary>The fallback sack's outline and tie.</summary>
-    [Export] public Color OutlineColor { get; set; } = new(0.25f, 0.15f, 0.05f, 1f);
+    [Export] public Color OutlineColor { get; set; } = new(0.231f, 0.176f, 0.122f, 1f);
 
     /// <summary>Pixels the sack bobs up and down.</summary>
     [Export] public float BobHeight { get; set; } = 1.5f;
@@ -30,7 +30,7 @@ public partial class DropLayer : Node2D
     [Export] public float GlintPeriod { get; set; } = 2.4f;
 
     /// <summary>Glint colour.</summary>
-    [Export] public Color GlintColor { get; set; } = new(1f, 0.97f, 0.8f, 1f);
+    [Export] public Color GlintColor { get; set; } = new(1f, 1f, 0.749f, 1f);
 
     /// <summary>Uses <paramref name="layout"/> for cell rectangles.</summary>
     public void Initialize(GridLayout layout) => _layout = layout;

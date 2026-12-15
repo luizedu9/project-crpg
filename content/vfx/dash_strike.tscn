@@ -6,7 +6,7 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 2
-Color = Color(0.624, 0.784, 1, 1)
+Color = Color(0.671, 0.78, 0.89, 1)
 AccentColor = Color(1, 1, 1, 1)
 Radius = -1
 Rings = 2

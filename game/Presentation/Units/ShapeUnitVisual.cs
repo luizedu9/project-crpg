@@ -18,13 +18,13 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     [Export] public float Radius { get; set; } = 24f;
 
     /// <summary>Fill for player units.</summary>
-    [Export] public Color PlayerColor { get; set; } = new("4c9be8");
+    [Export] public Color PlayerColor { get; set; } = new("109cde");
 
     /// <summary>Fill for enemy units.</summary>
-    [Export] public Color EnemyColor { get; set; } = new("d9534f");
+    [Export] public Color EnemyColor { get; set; } = new("d5524a");
 
     /// <summary>Ring drawn while it is this unit's turn.</summary>
-    [Export] public Color ActiveRingColor { get; set; } = new("f5d76e");
+    [Export] public Color ActiveRingColor { get; set; } = new("e6d55a");
 
     /// <summary>Label font size.</summary>
     [Export] public int FontSize { get; set; } = 18;
@@ -127,7 +127,7 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     /// <inheritdoc />
     public async Task PlayHitAsync(bool critical)
     {
-        var flash = critical ? new Color(1f, 0.85f, 0.2f) : Colors.White;
+        var flash = critical ? new Color(1f, 0.835f, 0.063f) : Colors.White;
         var tween = CreateTween();
         tween.TweenProperty(this, "modulate", flash * 2f, HitSeconds / 2);
         tween.TweenProperty(this, "modulate", Colors.White, HitSeconds / 2);

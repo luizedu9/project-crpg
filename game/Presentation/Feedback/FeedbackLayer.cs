@@ -11,34 +11,34 @@ public partial class FeedbackLayer : Node2D
     [Export] public VfxLibrary Vfx { get; set; } = null!;
 
     /// <summary>Color of damage numbers.</summary>
-    [Export] public Color DamageColor { get; set; } = new("ff6b5e");
+    [Export] public Color DamageColor { get; set; } = new("ff6262");
 
     /// <summary>Color of healing numbers ("+5").</summary>
-    [Export] public Color HealColor { get; set; } = new("6be07a");
+    [Export] public Color HealColor { get; set; } = new("00de6a");
 
     /// <summary>Color of "Miss".</summary>
-    [Export] public Color MissColor { get; set; } = new("c8c8c8");
+    [Export] public Color MissColor { get; set; } = new("cccccc");
 
     /// <summary>Color of "Critical!".</summary>
-    [Export] public Color CriticalColor { get; set; } = new("ffd34e");
+    [Export] public Color CriticalColor { get; set; } = new("ffd510");
 
     /// <summary>Color of neutral info text ("Pushed 3").</summary>
-    [Export] public Color InfoColor { get; set; } = new("f0f0f0");
+    [Export] public Color InfoColor { get; set; } = new("eeeeee");
 
     /// <summary>Color of Heat changes ("+3 Heat", "−2 Heat").</summary>
-    [Export] public Color HeatColor { get; set; } = new("ff8a4c");
+    [Export] public Color HeatColor { get; set; } = new("ff7f00");
 
     /// <summary>Color of kinetic changes.</summary>
-    [Export] public Color KineticColor { get; set; } = new("ffd84e");
+    [Export] public Color KineticColor { get; set; } = new("ffd510");
 
     /// <summary>Color of mana changes.</summary>
-    [Export] public Color ManaColor { get; set; } = new("9aa8ff");
+    [Export] public Color ManaColor { get; set; } = new("90b0ff");
 
     /// <summary>Color of floating Catalyst / Solvent / Precipitate changes (Chemistry green).</summary>
-    [Export] public Color ComponentColor { get; set; } = new("8fdc5a");
+    [Export] public Color ComponentColor { get; set; } = new("96dc19");
 
     /// <summary>Color of a gained condition ("Overheated!").</summary>
-    [Export] public Color ConditionColor { get; set; } = new("e07bff");
+    [Export] public Color ConditionColor { get; set; } = new("e673ff");
 
     /// <summary>Extra pixels above damage numbers for resource and info text.</summary>
     [Export] public float ResourceTextLift { get; set; } = 26f;

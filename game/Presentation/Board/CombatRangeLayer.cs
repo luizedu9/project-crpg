@@ -15,10 +15,10 @@ public partial class CombatRangeLayer : Node2D
     private GridLayout? _layout;
 
     /// <summary>Fill of a cell inside the range.</summary>
-    [Export] public Color FillColor { get; set; } = new(1f, 0.15f, 0.1f, 0.08f);
+    [Export] public Color FillColor { get; set; } = new(1f, 0f, 0f, 0.08f);
 
     /// <summary>The area's border.</summary>
-    [Export] public Color BorderColor { get; set; } = new(1f, 0.2f, 0.15f, 0.9f);
+    [Export] public Color BorderColor { get; set; } = new(1f, 0.235f, 0.039f, 0.9f);
 
     /// <summary>Border width in pixels.</summary>
     [Export] public float BorderWidth { get; set; } = 3f;

@@ -102,7 +102,7 @@ public static class EquipmentView
         var name = Crpg.Game.UI.TooltipText.ForSlot(slot);
         var gear = GearSlots.Contains(slot);
         var cell = new PanelContainer { CustomMinimumSize = size, MouseFilter = Control.MouseFilterEnum.Stop };
-        var frame = new StyleBoxFlat { BgColor = new Color(0.08f, 0.09f, 0.12f), BorderColor = new Color(0.3f, 0.32f, 0.38f) };
+        var frame = new StyleBoxFlat { BgColor = new Color(0.059f, 0.098f, 0.176f), BorderColor = new Color(0.333f, 0.333f, 0.333f) };
         frame.SetBorderWidthAll(1);
         frame.SetCornerRadiusAll(3);
         frame.SetContentMarginAll(4);

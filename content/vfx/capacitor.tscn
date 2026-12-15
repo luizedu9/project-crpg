@@ -6,8 +6,8 @@
 z_index = 5
 script = ExtResource("1_effect")
 Motion = 1
-Color = Color(0.38, 0.66, 1, 1)
-AccentColor = Color(0.92, 0.97, 1, 1)
+Color = Color(0.29, 0.643, 1, 1)
+AccentColor = Color(0.882, 0.973, 0.98, 1)
 Flow = 0
 Shell = true
 Streaks = true

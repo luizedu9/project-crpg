@@ -11,7 +11,7 @@ public partial class ChargedMarker : Node2D
     private float _time;
 
     /// <summary>Ring color.</summary>
-    [Export] public Color Color { get; set; } = new("8fd8ff");
+    [Export] public Color Color { get; set; } = new("7dd7f0");
 
     /// <summary>Ring radius in pixels.</summary>
     [Export] public float Radius { get; set; } = 22f;

@@ -18,10 +18,10 @@ namespace Crpg.Game.UI;
 public partial class PartyPanel : PanelContainer
 {
     private const float PortraitSide = 56f;
-    private static readonly Color HeroColor = new("5aa2ff");
-    private static readonly Color SelectedColor = new("ffcf40");
-    private static readonly Color CombatColor = new("e0584f");
-    private static readonly Color SneakColor = new("b48cff");
+    private static readonly Color HeroColor = new("4aa4ff");
+    private static readonly Color SelectedColor = new("ffd510");
+    private static readonly Color CombatColor = new("d5524a");
+    private static readonly Color SneakColor = new("b991ff");
 
     private readonly Dictionary<UnitId, TurnPortrait> _cards = new();
     private IReadOnlyBattleState _state = null!;
@@ -48,7 +48,7 @@ public partial class PartyPanel : PanelContainer
         var panel = new PartyPanel { MouseFilter = MouseFilterEnum.Stop };
         panel.SetAnchorsPreset(LayoutPreset.TopLeft);
         panel.Position = new Vector2(16, 16);
-        var style = new StyleBoxFlat { BgColor = new Color(0.06f, 0.07f, 0.1f) };
+        var style = new StyleBoxFlat { BgColor = new Color(0.067f, 0.067f, 0.067f) };
         style.SetCornerRadiusAll(6);
         style.SetContentMarginAll(8);
         panel.AddThemeStyleboxOverride("panel", style);

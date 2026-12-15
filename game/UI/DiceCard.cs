@@ -10,10 +10,10 @@ namespace Crpg.Game.UI;
 /// </summary>
 public partial class DiceCard : PanelContainer
 {
-    private static readonly Color Gold = new(1f, 0.8f, 0.25f);
-    private static readonly Color Hit = new(0.45f, 0.9f, 0.45f);
-    private static readonly Color Miss = new(0.95f, 0.4f, 0.35f);
-    private static readonly Color Muted = new(0.75f, 0.75f, 0.8f);
+    private static readonly Color Gold = new(1f, 0.835f, 0.063f);
+    private static readonly Color Hit = new(0.294f, 0.941f, 0.353f);
+    private static readonly Color Miss = new(1f, 0.384f, 0.384f);
+    private static readonly Color Muted = new(0.733f, 0.733f, 0.733f);
 
     private readonly List<DieView> _dice = [];
     private DiceRolled _roll = null!;
@@ -147,8 +147,8 @@ public partial class DiceCard : PanelContainer
     {
         var style = new StyleBoxFlat
         {
-            BgColor = new Color(0.06f, 0.06f, 0.09f),
-            BorderColor = new Color(0.86f, 0.82f, 0.7f, 0.8f),
+            BgColor = new Color(0.067f, 0.067f, 0.067f),
+            BorderColor = new Color(0.89f, 0.78f, 0.671f, 0.8f),
         };
         style.SetBorderWidthAll(2);
         style.SetCornerRadiusAll(10);

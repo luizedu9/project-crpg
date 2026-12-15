@@ -33,13 +33,13 @@ public partial class ConditionBadges : Node2D
     private readonly List<(string Id, string Text)> _shown = [];
 
     /// <summary>Harmful condition chip color.</summary>
-    [Export] public Color HarmfulColor { get; set; } = new("b5443c");
+    [Export] public Color HarmfulColor { get; set; } = new("bf3f3f");
 
     /// <summary>Helpful condition chip color.</summary>
-    [Export] public Color HelpfulColor { get; set; } = new("3f8f4e");
+    [Export] public Color HelpfulColor { get; set; } = new("1c8c4e");
 
     /// <summary>Chip color of conditions that are neither (Wet, Charged, Levitated).</summary>
-    [Export] public Color NeutralColor { get; set; } = new("3f6fb0");
+    [Export] public Color NeutralColor { get; set; } = new("186abd");
 
     /// <summary>Label font size.</summary>
     [Export] public int FontSize { get; set; } = 10;

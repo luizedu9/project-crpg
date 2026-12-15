@@ -13,7 +13,7 @@ public partial class VisionLayer : Node2D
     private GridLayout? _layout;
 
     /// <summary>Fill of a seen cell.</summary>
-    [Export] public Color ConeColor { get; set; } = new(1f, 0.85f, 0.35f, 0.16f);
+    [Export] public Color ConeColor { get; set; } = new(1f, 0.835f, 0.063f, 0.16f);
 
     /// <summary>Uses <paramref name="layout"/> for cell rectangles.</summary>
     public void Initialize(GridLayout layout) => _layout = layout;

@@ -67,7 +67,7 @@ public partial class TurnPortrait : PanelContainer
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _frame = new StyleBoxFlat
         {
-            BgColor = new Color(0.08f, 0.09f, 0.12f),
+            BgColor = new Color(0.059f, 0.098f, 0.176f),
             BorderColor = _factionColor,
         };
         _frame.SetBorderWidthAll(BorderWidth);

@@ -12,8 +12,8 @@ public partial class DieView : Control
 {
     private const float DieSize = 58f;
     private const double FlickerSeconds = 0.06;
-    private static readonly Color Body = new(0.13f, 0.12f, 0.16f);
-    private static readonly Color Edge = new(0.86f, 0.82f, 0.7f);
+    private static readonly Color Body = new(0.133f, 0.133f, 0.133f);
+    private static readonly Color Edge = new(0.89f, 0.78f, 0.671f);
     private static readonly Color Text = Colors.White;
 
     private DieResult _die;

@@ -29,13 +29,13 @@ public partial class TurnOrderBar : PanelContainer
     [Export] public HBoxContainer Row { get; set; } = null!;
 
     /// <summary>Frame color of player portraits.</summary>
-    [Export] public Color PlayerColor { get; set; } = new("5aa2ff");
+    [Export] public Color PlayerColor { get; set; } = new("4aa4ff");
 
     /// <summary>Frame color of enemy portraits.</summary>
-    [Export] public Color EnemyColor { get; set; } = new("e0584f");
+    [Export] public Color EnemyColor { get; set; } = new("d5524a");
 
     /// <summary>Frame color of the acting unit's portrait.</summary>
-    [Export] public Color ActiveColor { get; set; } = new("ffcf40");
+    [Export] public Color ActiveColor { get; set; } = new("ffd510");
 
     /// <summary>Side of a portrait's picture, in pixels.</summary>
     [Export] public float PortraitSize { get; set; } = 48f;

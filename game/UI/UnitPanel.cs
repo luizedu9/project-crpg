@@ -23,12 +23,12 @@ public partial class UnitPanel : PanelContainer
     private const int PortraitSize = 64;
     private const int AbilityIconSize = 36;
     private const int AbilityColumns = 7;
-    private static readonly Color PlayerColor = new("5aa2ff");
-    private static readonly Color EnemyColor = new("e0584f");
-    private static readonly Color NeutralColor = new("b8b8b8");
-    private static readonly Color HarmfulChip = new("b5443c");
-    private static readonly Color HelpfulChip = new("3f8f4e");
-    private static readonly Color NeutralChip = new("3f6fb0");
+    private static readonly Color PlayerColor = new("4aa4ff");
+    private static readonly Color EnemyColor = new("d5524a");
+    private static readonly Color NeutralColor = new("bbbbbb");
+    private static readonly Color HarmfulChip = new("bf3f3f");
+    private static readonly Color HelpfulChip = new("1c8c4e");
+    private static readonly Color NeutralChip = new("186abd");
     private static readonly Color DimColor = new(1f, 1f, 1f, 0.6f);
     private TextureRect _portrait = null!;
     private Label _name = null!;
@@ -368,7 +368,7 @@ public partial class UnitPanel : PanelContainer
 
         var square = new ColorRect
         {
-            Color = new Color(0.18f, 0.2f, 0.26f),
+            Color = new Color(0.2f, 0.2f, 0.2f),
             CustomMinimumSize = new Vector2(AbilityIconSize, AbilityIconSize),
             MouseFilter = MouseFilterEnum.Stop,
             TooltipText = tooltip,
