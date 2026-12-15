@@ -25,7 +25,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 | `DieView.cs` | Code-only die (PROJECT_SPEC §10 allows code trees for tiny dynamic nodes): tumbles showing random faces, then lands… |
 | `EquipmentView.cs` | A unit's equipment as slot buttons (Rulebook §8), shared by the inventory and the unit sheet: the body… |
 | `EndScreen.cs` | Full-screen victory/defeat overlay with Restart and Main menu buttons; blocks board input while shown. |
-| `Hud.cs` | Root of the battle HUD (screen space): action bar, tooltip, turn order, unit panel, combat log, reaction prompt, end… |
+| `Hud.cs` | Root of the battle HUD (screen space): action bar, tooltip, turn order, unit panel, combat log, reaction prompt, end… Signal `GearOpening` before the gear menu shows (the save thumbnail is taken then). |
 | `InventoryPanel.cs` | Inventory of the acting hero (Rulebook §8): equipment on the left (body slots, hands, ammunition), the bag on the right. |
 | `LootPanel.cs` | The after-victory loot window (Rulebook §8.6, §18): every drop still on the field, one row each (icon, item,… |
 | `NoticePanel.cs` | A short message in a centered window with an OK button: what a sign says, or a campaign message (Rulebook §18). |
@@ -34,7 +34,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 | `PortraitBook.cs` | Each unit's HUD portrait; a unit with Heat looks shows its Ice, Warm or Fire portrait by its Heat (PROJECT_SPEC §6). |
 | `ReactionPrompt.cs` | The reaction question (Rulebook §6.1): a panel below the screen center listing every reaction offered at one moment… |
 | `ReactionText.cs` | Player-facing text of a pending reaction for the `ReactionPrompt` (Rulebook §6.1, PROJECT_SPEC §5). |
-| `SaveLoadPanel.cs` | The save / load window (PROJECT_SPEC §4.11): one row per slot with what it holds (map and time) and a Save or Load… |
+| `SaveLoadPanel.cs` | The save / load window (PROJECT_SPEC §4.11): one row per slot with its thumbnail, what it holds (map, level, play time, time) and a Save or Load… |
 | `ShopPanel.cs` | Talking to a vendor (Rulebook §8.7): first its greeting with "Show me your wares" / "Goodbye", then its wares — one… |
 | `StatIconRow.cs` | A row of icon + number pairs for a unit: its HP, Stride and pools; its Defense; its four attributes; or its… |
 | `TargetTooltip.cs` | Small panel that follows the mouse with hover info: unit stats, path cost or attack preview (PROJECT_SPEC §5). |

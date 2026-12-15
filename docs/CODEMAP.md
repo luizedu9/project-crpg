@@ -30,7 +30,8 @@ Each folder is written as `` `path/` `` — `DocsCoverageTests` fails if a docum
 | `src/Crpg.Core/Battle/Commands/` | Move / UseAbility / UseItem / Equip / Unequip / React / EndTurn / WorldTick / CollectDrop commands | `ICommand` | [README](../src/Crpg.Core/Battle/Commands/README.md) |
 | `src/Crpg.Core/Battle/Events/` | Immutable battle events for presentation | `IBattleEvent` | [README](../src/Crpg.Core/Battle/Events/README.md) |
 | `src/Crpg.Core/Battle/Validation/` | The single command validator and reasons | `ValidationReason` | [README](../src/Crpg.Core/Battle/Validation/README.md) |
-| `src/Crpg.Core/Saving/` | Saved games: an engine's state as plain data, restored over a fresh engine; JSON | `BattleSnapshot`, `SnapshotJson` | [README](../src/Crpg.Core/Saving/README.md) |
+| `src/Crpg.Core/Saving/` | Saved games: the save file and its safe storage, an engine's state as plain data restored leniently over a fresh engine; JSON | `SaveFile`, `SaveStore`, `BattleSnapshot` | [README](../src/Crpg.Core/Saving/README.md) |
+| `src/Crpg.Core/Saving/Migrations/` | Upgrades saves of older formats, one step per format | `SaveMigrations` | [README](../src/Crpg.Core/Saving/Migrations/README.md) |
 | `src/Crpg.Core/AI/` | Command selection for AI units (melee / ranged / caster brains) | `IAiBrain`, `BrainSelector` | [README](../src/Crpg.Core/AI/README.md) |
 
 ## Game — `game/` (Godot)

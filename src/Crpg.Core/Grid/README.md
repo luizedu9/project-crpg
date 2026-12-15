@@ -12,7 +12,7 @@
 | `CellFlags.cs` | Terrain properties of one cell (Rulebook §4.2). |
 | `Facing.cs` | The 8 directions a unit can face (Rulebook §18). |
 | `GridDirection.cs` | The 8 grid directions (Rulebook §10 push line). |
-| `GridMap.cs` | Immutable rectangular map of cells with terrain flags (Rulebook §4.2). |
+| `GridMap.cs` | Immutable rectangular map of cells with terrain flags (Rulebook §4.2). `Nearest(from, accept)`: the closest accepted cell in steps (breadth first, row order among equals). |
 | `GridPath.cs` | A walkable path: `Cells` runs from the start cell to the destination (both included), each consecutive pair one step… |
 | `GridPos.cs` | A cell coordinate: origin top-left, X grows right, Y grows down. |
 | `LineOfSight.cs` | Line of sight between cell centers using a supercover line (Rulebook §4.5). |

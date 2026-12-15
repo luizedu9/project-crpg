@@ -49,6 +49,7 @@ Cell = Vector2i(3, 5)
 
 [resource]
 script = ExtResource("7_encounter")
+Id = "training_ground"
 Name = "Training Ground"
 HeroLevel = 11
 Map = ExtResource("1_map")

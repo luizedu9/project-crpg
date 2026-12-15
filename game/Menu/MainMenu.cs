@@ -24,6 +24,9 @@ public partial class MainMenu : Control
 
     private static bool _commandLineUsed;
 
+    /// <summary>The width every load row's thumbnail is drawn at (the height follows its aspect).</summary>
+    private const int ThumbnailWidth = 120;
+
     /// <summary>Campaign button.</summary>
     [Export] public Button CampaignButton { get; set; } = null!;
 
@@ -58,6 +61,12 @@ public partial class MainMenu : Control
     public override void _Ready()
     {
         var overrides = RunOverrides.FromCommandLine();
+        if (overrides.CheckSaves is { } folder)
+        {
+            GetTree().Quit(SaveCheck.Run(folder)); // headless: check the saves against the content, then quit
+            return;
+        }
+
         if (!_commandLineUsed && (overrides.Campaign || overrides.EncounterPath is not null))
         {
             _commandLineUsed = true; // skip the menu once; coming back shows it
@@ -117,7 +126,7 @@ public partial class MainMenu : Control
         }
     }
 
-    /// <summary>The load panel: one button per slot ("Slot 1 - map - time"), empty ones disabled.</summary>
+    /// <summary>The load panel: one button per slot ("Slot 1 - map · …") with its thumbnail, empty ones disabled.</summary>
     private void ShowLoads()
     {
         foreach (var child in LoadList.GetChildren())
@@ -126,15 +135,20 @@ public partial class MainMenu : Control
             child.QueueFree();
         }
 
+        // an invisible thumbnail for slots without one, so every row's text starts at the same place
+        var noThumbnail = ImageTexture.CreateFromImage(Image.CreateEmpty(320, 180, false, Image.Format.Rgba8));
         foreach (var row in SaveSlots.Rows(saving: false))
         {
             var button = new Button
             {
                 Text = $"{row.Title} - {row.Description}",
                 Disabled = !row.Enabled,
-                CustomMinimumSize = new Vector2(560, 56),
+                CustomMinimumSize = new Vector2(760, 72),
+                Icon = row.Thumbnail ?? noThumbnail,
+                Alignment = HorizontalAlignment.Left,
             };
             button.AddThemeFontSizeOverride("font_size", 24);
+            button.AddThemeConstantOverride("icon_max_width", ThumbnailWidth); // the same size whatever the text's length
             button.Pressed += () => LoadGame(row.Slot);
             LoadList.AddChild(button);
         }

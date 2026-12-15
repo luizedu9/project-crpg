@@ -1,0 +1,154 @@
+# The save format's shape (PROJECT_SPEC §4.11), checked by SaveFileTests.TheSaveFormat_KeepsItsShape.
+# A new field with a default: add its line. A rename, a removed field or enum name, or a new meaning:
+# bump SaveFile.CurrentFormat, add an upgrade step (Core/Saving/Migrations) and a fixture of the old format.
+
+AreaEffect = Steam, ToxicCloud, Darkness, Electrified, BallLightning, GravityWell, Cyclone, HeatWave, Tempest, Hush, Slipstream, WarpField
+BattlePhase = NotStarted, InProgress, Exploring, Ended
+BattleSnapshot.activeIndex: Int32
+BattleSnapshot.areaEffects: IReadOnlyList<TerrainSnapshot<AreaEffect>>
+BattleSnapshot.combatants: IReadOnlyList<String>
+BattleSnapshot.drops: IReadOnlyList<DropSnapshot>
+BattleSnapshot.electricFields: IReadOnlyList<ElectricFieldSnapshot>? (optional)
+BattleSnapshot.fireLines: IReadOnlyList<FireLineSnapshot>? (optional)
+BattleSnapshot.ground: IReadOnlyList<TerrainSnapshot<GroundState>>
+BattleSnapshot.initiative: IReadOnlyList<String>
+BattleSnapshot.nextDropId: Int32
+BattleSnapshot.orbits: IReadOnlyList<OrbitSnapshot>? (optional)
+BattleSnapshot.orbs: IReadOnlyList<OrbSnapshot>? (optional)
+BattleSnapshot.phase: BattlePhase
+BattleSnapshot.round: Int32
+BattleSnapshot.scores: IReadOnlyList<ScoreSnapshot>
+BattleSnapshot.tailwinds: IReadOnlyList<TailwindSnapshot>? (optional)
+BattleSnapshot.trail: IReadOnlyList<GridPos>
+BattleSnapshot.trailLeader: String?
+BattleSnapshot.units: IReadOnlyList<UnitSnapshot>
+BattleSnapshot.warps: IReadOnlyList<TailwindSnapshot>? (optional)
+BattleSnapshot.weatherCentres: IReadOnlyList<WeatherCentreSnapshot>? (optional)
+BattleSnapshot.wells: IReadOnlyList<WellSnapshot>? (optional)
+BattleSnapshot.winner: Faction?
+CampaignSave.completed: Boolean
+CampaignSave.mapId: String
+CampaignSave.maps: IReadOnlyList<SavedMap>
+CampaignSave.startedAt: String
+ConditionSnapshot.appliedThisTurn: Boolean
+ConditionSnapshot.clock: String
+ConditionSnapshot.diceSteps: Int32 (optional)
+ConditionSnapshot.id: String
+ConditionSnapshot.sourceMight: Int32 (optional)
+ConditionSnapshot.stacks: Int32
+ConditionSnapshot.turnsLeft: Int32
+DropSnapshot.cell: GridPos
+DropSnapshot.from: String
+DropSnapshot.id: Int32
+DropSnapshot.stack: StackSnapshot
+ElectricFieldSnapshot.cells: IReadOnlyList<GridPos>
+ElectricFieldSnapshot.damage: String
+ElectricFieldSnapshot.field: Int32
+ElectricFieldSnapshot.shocked: IReadOnlyList<String>
+EquipmentSlot = RightHand, LeftHand, Ammunition, Head, Neck, Chest, Hands, Feet, Ring1, Ring2
+EquippedSnapshot.item: String
+EquippedSnapshot.quantity: Int32
+EquippedSnapshot.slot: EquipmentSlot
+Facing = North, NorthEast, East, SouthEast, South, SouthWest, West, NorthWest
+Faction = Player, Enemy, Neutral
+FireLineSnapshot.burns: IReadOnlyDictionary<String, Int32>
+FireLineSnapshot.cells: IReadOnlyList<GridPos>
+FireLineSnapshot.line: Int32
+FireLineSnapshot.maxBurns: Int32
+GridPos.x: Int32
+GridPos.y: Int32
+GroundState = Water, Ice, Oil, Burning
+ObjectSnapshot.cells: IReadOnlyList<GridPos>
+ObjectSnapshot.contentId: String
+ObjectSnapshot.lastsAfterCombat: Boolean
+ObjectSnapshot.leaves: GroundState?
+ObjectSnapshot.maxHp: Int32
+ObjectSnapshot.name: String
+OrbSnapshot.caster: String
+OrbSnapshot.cell: GridPos
+OrbSnapshot.spell: String
+OrbitSnapshot.caster: String
+OrbitSnapshot.condition: String
+OrbitSnapshot.damage: String
+OrbitSnapshot.first: String
+OrbitSnapshot.roundCells: Int32
+OrbitSnapshot.roundsLeft: Int32
+OrbitSnapshot.second: String
+PoolKind = Mana, Kinetic, Heat, Catalyst, Solvent, Precipitate
+ResourcePool.max: Int32
+ResourcePool.min: Int32
+ResourcePool.value: Int32
+SaveFile.data: CampaignSave
+SaveFile.format: Int32
+SaveFile.gameVersion: String
+SaveFile.meta: SaveMeta
+SaveMeta.heroes: IReadOnlyList<String>
+SaveMeta.mapId: String
+SaveMeta.mapName: String
+SaveMeta.partyLevel: Int32
+SaveMeta.playtimeSeconds: Double
+SaveMeta.savedAt: DateTimeOffset
+SavedMap.mapId: String
+SavedMap.reactionsOff: IReadOnlyList<String[]>
+SavedMap.state: BattleSnapshot
+ScoreSnapshot.faction: Faction
+ScoreSnapshot.finesse: Int32
+ScoreSnapshot.index: Int32
+ScoreSnapshot.total: Int32
+ScoreSnapshot.unit: String
+StackSnapshot.item: String
+StackSnapshot.quantity: Int32
+TailwindSnapshot.cell: GridPos
+TailwindSnapshot.side: Faction
+TerrainSnapshot<AreaEffect>.cell: GridPos
+TerrainSnapshot<AreaEffect>.diceSteps: Int32 (optional)
+TerrainSnapshot<AreaEffect>.kind: AreaEffect
+TerrainSnapshot<AreaEffect>.rounds: Int32?
+TerrainSnapshot<GroundState>.cell: GridPos
+TerrainSnapshot<GroundState>.diceSteps: Int32 (optional)
+TerrainSnapshot<GroundState>.kind: GroundState
+TerrainSnapshot<GroundState>.rounds: Int32?
+TurnResources.attackRestored: Boolean
+TurnResources.diagonalParity: Int32
+TurnResources.freeTokens: Int32
+TurnResources.movePoints: Int32
+TurnResources.restored: Int32
+TurnResources.spellMovePoints: Int32
+TurnResources.spellsCast: String?
+TurnResources.strideBonus: Int32
+TurnResources.strideGained: Boolean
+TurnResources.strideRestored: Boolean
+TurnResources.tokens: Int32
+TurnResources.turnTokens: Int32
+TurnResources.weaponAttacks: Int32
+UnitSnapshot.bag: IReadOnlyList<StackSnapshot>
+UnitSnapshot.bleeding: Int32
+UnitSnapshot.boostedComponent: PoolKind (optional)
+UnitSnapshot.components: IReadOnlyList<ResourcePool>? (optional)
+UnitSnapshot.conditions: IReadOnlyList<ConditionSnapshot>
+UnitSnapshot.equipment: IReadOnlyList<EquippedSnapshot>
+UnitSnapshot.facing: Facing
+UnitSnapshot.godMode: Boolean (optional)
+UnitSnapshot.gold: Int32
+UnitSnapshot.hasReaction: Boolean
+UnitSnapshot.heat: ResourcePool
+UnitSnapshot.hp: Int32
+UnitSnapshot.id: String
+UnitSnapshot.isDowned: Boolean
+UnitSnapshot.isHidden: Boolean
+UnitSnapshot.isSneaking: Boolean
+UnitSnapshot.isStabilized: Boolean
+UnitSnapshot.isUnconscious: Boolean
+UnitSnapshot.kinetic: ResourcePool
+UnitSnapshot.mana: ResourcePool
+UnitSnapshot.object: ObjectSnapshot? (optional)
+UnitSnapshot.patrolCountdown: Int32
+UnitSnapshot.position: GridPos
+UnitSnapshot.resources: TurnResources
+UnitSnapshot.stock: IReadOnlyDictionary<String, Int32>
+UnitSnapshot.xp: Int32 (optional)
+WeatherCentreSnapshot.cell: GridPos
+WeatherCentreSnapshot.centre: GridPos
+WeatherCentreSnapshot.zone: AreaEffect
+WellSnapshot.cell: GridPos
+WellSnapshot.center: GridPos

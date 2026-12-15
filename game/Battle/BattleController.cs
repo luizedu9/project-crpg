@@ -5,6 +5,7 @@ using Crpg.Core.Battle.Events;
 using Crpg.Core.Dice;
 using Crpg.Core.Exploration;
 using Crpg.Core.Grid;
+using Crpg.Core.Saving;
 using Crpg.Core.Units;
 using Crpg.Game.Data;
 using Crpg.Game.Input;
@@ -46,12 +47,23 @@ public partial class BattleController : Node
     private PlayerTurnController? _playerTurn;
     private ExplorationController? _exploration;
     private CheatContext _cheatContext = new(null, null, null);
+    private readonly List<string> _restoreWarnings = [];
+    private Image? _menuThumbnail;
 
     /// <inheritdoc />
     public override void _Ready() => _ = RunGuardedAsync();
 
     /// <inheritdoc />
     public override void _ExitTree() => _left = true; // the world clock stops touching an engine kept by the campaign
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        if (Campaign.Active && !_left)
+        {
+            Campaign.AddPlaytime(delta); // the save's play time (PROJECT_SPEC §4.11)
+        }
+    }
 
     private async Task RunGuardedAsync()
     {
@@ -81,11 +93,7 @@ public partial class BattleController : Node
         var visit = campaign ? Campaign.Visited(Campaign.EncounterPath) : null; // a map left earlier, as it was
         var saved = campaign && visit is null ? Campaign.SavedState(Campaign.EncounterPath) : null; // a loaded game's
         var toggles = visit?.Toggles ?? (saved is null ? new ReactionToggles() : ReactionToggles.From(saved.ReactionsOff));
-        var setup = new BattleSetup(map, content.Placements, Water: content.Water, Mode: content.Mode,
-            Ground: content.Ground, Campaign: campaign)
-        {
-            HeroLevel = encounter.HeroLevel,
-        };
+        var setup = MapRestore.Setup(encounter, map, content, campaign);
         var engine = visit?.Engine ?? NewEngine(setup, saved, toggles, overrides, playersAreAi, encounter.Name);
         _engine = engine;
         var opening = new List<IBattleEvent>();
@@ -127,7 +135,9 @@ public partial class BattleController : Node
         Hud.MainMenuRequested += ReturnToMenu;
         if (campaign)
         {
-            Hud.EnableSaving(SaveSlots.Rows, SaveTo, LoadFrom);
+            Hud.EnableSaving(SaveSlots.Rows, slot => SaveTo(slot, _menuThumbnail), LoadFrom);
+            Hud.GearOpening += () => _menuThumbnail = CaptureThumbnail();
+            ShowSaveNotices();
         }
         var player = EventPlayerFactory.CreateDefault(
             this, Board, engine.State, itemSprites, Hud.DiceTray);
@@ -190,6 +200,15 @@ public partial class BattleController : Node
                 var taken = await Hud.AskReactionsAsync(group);
                 events = Execute(engine, ReactCommand.Choose(group.Reactors[0], taken));
                 continue;
+            }
+
+            if (campaign && Campaign.AutosavePending && SaveBlocker() is null)
+            {
+                await AutosaveAsync(); // the first moment a save is allowed after entering the map
+                if (_left)
+                {
+                    return;
+                }
             }
 
             ICommand command;
@@ -257,21 +276,15 @@ public partial class BattleController : Node
             return engine;
         }
 
-        var own = setup.Units.SelectMany(u => u.Definition.Items.Select(s => s.Item)
-                .Concat(u.Definition.Shop.Select(o => o.Item)))
-            .DistinctBy(i => i.Id)
-            .ToDictionary(i => i.Id);
-        engine = BattleEngine.Restore(setup, saved.State, id => own.GetValueOrDefault(id) ?? ItemCatalog.Find(id),
-            new SeededDiceRoller(seed), policy);
+        engine = MapRestore.Restore(setup, saved.State, new SeededDiceRoller(seed), policy, _restoreWarnings);
         return engine;
     }
 
     /// <summary>
-    /// Saves the campaign to <paramref name="slot"/> (PROJECT_SPEC §4.11): while exploring or on a hero's turn (the
-    /// state between commands; what is still being shown is already in it), with nothing waiting on a reaction. Returns
-    /// why not, or null when saved.
+    /// Why the campaign can't be saved now, or null (PROJECT_SPEC §4.11): only while exploring or on a hero's turn (the
+    /// state between commands; what is still being shown is already in it), with nothing waiting on a reaction.
     /// </summary>
-    private string? SaveTo(string slot)
+    private string? SaveBlocker()
     {
         if (_engine is null || _encounter is null || !Campaign.Active)
         {
@@ -281,23 +294,83 @@ public partial class BattleController : Node
         var state = _engine.State;
         var heroTurn = state.Phase == BattlePhase.InProgress && state.ActiveUnit is { } active
             && state.GetUnit(active).Faction == Faction.Player;
-        if (_engine.PendingReactions is not null || !(state.Phase == BattlePhase.Exploring || heroTurn))
+        return _engine.PendingReactions is not null || !(state.Phase == BattlePhase.Exploring || heroTurn)
+            ? "Save on a hero's turn or while exploring."
+            : null;
+    }
+
+    /// <summary>Saves the campaign to <paramref name="slot"/> with <paramref name="thumbnail"/>; returns why not, or null.</summary>
+    private string? SaveTo(string slot, Image? thumbnail)
+    {
+        if (SaveBlocker() is { } blocker)
         {
-            return "Save on a hero's turn or while exploring.";
+            return blocker;
         }
 
         try
         {
-            SaveSlots.Write(slot, Campaign.Save(_encounter.Name));
+            SaveSlots.Write(slot, Campaign.Save(_encounter!.Name, SaveSlots.GameVersion), thumbnail);
             GD.Print($"Saved to {SaveSlots.Title(slot)}.");
             Hud.CombatLog.Append($"Game saved ({SaveSlots.Title(slot)}).");
             return null;
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             GD.PushError($"Saving failed: {ex}");
             return $"Saving failed: {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// The autosave of an entered map (PROJECT_SPEC §4.11), to the next autosave slot, once the map has been drawn (its
+    /// thumbnail). Headless runs never write one. Given up on after a failure (logged), never retried in a loop.
+    /// </summary>
+    private async Task AutosaveAsync()
+    {
+        Campaign.AutosaveDone();
+        if (IsHeadless)
+        {
+            GD.Print("Autosave skipped (headless run).");
+            return;
+        }
+
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (_left || SaveBlocker() is not null)
+        {
+            return;
+        }
+
+        var slot = SaveSlots.NextAuto();
+        if (SaveTo(slot, CaptureThumbnail()) is { } error)
+        {
+            Hud.CombatLog.Append($"Autosave failed: {error}");
+        }
+    }
+
+    /// <summary>The frame on screen as a slot thumbnail; null in a headless run.</summary>
+    private Image? CaptureThumbnail() =>
+        IsHeadless || GetViewport().GetTexture().GetImage() is not { } frame ? null : SaveSlots.Thumbnail(frame);
+
+    private static bool IsHeadless => DisplayServer.GetName() == "headless";
+
+    /// <summary>
+    /// After a load: what changed since the save (backup used, content gone, map edits), in one notice; logged too.
+    /// </summary>
+    private void ShowSaveNotices()
+    {
+        var notices = Campaign.TakeNotices().Concat(_restoreWarnings).ToList();
+        _restoreWarnings.Clear();
+        if (notices.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var notice in notices)
+        {
+            GD.Print($"Save notice: {notice}");
+        }
+
+        Hud.Notice.ShowText("This save was updated", string.Join("\n", notices.Select(n => $"• {n}")));
     }
 
     /// <summary>Loads the campaign in <paramref name="slot"/> and reloads the scene on its map; returns why not, or null.</summary>
@@ -329,7 +402,7 @@ public partial class BattleController : Node
 
         var error = key.Keycode switch
         {
-            Key.F5 => SaveTo(SaveSlots.Quick) ?? "",
+            Key.F5 => SaveTo(SaveSlots.Quick, CaptureThumbnail()) ?? "",
             Key.F9 => SaveSlots.Exists(SaveSlots.Quick) ? LoadFrom(SaveSlots.Quick) ?? "" : "There is no quicksave yet.",
             _ => null,
         };

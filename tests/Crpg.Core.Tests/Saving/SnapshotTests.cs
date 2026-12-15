@@ -176,16 +176,8 @@ public sealed class SnapshotTests
     }
 
     [Fact]
-    public void AnItemTheContentNoLongerHas_FailsTheRestore()
+    public void DamagedSnapshotJson_IsInvalidData()
     {
-        var setup = Setup(["A.v"], BattleMode.Exploration, false,
-            ('A', TestContent.Dummy() with { Items = [new ItemStack(Salve, 1)] }, P, Facing.East),
-            ('v', TestContent.Dummy(), N, Facing.West));
-        var engine = new BattleEngine(setup, new FixedDiceRoller(1), AlwaysReact);
-        engine.Start();
-
-        Assert.Throws<InvalidDataException>(() =>
-            BattleEngine.Restore(setup, engine.Capture(), _ => null, new FixedDiceRoller(1)));
         Assert.Throws<InvalidDataException>(() => SnapshotJson.Read<BattleSnapshot>("{ not json"));
     }
 }

@@ -66,20 +66,25 @@ public sealed class BattleEngine
 
     /// <summary>
     /// An engine for <paramref name="setup"/> put back in the state <paramref name="snapshot"/> recorded (PROJECT_SPEC
-    /// §4.11); it is not started again. <paramref name="items"/> finds an item definition by id (null = unknown). Throws
-    /// <see cref="InvalidDataException"/> when the snapshot names content the setup or <paramref name="items"/> lacks.
+    /// §4.11); it is not started again. <paramref name="items"/> finds an item definition by id (null = unknown); ids
+    /// pass through <paramref name="aliases"/>. Content the game no longer has is left out, setup units the snapshot
+    /// lacks stay out of play, and units on cells no longer walkable move — each told once in
+    /// <paramref name="warnings"/>. Throws <see cref="InvalidDataException"/> only when the acting unit is gone.
     /// </summary>
     public static BattleEngine Restore(
         BattleSetup setup,
         Saving.BattleSnapshot snapshot,
         Func<string, Items.ItemDefinition?> items,
         IDiceRoller dice,
-        ReactionPolicy? reactions = null)
+        ReactionPolicy? reactions = null,
+        Saving.SaveAliases? aliases = null,
+        ICollection<string>? warnings = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(items);
         var engine = new BattleEngine(setup, dice, reactions);
-        Saving.SnapshotReader.Apply(engine._state, snapshot, items);
+        Saving.SnapshotReader.Apply(
+            engine._state, snapshot, items, aliases ?? Saving.SaveAliases.None, warnings ?? new List<string>());
         return engine;
     }
 

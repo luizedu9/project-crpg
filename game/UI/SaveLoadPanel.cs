@@ -3,13 +3,14 @@ using Godot;
 namespace Crpg.Game.UI;
 
 /// <summary>
-/// The save / load window (PROJECT_SPEC §4.11): one row per slot with what it holds (map and time) and a Save or Load
-/// button; the caller gives the rows (<c>SaveSlots.Rows</c>). Built in code; Esc or Close hides it. What a button does
+/// The save / load window (PROJECT_SPEC §4.11): one row per slot with its thumbnail, what it holds (map, level, play
+/// time, time) and a Save or Load button; the caller gives the rows (<c>SaveSlots.Rows</c>). Built in code; Esc or Close hides it. What a button does
 /// is the caller's: it returns why it failed (shown in the window) or null (the window closes).
 /// </summary>
 public partial class SaveLoadPanel : PanelContainer
 {
-    private const int DescriptionWidth = 300;
+    private const int DescriptionWidth = 360;
+    private static readonly Vector2 ThumbnailSize = new(96, 54);
     private Label _title = null!;
     private VBoxContainer _rows = null!;
     private Label _message = null!;
@@ -93,11 +94,24 @@ public partial class SaveLoadPanel : PanelContainer
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 10);
-            row.AddChild(new Label { Text = slot.Title, CustomMinimumSize = new Vector2(90, 0) });
+            row.AddChild(new TextureRect
+            {
+                Texture = slot.Thumbnail,
+                CustomMinimumSize = ThumbnailSize,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            });
+            row.AddChild(new Label
+            {
+                Text = slot.Title,
+                CustomMinimumSize = new Vector2(100, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
             row.AddChild(new Label
             {
                 Text = slot.Description,
                 CustomMinimumSize = new Vector2(DescriptionWidth, 0),
+                VerticalAlignment = VerticalAlignment.Center,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
             });
             var button = new Button
@@ -106,6 +120,7 @@ public partial class SaveLoadPanel : PanelContainer
                 FocusMode = FocusModeEnum.None,
                 Disabled = !slot.Enabled,
                 CustomMinimumSize = new Vector2(70, 0),
+                SizeFlagsVertical = SizeFlags.ShrinkCenter,
             };
             button.Pressed += () => Choose(slot.Slot);
             row.AddChild(button);
@@ -128,5 +143,8 @@ public partial class SaveLoadPanel : PanelContainer
     }
 }
 
-/// <summary>One slot of the save / load window: its key, name, what it holds, and whether its button works.</summary>
-public sealed record SlotRow(string Slot, string Title, string Description, bool Enabled);
+/// <summary>
+/// One slot of the save / load window: its key, name, what it holds, whether its button works, and its thumbnail (null =
+/// none).
+/// </summary>
+public sealed record SlotRow(string Slot, string Title, string Description, bool Enabled, Texture2D? Thumbnail = null);

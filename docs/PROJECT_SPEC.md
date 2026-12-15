@@ -98,7 +98,7 @@ Technical terms only; game terms are defined in the Rulebook.
 | `Terrain` | Ground states and area effects on cells, their layers and numbers | `TerrainLayer`, `GroundState`, `TerrainRules` |
 | `Magic` | Pools, energy costs, spells and their execution, forced movement | `ResourcePool`, `MagicRules`, `EnergyCost`, `SpellDefinition`, `SpellExecutor` |
 | `Exploration` | Out-of-combat helpers: vision cones, combat range | `VisionCone`, `CombatRange`, `ExplorationRules` |
-| `Saving` | An engine's state as plain data, restored over a fresh engine; JSON (§4.11) | `BattleSnapshot`, `SnapshotJson` |
+| `Saving` | The save file, its safe storage and upgrades; an engine's state as plain data, restored leniently over a fresh engine; JSON (§4.11) | `SaveFile`, `SaveStore`, `SaveMigrations`, `BattleSnapshot` |
 | `Battle` | Battle state, turn order, commands, validation, events (sub-folders `Commands`, `Events`, `Validation`) | `BattleEngine`, `ICommand`, `ValidationResult`, `IBattleEvent` |
 | `AI` | Commands for AI units | `IAiBrain`, `BrainSelector`, the brains (§4.8) |
 
@@ -396,24 +396,50 @@ content/*.tres  ──(Godot loads)──►  game/Data Resources  ──Content
 ### 4.11 Saving
 
 - **What:** only the campaign is saved (`game/Battle/Campaign`, §4.7), at any moment while exploring or on a hero's turn
-  in a combat, with no reaction waiting — never on an enemy's turn or after the end. No autosave.
-- **Slots** (`game/Battle/SaveSlots`): the quicksave (F5 saves, F9 loads) and three manual slots, as JSON in
-  `user://saves/<slot>.json` (a custom user dir: `%APPDATA%/ProjectCRPG/saves/` on Windows). In a battle the HUD's gear menu has Save game and Load game (campaign only), each opening
-  `game/UI/SaveLoadPanel`; the main menu's Load game shows the slots in its own load panel. Loading in a battle reloads
-  the scene.
-- **Format:** `CampaignSave` (format version, time, current map, the part begun at, the completion flag) holds one
-  `SavedMap` per visited map: its engine's `BattleSnapshot` (`Core/Saving`) and its switched-off reactions. A save of
-  another format version is refused, never migrated.
+  in a combat, with no reaction waiting — never on an enemy's turn or after the end.
+- **Slots** (`game/Battle/SaveSlots`): the quicksave (F5 saves, F9 loads), three autosaves and three manual slots, as
+  JSON in `user://saves/<slot>.json` (a custom user dir: `%APPDATA%/ProjectCRPG/saves/` on Windows; never rename
+  `config/custom_user_dir_name`, or every save is lost) with a `<slot>.png` thumbnail of the screen. In a battle the
+  HUD's gear menu has Save game and Load game (campaign only), each opening `game/UI/SaveLoadPanel`; the main menu's
+  Load game shows the slots in its own load panel. Each row shows the thumbnail, map, party level, play time and the
+  local save time. Loading in a battle reloads the scene.
+- **Autosave:** on entering a map — the campaign's start and every travel, not a load — at the first moment a save is
+  allowed there, to the next autosave slot (an empty one, else the oldest). Headless runs write none.
+- **Safe writes** (`Core/Saving/SaveStore`): a save goes to `<slot>.json.tmp`, is flushed to disk, then replaces the
+  slot in one step (`File.Replace`), the replaced save kept as `<slot>.json.bak`. A damaged or missing file is read from
+  its backup, and the player is told.
+- **Format** (`Core/Saving/SaveFile`): `{ format, gameVersion, meta, data }` — `SaveMeta` is the slot list's header (UTC
+  time, play time, map, party level, heroes); `CampaignSave` is the campaign: the first and current map by id, the
+  completion flag, and one `SavedMap` per visited map (its `BattleSnapshot` and switched-off reactions). The game
+  version comes from Project Settings → Application → Config → Version ("dev" when empty) and is for bug reports only.
+- **Old saves are upgraded, never refused** (`Core/Saving/Migrations`): reading parses the JSON, runs one step per older
+  format on the raw JSON, then reads the records. Only a save from a newer game is refused. A new field with a default
+  is no new format; a rename, a removed field or enum name, or a new meaning is: bump `SaveFile.CurrentFormat`, add the
+  step, and keep a real save of the old format as a fixture first (`Saving/Migrations/README.md`). Tests hold the line:
+  `SaveShape.txt` lists every saved field and enum name and fails on any change; every format has a fixture that loads;
+  every older format has a step.
+- **Stable ids:** content is named by id, maps by `EncounterResource.Id` (not by path: a map file may move), so ids are
+  never changed once released. A rename adds a line to `content/settings/save_aliases.tres` (old → new, per kind: items,
+  units, conditions, maps; `game/Data/SaveContent`).
 - **Snapshot:** `BattleEngine.Capture()` writes what a map changes — units (cell, facing, HP, pools, turn resources,
   reaction, conditions, items, gold, stock, stealth, Downed state…), raised objects, ground and area effects, drops,
-  initiative, active unit, combatants, the trail. Content is named by id; the map, homes and definitions come from the
-  setup. `BattleEngine.Restore(setup, snapshot, items, dice, reactions)` builds the engine from the same content and
-  applies the snapshot; it is never started again. Items are found by id: the map's own, else `game/Data/ItemCatalog`
-  (every item in `content/`). Missing content fails the load (`InvalidDataException`).
+  initiative, active unit, combatants, the trail. The map, homes and definitions come from the setup.
+  `BattleEngine.Restore(setup, snapshot, items, dice, reactions, aliases, warnings)` builds the engine from the same
+  content and applies the snapshot; it is never started again. Items are found by id: the map's own, else
+  `game/Data/ItemCatalog` (every item in `content/`).
+- **Content changed since the save:** a restore never fails on it; each change is a warning, shown once in a notice when
+  the map opens. An item or condition the game no longer has is dropped; a unit no longer on the map is left out; a unit
+  the map's encounter gained stays out of a visited map (new units appear only on maps not visited yet); a unit or drop
+  on a cell that is no longer walkable moves to the nearest free one; maxima follow today's rules (Mana from the level,
+  Heat and components from the gear, Kinetic from the definition, HP capped at the maximum). A map the game no longer has
+  is dropped, unless it is the current one, which fails the load.
 - **Loading:** `Campaign.Load` keeps every map's saved state; a map is rebuilt from it the first time it is shown (the
   current map at once; others when the party travels there, where `Arrive` puts in the travelling heroes). A combat
   loaded mid-turn replays `BattleStarted`, `RoundStarted` and `TurnStarted` to the HUD only; units spawn with their
   condition badges. Dice are seeded anew: a loaded game doesn't repeat the same rolls.
+- **Save check:** `--check-saves[=folder]` (`game/Battle/SaveCheck`, §12) loads every save in the folder (the player's
+  by default) against today's content, prints each warning and fails on a save that can't load — run it on the fixtures
+  before releasing a content update.
 
 ### 4.12 Debug cheats
 
@@ -657,9 +683,10 @@ Goal: anyone (human or agent) can find and use any type **without opening source
 | Build (zero warnings) | `dotnet build` |
 | Tests | `dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj` |
 | Headless battle | `<Godot console exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai` |
+| Save check | `<Godot console exe> --headless --path . --quit-after 60000 -- --check-saves=res://tests/Crpg.Core.Tests/Saving/Fixtures` (no folder = the player's saves; exit code 1 when a save can't load, §4.11) |
 | Sprite frames | Godot editor: **Project → Tools → CRPG: Build unit sprite frames** (also a CLI entry, `addons/crpg_tools/README.md`) |
 
-- **Run overrides** (`game/Battle/RunOverrides.cs`): `--encounter=res://…`, `--players-ai`, `--seed=N` after `--`
+- **Run overrides** (`game/Battle/RunOverrides.cs`): `--encounter=res://…`, `--players-ai`, `--seed=N`, `--check-saves[=folder]` after `--`
   change `battle_settings.tres` for one run; the settings file is never edited for a test run.
 - Headless runs print `Encounter: …, seed: N` and `Battle over in round R: <Faction> wins.`; `--quit-after` ends them
   if the battle doesn't. Agents never open the game window (no windowed runs, screenshots or movie captures).

@@ -24,4 +24,5 @@
 |---|---|
 | `Grid/` | `TestMap.cs` (parse ASCII maps: `.` floor, `#` wall, `~` chasm, letters = markers), `ParsedMap.cs` |
 | `Battle/` | `TestContent.cs` (test roster, weapons, spells), `TestBattle.cs` (build/start a battle from rows), `AiDriver.cs` (play an AI turn), `EventText.cs` (event → text) |
-| `AI/`, `Abilities/`, `Dice/`, `Saving/`, `Units/` | — |
+| `Saving/` | `SaveShape.cs` (the save format's shape by reflection) checked against `SaveShape.txt`; `Fixtures/` — at least one real save per save format, `v<format>_<name>.json` (PROJECT_SPEC §4.11; never edit or delete one) |
+| `AI/`, `Abilities/`, `Dice/`, `Units/` | — |

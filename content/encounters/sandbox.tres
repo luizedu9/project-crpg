@@ -85,6 +85,7 @@ Cell = Vector2i(17, 11)
 
 [resource]
 script = ExtResource("3_encounter")
+Id = "sandbox"
 Name = "Sandbox"
 HeroLevel = 11
 Map = ExtResource("1_map")

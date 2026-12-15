@@ -129,6 +129,7 @@ Facing = 6
 
 [resource]
 script = ExtResource("3_encounter")
+Id = "ruined_village"
 Name = "Ruined Village"
 Map = ExtResource("1_map")
 Exploration = true

@@ -62,4 +62,38 @@ public sealed class GridMap
 
     /// <summary>Whether <paramref name="pos"/> is heavy ground — Cyclone (<see cref="CellFlags.HeavyGround"/>).</summary>
     public bool IsHeavyGround(GridPos pos) => Contains(pos) && GetFlags(pos).HasFlag(CellFlags.HeavyGround);
+
+    /// <summary>
+    /// The cell closest to <paramref name="from"/> in steps that <paramref name="accept"/> takes (breadth first over the
+    /// eight neighbours, row order among equals; <paramref name="from"/> itself first); null when none on the map does.
+    /// A start outside the map searches from its nearest map cell.
+    /// </summary>
+    public GridPos? Nearest(GridPos from, Func<GridPos, bool> accept)
+    {
+        ArgumentNullException.ThrowIfNull(accept);
+        var start = new GridPos(Math.Clamp(from.X, 0, Width - 1), Math.Clamp(from.Y, 0, Height - 1));
+        var seen = new HashSet<GridPos> { start };
+        var frontier = new Queue<GridPos>([start]);
+        while (frontier.TryDequeue(out var cell))
+        {
+            if (accept(cell))
+            {
+                return cell;
+            }
+
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    var next = cell.Offset(dx, dy);
+                    if ((dx != 0 || dy != 0) && Contains(next) && seen.Add(next))
+                    {
+                        frontier.Enqueue(next);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
 }

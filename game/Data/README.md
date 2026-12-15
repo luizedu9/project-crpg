@@ -33,7 +33,7 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `DropEffectResource.cs` | Drop effect content (Rulebook §11): the target holding `Condition` falls; the fall's dice (more against a Slow… |
 | `ElectrifyEffectResource.cs` | Electrify effect content (Rulebook §14): the area's cells, and the wet cells connected to them, shock a unit that… |
 | `EncounterContent.cs` | An encounter mapped for the battle: Core placements, each unit's visual scene (null = default) and each item's… |
-| `EncounterResource.cs` | An encounter edited as `content/encounters/*.tres`: a map scene plus unit spawns. |
+| `EncounterResource.cs` | An encounter edited as `content/encounters/*.tres`: a map scene plus unit spawns. `Id` is the stable id saves name the map by (PROJECT_SPEC §4.11): never change it once released. |
 | `EquivalenceEffectResource.cs` | Equivalence (Rulebook §17, reaction): an enemy's condition, heating or chilling goes back to it, with half the… |
 | `DiffusionEffectResource.cs` | Diffusion (Rulebook §17): the target's chemical conditions spread to the enemies within `Radius` of it. |
 | `ChainReactionEffectResource.cs` | Chain Reaction (Rulebook §17): `PerState` more damage per chemical state on each enemy, at most `MaxBonus`; then the area's… |
@@ -65,6 +65,8 @@ resource path; rule checks (ranges, duplicates, start cells) are Core's setup va
 | `RemoveConditionEffectResource.cs` | Remove-condition effect content (Detonate, Shatter): the condition id ended on the target on a Hit, and with… |
 | `RestoreTokensEffectResource.cs` | Restore Tokens effect content (Haste, Rulebook §10): the caster regains up to `Tokens` spent action tokens, for… |
 | `RimeEffectResource.cs` | Rime (Rulebook §13): the area's wet cells freeze, the caster gains Heat per cell frozen. |
+| `SaveAliasesResource.cs` | Renamed content for saved games (PROJECT_SPEC §4.11), edited as `content/settings/save_aliases.tres`: old id → new id for items, units, conditions and maps. |
+| `SaveContent.cs` | What saved games are read against (PROJECT_SPEC §4.11): the maps by `EncounterResource.Id` (`content/campaign`, `content/encounters`) and the aliases; loaded once, fails loudly on a map without an id or a shared id. |
 | `ShopOfferResource.cs` | One item a vendor sells (Rulebook §8.7): the item, its price in gold for one purchase of `Quantity`, and how many… |
 | `SignResource.cs` | A sign on the map (Rulebook §18): clicking its cell outside combat walks the leader beside it, then shows the text. |
 | `SiphonHeatEffectResource.cs` | Siphon Heat (Rulebook §12): ends a unit's Overheated or Scorched, or puts out a burning cell, for Heat. |

@@ -6,6 +6,12 @@ namespace Crpg.Game.Data;
 [GlobalClass]
 public partial class EncounterResource : Resource
 {
+    /// <summary>
+    /// The map's stable id: saved games name the map by it (PROJECT_SPEC §4.11), so the file may move or be renamed. Never
+    /// change it once released — add an alias in <c>content/settings/save_aliases.tres</c> instead.
+    /// </summary>
+    [Export] public string Id { get; set; } = "";
+
     /// <summary>UI name.</summary>
     [Export] public string Name { get; set; } = "";
 

@@ -24,6 +24,9 @@ public partial class Hud : CanvasLayer
     /// </summary>
     [Signal] public delegate void MainMenuRequestedEventHandler();
 
+    /// <summary>The gear menu is about to open (PROJECT_SPEC §4.11: the save thumbnail is taken now).</summary>
+    [Signal] public delegate void GearOpeningEventHandler();
+
     /// <summary>The bottom action bar.</summary>
     [Export] public ActionBar ActionBar { get; set; } = null!;
 
@@ -165,6 +168,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Opens the gear menu under the gear button, right-aligned with it.</summary>
     private void OpenGearMenu()
     {
+        EmitSignal(SignalName.GearOpening); // before the popup is drawn: a save's thumbnail is taken from the frame shown
         var rect = MenuButton.GetGlobalRect();
         var size = _gearMenu.GetContentsMinimumSize();
         _gearMenu.Popup(new Rect2I(

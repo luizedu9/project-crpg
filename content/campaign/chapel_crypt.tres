@@ -56,6 +56,7 @@ Facing = 2
 
 [resource]
 script = ExtResource("3_encounter")
+Id = "chapel_crypt"
 Name = "Chapel Crypt"
 Map = ExtResource("1_map")
 Exploration = true

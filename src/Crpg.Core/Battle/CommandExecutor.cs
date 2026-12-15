@@ -361,25 +361,7 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>The free cell closest to <paramref name="from"/> in steps (breadth first, row order among equals).</summary>
-    private GridPos? NearestFree(GridPos from, Func<GridPos, bool> free)
-    {
-        var seen = new HashSet<GridPos> { from };
-        var frontier = new Queue<GridPos>([from]);
-        while (frontier.TryDequeue(out var cell))
-        {
-            if (free(cell))
-            {
-                return cell;
-            }
-
-            foreach (var next in TerrainEffects.Neighbours(cell).Where(n => _state.Map.Contains(n) && seen.Add(n)))
-            {
-                frontier.Enqueue(next);
-            }
-        }
-
-        return null;
-    }
+    private GridPos? NearestFree(GridPos from, Func<GridPos, bool> free) => _state.Map.Nearest(from, free);
 
     /// <summary>Enters exploring (PROJECT_SPEC §4.7) and starts a combat at once if an enemy already sees the party.</summary>
     private void StartExploring(List<IBattleEvent> events)
