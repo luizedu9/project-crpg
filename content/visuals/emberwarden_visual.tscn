@@ -2,12 +2,15 @@
 
 [ext_resource type="Script" path="res://game/Presentation/Units/SpriteUnitVisual.cs" id="1_visual"]
 [ext_resource type="SpriteFrames" path="res://assets/placeholder/units/emberwarden_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/placeholder/units/emberwarden_warm_frames.tres" id="3_warm"]
+[ext_resource type="SpriteFrames" path="res://assets/placeholder/units/emberwarden_fire_frames.tres" id="4_fire"]
 
 [node name="EmberwardenVisual" type="Node2D" node_paths=PackedStringArray("Sprite", "Weapon")]
 script = ExtResource("1_visual")
 Sprite = NodePath("Sprite")
 Weapon = NodePath("Weapon")
 ImpactFrame = 1
+HeatFrames = Array[SpriteFrames]([ExtResource("2_frames"), ExtResource("3_warm"), ExtResource("4_fire")])
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 position = Vector2(0, -2)

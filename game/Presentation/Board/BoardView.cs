@@ -1,6 +1,7 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Conditions;
 using Crpg.Core.Grid;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Crpg.Game.Presentation.Feedback;
 using Crpg.Game.Presentation.Units;
@@ -149,6 +150,11 @@ public partial class BoardView : Node2D
             view.Visual.SetWeapon(itemSprites.For(unit.EquippedWeapon?.Id));
             var (dx, dy) = unit.Facing.Step();
             view.Visual.SetFacing(new Vector2(dx, dy));
+            if (unit.HasPool(PoolKind.Heat))
+            {
+                view.Visual.SetHeat(HeatStages.Of(unit.Heat.Value, unit.Heat.Max));
+            }
+
             view.Visible = unit.IsOnBoard && !unit.IsHidden;
             if (unit.IsDowned || unit.IsUnconscious)
             {

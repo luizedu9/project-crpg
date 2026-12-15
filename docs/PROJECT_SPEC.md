@@ -532,6 +532,10 @@ never the battle controller's logic (§7).
 - **Art pipeline:** exported frames (facing right) go in `assets/art/<unit>/` with a `sprite.json`;
   **Project → Tools → CRPG: Build unit sprite frames** (`addons/crpg_tools`) builds `<unit>_frames.tres`, including the
   attack's impact frame and weapon hand positions per facing. The HP bar follows each sprite's height.
+- **Heat looks:** a unit with the Heat pool may have three looks — Ice, Warm, Fire, by thirds of its max Heat
+  (`HeatStage`). Its visual lists three `SpriteFrames` with the same animations (`SpriteUnitVisual.HeatFrames`) and its
+  `UnitResource` three `HeatPortraits`. Each Heat `ResourceChanged` swaps the sprite (keeping the animation's place) and
+  the HUD portraits; the battle starts in the look of the unit's current Heat.
 
 ---
 

@@ -87,6 +87,12 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
     /// <summary>Ring radius.</summary>
     [Export] public float RingRadius { get; set; } = 24f;
 
+    /// <summary>
+    /// Heat looks (PROJECT_SPEC §6): three SpriteFrames — Ice, Warm, Fire — with the same animations as
+    /// <see cref="Sprite"/>'s, swapped as the unit's Heat changes (<see cref="HeatStage"/>); empty = one look.
+    /// </summary>
+    [Export] public Godot.Collections.Array<SpriteFrames> HeatFrames { get; set; } = [];
+
     /// <inheritdoc />
     public float TopOffset { get; private set; }
 
@@ -288,6 +294,25 @@ public partial class SpriteUnitVisual : Node2D, IUnitVisual
         Weapon.Texture = weaponSprite;
         Weapon.Visible = false;
         PlaceWeapon(Resolve(_base));
+    }
+
+    /// <inheritdoc />
+    public void SetHeat(HeatStage stage)
+    {
+        if (HeatFrames.Count != 3 || HeatFrames[(int)stage] is not { } frames || frames == Sprite.SpriteFrames)
+        {
+            return;
+        }
+
+        var (animation, frame, progress, playing) = (Sprite.Animation, Sprite.Frame, Sprite.FrameProgress, Sprite.IsPlaying());
+        Sprite.SpriteFrames = frames;
+        Sprite.Animation = animation;
+        if (playing)
+        {
+            Sprite.Play(animation);
+        }
+
+        Sprite.SetFrameAndProgress(frame, progress);
     }
 
     /// <inheritdoc />

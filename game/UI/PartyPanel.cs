@@ -1,6 +1,7 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Exploration;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
 
@@ -24,6 +25,7 @@ public partial class PartyPanel : PanelContainer
     private static readonly Color SneakColor = new("b991ff");
 
     private readonly Dictionary<UnitId, TurnPortrait> _cards = new();
+    private PortraitBook _portraits = PortraitBook.Empty;
     private IReadOnlyBattleState _state = null!;
     private UnitId? _selected;
     private Button _chain = null!;
@@ -55,16 +57,17 @@ public partial class PartyPanel : PanelContainer
         return panel;
     }
 
-    /// <summary>Builds a card for every hero (placement order); <paramref name="portraits"/> by unit (null = initials).</summary>
-    public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
+    /// <summary>Builds a card for every hero (placement order) with its portrait from <paramref name="portraits"/>.</summary>
+    public void Initialize(IReadOnlyBattleState state, PortraitBook portraits)
     {
         _state = state;
+        _portraits = portraits;
         var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 6);
         AddChild(column);
         foreach (var hero in state.Units.Where(u => u.Faction == Faction.Player && !u.IsObject))
         {
-            var portrait = Card(hero, portraits.GetValueOrDefault(hero.Id));
+            var portrait = Card(hero, portraits.For(hero));
             column.AddChild(portrait);
             _cards[hero.Id] = portrait;
         }
@@ -108,7 +111,10 @@ public partial class PartyPanel : PanelContainer
         _formation.Disabled = !enabled || !linked;
     }
 
-    /// <summary>Updates HP as damage and healing play; any other change of fight, turn or stealth refreshes the cards.</summary>
+    /// <summary>
+    /// Updates HP as damage and healing play and the picture as Heat changes (Heat looks, PROJECT_SPEC §6); any other
+    /// change of fight, turn or stealth refreshes the cards.
+    /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
     {
         switch (battleEvent)
@@ -118,6 +124,9 @@ public partial class PartyPanel : PanelContainer
                 break;
             case UnitHealed healed when _cards.TryGetValue(healed.Unit, out var mended):
                 mended.SetHealth(healed.HpAfter, _state.GetUnit(healed.Unit).MaxHp);
+                break;
+            case ResourceChanged { Pool: PoolKind.Heat } heat when _cards.TryGetValue(heat.Unit, out var heated):
+                heated.SetPicture(_portraits.For(heat.Unit, heat.After, _state.GetUnit(heat.Unit).Heat.Max));
                 break;
             case UnitDefeated or TurnStarted or CombatStarted or CombatJoined or ExplorationStarted or SneakChanged
                 or BattleStarted or UnitDowned or UnitUnconscious or UnitGotUp or LevelReached:

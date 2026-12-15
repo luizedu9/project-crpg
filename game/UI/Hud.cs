@@ -15,7 +15,7 @@ public partial class Hud : CanvasLayer
 {
     private const float PopupGap = 8f;
     private IReadOnlyBattleState _state = null!;
-    private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
+    private PortraitBook _portraits = PortraitBook.Empty;
     private IReadOnlyDictionary<string, Texture2D?> _abilityIcons = new Dictionary<string, Texture2D?>();
     private ConfirmationDialog _leaveDialog = null!;
 
@@ -83,13 +83,13 @@ public partial class Hud : CanvasLayer
     private Action? _openLoad;
 
     /// <summary>
-    /// Gives the HUD read access for names and stats, each unit's turn-order portrait (null = initials) and the spell
+    /// Gives the HUD read access for names and stats, each unit's portrait (<see cref="PortraitBook"/>) and the spell
     /// icons by ability id (the reaction prompt and the unit sheet show them); <paramref name="itemSprite"/> gives an
     /// item's sprite by id (the unit sheet's equipment and weapon abilities).
     /// </summary>
     public void Initialize(
         IReadOnlyBattleState state,
-        IReadOnlyDictionary<UnitId, Texture2D?> portraits,
+        PortraitBook portraits,
         IReadOnlyDictionary<string, Texture2D?> abilityIcons,
         Func<string?, Texture2D?> itemSprite)
     {
@@ -240,7 +240,8 @@ public partial class Hud : CanvasLayer
     {
         if (!EndScreen.Visible)
         {
-            UnitPanel.ShowUnit(_state.GetUnit(id), _portraits.GetValueOrDefault(id));
+            var unit = _state.GetUnit(id);
+            UnitPanel.ShowUnit(unit, _portraits.For(unit));
         }
     }
 

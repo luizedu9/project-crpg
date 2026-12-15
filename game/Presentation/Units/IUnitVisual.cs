@@ -60,4 +60,10 @@ public interface IUnitVisual
 
     /// <summary>Shows <paramref name="weaponSprite"/> in hand; null shows an empty hand (Rulebook §8).</summary>
     void SetWeapon(Texture2D? weaponSprite);
+
+    /// <summary>
+    /// Shows the look for the unit's Heat (Rulebook §9.5, PROJECT_SPEC §6); art without Heat looks ignores it. The
+    /// animation playing goes on where it was.
+    /// </summary>
+    void SetHeat(HeatStage stage);
 }

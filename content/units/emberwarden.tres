@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://c8bg4vvecf282" path="res://game/Data/UnitResource.cs" id="5_ysdmo"]
 [ext_resource type="PackedScene" path="res://content/visuals/emberwarden_visual.tscn" id="9_visual"]
 [ext_resource type="Texture2D" uid="uid://cu0goyrufwk6u" path="res://assets/placeholder/portraits/emberwarden.png" id="20_portrait"]
+[ext_resource type="Texture2D" uid="uid://brnldokxpyf3g" path="res://assets/placeholder/portraits/emberwarden_warm.png" id="21_portrait_warm"]
+[ext_resource type="Texture2D" uid="uid://b4igwlososm42" path="res://assets/placeholder/portraits/emberwarden_fire.png" id="22_portrait_fire"]
 [ext_resource type="Script" uid="uid://bg3ylf5bex3xk" path="res://game/Data/SpellResource.cs" id="20_spell"]
 [ext_resource type="Resource" path="res://content/weapons/recurve_bow.tres" id="80_item"]
 [ext_resource type="Resource" path="res://content/weapons/dagger.tres" id="81_item"]
@@ -114,3 +116,4 @@ MaxMana = 8
 Gold = 50
 VisualScene = ExtResource("9_visual")
 Portrait = ExtResource("20_portrait")
+HeatPortraits = Array[Texture2D]([ExtResource("20_portrait"), ExtResource("21_portrait_warm"), ExtResource("22_portrait_fire")])

@@ -213,5 +213,5 @@ animations = [{
 "speed": 8.0
 }]
 metadata/hands = {
-"east": Vector2(7, 13)
+"east": Vector2(7, 11)
 }

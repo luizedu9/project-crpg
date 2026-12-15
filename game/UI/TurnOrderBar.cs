@@ -1,5 +1,6 @@
 using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
+using Crpg.Core.Magic;
 using Crpg.Core.Units;
 using Godot;
 
@@ -16,7 +17,7 @@ public partial class TurnOrderBar : PanelContainer
 {
     private readonly Dictionary<UnitId, TurnPortrait> _entries = new();
     private IReadOnlyBattleState _state = null!;
-    private IReadOnlyDictionary<UnitId, Texture2D?> _portraits = new Dictionary<UnitId, Texture2D?>();
+    private PortraitBook _portraits = PortraitBook.Empty;
     private UnitId? _active;
 
     /// <summary>Raised with the portrait's unit on a right click (the HUD opens its unit sheet).</summary>
@@ -43,8 +44,8 @@ public partial class TurnOrderBar : PanelContainer
     /// <summary>How much larger the acting unit's portrait is.</summary>
     [Export] public float ActiveScale { get; set; } = 1.25f;
 
-    /// <summary>Read access for names and HP; <paramref name="portraits"/> by unit (null = initials).</summary>
-    public void Initialize(IReadOnlyBattleState state, IReadOnlyDictionary<UnitId, Texture2D?> portraits)
+    /// <summary>Read access for names and HP; the pictures come from <paramref name="portraits"/>.</summary>
+    public void Initialize(IReadOnlyBattleState state, PortraitBook portraits)
     {
         _state = state;
         _portraits = portraits;
@@ -55,7 +56,8 @@ public partial class TurnOrderBar : PanelContainer
 
     /// <summary>
     /// Rebuilds on <see cref="BattleStarted"/>, <see cref="CombatJoined"/> and <see cref="TurnDelayed"/>, clears on <see cref="ExplorationStarted"/>,
-    /// highlights on <see cref="TurnStarted"/>, updates HP on <see cref="DamageDealt"/> / <see cref="UnitHealed"/>,
+    /// highlights on <see cref="TurnStarted"/>, updates HP on <see cref="DamageDealt"/> / <see cref="UnitHealed"/> and
+    /// the picture on a Heat <see cref="ResourceChanged"/> (Heat looks, PROJECT_SPEC §6),
     /// removes on <see cref="UnitDefeated"/> and <see cref="UnitUnconscious"/>.
     /// </summary>
     public void OnBattleEvent(IBattleEvent battleEvent)
@@ -102,6 +104,9 @@ public partial class TurnOrderBar : PanelContainer
                 break;
             case UnitHealed healed when _entries.TryGetValue(healed.Unit, out var mended):
                 mended.SetHealth(healed.HpAfter, _state.GetUnit(healed.Unit).MaxHp);
+                break;
+            case ResourceChanged { Pool: PoolKind.Heat } heat when _entries.TryGetValue(heat.Unit, out var heated):
+                heated.SetPicture(_portraits.For(heat.Unit, heat.After, _state.GetUnit(heat.Unit).Heat.Max));
                 break;
             case LevelReached level when _entries.TryGetValue(level.Unit, out var grown):
                 grown.SetHealth(level.HpAfter, level.MaxHp);
@@ -151,7 +156,7 @@ public partial class TurnOrderBar : PanelContainer
         var unit = _state.GetUnit(id);
         var color = unit.Faction == Faction.Player ? PlayerColor : EnemyColor;
         var portrait = TurnPortrait.Create(
-            id, unit.Definition.Name, _portraits.GetValueOrDefault(id), unit.Hp, unit.MaxHp, color);
+            id, unit.Definition.Name, _portraits.For(unit), unit.Hp, unit.MaxHp, color);
         portrait.MouseFilter = MouseFilterEnum.Stop;
         portrait.MouseDefaultCursorShape = CursorShape.PointingHand;
         portrait.GuiInput += input =>

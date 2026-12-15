@@ -200,6 +200,11 @@ public partial class ShapeUnitVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public void SetHeat(HeatStage stage)
+    {
+    }
+
+    /// <inheritdoc />
     public override void _Draw()
     {
         if (_weapon is not null && _showWeapon)

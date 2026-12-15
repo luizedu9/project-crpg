@@ -31,6 +31,7 @@ Shows values computed by Core; never computes rules. Event-driven widgets update
 | `NoticePanel.cs` | A short message in a centered window with an OK button: what a sign says, or a campaign message (Rulebook §18). |
 | `PartyIcons.cs` | The party buttons' icons, drawn in code (20×20, light grey on transparent): a linked chain, a broken chain, four… |
 | `PartyPanel.cs` | The party on the left edge (created in code): a column of hero portraits with HP — no names, to keep it narrow —… |
+| `PortraitBook.cs` | Each unit's HUD portrait; a unit with Heat looks shows its Ice, Warm or Fire portrait by its Heat (PROJECT_SPEC §6). |
 | `ReactionPrompt.cs` | The reaction question (Rulebook §6.1): a panel below the screen center listing every reaction offered at one moment… |
 | `ReactionText.cs` | Player-facing text of a pending reaction for the `ReactionPrompt` (Rulebook §6.1, PROJECT_SPEC §5). |
 | `SaveLoadPanel.cs` | The save / load window (PROJECT_SPEC §4.11): one row per slot with what it holds (map and time) and a Save or Load… |

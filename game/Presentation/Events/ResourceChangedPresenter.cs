@@ -1,3 +1,4 @@
+using Crpg.Core.Battle;
 using Crpg.Core.Battle.Events;
 using Crpg.Core.Magic;
 using Crpg.Game.Presentation.Feedback;
@@ -7,14 +8,20 @@ namespace Crpg.Game.Presentation.Events;
 
 /// <summary>
 /// Spell costs, consumables and Heat gains float text such as "−2 Heat", "+3 Heat" or "−4 kin" (PROJECT_SPEC §5); kinetic
-/// from walking and the resets after combat float nothing (the HUD bars show the numbers).
+/// from walking and the resets after combat float nothing (the HUD bars show the numbers). Every Heat change also sets
+/// the unit's Heat look (<see cref="HeatStage"/>, PROJECT_SPEC §6).
 /// </summary>
-public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback)
+public sealed class ResourceChangedPresenter(UnitViewRegistry units, FeedbackLayer feedback, IReadOnlyBattleState state)
     : IEventPresenter<ResourceChanged>
 {
     /// <inheritdoc />
     public Task PresentAsync(ResourceChanged battleEvent)
     {
+        if (battleEvent.Pool == PoolKind.Heat && units.Find(battleEvent.Unit) is { } heated)
+        {
+            heated.Visual.SetHeat(HeatStages.Of(battleEvent.After, state.GetUnit(battleEvent.Unit).Heat.Max));
+        }
+
         if (battleEvent.Cause is ResourceChangeCause.Cost or ResourceChangeCause.Item
             || (battleEvent.Cause == ResourceChangeCause.Gain && battleEvent.Pool is not (PoolKind.Kinetic or PoolKind.Mana)))
         {

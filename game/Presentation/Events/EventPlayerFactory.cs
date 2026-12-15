@@ -45,7 +45,7 @@ public static class EventPlayerFactory
         player.Register(new UnitUnconsciousPresenter(units, feedback));
         player.Register(new UnitGotUpPresenter(units, layout, feedback));
         player.Register(new UnitPushedPresenter(units, layout, feedback));
-        player.Register(new ResourceChangedPresenter(units, feedback));
+        player.Register(new ResourceChangedPresenter(units, feedback, state));
         player.Register(new ConditionAppliedPresenter(units, feedback));
         player.Register(new OpportunityAttackMadePresenter(units, feedback));
         player.Register(new ReactionUsedPresenter(units, feedback, state));

@@ -78,4 +78,10 @@ public partial class UnitResource : Resource
 
     /// <summary>Turn-order portrait (square works best); null shows the name's initials.</summary>
     [Export] public Texture2D? Portrait { get; set; }
+
+    /// <summary>
+    /// Heat looks' portraits (PROJECT_SPEC §6): three — Ice, Warm, Fire — shown by the unit's Heat in place of
+    /// <see cref="Portrait"/>; empty = <see cref="Portrait"/> always.
+    /// </summary>
+    [Export] public Godot.Collections.Array<Texture2D> HeatPortraits { get; set; } = [];
 }

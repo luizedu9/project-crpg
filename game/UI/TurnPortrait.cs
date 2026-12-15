@@ -50,6 +50,15 @@ public partial class TurnPortrait : PanelContainer
     /// <summary>Changes the frame's base color (the party panel shows a hero's state with it); applied on the next <see cref="SetActive"/>.</summary>
     public void SetFactionColor(Color color) => _factionColor = color;
 
+    /// <summary>Swaps the picture (a unit's Heat looks, PROJECT_SPEC §6); a portrait showing initials keeps them.</summary>
+    public void SetPicture(Texture2D? picture)
+    {
+        if (_art is TextureRect art && picture is not null)
+        {
+            art.Texture = picture;
+        }
+    }
+
     /// <summary>Shows <paramref name="hp"/> of <paramref name="maxHp"/> (the unit's current max: it grows with levels and gear).</summary>
     public void SetHealth(int hp, int maxHp) => _hp.Text = $"{hp}/{maxHp}";
 

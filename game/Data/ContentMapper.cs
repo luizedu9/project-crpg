@@ -69,6 +69,7 @@ public static class ContentMapper
         var placements = new List<UnitPlacement>();
         var visuals = new Dictionary<UnitId, PackedScene?>();
         var portraits = new Dictionary<UnitId, Texture2D?>();
+        var heatPortraits = new Dictionary<UnitId, IReadOnlyList<Texture2D>>();
         var itemSprites = new Dictionary<string, Texture2D?>();
         var abilityIcons = new Dictionary<string, Texture2D?>();
         var counters = new Dictionary<string, int>();
@@ -93,6 +94,12 @@ public static class ContentMapper
                 spawn.Hidden));
             visuals[id] = unit.VisualScene;
             portraits[id] = unit.Portrait;
+            Require(unit.HeatPortraits.Count is 0 or 3, encounter, $"gives '{unit.Id}' Heat portraits other than three");
+            if (unit.HeatPortraits.Count == 3)
+            {
+                heatPortraits[id] = unit.HeatPortraits.ToList();
+            }
+
             foreach (var offer in unit.Shop)
             {
                 itemSprites[offer.Item!.Id] = offer.Item.Sprite; // a vendor's wares (Rulebook §8.7)
@@ -129,7 +136,8 @@ public static class ContentMapper
         var mode = encounter.Exploration ? BattleMode.Exploration : BattleMode.Battle;
         var ground = encounter.Oil.Select(c => (new GridPos(c.X, c.Y), GroundState.Oil))
             .ToList();
-        return new EncounterContent(placements, visuals, itemSprites, abilityIcons, portraits, water, mode, ground);
+        return new EncounterContent(
+            placements, visuals, itemSprites, abilityIcons, portraits, heatPortraits, water, mode, ground);
     }
 
     /// <summary>Maps unit content; throws on missing ids, names or null entries.</summary>

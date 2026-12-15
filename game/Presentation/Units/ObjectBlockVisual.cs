@@ -114,6 +114,11 @@ public partial class ObjectBlockVisual : Node2D, IUnitVisual
     }
 
     /// <inheritdoc />
+    public void SetHeat(HeatStage stage)
+    {
+    }
+
+    /// <inheritdoc />
     public override void _Draw()
     {
         var fill = new Color(FillColor, 0.95f);
