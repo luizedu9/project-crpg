@@ -5,10 +5,10 @@ coding agent (Claude Code), in an engine I had never shipped anything with.
 
 | | |
 |---|---|
-| **Code** | ~13.5k lines of rules engine (pure C#) · ~10.8k lines of Godot code · ~11.5k lines of tests |
-| **Tests** | 705 xUnit tests: rules, full seeded battles, replay determinism, and the docs themselves |
+| **Code** | ~20k lines of rules engine (pure C#) · ~18k lines of Godot code · ~16k lines of tests |
+| **Tests** | 810 xUnit tests: rules, full seeded battles, replay determinism, saved games, art palette, and the docs themselves |
 | **Build** | Zero warnings, enforced |
-| **Content** | 11 units, 4 heroes, 70+ spells in 8 magic schools, 8 encounters including a boss fight |
+| **Content** | 4 heroes, 7 enemy types plus Elites, 96 spells in 8 magic schools, a 3-part campaign ending in a boss fight |
 
 ---
 
@@ -20,8 +20,9 @@ architecture you'd accept in a professional codebase, in a technology I'm not pr
 The bar was set deliberately high:
 
 - **Not a toy.** A full tactical ruleset: d20 attacks with hits, grazes and criticals; reactions; forced movement and
-  collisions; terrain that reacts (water, oil, fire, steam, smoke, darkness); eight magic schools; inventory,
-  ammunition and loot; real-time exploration that turns into turn-based combat.
+  collisions; terrain that reacts (water, ice, oil, fire, steam, toxic clouds, darkness); eight magic schools;
+  inventory, ammunition, loot and vendors; experience and levels; a campaign with saves; real-time exploration that
+  turns into turn-based combat.
 - **Not throwaway code.** Clean layering, a rules engine tested without the engine, one source of truth per fact, and
   documentation that the test suite keeps honest.
 - **Not my stack.** Godot's scene system, nodes, signals and resources were new to me. My job was to be the
@@ -47,7 +48,7 @@ project grows**, instead of degrading after the first few thousand lines.
 ┌──────────────────────────────▼──────────────────────────────┐
 │ Crpg.Core (src/) — pure C#, NO Godot reference              │
 │   Dice · Grid · Units · Abilities · Items · Conditions ·    │
-│   Terrain · Magic · Exploration · Battle · AI               │
+│   Terrain · Magic · Exploration · Battle · Saving · AI      │
 └──────────────────────────────▲──────────────────────────────┘
                                │ tested by
                     Crpg.Core.Tests (xUnit)
@@ -66,12 +67,13 @@ project grows**, instead of degrading after the first few thousand lines.
 - **Deterministic.** Seeded dice: any battle can be replayed exactly with `--seed=N`.
 
 ```
-src/Crpg.Core/        rules engine (14 folders, each with a README)
+src/Crpg.Core/        rules engine (26 folders, each with a README)
 game/                 Godot side: Menu, Battle, Input, Presentation, UI, Data
 content/              units, weapons, spells, encounters, maps (.tres / .tscn data only)
-tests/Crpg.Core.Tests xUnit: rules, scenarios, full battles, docs coverage
+tests/Crpg.Core.Tests xUnit: rules, scenarios, full battles, saves, docs coverage, art palette
 docs/                 Rulebook, SpellDesign, PROJECT_SPEC, CODEMAP
 addons/crpg_tools/    editor tool that builds sprite animations from exported PNGs
+tools/magic_sim/      Python Monte Carlo sketchpad for magic balance
 CLAUDE.md             the agent's entry point
 ```
 
@@ -111,14 +113,26 @@ size doesn't change that.
 4. On the start screen, pick **Campaign**, or **Select map** to start at a campaign part (Part 1 - Forest Road, Part 2 -
    Ruined Village, Part 3 - Chapel Crypt) or to open the Sandbox or the Training Ground.
 
-**Controls:** left click to move, attack or cast · right click / Esc to cancel · Space ends the turn · I opens the
-inventory · L opens the loot · Tab switches hero while exploring · hovering shows odds, damage and costs before you
-commit.
+**Controls**
+
+| Key | Action |
+|---|---|
+| Left click | Move, attack, cast, talk to a vendor |
+| Right click | A unit's full sheet; otherwise cancel (as Esc) |
+| Space | End the turn |
+| W A S D | Move the camera |
+| Tab | Switch the leading hero while exploring |
+| C | Sneak: the party moves slowly and sees the enemies' vision cones |
+| I · L · T | Inventory · loot · trade |
+| F5 · F9 | Quicksave · quickload |
+| F2 | Cheat console (level, HP, pools, items, god mode…) |
+
+Hovering shows odds, damage and costs before you commit.
 
 **Developer commands** (from the repository root)
 ```bash
 dotnet build                                                   # must report zero warnings
-dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj       # 705 tests
+dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj       # 810 tests
 
 # Headless AI-vs-AI battle (no window), e.g. to replay a seed:
 <godot-console-exe> --headless --path . --quit-after 30000 -- --encounter=res://content/encounters/sandbox.tres --players-ai --seed=42
@@ -128,8 +142,8 @@ dotnet test tests/Crpg.Core.Tests/Crpg.Core.Tests.csproj       # 705 tests
 
 ## 4. The game
 
-You lead a party of four heroes, each built on a different branch of physics-based magic, through ambushes, a flooded
-ford, a ruined village and a boss arena. Every number the game uses is shown to you **before** you act: hit chance,
+You lead a party of four heroes, each built on a different branch of physics-based magic, along a forest road, through
+a ruined village and down into a chapel crypt where a stone colossus waits. Every number the game uses is shown to you **before** you act: hit chance,
 damage range, the cost in each resource, and whether a path will provoke an attack.
 
 ![Battle: inventory, movement path with an opportunity-attack warning, unit stats and the combat log](sample_images/image1.png)
@@ -141,79 +155,89 @@ damage range, the cost in each resource, and whether a path will provoke an atta
 ### Features
 
 **Combat**
-- Turns with three action tokens and a reaction; initiative rolled once per fight.
+- Turns with three action tokens (◆ ◆ ◆) and a reaction; initiative rolled once per fight.
 - d20 attack rolls with **Critical / Hit / Graze / Miss**. A graze still deals half damage, so no turn is wasted.
-- Reactions with prompts (deflect a projectile, absorb an impact, raise a shield) and opportunity attacks.
+- Reactions with prompts (deflect a projectile, absorb an impact, snap ice on an attacker) and opportunity attacks,
+  with a warning on any path that would provoke one.
 - Forced movement: shoves, slides and pulls, with collision damage against walls and other units.
+- Damage types (Physical, Fire, Ice, Electric, Chemical, Luminous) with Resistance and Vulnerability.
 - An octagonal grid: diagonals cost 1, 2, 1, 2… so distances feel round.
+- **Downed, not dead.** A hero at 0 HP goes down and bleeds out; allies can stabilize them or give them a salve.
 
-**Magic: eight schools, four pairs, each with its own resource**
-- **Kinetic → Gravity:** motion builds charge as you move and strike; spend it to shove, accelerate, lift or pull.
-- **Thermal → Flow:** heat and cold build up in the caster's body and overload when pushed too far; water and air
-  shape the ground.
-- **Electric → Light:** charge enemies, chain lightning between them, blind and hide.
-- **Chemistry:** three components (Catalyst, Solvent, Precipitate) refilled by spells that feed on the other schools —
-  acid, oil, poison clouds, quicklime, healing tinctures and salves.
+**Magic: 96 spells in eight schools, four pairs, each with its own resource**
 
-**A battlefield that reacts.** Oil ignites, fire spreads through it, water turns to steam, steam blocks ranged shots,
-smoke blocks sight. Spells combine across schools.
+Each hero starts in a basic school (15 spells) and grows into its advanced pair (9 spells).
+- **Kinetic (15) → Gravity (9):** motion builds charge as you walk and strike; spend it to shove, dash, brace, lift, pull or
+  bend time.
+- **Thermal (15) → Atmosphere (9):** Heat builds up from cold spells and pays for fire; Scorched and Chilled targets overload.
+  Water, steam, wind and storms reshape the ground.
+- **Electric (15) → Waves (9):** friction charges enemies, lightning chains between them; light, darkness, silence and mirages.
+- **Chemistry (15) → Matter (9):** three components (Catalyst, Solvent, Precipitate) for acid, oil, poison clouds, quicklime
+  and healing; then fission, fusion and chain reactions.
+- Spells cost Mana; casting without enough Mana burns HP instead (Corruption). Every spell has its own visual effect.
+
+**A battlefield that reacts.** Oil ignites and fire spreads through it, water freezes or boils into steam, steam blocks
+ranged shots, toxic clouds drift with the wind, darkness hides whoever is inside. Spells combine across schools.
+
+**Progression.** Defeated enemies give XP; heroes rise through 12 levels, gaining HP, Mana, new spell tiers and bigger
+spell dice at levels 4, 8 and 12. Elite enemies hit harder and are worth twice the XP.
+
+**Campaign and saves.** Three connected maps played in order, or start at any part. Quicksave, three manual slots with
+thumbnails and rotating autosaves when entering a map. Saves are written safely and upgraded across game versions, so
+an update doesn't break an old save.
 
 **Exploration.** A real-time map with patrolling enemies and vision cones. Get seen, or come within range, and combat
-starts on the spot, with nearby groups joining in.
+starts on the spot, with nearby groups joining in. Sneak to see the cones, split or chain the party, and walk into
+ambushes by hidden enemies.
 
-**Gear and economy.** Equipment slots, two-handed weapons, ammunition, thrown weapons, healing salves and mana shards.
-Defeated enemies drop everything they carried.
+**Gear and economy.** Equipment slots, armor and shields that set Defense, worn gear with passive effects, two-handed
+weapons, ammunition, thrown weapons, salves, draughts and Mana shards. Defeated enemies drop everything they carried.
+Each hero has their own gold to buy from a travelling vendor.
 
 **AI.** Enemies score their options by expected value: they weigh damage, kills, friendly fire and hazards, use
-reactions and consumables, and pick between melee, ranged and spellcasting.
+reactions and consumables, and pick between melee, ranged and spellcasting. AI heroes help Downed allies first, and the
+whole party can be AI-driven for headless test battles.
 
 **Interface.** Portrait turn order, an action bar grouped by school, resource bars, condition chips, a live combat log,
-an animated dice tray, an inventory window, terrain tooltips, and a start screen with map selection.
+an animated dice tray, a unit sheet, inventory, loot and trade windows, a party panel, terrain tooltips, and a start
+screen with campaign, load and map selection.
+
+**Art.** Pixel art drawn to one palette (DB Aurora) across units, maps, UI and effects; a test fails on any off-palette
+pixel. Heroes have 8-direction sprites, and the Emberwarden's look changes with her Heat. **All art is placeholder:**
+the agent made it, and drawing good art is not where an LLM coding agent is strong. Visuals are data behind
+`IUnitVisual` and the `content/` scenes, so final art can replace them without changing a rule.
 
 ### Content
 
 | Heroes | Enemies | Encounters |
 |---|---|---|
-| Vanguard (Kinetic + Gravity) · Emberwarden (Thermal + Flow) · Arcwright (Electric + Light) · Alchemist (Chemistry) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Matter) | Campaign: Forest Road · Ruined Village · Chapel Crypt (boss) — then Sandbox · Training Ground |
+| Vanguard (Kinetic → Gravity) · Emberwarden (Thermal → Atmosphere) · Arcwright (Electric → Waves) · Alchemist (Chemistry → Matter) | Ash-Kin Marauder, Skirmisher and Pyromancer · Crag Hound · Volt-Caller · Tide-Shaper · Elite variants · **Stone Colossus** (boss, 100 HP, Kinetic + Gravity) | Campaign: Forest Road (with Wren the Traveller, a vendor) · Ruined Village · Chapel Crypt (boss) — then Sandbox · Training Ground |
 
-Art is placeholder pixel art. The architecture keeps visuals swappable, so final art changes no rules.
+Plus 7 weapons, 4 kinds of ammunition, 10 pieces of armor and worn gear, and 11 consumables.
 
 ---
 
-## How it was built
+---
+
+## 5. Not done yet
+
+- **Final art.** Every sprite, tile, icon and effect is a placeholder made by the agent; real art needs an artist.
+- **Music and sound.** The game is silent: no soundtrack, no sound effects.
+- **AI rework.** The current brains score one command at a time. The rework aims for enemies that plan their whole
+  turn, work together as a group, and use the terrain and spell combinations the way a player does.
+- **More rules.** Listed in [Rulebook §20](docs/Rulebook.md#20-not-yet-covered): choices when levelling up, skills and
+  dialogue, deeper stealth and surprise, selling to vendors, elevation and destructible walls.
+
+---
+
+## 6. How it was built
 
 1. **Rules first.** I wrote the design as a rulebook, the single authority. When code and rulebook disagree, the code
    is wrong.
-2. **Milestones.** The work went in small, testable steps: grid → battle engine → board → player control → HUD → AI →
-   content pipeline → magic → exploration. Each step ended green: zero warnings, all tests passing, docs in sync.
-3. **Review.** Each change was reviewed and played by hand. Rule questions were settled in
-   the rulebook, not in the code.
-
-Milestones:
-
-| # | Milestone | What it delivered |
-|---|---|---|
-| M0 | Skeleton | Godot project, Core library, tests, CODEMAP + READMEs, docs coverage. |
-| M1 | Core grid | Map, octagonal distance, pathfinding, reachability, line of sight. |
-| M2 | Core battle | Dice, units, abilities, `BattleEngine` (initiative, turns, move, attack, defeat, victory); headless battles. |
-| M3 | Board view | Tile map, unit views, event player animating moves and attacks; AI vs AI on screen. |
-| M4 | Player control | Input modes, move and range highlights, action bar, End Turn, previews. |
-| M5 | HUD & feedback | Turn order, unit panel, combat log, floating numbers, projectiles, end screen + restart. |
-| M6 | AI | Melee and ranged brains with scenario tests. |
-| M7 | Content pipeline | Units, weapons, abilities and encounters as `.tres`; new enemies need no code. |
-| M8 | Art pass prep | `SpriteUnitVisual`, placeholder sprites for every unit, visual swap by data. |
-| M9 | Inventory & equipment | One weapon in hand, inventory panel, thrown weapons, weapon sprites, AI weapon choice. |
-| M10 | Magic framework | Pools, spells as abilities with energy costs, thermal overload, generic conditions, resource bars, grouped action bar. |
-| M11 | Attributes | Four attributes on every unit; dice-only abilities; melee / ranged delivery. |
-| M12 | Inventory & ammunition | Equipment slots, two-handed weapons, ammunition, inventory window. |
-| M13 | AI casting & spell costs | Caster brain; every spell costs mana; thermal consequences. |
-| M16 | Consumables & HUD | Salves and shards, dice tray, action bar icons, portrait turn order. |
-| M17 | Action economy | Reactions with opportunity attacks, path warning. |
-| M18 | Kinetic spells & reaction choice | Reaction prompts; the Kinetic school. |
-| M19 | Thermal spells | The Thermal school. |
-| M20 | Areas of effect | Radius and cone areas, area previews, AI area casts. |
-| M21 | Electric school | Charged condition and lightning. |
-| M22 | Exploration | Real-time exploration, vision cones, joining combat, patrols. |
-| v0.2 | Rulebook implementation | Code, content and docs brought to the Rulebook: Rulebook names; 3 action tokens and Stride; Critical / Hit / Graze / Miss; terrain layers and objects; all eight schools; the Stonewright; Reagents, Sling, unarmed Strike, loot and Field Rest; the §19 bestiary and Elites; the sandbox encounter; the expected-value AI; previews, terrain hover and condition chips. |
+2. **Small steps.** Each change was small and testable: grid → battle engine → board → player control → HUD → AI →
+   content → magic → exploration → campaign, progression and saves. Each step ended green: zero warnings, all tests
+   passing, docs in sync.
+3. **Review.** Each change was reviewed and played by hand. Rule questions were settled in the rulebook, not in the
+   code.
 
 The commit history shows the whole progression, from an empty skeleton on day 1 to the current game.
