@@ -221,7 +221,6 @@ internal static class SpellExecutor
                 .Where(u => !spell.SparesCaster || u.Id != caster.Id) // every other unit
                 .Where(u => !spell.EnemiesOnly || u.Faction != caster.Faction) // Sweep: every enemy (Rulebook §10)
                 .Where(u => !spell.AlliesOnly || u.Faction == caster.Faction) // Panacea: you and allies (Rulebook §16)
-                .Where(u => spell.AreaCondition is not { } only || u.HasCondition(only)) // an area condition (e.g. Scorched)
                 .Where(u => spell.Conductor is null || Lightning.Conducts(spell, u)) // Grid Collapse: Charged or Wet (§14)
                 .OrderByDescending(u => slides ? Octagonal.Distance(caster.Position, u.Position)
                     : well ? Octagonal.Distance(cell, u.Position) : 0)

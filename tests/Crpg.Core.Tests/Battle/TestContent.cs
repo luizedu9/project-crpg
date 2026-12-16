@@ -6,7 +6,10 @@ using Crpg.Core.Units;
 
 namespace Crpg.Core.Tests.Battle;
 
-/// <summary>Unit and ability content for tests, including the roster (Rulebook §19, §3).</summary>
+/// <summary>
+/// Unit and ability content for tests: stand-ins for the roster and lab versions of spells, items and weapons. Their numbers
+/// are the tests' own and may differ from the Rulebook (§19) and the content; each test states the values it relies on.
+/// </summary>
 public static class TestContent
 {
     /// <summary>Melee 1, 1d6+2 (test ability; content dice carry no bonus).</summary>
@@ -68,7 +71,7 @@ public static class TestContent
 
     /// <summary>Ash-Kin Skirmisher: MIG 2 FIN 4 INT 0 RES 2, base 2 HP / Defense 11; Recurve Bow with 20 Arrows, Dagger in the bag.</summary>
     public static readonly UnitDefinition AshKinSkirmisher =
-        MakeUnit("ash_kin_marauder-emberwarden", 2, 11, new Attributes(2, 4, 0, 2), [new(RecurveBow), new(Dagger), new(Arrow, 20)]);
+        MakeUnit("ash_kin_skirmisher", 2, 11, new Attributes(2, 4, 0, 2), [new(RecurveBow), new(Dagger), new(Arrow, 20)]);
 
     /// <summary>
     /// Push (Rulebook §10): melee touch 1, OtherUnit, 4 kinetic and 1 mana, 4 cells, collision 2d6 + Might; on a Graze the
@@ -97,7 +100,7 @@ public static class TestContent
 
     /// <summary>
     /// Ice Grasp (Rulebook §12): melee touch 1, Enemy, 1 mana; 1d8 + Might Ice and a chilling effect; the caster gains 3 Heat
-    /// (Graze 1).
+    /// whatever the roll (§9.5).
     /// </summary>
     public static readonly AbilityDefinition IceGrasp = WithIntellect(WithTokens(2, Spell(
         "ice_grasp", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "1d8",
@@ -204,8 +207,8 @@ public static class TestContent
         new ResourceAndManaCost(EnergyKind.Kinetic, 2, 1), new DeflectEffect(4)) with { Cost = AbilityCost.Reaction };
 
     /// <summary>
-    /// Frost Tip (Rulebook §12): 1 token, self, 1 mana, no roll; the caster's next physical projectile: on a Hit a chilling
-    /// effect and 2 Heat, on a Graze 1 Heat.
+    /// Frost Tip (Rulebook §12): 1 token, self, 1 mana, no roll; the caster gains 2 Heat, and its next ranged weapon attack
+    /// this turn applies a chilling effect on a Hit.
     /// </summary>
     public static readonly AbilityDefinition FrostTip = Spell(
         "frost_tip", SpellSchool.Thermal, Delivery.Melee, 0, 0, TargetRule.Self, "1d1",
@@ -234,8 +237,8 @@ public static class TestContent
         new RemoveConditionEffect("overheated", OnGraze: true))))) with { DamageType = DamageType.Fire };
 
     /// <summary>
-    /// Shatter (Rulebook §12): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might Ice, ends Frostbite, the caster gains
-    /// 2 Heat on a Hit.
+    /// Shatter (Rulebook §12): melee 1, only a Frostbitten enemy, 2 mana; 3d6 + Might Ice, ends Frostbite (a Graze too), the
+    /// caster gains 2 Heat.
     /// </summary>
     public static readonly AbilityDefinition Shatter = WithIntellect(RequireTargetCondition("frostbite", WithTokens(2, Spell(
         "shatter", SpellSchool.Thermal, Delivery.Melee, 1, 1, TargetRule.Enemy, "3d6",
@@ -270,7 +273,7 @@ public static class TestContent
 
     /// <summary>
     /// Endothermic Cone (Rulebook §12): melee 1–3 at a cell (the cone's direction), 3 mana; a radius-3 cone: 1d6 + Might Ice
-    /// and a chilling effect on every unit hit; the caster gains 1 Heat per unit Hit (at most 4).
+    /// and a chilling effect on every unit hit; the caster gains 2 Heat, plus 1 per unit rolled against (at most 4).
     /// </summary>
     public static readonly AbilityDefinition EndothermicCone = WithIntellect(WithTokens(3, WithArea(new ConeArea(3), Spell(
         "endothermic_cone", SpellSchool.Thermal, Delivery.Melee, 1, 3, TargetRule.Cell, "1d6",
@@ -297,7 +300,7 @@ public static class TestContent
 
     /// <summary>
     /// Absolute Zero (Rulebook §12): ranged 1–4 at an enemy, 4 mana; 2d8 + Might Ice and a chilling effect; the caster gains
-    /// 2 Heat (Graze 1).
+    /// 2 Heat whatever the roll (§9.5).
     /// </summary>
     public static readonly AbilityDefinition AbsoluteZero = WithIntellect(WithTokens(2, Spell(
         "absolute_zero", SpellSchool.Thermal, Delivery.Ranged, 1, 4, TargetRule.Enemy, "2d8",
@@ -314,16 +317,6 @@ public static class TestContent
         is var nova
         ? nova with { DamageType = DamageType.Ice, Spell = nova.Spell! with { Area = new RadiusArea(2), SparesCaster = true } }
         : nova;
-
-    /// <summary>
-    /// Lab spell for an area that reaches only some units (<c>AreaCondition</c>, <c>EnemiesOnly</c>) with damage that adds
-    /// no Might: ranged 2–8 at a cell, 4 Heat and 3 mana, no roll; every Scorched enemy within 3 takes 1d6 Fire (no Might)
-    /// and apply Scorched, which overloads it.
-    /// </summary>
-    public static readonly AbilityDefinition ScorchedBurst = OnScorchedEnemies(WithTokens(3, WithArea(new RadiusArea(3), Spell(
-        "lab_scorched_burst", SpellSchool.Thermal, Delivery.Ranged, 2, 8, TargetRule.Cell, "1d6",
-        new ResourceAndManaCost(EnergyKind.Heat, 4, 3), new DamageEffect(DiceExpression.Parse("1d6")) { AddsMight = false },
-        new HeatingEffect())))) with { Attack = AttackAttribute.None, DamageType = DamageType.Fire };
 
     /// <summary>Spark (Rulebook §14): ranged 2–6 at an enemy, 1 mana; 1d6 + Might and the target becomes Charged.</summary>
     public static readonly AbilityDefinition Spark = WithIntellect(Spell(
@@ -598,10 +591,6 @@ public static class TestContent
             ? spell with { Spell = spell.Spell with { Cost = cost with { Amount = 0 } } }
             : spell;
 
-    /// <summary><paramref name="spell"/>'s area reaching only Scorched enemies (<see cref="ScorchedBurst"/>).</summary>
-    public static AbilityDefinition OnScorchedEnemies(AbilityDefinition spell) =>
-        spell with { Spell = spell.Spell! with { EnemiesOnly = true, AreaCondition = "scorched" } };
-
     /// <summary>
     /// The test <see cref="Arcwright"/> knowing only Fling, carrying <paramref name="items"/> (the first ammunition is
     /// loaded).
@@ -636,7 +625,7 @@ public static class TestContent
     /// Bolt, Kindle, Cryo Snap and Detonate (Rulebook §19).
     /// </summary>
     public static readonly UnitDefinition AshKinPyromancer =
-        new("ash_kin_marauder-thermal-arcwright", "Ash-Kin Pyromancer", 4, 10, 6, new Attributes(1, 3, 3, 1), [], [],
+        new("ash_kin_pyromancer", "Ash-Kin Pyromancer", 4, 10, 6, new Attributes(1, 3, 3, 1), [], [],
             MaxMana: 2, Spells: [IceGrasp, FrostTip, FireBolt, Kindle, CryoSnap, Detonate]);
 
     /// <summary>A spell ability; <paramref name="damage"/> is the previewed dice.</summary>

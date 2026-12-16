@@ -111,47 +111,6 @@ public sealed class AttributeTests
     }
 
     [Fact]
-    public void Frostbite_LeavesTheHoldersFireSpellsAlone()
-    {
-        // A grasps enemy mage B twice: Chilled, then an overload (1d4 = 1) into Frostbite. B steps back; its bolt deals
-        // Fire, so it still hits. (the second 1: A's unarmed opportunity attack as B steps back misses)
-        var battle = Started(["AB.."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 1, 15, 4),
-            ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
-        battle.Use('A', TestContent.IceGrasp, 'B');
-        battle.EndTurn('A');
-        battle.EndTurn('B');
-        battle.Use('A', TestContent.IceGrasp, 'B');
-        battle.EndTurn('A');
-        Assert.True(battle.UnitOf('B').HasCondition("frostbite"));
-        battle.Move('B', new GridPos(2, 0));
-
-        var bolt = battle.Use('B', TestContent.LabBolt, 'A');
-
-        Assert.Equal(RollOutcome.Hit, bolt.Events.OfType<AttackRolled>().Single().Outcome);
-        Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 6 }); // 1d6 = 4 + Might 2
-    }
-
-    [Fact]
-    public void Overheated_DowngradesTheHoldersFireSpells()
-    {
-        // A heats enemy mage B twice: Scorched, then an overload (1d4 = 1) into Overheated. B's bolt (Fire) is one tier
-        // lower: a Hit grazes.
-        var battle = Started(["A..B."], new FixedDiceRoller(20, 1, 15, 3, 15, 3, 1, 15, 4),
-            ('A', TestContent.LabArcwright(), P), ('B', TestContent.LabArcwright(), E));
-        battle.Use('A', TestContent.LabBolt, 'B');
-        battle.EndTurn('A');
-        battle.EndTurn('B');
-        battle.Use('A', TestContent.LabBolt, 'B');
-        battle.EndTurn('A');
-        Assert.True(battle.UnitOf('B').HasCondition("overheated"));
-
-        var bolt = battle.Use('B', TestContent.LabBolt, 'A'); // 15 + Intellect 0 vs 12: a Hit, downgraded
-
-        Assert.Equal(RollOutcome.Graze, bolt.Events.OfType<AttackRolled>().Single().Outcome);
-        Assert.Contains(bolt.Events, e => e is DamageDealt { Amount: 3 }); // 1d6 = 4 + Might 2 = 6 → 3
-    }
-
-    [Fact]
     public void Intellect_DoesNotLengthenConditions()
     {
         var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 15, 3),

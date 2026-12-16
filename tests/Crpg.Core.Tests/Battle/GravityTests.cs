@@ -23,22 +23,17 @@ public sealed class GravityTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    /// <summary>A lab single-target Slow (Dilation's Slow on one unit, rolled with Intellect).</summary>
-    private static readonly AbilityDefinition SlowLab = TestContent.WithIntellect(TestContent.Spell(
-        "slow_lab", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new ApplyConditionEffect("slow")));
-
-    private static readonly AbilityDefinition Pull = TestContent.WithTokens(2, TestContent.Spell(
-        "gravitic_pull", SpellSchool.Gravity, Delivery.Ranged, 2, 6, TargetRule.AnyUnit, "1d6",
-        new ResourceAndManaCost(EnergyKind.Kinetic, 3, 1), new PullEffect(3, 1, DiceExpression.Parse("1d6"))));
+    /// <summary>Slow on any unit within 8, free and with no roll (Dilation's own rules have their tests).</summary>
+    private static readonly AbilityDefinition GiveSlow = TerrainTests.Give("slow");
 
     private static readonly AbilityDefinition Levitate = TestContent.WithIntellect(TestContent.WithTokens(2, TestContent.Spell(
         "levitate", SpellSchool.Gravity, Delivery.Ranged, 1, 6, TargetRule.AnyUnit, "1d1",
         new ResourceAndManaCost(EnergyKind.Kinetic, 4, 2), new ApplyConditionEffect("levitated"))));
 
+    /// <summary>Lab Drop (mana only): 3d6 + Might, 5d6 + Might on a Slow unit, 1d6 to enemies beside the landing.</summary>
     private static readonly AbilityDefinition Drop = TestContent.Spell(
-        "drop", SpellSchool.Gravity, Delivery.Ranged, 1, 8, TargetRule.OtherUnit, "2d6", new ManaCost(1),
-        new DropEffect(DiceExpression.Parse("2d6"), DiceExpression.Parse("4d6"), DiceExpression.Parse("1d6")))
+        "drop", SpellSchool.Gravity, Delivery.Ranged, 1, 8, TargetRule.OtherUnit, "3d6", new ManaCost(1),
+        new DropEffect(DiceExpression.Parse("3d6"), DiceExpression.Parse("5d6"), DiceExpression.Parse("1d6")))
         is var drop ? drop with { Spell = drop.Spell! with { TargetCondition = "levitated" } } : null!;
 
     /// <summary>Lab Dilation as the Rulebook has it: radius 1, enemies only, Slow and a delayed turn.</summary>
@@ -126,60 +121,45 @@ public sealed class GravityTests
 
     private static GridPos At(TestBattle battle, char marker) => battle.UnitOf(marker).Position;
 
-    // ---- Slow
-
-    [Fact]
-    public void Slow_PaysKineticAndMana_AndMakesAnAllySlow_WithoutARoll()
-    {
-        var rules = RulesConfig.Default with { Magic = MagicRules.Default with { KineticPerStride = 3 } };
-        var battle = Started(["A....b", "....z."], new FixedDiceRoller(20, 1, 1), rules, Caster(SlowLab), Friend('b'), Foe('z'));
-        Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', SlowLab, 'b').Reason);
-        battle.Move('A', new GridPos(2, 0)); // a Stride ending 2 away: +3 kinetic
-
-        var result = battle.Use('A', SlowLab, 'b');
-
-        Assert.True(result.IsAccepted);
-        Assert.DoesNotContain(result.Events, e => e is AttackRolled);
-        Assert.True(battle.UnitOf('b').HasCondition("slow"));
-        Assert.True(battle.UnitOf('b').IsSlow);
-        Assert.Equal(6, battle.UnitOf('b').StridePerToken); // Slow doubles the steps' cost, not the Stride
-        Assert.Equal(0, battle.UnitOf('A').Kinetic.Value);
-        Assert.Equal(9, battle.UnitOf('A').Mana.Value);
-    }
-
-    [Fact]
-    public void Slow_OnAnEnemy_IsRolledWithIntellect_AndAGrazeGivesNothing()
-    {
-        var battle = Started(["A...c"], new FixedDiceRoller(20, 1, 10), Caster(Free(SlowLab)), Foe('c'));
-
-        var result = battle.Use('A', Free(SlowLab), 'c');
-
-        Assert.Contains(result.Events, e => e is AttackRolled { Outcome: RollOutcome.Graze });
-        Assert.False(battle.UnitOf('c').HasCondition("slow"));
-    }
-
     // ---- Gravitic Pull
 
     [Fact]
-    public void GraviticPull_PullsThreeCellsStraightTowardTheCaster()
+    public void GraviticPull_CastOnTheCaster_PullsEachEnemyWithinThreeTwoCells()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
+        // c and d are 3 away (15, 15): each pulled 2 cells; e is 5 away, out of the area
+        var battle = Started(["c..A..d.e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15), Caster(PullAround),
+            Foe('c'), Foe('d'), Foe('e'));
 
-        var result = battle.Use('A', Free(Pull), 'c');
+        var result = battle.Use('A', PullAround, 'A');
 
-        Assert.True(result.IsAccepted);
-        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
-        Assert.Contains(result.Events, e => e is UnitPushed { StoppedEarly: false, CellsMoved: 3 });
-        Assert.Equal(30, battle.UnitOf('c').Hp);
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(4, 0), At(battle, 'd'));
+        Assert.Equal(new GridPos(8, 0), At(battle, 'e'));
+        Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage }); // ends beside A
     }
 
     [Fact]
-    public void GraviticPull_BumpsIntoTheCaster_AndOnlyThePulledUnitTakesTheCollision()
+    public void GraviticPull_PullsTheNearestEnemyFirst()
     {
-        // c is pulled 3 from 2: it reaches 1, then bumps into A: 1d6 (4) + Might 2, all of it to c
-        var battle = Started(["A.c..."], new FixedDiceRoller(20, 1, 15, 4), Caster(Free(Pull)), Foe('c'));
+        // d (nearer) moves first, so c (farther) isn't stopped by it: no collision
+        var battle = Started(["c.d....A"], new FixedDiceRoller(20, 1, 1, 15, 15), Caster(PullArea), Foe('c'), Foe('d'));
 
-        var result = battle.Use('A', Free(Pull), 'c');
+        var result = battle.Use('A', PullArea, new GridPos(1, 0));
+
+        Assert.True(result.IsAccepted, result.Reason.ToString());
+        Assert.Equal(new GridPos(5, 0), At(battle, 'd'));
+        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
+        Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
+    }
+
+    [Fact]
+    public void GraviticPull_AnEnemyStoppedByTheCaster_TakesTheWholeCollision()
+    {
+        // c is pulled 2 from 2 away: it reaches A after 1, then bumps into it: 2d6 (3, 1) + Might 2, all of it to c
+        var battle = Started(["A.c"], new FixedDiceRoller(20, 1, 15, 3, 1), Caster(PullAround), Foe('c'));
+
+        var result = battle.Use('A', PullAround, 'A');
 
         Assert.Equal(new GridPos(1, 0), At(battle, 'c'));
         Assert.Contains(result.Events, e => e is UnitPushed { StoppedEarly: true });
@@ -188,49 +168,37 @@ public sealed class GravityTests
     }
 
     [Fact]
-    public void GraviticPull_EndingBesideTheCaster_WithNoDistanceLeft_DoesntCollide()
-    {
-        var battle = Started(["A...c."], new FixedDiceRoller(20, 1, 15), Caster(Free(Pull)), Foe('c'));
-
-        var result = battle.Use('A', Free(Pull), 'c');
-
-        Assert.Equal(new GridPos(1, 0), At(battle, 'c'));
-        Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
-        Assert.Equal(30, battle.UnitOf('c').Hp);
-    }
-
-    [Fact]
     public void GraviticPull_Graze_PullsOneCell()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 10), Caster(Free(Pull)), Foe('c'));
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 10), Caster(PullAround), Foe('c'));
 
-        battle.Use('A', Free(Pull), 'c');
+        battle.Use('A', PullAround, 'A');
 
-        Assert.Equal(new GridPos(5, 0), At(battle, 'c'));
+        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
     }
 
     [Fact]
-    public void GraviticPull_StoppedByAUnit_SplitsTheCollision()
+    public void GraviticPull_StoppedByAnotherUnit_SplitsTheCollision()
     {
-        // c is pulled from 4 to 3 and hits b on 2: 1d6 (4) + Might 2 = 6, half (3) each
-        var battle = Started(["A.b.c"], new FixedDiceRoller(20, 1, 1, 15, 4), Caster(Free(Pull)), Friend('b'), Foe('c'));
+        // c moves 1 and hits the ally b: 2d6 (3, 3) + Might 2 = 8, half (4) each
+        var battle = Started(["Ab.c"], new FixedDiceRoller(20, 1, 1, 15, 3, 3), Caster(PullAround), Friend('b'), Foe('c'));
 
-        battle.Use('A', Free(Pull), 'c');
+        battle.Use('A', PullAround, 'A');
 
-        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
-        Assert.Equal(27, battle.UnitOf('c').Hp);
-        Assert.Equal(27, battle.UnitOf('b').Hp);
+        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
+        Assert.Equal(26, battle.UnitOf('c').Hp);
+        Assert.Equal(26, battle.UnitOf('b').Hp);
     }
 
     [Fact]
     public void GraviticPull_OnASlowUnit_MovesItsFullDistance()
     {
-        var battle = Started(["A.....c"], new FixedDiceRoller(20, 1, 15, 15), Caster(Free(SlowLab), Free(Pull)), Foe('c'));
-        battle.Use('A', Free(SlowLab), 'c');
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15), Caster(GiveSlow, PullAround), Foe('c'));
+        battle.Use('A', GiveSlow, 'c');
 
-        battle.Use('A', Free(Pull), 'c');
+        battle.Use('A', PullAround, 'A');
 
-        Assert.Equal(new GridPos(3, 0), At(battle, 'c')); // Slow changes walking, not forced movement
+        Assert.Equal(new GridPos(1, 0), At(battle, 'c')); // Slow changes walking, not forced movement
     }
 
     // ---- Levitate and Levitated
@@ -344,7 +312,7 @@ public sealed class GravityTests
     public void Drop_DropsOnlyItsTarget()
     {
         var give = TerrainTests.Give("levitated");
-        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 3, 3), Caster(give, Drop), Foe('c'), Foe('d'));
+        var battle = Started(["A..c.d"], new FixedDiceRoller(20, 1, 1, 3, 3, 2), Caster(give, Drop), Foe('c'), Foe('d'));
         battle.Use('A', give, 'c');
         battle.Use('A', give, 'd');
 
@@ -353,15 +321,15 @@ public sealed class GravityTests
         Assert.True(result.IsAccepted, result.Reason.ToString());
         Assert.True(battle.UnitOf('c').HasCondition("levitated"));
         Assert.False(battle.UnitOf('d').HasCondition("levitated"));
-        Assert.Equal(30 - 8, battle.UnitOf('d').Hp); // 2d6 (3, 3) + Might 2
+        Assert.Equal(30 - 10, battle.UnitOf('d').Hp); // 3d6 (3, 3, 2) + Might 2
         Assert.Equal(30, battle.UnitOf('c').Hp); // 2 cells from the landing: no shockwave
     }
 
     [Fact]
     public void Drop_IsAnAutomaticHit_EndsLevitated_AndItsShockwaveHitsEnemiesBesideTheLanding()
     {
-        // Levitate c (15); the fall 2d6 (3, 3) + 2; d beside c is rolled against (15) for 1d6 (4), no Might; b is an ally
-        var battle = Started(["A..cd", "...b."], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3, 15, 4),
+        // Levitate c (15); the fall 3d6 (3, 3, 2) + 2; d beside c is rolled against (15) for 1d6 (4), no Might; b is an ally
+        var battle = Started(["A..cd", "...b."], new FixedDiceRoller(20, 1, 1, 1, 15, 3, 3, 2, 15, 4),
             Caster(Free(Levitate), Drop), Foe('c'), Foe('d'), Friend('b'));
         battle.Use('A', Free(Levitate), 'c');
 
@@ -370,22 +338,22 @@ public sealed class GravityTests
         Assert.True(result.IsAccepted);
         Assert.Single(result.Events.OfType<AttackRolled>()); // only d's shockwave roll
         Assert.False(battle.UnitOf('c').HasCondition("levitated"));
-        Assert.Equal(30 - 8, battle.UnitOf('c').Hp);
+        Assert.Equal(30 - 10, battle.UnitOf('c').Hp);
         Assert.Equal(30 - 4, battle.UnitOf('d').Hp);
         Assert.Equal(30, battle.UnitOf('b').Hp);
     }
 
     [Fact]
-    public void Drop_OnASlowTarget_Falls4d6()
+    public void Drop_OnASlowTarget_Falls5d6()
     {
-        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 15, 1, 1, 1, 1),
-            Caster(Free(SlowLab), Free(Levitate), Drop), Foe('c'));
-        battle.Use('A', Free(SlowLab), 'c');
+        var battle = Started(["A..c"], new FixedDiceRoller(20, 1, 15, 1, 1, 1, 1, 1),
+            Caster(GiveSlow, Free(Levitate), Drop), Foe('c'));
+        battle.Use('A', GiveSlow, 'c');
         battle.Use('A', Free(Levitate), 'c');
 
         battle.Use('A', Drop, 'c');
 
-        Assert.Equal(30 - 6, battle.UnitOf('c').Hp); // 4 × 1 + Might 2
+        Assert.Equal(30 - 7, battle.UnitOf('c').Hp); // 5 × 1 + Might 2
         Assert.True(battle.UnitOf('c').HasCondition("slow")); // Levitated removes no other condition
     }
 
@@ -483,38 +451,6 @@ public sealed class GravityTests
         Assert.DoesNotContain(result.Events, e => e is MovementAnchored);
         Assert.True(battle.UnitOf('c').HasReaction);
     }
-
-    // ---- Area spells as the Rulebook has them
-
-    [Fact]
-    public void GraviticPull_CastOnTheCaster_PullsEachEnemyWithinThreeTwoCells()
-    {
-        // c and d are 3 away (15, 15): each pulled 2 cells; e is 5 away, out of the area
-        var battle = Started(["c..A..d.e"], new FixedDiceRoller(20, 1, 1, 1, 15, 15), Caster(PullAround),
-            Foe('c'), Foe('d'), Foe('e'));
-
-        var result = battle.Use('A', PullAround, 'A');
-
-        Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal(new GridPos(2, 0), At(battle, 'c'));
-        Assert.Equal(new GridPos(4, 0), At(battle, 'd'));
-        Assert.Equal(new GridPos(8, 0), At(battle, 'e'));
-    }
-
-    [Fact]
-    public void GraviticPull_PullsTheNearestEnemyFirst()
-    {
-        // d (nearer) moves first, so c (farther) isn't stopped by it: no collision
-        var battle = Started(["c.d....A"], new FixedDiceRoller(20, 1, 1, 15, 15), Caster(PullArea), Foe('c'), Foe('d'));
-
-        var result = battle.Use('A', PullArea, new GridPos(1, 0));
-
-        Assert.True(result.IsAccepted, result.Reason.ToString());
-        Assert.Equal(new GridPos(5, 0), At(battle, 'd'));
-        Assert.Equal(new GridPos(3, 0), At(battle, 'c'));
-        Assert.DoesNotContain(result.Events, e => e is DiceRolled { Purpose: RollPurpose.CollisionDamage });
-    }
-
 
     // ---- Dilation
 

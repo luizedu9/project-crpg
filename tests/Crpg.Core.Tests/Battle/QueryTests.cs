@@ -103,7 +103,7 @@ public sealed class QueryTests
     }
 
     [Fact]
-    public void Queries_UnknownUnitOrAbility_Hurl()
+    public void Queries_UnknownUnitOrAbility_Throws()
     {
         var battle = Started(["Ac"], new FixedDiceRoller(20, 1),
             ('A', TestContent.Dummy(), P), ('c', TestContent.Dummy(), E));

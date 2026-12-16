@@ -399,7 +399,6 @@ public static class ContentMapper
                 SparesCaster = spell.SparesCaster,
                 EnemiesOnly = spell.EnemiesOnly,
                 AlliesOnly = spell.AlliesOnly,
-                AreaCondition = spell.AreaCondition.Length > 0 ? spell.AreaCondition : null,
                 SpendsTargetCondition = spell.SpendsTargetCondition,
                 Sound = spell.Sound,
                 CasterCondition = spell.CasterCondition.Length > 0 ? spell.CasterCondition : null,
@@ -469,7 +468,6 @@ public static class ContentMapper
             {
                 All = spell.CostDrawAll,
                 FromArea = spell.School == SpellSchool.Waves && spell.AreaShape != SpellAreaShape.None, // Rulebook §15
-                Nearest = spell.School == SpellSchool.Waves, // the nearest Charged units, no picking (Rulebook §15)
             };
         }
 

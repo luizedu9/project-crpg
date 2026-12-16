@@ -548,13 +548,6 @@ public static class TooltipText
     }
 
     /// <summary>
-    /// The Charged pick of a Light spell (Rulebook §15): <c>Charged: click the unit that pays, or the target to cast
-    /// (the nearest yours first)</c>.
-    /// </summary>
-    public static string ForChargePicking() =>
-        "Charged: click the unit that pays; Done (or the target) casts (yours first, then an ally's, then an enemy's)";
-
-    /// <summary>
     /// Arc Discharge's jumps on a hit, if each jump hits (Rulebook §14), e.g. <c>Then may jump to: Ash-Kin Marauder, Crag Hound</c>.
     /// </summary>
     public static string ForChain(Unit caster, IReadOnlyList<(UnitId From, UnitId To)> jumps, IReadOnlyBattleState state)

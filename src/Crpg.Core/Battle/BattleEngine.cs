@@ -191,7 +191,7 @@ public sealed class BattleEngine
     /// <summary>
     /// The cells <paramref name="unit"/> could pick for its spell cast at <paramref name="target"/> now
     /// (<see cref="CellChoices.Cells"/>: Flashpoint's wet cells of its area, Wind's clouds,
-    /// a Draw's Charged units, Matter's cells), row then column; empty for spells that pick none.
+    /// Matter's cells), row then column; empty for spells that pick none.
     /// </summary>
     public IReadOnlyList<GridPos> GetChoosableCells(UnitId unit, AbilityId ability, GridPos target, string? option = null)
     {

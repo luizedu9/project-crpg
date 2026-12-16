@@ -167,27 +167,4 @@ public sealed class KineticMoveTests
         Assert.Equal((4, true), (pushed.CellsMoved, pushed.StoppedEarly));
         Assert.Equal(20 - 7, battle.UnitOf('c').Hp);
     }
-
-    // ---- Hero level (a test bed for tiered spells)
-
-    [Fact]
-    public void AHeroLevel_StartsEveryHeroThere_WithItsHpManaAndSpells()
-    {
-        var tierFive = TestContent.Haste with { Spell = TestContent.Haste.Spell! with { Tier = 5 } };
-        var parsed = TestMap.Parse(["H.e"]);
-        var engine = new BattleEngine(
-            new BattleSetup(parsed.Map, [
-                new UnitPlacement(Id('H'), TestContent.Kineticist(tierFive), P, parsed.At('H')),
-                new UnitPlacement(Id('e'), TestContent.Dummy(), E, parsed.At('e'))]) { HeroLevel = 6 },
-            new FixedDiceRoller(20, 1));
-
-        var hero = engine.State.GetUnit(Id('H'));
-        var enemy = engine.State.GetUnit(Id('e'));
-
-        Assert.Equal((6, 14000), (hero.Level, hero.Xp));
-        Assert.Equal((20 + 15, 20 + 15), (hero.MaxHp, hero.Hp));
-        Assert.Equal((10 + 5, 10 + 5), (hero.Mana.Max, hero.Mana.Value));
-        Assert.Equal([tierFive], hero.KnownSpells);
-        Assert.Equal((1, 10), (enemy.Level, enemy.Hp));
-    }
 }

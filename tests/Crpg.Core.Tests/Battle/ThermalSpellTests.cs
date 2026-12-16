@@ -640,24 +640,6 @@ public sealed class ThermalSpellTests
     }
 
     [Fact]
-    public void AnAreaCondition_ReachesOnlyTheScorchedEnemies_WithoutARoll()
-    {
-        var battle = Started(["A...c.d"], new FixedDiceRoller(20, 1, 1, 4, 2),
-            ('A', TestContent.Thermalist(Scald, TestContent.Stoke(4), TestContent.ScorchedBurst), P),
-            ('c', TestContent.Dummy(hp: 30), E), ('d', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', TestContent.Stoke(4), 'A');
-        battle.Use('A', Scald, 'c');
-
-        var result = battle.Use('A', TestContent.ScorchedBurst, 'c');
-
-        Assert.DoesNotContain(result.Events, e => e is AttackRolled);
-        Assert.Equal(30 - 4 - 2, C(battle).Hp); // 1d6 = 4 without Might, then the overload's 1d4 = 2
-        Assert.True(C(battle).HasCondition("overheated"));
-        Assert.Equal(30, battle.UnitOf('d').Hp);
-        Assert.Empty(battle.UnitOf('d').Conditions);
-    }
-
-    [Fact]
     public void FrostNova_ChillsEveryOtherUnitWithinTwo_AlliesToo_AndGainsTwoHeatPlusOneEach()
     {
         // b (ally, 1 away) and c (enemy, 2 away) are reached; d (4 away) isn't; A itself is spared

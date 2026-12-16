@@ -314,7 +314,7 @@ An area spell targets a cell in range and sight and affects every unit in its sh
 
 ### 4.8 Objects
 
-Solidify's stone walls (§17) are the only objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Vulnerability. At 0 HP it is destroyed and leaves bare ground. A unit pushed into an object takes full collision damage; the object takes none. Objects gain no conditions and have no temperature.
+Solidify's stone walls (§17) are the only objects. An object has HP, occupies cells, and blocks movement and sight. Placing one replaces the ground state of its cells. It takes the damage type of the attack and applies its own Resistance or Vulnerability. At 0 HP it is destroyed and leaves bare ground. A unit pushed into an object takes full collision damage; the object takes none. Forced movement never moves an object. Objects gain no conditions and have no temperature.
 
 ### 4.9 Terrain and area effects
 
@@ -718,7 +718,7 @@ through it into the ground:
 | Cost | Meaning | Used when |
 | ----- | ----- | ----- |
 | **The target's Charged** | The target must be Charged; its Charged is spent as the spell says. | The charge itself is the effect: Electric Boost turns it into an action, Paralyze locks it. |
-| **Draw N** | Remove Charged from N different units within 2 of you, you included, any side, without line of sight. You pick; a Reaction takes yours first, then the nearest ally's, then the nearest enemy's. A Waves Draw is never picked: it takes yours first, then the nearest Charged units, any side (§15). A target whose Charged the same spell spends can't also pay the Draw. | Every other charge cost. Without N charges in reach, the spell can't be cast. |
+| **Draw N** | Remove Charged from N different units within 2 of you, you included, any side, without line of sight. The Draw is automatic, never picked: yours first, then the nearest Charged units, any side. A target whose Charged the same spell spends can't also pay the Draw. | Every other charge cost. Without N charges in reach, the spell can't be cast. |
 
 * Any Charged unit within 2 can pay a Draw, so **a Vanguard Charged by Friction is a battery** for an Electric or Waves
   caster beside it.

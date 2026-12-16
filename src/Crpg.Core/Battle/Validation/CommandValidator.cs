@@ -371,7 +371,7 @@ internal sealed class CommandValidator
 
     /// <summary>
     /// The cells a spell lets its caster pick (<see cref="Magic.CellChoices"/>: Flashpoint's wet cells to boil, Rulebook
-    /// §12; Wind's clouds, §13; a Draw's Charged units, §9.7; Matter's cells, §17): at most <see cref="Magic.CellChoices.Max"/>,
+    /// §12; Wind's clouds, §13; Matter's cells, §17): at most <see cref="Magic.CellChoices.Max"/>,
     /// distinct, each one of <see cref="Magic.CellChoices.Cells"/>. None given is always fine; a spell without a choice
     /// takes none.
     /// </summary>

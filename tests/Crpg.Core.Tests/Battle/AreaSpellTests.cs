@@ -103,18 +103,7 @@ public sealed class AreaSpellTests
     // ---- Flashpoint
 
     [Fact]
-    public void Flashpoint_CostsFiveHeat_SoItNeedsFive()
-    {
-        var stoke = TestContent.Stoke(4);
-        var battle = Started(["A...b"], new FixedDiceRoller(20, 1),
-            ('A', TestContent.Thermalist(stoke, TestContent.Flashpoint), P), ('b', TestContent.Dummy(hp: 30), E));
-        battle.Use('A', stoke, 'A');
-
-        Assert.Equal(ValidationReason.NotEnoughResources, battle.Use('A', TestContent.Flashpoint, 'b').Reason);
-    }
-
-    [Fact]
-    public void Flashpoint_RollsAgainstEveryUnit_AlliesToo_AndCostsAFlat5Heat()
+    public void Flashpoint_RollsAgainstEveryUnit_AlliesToo_AndCostsFiveHeat()
     {
         var warm = TestContent.Stoke(5);
         var battle = Started(["A...bcd"], new FixedDiceRoller(20, 15, 10, 5, 15, 2, 2, 2),

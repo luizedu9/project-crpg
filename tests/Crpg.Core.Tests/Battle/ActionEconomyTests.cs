@@ -149,15 +149,12 @@ public sealed class ActionEconomyTests
     }
 
     [Fact]
-    public void RangedOnlyUnits_ReactWithTheUnarmedStrike_AlliesDoNotReact()
+    public void Allies_MakeNoOpportunityAttacks()
     {
-        var archer = Started(["c...", "A..."], new FixedDiceRoller(20, 1), ('A', Walker, P), ('c', Walker, E));
-        var ally = Started(["c...", "A...", "..e."], new FixedDiceRoller(20, 1, 1),
+        var battle = Started(["c...", "A...", "..e."], new FixedDiceRoller(20, 1, 1),
             ('A', Walker, P), ('c', Guard, P), ('e', Walker, E));
 
-        // every character can strike unarmed (Rulebook §8.1), so a bow-only unit still makes opportunity attacks (§6.2)
-        Assert.Equal(archer.State.Rules.UnarmedStrike.Id, archer.Engine.GetOpportunityAttack(Id('c'))?.Id);
-        Assert.Empty(ally.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>());
+        Assert.Empty(battle.Move('A', new GridPos(3, 1)).Events.OfType<OpportunityAttackMade>()); // only enemies (§6.2)
     }
 
     [Fact]

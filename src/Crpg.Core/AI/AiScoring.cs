@@ -166,7 +166,6 @@ internal static class AiScoring
             .OfType<Unit>().Where(u => u.IsAlive && !u.IsObject).Distinct()
             .Where(u => !data.EnemiesOnly || u.Faction != self.Faction) // Sweep (Rulebook §10)
             .Where(u => !data.AlliesOnly || u.Faction == self.Faction) // Panacea (Rulebook §16)
-            .Where(u => data.AreaCondition is not { } only || u.HasCondition(only)) // an area condition
             .Where(u => data.Area is null || data.Conductor is null || Lightning.Conducts(data, u)) // Grid Collapse (§14)
             .ToList();
         if (data.Area is not null && !data.AlliesOnly && units.Any(u => u.Id == self.Id))
@@ -652,11 +651,6 @@ internal static class AiScoring
             }
 
             set.UnionWith(spell.Effects.OfType<DamageEffect>().Select(d => d.BoostCondition).OfType<string>());
-            if (spell.AreaCondition is { } gathered)
-            {
-                set.Add(gathered);
-            }
-
             if (Heats(spell))
             {
                 set.Add(OilCombo);

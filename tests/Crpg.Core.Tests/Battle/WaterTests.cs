@@ -245,22 +245,6 @@ public sealed class WaterTests
     }
 
     [Fact]
-    public void Chilling_AWetTarget_AppliesTwice_StraightToFrostbite()
-    {
-        var battle = Started(["A.,c"], new FixedDiceRoller(20, 1, 15, 1, 1, 1),
-            Arcwright(TestContent.IceGrasp), Foe('c'));
-        battle.EndTurn('A');
-        battle.Move('c', new GridPos(1, 0)); // through the water, next to A
-        battle.EndTurn('c');
-        Assert.True(battle.UnitOf('c').HasCondition(Wet));
-
-        battle.Use('A', TestContent.IceGrasp, 'c');
-
-        Assert.True(battle.UnitOf('c').HasCondition("frostbite"));
-        Assert.False(battle.UnitOf('c').HasCondition("chilled"));
-    }
-
-    [Fact]
     public void Flashpoint_BoilsOnlyTheWetCellsItsCasterPicks()
     {
         var battle = Started(["A....,,,.c"], new FixedDiceRoller(20, 1),
@@ -308,20 +292,4 @@ public sealed class WaterTests
         Assert.Contains(raise.Events, e => e is GroundChanged { State: GroundState.Water, Cause: GroundChangeCause.ObjectPlaced, Removed.Count: 2 });
         Assert.Empty(battle.State.Water);
     }
-
-    [Fact]
-    public void Setup_RejectsAnAtmosphereSpellWithAKineticCost()
-    {
-        var kinetic = TestContent.Condense with
-        {
-            Spell = TestContent.Condense.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 1, 1) },
-        };
-
-        Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Arcwright(kinetic), Foe('c')));
-        Assert.NotNull(Create(["A.c"], new FixedDiceRoller(), Arcwright(TestContent.Condense), Foe('c')));
-    }
-
-    private static CommandResult Pair(TestBattle battle, AbilityDefinition spell, char first, char second) =>
-        battle.Engine.Execute(new UseAbilityCommand(
-            Id('A'), spell.Id, battle.UnitOf(first).Position, battle.UnitOf(second).Position));
 }

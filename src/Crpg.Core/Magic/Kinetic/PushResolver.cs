@@ -20,8 +20,8 @@ internal static class PushResolver
     /// <summary>
     /// Applies the push of <paramref name="target"/> by <paramref name="caster"/> (the roll, if any, already landed): the
     /// target slides away from the caster (a graze: half, at least 1), then on a graze the caster slides back
-    /// <see cref="PushEffect.GrazeRecoil"/> cells. Against an object the object holds and the caster is bounced back the
-    /// same distance instead (Rulebook §10). The caster's own slide never deals collision damage.
+    /// <see cref="PushEffect.GrazeRecoil"/> cells. An object is never moved, and nothing else happens (Rulebook §4.8). The
+    /// caster's own slide never deals collision damage.
     /// </summary>
     internal static IEnumerable<PendingReaction> Apply(
         BattleState state,
@@ -40,12 +40,12 @@ internal static class PushResolver
             yield break; // Wind (Rulebook §13): a Graze moves no one
         }
 
-        var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1
         if (target.IsObject)
         {
-            Slide(state, caster, -dx, -dy, cells, dice, events);
-            yield break;
+            yield break; // objects are never moved (Rulebook §4.8)
         }
+
+        var cells = Math.Max(1, AttackResolver.Reduce(push.Cells, outcome)); // a graze: half as far, at least 1
 
         foreach (var pending in reactions.OfferAnchor(
             caster, target, target.ForcedMovement(cells), events))

@@ -47,11 +47,6 @@ public sealed record SpellDefinition(SpellSchool School, EnergyCost Cost, IReadO
     public bool AlliesOnly { get; init; }
 
     /// <summary>
-    /// The area affects only units holding this condition (e.g. every Scorched enemy; no content uses it now); null = any.
-    /// </summary>
-    public string? AreaCondition { get; init; }
-
-    /// <summary>
     /// Lightning (Rulebook §14): the condition it travels through (<c>charged</c>; Wet conducts too).
     /// Lightning grounds the Charged units it Hits (<see cref="IsGrounding"/>). Null = not lightning.
     /// </summary>

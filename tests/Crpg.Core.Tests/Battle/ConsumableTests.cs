@@ -19,7 +19,7 @@ public sealed class ConsumableTests
     private const Faction P = Faction.Player;
     private const Faction E = Faction.Enemy;
 
-    private static readonly ConsumableDefinition MinorShard = Shard("mana_shard_minor", "1d4");
+    private static readonly ConsumableDefinition MinorShard = Shard("mana_shard_minor", "1d4", new ItemUseCost(Tokens: 1));
     private static readonly ConsumableDefinition MajorShard = Shard("mana_shard_major", "3d4");
     private static readonly ConsumableDefinition StandardSalve = Salve("vitality_salve_standard", "2d4");
     private static readonly ConsumableDefinition MajorSalve = Salve("vitality_salve_major", "3d4");
@@ -30,7 +30,7 @@ public sealed class ConsumableTests
     private static ConsumableDefinition Salve(string id, string heal) =>
         new(id, id, [new HealEffect(DiceExpression.Parse(heal))]);
 
-    /// <summary>The dummy 4 cells away; the rolls after initiative go to Thermal Bolt (15 hits, 3 damage) and then the items.</summary>
+    /// <summary>The dummy 4 cells away; the rolls after initiative go to the lab bolt (15 hits, 3 damage) and then the items.</summary>
     private static TestBattle Battle(ItemStack[] items, params int[] itemRolls) =>
         Started(["A...c"], new FixedDiceRoller([20, 1, 15, 3, .. itemRolls]),
             ('A', TestContent.Arcwright() with { Items = items }, P), ('c', TestContent.Dummy(hp: 30), E));
@@ -47,7 +47,7 @@ public sealed class ConsumableTests
         return battle;
     }
 
-    /// <summary>Casts Thermal Bolt (2 mana, the Action) so the mage is at 8 / 10 mana.</summary>
+    /// <summary>Casts the lab bolt (2 tokens, 2 mana) so the mage is at 8 / 10 mana with one token left.</summary>
     private static void SpendTwoMana(TestBattle battle)
     {
         Assert.True(battle.Use('A', TestContent.LabBolt, 'c').IsAccepted);
@@ -60,7 +60,7 @@ public sealed class ConsumableTests
     // ---- Mana Shards
 
     [Fact]
-    public void Shard_RollsItsDice_RestoresMana_SpendsOne_AndIsFree()
+    public void Shard_RollsItsDice_RestoresMana_SpendsOne_AndCostsAToken()
     {
         var battle = Battle([new ItemStack(MinorShard, 2)], 1);
         SpendTwoMana(battle);
@@ -78,7 +78,7 @@ public sealed class ConsumableTests
             result.Events.Where(e => e is not DiceRolled));
         Assert.Equal("DiceRolled A ManaRestore [d4 1] +0 = 1", EventText.Describe(result.Events[1]));
         Assert.Equal(new ItemStack(MinorShard, 1), Assert.Single(battle.UnitOf('A').Inventory.Bag));
-        Assert.Equal(before, battle.UnitOf('A').Resources);
+        Assert.Equal(before.FreeTokens - 1, battle.UnitOf('A').Resources.FreeTokens); // ◆ in combat (Rulebook §5.2)
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class ConsumableTests
         var needsTwo = Shard("needs_two", "1d4", new ItemUseCost(Tokens: 2));
         var needsOne = Shard("needs_one", "1d4", new ItemUseCost(Tokens: 1));
         var battle = Battle([new ItemStack(needsTwo), new ItemStack(needsOne)], 2);
-        SpendTwoMana(battle); // Thermal Bolt: 2 of the 3 tokens
+        SpendTwoMana(battle); // the lab bolt: 2 of the 3 tokens
 
         Assert.Equal(ValidationReason.NoTokensLeft, UseItem(battle, "needs_two").Reason);
         Assert.True(UseItem(battle, "needs_one").IsAccepted);

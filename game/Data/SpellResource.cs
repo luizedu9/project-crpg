@@ -104,9 +104,6 @@ public partial class SpellResource : Resource
     /// <summary>The area affects only the caster and its allies (Panacea, Rulebook §16).</summary>
     [Export] public bool AlliesOnly { get; set; }
 
-    /// <summary>The area affects only units with this condition (e.g. <c>scorched</c>; no content uses it now); empty = all.</summary>
-    [Export] public string AreaCondition { get; set; } = "";
-
     /// <summary>Area of effect (Flashpoint: Radius; Endothermic Cone: Cone); None = a single target. Area spells target a cell.</summary>
     [Export] public SpellAreaShape AreaShape { get; set; }
 

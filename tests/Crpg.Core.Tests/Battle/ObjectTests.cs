@@ -11,7 +11,7 @@ using static Crpg.Core.Tests.Battle.TestBattle;
 namespace Crpg.Core.Tests.Battle;
 
 /// <summary>
-/// Objects (Rulebook §4.8), raised by a lab wall: Solidify on oil for mana only (its own rules are in
+/// Objects (Rulebook §4.8), built by a lab wall: Solidify on oil for mana only (its own rules are in
 /// <c>MatterTests</c>). <c>&amp;</c> is oil. 'A' is the test mage (Might 2, Finesse 0, 10 mana) and acts first; 'c' is an enemy dummy (Strike
 /// melee 1d6+2, Bow 2–6).
 /// </summary>
@@ -37,8 +37,8 @@ public sealed class ObjectTests
     private static Unit WallAt(TestBattle battle, GridPos cell) =>
         battle.State.UnitAt(cell) ?? throw new InvalidOperationException($"No wall at {cell}.");
 
-    /// <summary>A raises the lab wall on <see cref="Front"/>, then A and c end their turns.</summary>
-    private static Unit RaiseAndPassRound(TestBattle battle, AbilityDefinition? wall = null)
+    /// <summary>A builds the lab wall on <see cref="Front"/>, then A and c end their turns.</summary>
+    private static Unit BuildAndPassRound(TestBattle battle, AbilityDefinition? wall = null)
     {
         Assert.True(battle.Use('A', wall ?? LabWall(), Front, Sides).IsAccepted);
         battle.EndTurn('A');
@@ -47,7 +47,7 @@ public sealed class ObjectTests
     }
 
     [Fact]
-    public void Raise_CoversTheThreeCells_AsOneNeutralObject_OutsideTheTurnOrder()
+    public void AWall_CoversItsThreeCells_AsOneNeutralObject_OutsideTheTurnOrder()
     {
         var battle = Battle(Open);
 
@@ -115,7 +115,7 @@ public sealed class ObjectTests
     public void AFireSpell_OnTheWall_DamagesIt_WithoutARoll_AndGivesItNoTemperature()
     {
         var battle = Battle(Open, rolls: [3]);
-        var wall = RaiseAndPassRound(battle);
+        var wall = BuildAndPassRound(battle);
         battle.Move('A', new GridPos(0, 1));
 
         var result = battle.Use('A', TestContent.LabBolt, Front);
@@ -129,7 +129,7 @@ public sealed class ObjectTests
     public void Victory_IgnoresWalls()
     {
         var battle = Battle(Open, hp: 1, rolls: [15, 3]);
-        RaiseAndPassRound(battle);
+        BuildAndPassRound(battle);
         battle.Move('A', new GridPos(2, 3));
 
         var result = battle.Use('A', TestContent.LabBolt, 'c');
@@ -138,16 +138,16 @@ public sealed class ObjectTests
     }
 
     [Fact]
-    public void PushingTheWall_BouncesTheCasterBack_TheWallHolds()
+    public void PushingTheWall_MovesNoOne()
     {
         var push = TestContent.LabArcwright().KnownSpells.Single(s => s.Id == TestContent.Push.Id);
         var battle = Battle(Open, Builder(LabWall(), push));
-        var wall = RaiseAndPassRound(battle);
+        var wall = BuildAndPassRound(battle);
 
         var result = battle.Use('A', push, Front);
 
         Assert.True(result.IsAccepted);
-        Assert.Equal(new GridPos(0, 1), battle.UnitOf('A').Position); // 2 cells back, then the map edge
+        Assert.Equal(new GridPos(2, 1), battle.UnitOf('A').Position); // forced movement never moves an object (§4.8)
         Assert.Equal(20, wall.Hp);
         Assert.Equal(Front, wall.Position);
     }

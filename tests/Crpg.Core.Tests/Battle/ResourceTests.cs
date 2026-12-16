@@ -345,7 +345,7 @@ public sealed class ResourceTests
     }
 
     [Fact]
-    public void ManaCost_Plan()
+    public void ManaCost_PaysMana_OrHpWhenShort_AndIsIllegalAtZeroHp()
     {
         var battle = ArcwrightVsDummy(["A.c"], new FixedDiceRoller(20, 1));
         var arcwright = battle.UnitOf('A');

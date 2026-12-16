@@ -316,21 +316,24 @@ public sealed class ElectricSpellTests
     }
 
     [Fact]
-    public void Draw_SuggestsYourOwnCharge_ThenTheNearestAllys_ThenTheNearestEnemys_AllWithin2()
+    public void Draw_TakesTheNearestCharges_AnySide_Within2_AndIgnoresAPick()
     {
-        var battle = Started(["B.A.c", "....."], new FixedDiceRoller(20, 1, 1, 20, 20),
-            ('A', TestContent.Electrician(TestContent.ChargeField(0)), P), ('B', TestContent.Dummy(hp: 30), P), Foe('c'));
+        // the ally B is 2 away, the enemy c 1 away, the enemy d 4 away (out of reach)
+        var battle = Started(["B.Ac..d"], new FixedDiceRoller(20, 1, 1, 1, 20, 20, 20),
+            ('A', TestContent.Electrician(TestContent.ChargeField(0)), P), ('B', TestContent.Dummy(hp: 30), P), Foe('c'),
+            Foe('d'));
         battle.Use('A', TestContent.ChargeField(0), 'c');
         battle.Use('A', TestContent.ChargeField(0), 'B');
+        battle.Use('A', TestContent.ChargeField(0), 'd');
         var a = battle.UnitOf('A');
 
-        Assert.Equal([Id('B'), Id('c')], new ChargeCost(1).Sources(battle.State, a).Select(u => u.Id));
-        Assert.Equal(Id('B'), new ChargeCost(1).Plan(a, battle.State).SpentConditions.Single().Unit);
+        Assert.Equal([Id('c'), Id('B')], new ChargeCost(1).Sources(battle.State, a).Select(u => u.Id));
+        Assert.Equal(Id('c'), new ChargeCost(1).Plan(a, battle.State).SpentConditions.Single().Unit);
         Assert.Equal(2, new ChargeCost(1, Draw: 2).Plan(a, battle.State).SpentConditions.Count);
         Assert.Equal(
             ValidationReason.NoChargeToSpend, new ChargeCost(1, Draw: 3).Plan(a, battle.State).Reason);
-        Assert.Equal( // picked first: the enemy's charge
-            Id('c'), new ChargeCost(1).Plan(a, battle.State, [battle.UnitOf('c').Position]).SpentConditions.Single().Unit);
+        Assert.Equal( // a Draw is never picked (Rulebook §9.7): the nearest still pays
+            Id('c'), new ChargeCost(1).Plan(a, battle.State, [battle.UnitOf('B').Position]).SpentConditions.Single().Unit);
     }
 
     // ---- Lightning Bolt

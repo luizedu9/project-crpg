@@ -378,12 +378,14 @@ public sealed class AtmosphereTests
     }
 
     [Fact]
-    public void Setup_AcceptsAnAtmosphereSpellCostingHeat_AndRejectsWindWithoutAnArea()
+    public void Setup_AcceptsAnAtmosphereSpellCostingHeat_RejectsOneCostingKinetic_AndWindWithoutAnArea()
     {
         var heat = Rime with { Spell = Rime.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Heat, 2, 2) } };
+        var kinetic = Rime with { Spell = Rime.Spell! with { Cost = new ResourceAndManaCost(EnergyKind.Kinetic, 1, 1) } };
         var wide = Wind with { Spell = Wind.Spell! with { Area = null } };
 
         Assert.NotNull(Create(["A.c"], new FixedDiceRoller(), Mage(heat), Foe('c')));
+        Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Mage(kinetic), Foe('c')));
         Assert.Throws<ArgumentException>(() => Create(["A.c"], new FixedDiceRoller(), Mage(wide), Foe('c')));
     }
 

@@ -35,7 +35,7 @@ public sealed class PlayerTurnController
     private int? _abilityIndex;
     private GridPos? _firstTarget; // a two-target spell's first pick (Forked Spark, Orbit Lock; Rulebook §11, §14)
     private bool _confirming; // a spell on oneself with a range, waiting for Done (Grid Collapse, Capacitor)
-    private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Wind, a Draw; Rulebook §12, §13)
+    private GridPos? _pickCenter; // the target while the player picks cells (Flashpoint, Wind; Rulebook §12, §13)
     private readonly List<GridPos> _picked = [];
     private string? _option; // the choice picked at the target (Transmute, Transpose; Rulebook §17)
     private ReachableArea? _reachable;
@@ -544,8 +544,7 @@ public sealed class PlayerTurnController
             }
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { } boil
-            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || IsChargeSpell(boil)
-                || SpellOptions.Offers(boil)))
+            && (boil.Spell?.Effects.OfType<ICellChoice>().Any() == true || SpellOptions.Offers(boil)))
         {
             PickOrCast(boil, _engine.GetMaxChosenCells(_unit, boil.Id), cell);
         }
@@ -556,8 +555,8 @@ public sealed class PlayerTurnController
     }
 
     /// <summary>
-    /// Flashpoint (Rulebook §12), Wind (§13), a Draw (§9.7): the first click picks the target cell; if there are
-    /// cells to pick (the area's wet cells to boil, clouds to move, Charged units to draw from), the player then clicks up to
+    /// Flashpoint (Rulebook §12), Wind (§13): the first click picks the target cell; if there are
+    /// cells to pick (the area's wet cells to boil, clouds to move), the player then clicks up to
     /// <paramref name="max"/> of them (a second click unpicks) and casts with Done, by clicking the target cell again or by picking
     /// the last one. Escape goes back to the target. A spell with options (Transmute, Transpose; Rulebook §17)
     /// first asks which one in a menu when the target offers more than one.
@@ -590,7 +589,7 @@ public sealed class PlayerTurnController
             }
 
             var choosable = _engine.GetChoosableCells(_unit, spell.Id, cell, _option);
-            if (choosable.Count == 0 || (IsChargeSpell(spell) && choosable.Count <= max)) // no choice of payers
+            if (choosable.Count == 0)
             {
                 Complete(new UseAbilityCommand(_unit, spell.Id, cell, Option: _option));
                 return;
@@ -626,9 +625,6 @@ public sealed class PlayerTurnController
 
         Complete(PickedCommand(spell, center));
     }
-
-    /// <summary>A spell whose paying Charged units the player may pick (Draw N, Rulebook §9.7).</summary>
-    private static bool IsChargeSpell(AbilityDefinition ability) => ability.Spell?.Cost is ChargeCost;
 
     /// <summary>
     /// A spell with a second click: Forked Spark's or Orbit Lock's second unit (Rulebook §11, §14).
@@ -666,7 +662,6 @@ public sealed class PlayerTurnController
             var confirm = _engine.Validate(PickedCommand(picker, _pickCenter.Value));
             _tooltip.ShowText(_confirming
                 ? confirm.IsValid ? $"{picker.Name}: Done, or click yourself, to cast" : TooltipText.ForReason(confirm.Reason)
-                : IsChargeSpell(picker) ? TooltipText.ForChargePicking()
                 : TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, picker.Id)));
         }
         else if (Mode == InputMode.Targeting && SelectedAbility is { Spell.Area: not null } area)
@@ -677,7 +672,6 @@ public sealed class PlayerTurnController
             var valid = _engine.Validate(new UseAbilityCommand(_unit, area.Id, center));
             var picking = _pickCenter is null ? ""
                 : _confirming && area.Spell!.Effects.OfType<ICellChoice>().Any() != true ? "\nDone, or click yourself, to cast"
-                : IsChargeSpell(area) ? $"\n{TooltipText.ForChargePicking()}"
                 : $"\n{TooltipText.ForPicking(_picked.Count, _engine.GetMaxChosenCells(_unit, area.Id))}";
             _tooltip.ShowText(valid.IsValid
                 ? TooltipText.ForArea(Self, area, _engine.PreviewArea(_unit, area.Id, center), _engine.State) + picking
